@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.5](https://github.com/lennago/CrossTally/compare/v0.1.4...v0.1.5) (2026-12-01)
+
+
+### Behoben
+
+* **deps:** bump terser from 5.51.2 to 5.51.4 in /app ([#40](https://github.com/lennago/CrossTally/issues/40)) ([c1bf78f](https://github.com/lennago/CrossTally/commit/c1bf78fdb688ade4c79b5280a927c17d789e7961))
+* **deps:** bump the npm group in /app with 5 updates ([#38](https://github.com/lennago/CrossTally/issues/38)) ([0175119](https://github.com/lennago/CrossTally/commit/01751194abed6209f15bac8ac453724397517c55))
+* **deps:** workbox-build bekommt glob 14 ([#43](https://github.com/lennago/CrossTally/issues/43)) ([25d3a28](https://github.com/lennago/CrossTally/commit/25d3a2842aee9348496ee4dbc4ba46749a9c7578))
+
 ## [0.1.4](https://github.com/lennago/CrossTally/compare/v0.1.3...v0.1.4) (2026-11-24)
 
 
