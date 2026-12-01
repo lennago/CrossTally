@@ -67,6 +67,8 @@ db.sqlite3-journal
 default_*.sqlite3
 # A database of its own for the demo, see DEMO.md.
 demo.sqlite3
+demo.db.sqlite3
+demo.db.sqlite3-journal
 
 # Flask stuff:
 instance/
