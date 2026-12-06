@@ -1714,7 +1714,7 @@ const BOWL = { id: 9, kennung: "k-9", brutto_gramm: "1250.000", behaelter: 3, ne
 /** The remove button of the weighing row 'index'. */
 const weighingButton = (index = 0) => target.querySelectorAll(".weighing button")[index];
 
-it("removes a stored bowl only on moving on, and keeps it on second thought", async () => {
+it("removes the scale row with its last bowl only on moving on, and keeps it on second thought", async () => {
     await db.positions.put(
         position({
             id: 56,
@@ -1745,11 +1745,67 @@ it("removes a stored bowl only on moving on, and keeps it on second thought", as
     expect(await db.queue.count()).toBe(0);
     confirm();
 
+    // Like a pack: the row goes with its bowls, and the article no longer
+    // stands open here. Until 12/2026 only the bowl went, and the row waited
+    // for a 0.
+    await vi.waitFor(async () => {
+        const jobs = await db.queue.toArray();
+        expect(jobs.map((job) => [job.kind, job.serverId])).toEqual([["position_removed", 56]]);
+    });
+    expect(await db.positions.get(56)).toBeUndefined();
+});
+
+it("says that the scale goes once every weighing row is taken away", async () => {
+    await db.positions.put(
+        position({
+            id: 57,
+            artikel_id: 12,
+            artikel: "Artikel N lose",
+            wird_gewogen: true,
+            server_id: 57,
+            wiegungen: [],
+        }),
+    );
+    await open(12);
+    await vi.waitFor(() => expect(target.querySelectorAll(".weighing")).toHaveLength(1));
+    expect(target.querySelector(".scale-removed")).toBeNull();
+
+    // The expected scale without a bowl yet: its empty row goes at once.
+    weighingButton().click();
+
+    await vi.waitFor(() => expect(target.querySelector(".scale-removed")).toBeTruthy());
+    expect(target.textContent).toContain("fragt die Klärung");
+    confirm();
+    await vi.waitFor(async () => {
+        const jobs = await db.queue.toArray();
+        expect(jobs.map((job) => [job.kind, job.serverId])).toEqual([["position_removed", 57]]);
+    });
+});
+
+it("removes only the bowl where another one stays", async () => {
+    await db.positions.put(
+        position({
+            id: 58,
+            artikel_id: 12,
+            artikel: "Artikel N lose",
+            wird_gewogen: true,
+            server_id: 58,
+            wiegungen: [BOWL, { ...BOWL, id: 10, kennung: "k-10" }],
+        }),
+    );
+    await open(12);
+    await vi.waitFor(() => expect(target.querySelectorAll(".weighing")).toHaveLength(2));
+
+    weighingButton().click();
+    await vi.waitFor(() => expect(target.querySelector(".weighing.removed")).toBeTruthy());
+    expect(target.querySelector(".scale-removed")).toBeNull();
+    confirm();
+
     await vi.waitFor(async () => {
         const jobs = await db.queue.toArray();
         expect(jobs.map((job) => [job.kind, job.weighing])).toEqual([["weighing_removed", 9]]);
     });
-    expect((await db.positions.get(56)).wiegungen).toEqual([]);
+    expect((await db.positions.get(58)).wiegungen.map((bowl) => bowl.id)).toEqual([10]);
 });
 
 it("lets a new weighing row go at once on removing", async () => {

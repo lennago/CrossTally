@@ -267,7 +267,9 @@ Blöcke hat hier etwas zu fragen:
    Satz führt die Ware. Die Zeile sagt, welcher.
 2. **Unerwartet gezählt.** Was in der App dazugelegt wurde. Die Frage ist, ob es
    künftig in der Zählliste dieses Orts stehen soll.
-3. **Erwartet, aber nichts eingetragen.** Einzelne Gebinde, die offen blieben.
+3. **Erwartet, aber nichts eingetragen.** Einzelne Gebinde, die offen blieben,
+   und die Sprühsahne im Kühlschrank Theke: Dort wird sie nur gewogen, und die
+   Waage wurde in der App entfernt. Der Haken nimmt sie ganz von diesem Ort.
 4. **Gar nicht gezählt.** Artikel ohne jede Eingabe. Hier lässt sich ein Artikel
    inaktiv setzen, einstellen oder in eine andere Inventurart wechseln, etwa in
    die Jahresinventur.

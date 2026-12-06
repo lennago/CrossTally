@@ -39,6 +39,7 @@
         emptyWeighing,
         removePack,
         restoreDraft,
+        scaleRemoved,
         validate,
         weighingExpected,
     } from "../services/draft.svelte.js";
@@ -400,7 +401,15 @@
                 </button>
                 <p class="small">{t("entry.tare_note")}</p>
             </section>
-        {:else if !article.gebinde.length}
+        {/if}
+
+        {#if scaleRemoved(draft)}
+            <!-- Like a removed pack the row goes on moving on, and the article
+                 no longer stands open here ('scaleRemoved'). -->
+            <p class="scale-removed">{t("entry.scale_removed")}</p>
+        {/if}
+
+        {#if !article.wird_gewogen && !article.gebinde.length}
             <QuantityInput
                 bind:quantity={draft.pieceCount}
                 expected={expectedText(draft.piece)}
@@ -485,6 +494,15 @@
 
     .extras {
         padding: 0.5rem 1rem 0;
+    }
+
+    .scale-removed {
+        margin: 0.5rem 1rem 0;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        background: var(--notice);
+        color: var(--text);
+        font-size: 0.85rem;
     }
 
     .left-behind {

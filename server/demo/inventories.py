@@ -75,6 +75,13 @@ NICHT_GEZAEHLT = ("101505", "101612")
 #: otherwise counted. That is the block "Expected, but nothing entered".
 OFFENE_GEBINDE = (("101001", "Kasten"), ("101201", "Karton"))
 
+#: The spray cream is only weighed in the counter fridge, nowhere else. There
+#: someone removed its scale in the app instead of weighing a 0: it is no
+#: longer kept there. At closing the block "Expected, but nothing entered"
+#: asks whether the article leaves the location, and "Not counted at all"
+#: lists it too. Number and location.
+WAAGE_ENTFERNT = ("101801", "Kühlschrank Theke")
+
 
 @dataclass(frozen=True)
 class Nachtrag:
@@ -273,6 +280,7 @@ class Zaehler:
         # The blueprints name the packs in German, stored they are in the
         # language of the stock. The comparison happens on the stored side.
         self.offene_gebinde = {(nummer, namen(g)) for nummer, g in OFFENE_GEBINDE}
+        self.waage_entfernt = (WAAGE_ENTFERNT[0], namen(WAAGE_ENTFERNT[1]))
         self.ohne_behaelter = Behaelter.objects.get(immer_erlaubt=True)
         self.im_haus = list(Behaelter.objects.filter(haeuser=inventur.haus))
         # The key names the model too: product and recipe article have their own
@@ -321,6 +329,7 @@ class Zaehler:
         return (
             artikel.artikelnummer in NICHT_GEZAEHLT
             or (artikel.artikelnummer, gebinde) in self.offene_gebinde
+            or (not gebinde and (artikel.artikelnummer, position.ort.name) == self.waage_entfernt)
         )
 
     def _eintragen(self, position: Zaehlposition) -> None:
@@ -420,6 +429,21 @@ def nachtraege_eintragen(inventur: Inventur, namen: Namen, zeitpunkt: datetime) 
         position.gezaehlt_am = zeitpunkt
         position.save()
     return len(NACHTRAEGE)
+
+
+def waage_entfernen(inventur: Inventur, namen: Namen) -> None:
+    """The scale removed in the app ('WAAGE_ENTFERNT'), as the API does it: marked, not deleted."""
+    nummer, ortsname = WAAGE_ENTFERNT
+    position = Zaehlposition.objects.get(
+        inventur=inventur,
+        artikel__hausartikel__artikelnummer=nummer,
+        ort__name=namen(ortsname),
+        gebinde__isnull=True,
+    )
+    pruefe_zaehlbar(inventur)
+    position.aktiv = False
+    # 'zuletzt_geaendert' hangs on 'auto_now', the app learns of it that way.
+    position.save(update_fields=["aktiv", "zuletzt_geaendert"])
 
 
 def _wiegung_anlegen(
@@ -849,6 +873,7 @@ def _laufender_lauf(
         inventur.zaehlung_starten()
         if inventur.haus.name == namen(NORD):
             positionen += Zaehler(inventur, namen, zeitpunkt).zaehlen(aussparen=True)
+            waage_entfernen(inventur, namen)
             nachtraege_eintragen(inventur, namen, zeitpunkt)
             spaeter_ausscheiden(inventur, namen, inventurarten)
             soll_zaehlt_setzen(inventur, namen)

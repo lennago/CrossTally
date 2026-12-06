@@ -219,6 +219,20 @@ export function removePack(draft, index) {
 }
 
 /**
+ * Whether the scale goes on adopting: it has its row here, and every
+ * weighing row was taken away.
+ *
+ * Like a pack: the row is removed, and the article no longer stands open
+ * here. Until 12/2026 only the weighings went, the row stayed uncounted, and
+ * whoever did not weigh here had to enter a 0. The clarification before
+ * closing asks whether weighing stays at this location, and where the scale
+ * was the article's only row, whether the article does.
+ */
+export function scaleRemoved(draft) {
+    return !!draft?.scale && draft.weighings.every((entry) => entry.removed);
+}
+
+/**
  * Whether this weighing row holds less than the chosen vessel weighs empty.
  *
  * That cannot be: mistyped or the wrong vessel chosen. The server silently
@@ -331,7 +345,9 @@ export async function applyDraft(draft, { inventoryId, location, article }) {
     }
 
     let scale = draft.scale;
-    for (const entry of draft.weighings) {
+    // The row goes, and its weighings with it.
+    if (scaleRemoved(draft)) await removePosition(scale, false, taken);
+    for (const entry of scaleRemoved(draft) ? [] : draft.weighings) {
         if (entry.removed && entry.weighing) {
             await removeWeighing(scale, entry.weighing, false, taken);
             continue;

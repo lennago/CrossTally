@@ -505,6 +505,13 @@ class DemoBestand(TestCase):
         for name, eintraege in bloecke.items():
             with self.subTest(name):
                 self.assertTrue(eintraege, f"Der Block „{name}“ bliebe leer.")
+        # The scale removed in the app, where it was the article's only row.
+        (waage,) = [eintrag for eintrag in klaerung.ungezaehlte_gebinde if eintrag.ganzer_artikel]
+        sahne = Hausartikel.objects.get(
+            haus__name=NORD, artikelnummer=inventories.WAAGE_ENTFERNT[0]
+        )
+        self.assertEqual(waage.artikel.pk, sahne.pk)
+        self.assertTrue(waage.in_der_app_geloescht)
         # The numbers DEMO.md names.
         self.assertEqual(len(klaerung.wiederaufnahmen), 4)
         self.assertEqual(len(klaerung.ohne_soll), 3)

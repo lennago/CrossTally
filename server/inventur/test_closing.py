@@ -1086,6 +1086,62 @@ class WiegenJeOrt(Klaerung):
         Gebinde.objects.filter(pk=self.karton.pk).update(aktiv=False)
         self.assertEqual(klaeren(self.inv).ungezaehlte_gebinde, [])
 
+    def waage_in_der_app_entfernen(self):
+        self.waage.aktiv = False
+        self.waage.save(update_fields=["aktiv"])
+
+    def test_ohne_gebinde_in_der_app_entfernt_fragt_nach_dem_ort(self):
+        """Removed on purpose, the scale was the whole article here: does it stay here at all?"""
+        self.kartonzeile.delete()
+        self.erwartung.gebinde_vorgaben.all().delete()
+        self.waage_in_der_app_entfernen()
+        (eintrag,) = klaeren(self.inv).ungezaehlte_gebinde
+        self.assertTrue(eintrag.ganzer_artikel)
+        self.assertTrue(eintrag.in_der_app_geloescht)
+        self.assertEqual(eintrag.schluessel, f"wiegen-{self.erwartung.pk}")
+        self.assertEqual(eintrag.bezeichnung, "Wiegen, der Artikel geht vom Ort")
+
+    def test_neben_einem_inaktiven_gebinde_in_der_app_entfernt_fragt_nach_dem_ort(self):
+        Gebinde.objects.filter(pk=self.karton.pk).update(aktiv=False)
+        self.kartonzeile.eingabemenge = None
+        self.kartonzeile.save(update_fields=["eingabemenge"])
+        self.waage_in_der_app_entfernen()
+        # The empty pack row is a question of its own.
+        (eintrag,) = [e for e in klaeren(self.inv).ungezaehlte_gebinde if e.vorgabe is None]
+        self.assertTrue(eintrag.ganzer_artikel)
+
+    def test_mit_gezaehltem_gebinde_bleibt_der_artikel_am_ort(self):
+        """A number in a pack row says the article is here. Then the location is no question."""
+        Gebinde.objects.filter(pk=self.karton.pk).update(aktiv=False)
+        self.waage_in_der_app_entfernen()
+        self.assertEqual(klaeren(self.inv).ungezaehlte_gebinde, [])
+
+    def test_mit_gebinde_in_der_app_entfernt_fragt_nur_nach_dem_wiegen(self):
+        self.waage_in_der_app_entfernen()
+        (eintrag,) = klaeren(self.inv).ungezaehlte_gebinde
+        self.assertFalse(eintrag.ganzer_artikel)
+        self.assertTrue(eintrag.in_der_app_geloescht)
+        self.assertEqual(eintrag.bezeichnung, "Wiegen")
+
+    def test_herausnehmen_nimmt_den_artikel_vom_ort(self):
+        self.kartonzeile.delete()
+        self.erwartung.gebinde_vorgaben.all().delete()
+        self.waage_in_der_app_entfernen()
+        bericht = abschliessen(
+            self.inv, Entscheidungen(herausnehmen={f"wiegen-{self.erwartung.pk}"})
+        )
+        self.assertFalse(Erwartung.objects.filter(pk=self.erwartung.pk).exists())
+        self.assertEqual(bericht.herausgenommen, 1)
+        # The article itself stays, only no longer expected here.
+        self.assertTrue(Hausartikel.objects.filter(pk=self.nachos.pk).exists())
+
+    def test_ohne_haken_bleibt_der_artikel_am_ort(self):
+        self.kartonzeile.delete()
+        self.erwartung.gebinde_vorgaben.all().delete()
+        self.waage_in_der_app_entfernen()
+        abschliessen(self.inv, Entscheidungen())
+        self.assertTrue(Erwartung.objects.filter(pk=self.erwartung.pk).exists())
+
     def test_herausnehmen_schaltet_das_wiegen_am_ort_ab(self):
         bericht = abschliessen(
             self.inv, Entscheidungen(herausnehmen={f"wiegen-{self.erwartung.pk}"})
