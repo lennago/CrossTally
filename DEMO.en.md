@@ -604,9 +604,12 @@ included:
 | conflict | A different article group, and twice a quantity per pack that the product does not carry |
 | missing | Two numbers the site carries and the file no longer knows |
 
-As long as a conflict is open, the button stays blocked. With the choice the row
-moves into the block “Resolved conflicts”. The rows the site carries exactly like
-this are not in the plan but only in the message above it.
+The conflicts come first. As long as one is open, it is yellow and the button
+stays blocked. With the choice the row stays in its place and takes on the colour
+of the choice, as every other row does: green for active, light blue for
+inactive, grey for discontinued. The head of every block counts how many rows
+stand on what. The rows the site carries exactly like this are not in the plan
+but only in the message above it.
 
 The export leaves out one article group entirely (“290 Purch - Miscellaneous”). That is
 exactly how inventory management works: you pick the article groups, and they

@@ -1,24 +1,15 @@
 /*
- * The import plan in the browser: rows migrate, product groups keep count.
+ * The import plan in the browser: rows show their state, headings keep count.
  *
- * The plan stands in two levels. Outside the block that says what happens
- * with a row, inside the product group. If someone changes the procedure,
- * the row migrates into the matching block and there into its product
- * group. That is why all blocks between which migration happens keep the
- * same product groups, empty ones too (see 'BaseImportFormSet.bloecke').
- * Here things are only moved, nothing is built.
+ * The plan stands in two levels. Outside the block of one kind of row (new,
+ * conflict, ...), inside the product group. A row keeps its place whatever
+ * is chosen. Rows that jumped into another block with every click lost the
+ * overview. What a row will do shows on the row instead ('data-stand',
+ * coloured by 'site.css') and in the count per state of every heading.
  */
 (function () {
-  // Per block and product group one table body: bloecke["aktiv"]["3"].
-  // Not every plan has every block: a maintained house whose file brings
-  // nothing new has no body for "aktiv", and the conflicts still need
-  // serving. Only a page without any block is none of ours.
-  const bloecke = {};
-  for (const koerper of document.querySelectorAll("[data-block]")) {
-    const block = (bloecke[koerper.dataset.block] ||= {});
-    block[koerper.dataset.warengruppe] = koerper;
-  }
-  if (!Object.keys(bloecke).length) return;
+  const plan = document.querySelector("[data-importplan]");
+  if (!plan) return;
 
   // The conversion to the product exists only where the house counts in a
   // different dimension than the chosen product. The dimension of every
@@ -62,9 +53,20 @@
     return naechste && naechste.hasAttribute("data-hinweis") ? naechste : null;
   }
 
-  // The blocks for creating are named after the procedure that leads into them.
-  function einordnen(zeile) {
+  // A conflict comes without preselection and is open until decided.
+  function stand(zeile) {
     const vorgehen = wert(zeile, "vorgehen");
+    return !vorgehen && wert(zeile, "art") === "konflikt" ? "offen" : vorgehen;
+  }
+
+  function kennzeichnen(zeile) {
+    const vorgehen = wert(zeile, "vorgehen");
+    const neu = stand(zeile);
+    zeile.dataset.stand = neu;
+    const anhang = hinweiszeile(zeile);
+    if (anhang) anhang.dataset.stand = neu;
+    const vermerk = zeile.querySelector("[data-offen-vermerk]");
+    if (vermerk) vermerk.hidden = neu !== "offen";
     // "Leave" touches nothing. The row steps back.
     zeile.classList.toggle("opacity-50", vorgehen === "uebergehen");
     // What the new article arises with is asked only for "Replace".
@@ -85,25 +87,6 @@
           vorgehen === "aktualisieren" && !gewaehlt.checked,
         );
     }
-    // What concerns an existing row stays in its block, except the conflict:
-    // it comes without preselection and counts as resolved with the choice.
-    const art = wert(zeile, "art");
-    let block = null;
-    if (art === "neu") block = bloecke[vorgehen] || bloecke.aktiv;
-    else if (art === "konflikt")
-      block = vorgehen ? bloecke.behoben : bloecke.konflikt;
-    const ziel = block && block[zeile.dataset.warengruppe];
-    if (ziel && zeile.parentElement !== ziel) {
-      const anhang = hinweiszeile(zeile);
-      ziel.appendChild(zeile);
-      if (anhang) ziel.appendChild(anhang);
-      // Otherwise the row would vanish with the click into a collapsed block.
-      let auf = ziel.closest("details");
-      while (auf) {
-        auf.open = true;
-        auf = auf.parentElement && auf.parentElement.closest("details");
-      }
-    }
   }
 
   // A whole product group at once. What the row does not know it leaves
@@ -115,47 +98,66 @@
       );
       if (!knopf || knopf.checked) continue;
       knopf.checked = true;
-      einordnen(zeile);
+      kennzeichnen(zeile);
     }
   }
 
+  // Every block and product group counts the rows below it per state.
   function zaehlen() {
-    for (const [kennung, gruppen] of Object.entries(bloecke)) {
-      let gesamt = 0;
-      for (const [nummer, koerper] of Object.entries(gruppen)) {
-        const anzahl = koerper.querySelectorAll("[data-zeile]").length;
-        gesamt += anzahl;
-        setzen(`[data-anzahl-warengruppe='${kennung}:${nummer}']`, anzahl);
-        const gruppe = document.querySelector(
-          `[data-warengruppe-block='${kennung}:${nummer}']`,
-        );
-        // An empty product group stands there only as a target. Nobody has to see it.
-        if (gruppe) gruppe.hidden = anzahl === 0;
+    for (const bereich of plan.querySelectorAll("[data-zaehlbereich]")) {
+      const anzahl = {};
+      for (const zeile of bereich.querySelectorAll("[data-zeile]"))
+        anzahl[zeile.dataset.stand] = (anzahl[zeile.dataset.stand] || 0) + 1;
+      const kopf = bereich.querySelector(":scope > summary");
+      for (const eintrag of kopf.querySelectorAll("[data-stand-anzahl]")) {
+        const zahl = anzahl[eintrag.dataset.standAnzahl] || 0;
+        eintrag.hidden = zahl === 0;
+        eintrag.querySelector("[data-zahl]").textContent = zahl;
       }
-      setzen(`[data-anzahl-block='${kennung}']`, gesamt);
-      const leer = document.querySelector(`[data-leer-block='${kennung}']`);
-      if (leer) leer.hidden = gesamt > 0;
     }
     sperren();
   }
 
-  function setzen(auswahl, anzahl) {
-    const anzeige = document.querySelector(auswahl);
-    if (anzeige) anzeige.textContent = anzahl;
+  function offeneKonflikte() {
+    return plan.querySelectorAll("[data-zeile][data-stand='offen']");
   }
 
   // Adopting happens only once every conflict is decided. The server has
   // the last word. Here it only shows up earlier.
   function sperren() {
-    const offen = bloecke.konflikt
-      ? document.querySelectorAll("[data-block='konflikt'] [data-zeile]").length
-      : 0;
-    const knopf = document.querySelector("[data-uebernehmen]");
+    const offen = offeneKonflikte().length;
+    const knopf = plan.querySelector("[data-uebernehmen]");
     if (knopf) knopf.disabled = offen > 0;
-    const hinweis = document.querySelector("[data-offene-konflikte]");
+    const hinweis = plan.querySelector("[data-offene-konflikte]");
     if (!hinweis) return;
     hinweis.hidden = offen === 0;
     hinweis.querySelector("[data-offen]").textContent = offen;
+  }
+
+  // Decided conflicts no longer leave the list, so the open ones can stand
+  // anywhere in it. The button goes to the first open one below the last
+  // it went to, and from the end back to the start.
+  let zuletzt = null;
+  function naechsterKonflikt() {
+    const offen = [...offeneKonflikte()];
+    if (!offen.length) return;
+    const danach = zuletzt
+      ? offen.find(
+          (zeile) =>
+            zuletzt.compareDocumentPosition(zeile) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        )
+      : null;
+    const ziel = danach || offen[0];
+    zuletzt = ziel;
+    let auf = ziel.closest("details");
+    while (auf) {
+      auf.open = true;
+      auf = auf.parentElement && auf.parentElement.closest("details");
+    }
+    ziel.scrollIntoView({ block: "center" });
+    const erste = ziel.querySelector("[name$='-vorgehen']");
+    if (erste) erste.focus({ preventScroll: true });
   }
 
   // Two rows on the same product stand out at once instead of only on
@@ -200,13 +202,17 @@
   document.addEventListener("change", (ereignis) => {
     const zeile = ereignis.target.closest("[data-zeile]");
     if (zeile && /-(vorgehen|uebernehmen)$/.test(ereignis.target.name))
-      einordnen(zeile);
+      kennzeichnen(zeile);
     if (zeile && /-ware$/.test(ereignis.target.name)) umrechnungRichten(zeile);
     doppelte_markieren();
     zaehlen();
   });
 
   document.addEventListener("click", (ereignis) => {
+    if (ereignis.target.closest("[data-naechster-konflikt]")) {
+      naechsterKonflikt();
+      return;
+    }
     const knopf = ereignis.target.closest("[data-alle-setzen]");
     if (!knopf) return;
     // The button is in the summary. Without this the click would stick on
@@ -220,7 +226,7 @@
   });
 
   for (const zeile of document.querySelectorAll("[data-zeile]")) {
-    einordnen(zeile);
+    kennzeichnen(zeile);
     umrechnungRichten(zeile);
   }
   doppelte_markieren();

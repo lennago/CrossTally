@@ -600,9 +600,12 @@ sind alle Arten:
 | Konflikt | Eine andere Warengruppe, und zweimal eine Anzahl je Gebinde, die die Ware nicht führt |
 | fehlt | Zwei Nummern, die das Haus führt und die Datei nicht mehr kennt |
 
-Solange ein Konflikt offen ist, bleibt der Knopf gesperrt. Mit der Wahl wandert
-die Zeile in den Block „Behobene Konflikte“. Die Zeilen, die das Haus genau so
-führt, stehen nicht im Plan, sondern nur in der Meldung darüber.
+Die Konflikte stehen oben. Solange einer offen ist, ist er gelb und der Knopf
+gesperrt. Mit der Wahl bleibt die Zeile an ihrem Platz und nimmt die Farbe der
+Wahl an, ebenso jede andere Zeile: Grün für aktiv, Hellblau für inaktiv, Grau für
+eingestellt. Der Kopf jedes Blocks zählt mit, wie viele Zeilen worauf stehen. Die
+Zeilen, die das Haus genau so führt, stehen nicht im Plan, sondern nur in der
+Meldung darüber.
 
 Der Export lässt eine Warengruppe ganz aus („290 EK - Sonstiges“). Genau so
 arbeitet die Warenwirtschaft: man wählt die Warengruppen, und die kommen

@@ -12,6 +12,7 @@ from django.urls import reverse
 from django_project.testing import AngemeldeteSeiten, jahresinventur, skript, stylesheet
 from organisation.models import Haus
 
+from . import services
 from .forms import ImportFormSet
 from .models import (
     Artikelstatus,
@@ -60,6 +61,12 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             for kennung, formen in self.zeilen_je_block(antwort).items()
         }
 
+    @staticmethod
+    def staende(antwort, kennung: str) -> dict[str, int]:
+        """The count per state in the heading of one block, without the zeros."""
+        block = next(b for b in antwort.context["formset"].bloecke() if b.kennung == kennung)
+        return {stand.wert: stand.anzahl for stand in block.staende if stand.anzahl}
+
     def test_hochladen_zeigt_den_plan_und_schreibt_nichts(self):
         antwort = self.hochladen(
             "101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
@@ -70,12 +77,10 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertFalse(Hausartikel.objects.exists())
         self.assertFalse(Warengruppe.objects.exists())
 
-        bloecke = {
-            kennung: len(zeilen) for kennung, zeilen in self.zeilen_je_block(antwort).items()
-        }
-        # Without a count it is a dead entry: discontinued, not inactive. Blocks
-        # for the stock exist only where they contain something.
-        self.assertEqual(bloecke, {"aktiv": 1, "inaktiv": 0, "einstellen": 1, "ignorieren": 0})
+        # One block for everything new. Blocks exist only where they contain something.
+        self.assertEqual(self.bloecke_mit_nummern(antwort), {"neu": ["101001", "101002"]})
+        # Without a count it is a dead entry: discontinued, not inactive.
+        self.assertEqual(self.staende(antwort, "neu"), {"aktiv": 1, "einstellen": 1})
 
     def plan_absenden(self, antwort, **abweichend):
         """Send the shown plan back unchanged, except for 'abweichend'."""
@@ -116,17 +121,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         )
         self.plan_absenden(self.hochladen(*zeilen))
         antwort = self.hochladen(*zeilen)
-        bloecke = self.bloecke_mit_nummern(antwort)
-        self.assertEqual(
-            bloecke,
-            {
-                "aktiv": [],
-                "inaktiv": [],
-                "einstellen": [],
-                "ignorieren": [],
-                "eingestellt": ["101002"],
-            },
-        )
+        self.assertEqual(self.bloecke_mit_nummern(antwort), {"eingestellt": ["101002"]})
         self.assertContains(antwort, "1 Artikel führt Kino Nord schon genau so")
 
         antwort = self.hochladen(zeilen[0])
@@ -137,10 +132,10 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         """Open by default. 'expand.js' remembers what someone collapses."""
         antwort = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         inhalt = antwort.content.decode()
-        # Four blocks for creating, in each once the one product group.
-        self.assertEqual(inhalt.count("<details"), 8)
-        self.assertIn('data-gruppe="import:aktiv" data-anfangs-offen open', inhalt)
-        self.assertIn('data-gruppe="import:aktiv:Warengruppe G"', inhalt)
+        # The block for new articles, in it the one product group.
+        self.assertEqual(inhalt.count("<details"), 2)
+        self.assertIn('data-gruppe="import:neu" data-anfangs-offen open', inhalt)
+        self.assertIn('data-gruppe="import:neu:Warengruppe G"', inhalt)
         self.assertIn("data-alle-gruppen", inhalt)
         self.assertIn("data-anfangs-offen", skript("expand"))
 
@@ -155,26 +150,8 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             for block in antwort.context["formset"].bloecke()
             for gruppe in block.gruppen
         }
-        # Both product groups stand in each of the four blocks: rows migrate
-        # there when someone changes the procedure.
-        self.assertEqual(
-            gruppen,
-            {
-                ("aktiv", "Warengruppe G"): 1,
-                ("aktiv", "Warenfamilie R"): 1,
-                ("inaktiv", "Warengruppe G"): 0,
-                ("inaktiv", "Warenfamilie R"): 0,
-                ("einstellen", "Warengruppe G"): 0,
-                ("einstellen", "Warenfamilie R"): 0,
-                ("ignorieren", "Warengruppe G"): 0,
-                ("ignorieren", "Warenfamilie R"): 0,
-            },
-        )
+        self.assertEqual(gruppen, {("neu", "Warenfamilie R"): 1, ("neu", "Warengruppe G"): 1})
         inhalt = antwort.content.decode()
-        # The same product group carries the same number in every block, otherwise
-        # the script would not find its counterpart when migrating.
-        self.assertIn('data-warengruppe-block="aktiv:2"', inhalt)
-        self.assertIn('data-warengruppe-block="ignorieren:2"', inhalt)
         self.assertIn('data-alle-setzen="ignorieren"', inhalt)
         self.assertIn("data-alle-setzen", skript("import_plan"))
         # The heading of a product group is a grid ('site.css'): the buttons
@@ -200,17 +177,32 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertEqual([wert for wert, _ in block.vorgehen], ["uebergehen", "aktualisieren"])
 
     def test_skript_findet_was_die_seite_bietet(self):
-        """The blocks are named after the procedure leading into them. The script builds on that."""
+        """The row carries its state. The script keeps it current and counts it."""
         inhalt = self.hochladen(
             "101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord"
         ).content.decode()
+        self.assertIn("data-importplan", inhalt)
+        self.assertIn('<tr data-zeile data-stand="aktiv">', inhalt)
         for vorgehen in ("aktiv", "inaktiv", "einstellen", "ignorieren"):
-            self.assertIn(f'data-block="{vorgehen}"', inhalt)
+            self.assertIn(f'data-stand-anzahl="{vorgehen}"', inhalt)
             self.assertIn(f'value="{vorgehen}"', inhalt)
+        self.assertEqual(inhalt.count("data-zaehlbereich"), 2)
         quelle = skript("import_plan")
-        self.assertIn("bloecke[vorgehen]", quelle)
+        self.assertIn("zeile.dataset.stand", quelle)
+        self.assertIn("[data-stand-anzahl]", quelle)
         self.assertIn('wert(zeile, "art")', quelle)
         self.assertIn("[data-nur-bei-ersetzen]", quelle)
+        # Rows no longer move. That was what lost the overview.
+        self.assertNotIn("appendChild", quelle)
+
+    def test_jeder_stand_hat_seine_farbe(self):
+        """Every procedure a row can have is coloured, and the open conflict too."""
+        css = stylesheet("site.css")
+        werte = {wert for wahl in services.VORGEHEN_JE_ART.values() for wert, _ in wahl}
+        for wert in [*werte, "offen"]:
+            with self.subTest(wert=wert):
+                self.assertIn(f'[data-stand="{wert}"]', css)
+                self.assertIn(f'[data-stand-anzahl="{wert}"]', css)
 
     def test_die_waren_stehen_einmal_auf_der_seite(self):
         """All products as options per row: with a thousand rows that was 35 MB."""
@@ -524,11 +516,12 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         konflikt = next(f for f in plan.context["formset"].forms if f.zeilenart == "konflikt")
         self.assertEqual(konflikt["vorgehen"].value(), "")
         self.assertNotIn("checked", str(konflikt["vorgehen"]))
-        # Both blocks stand there: the empty one is the target the row migrates to.
-        bloecke = self.bloecke_mit_nummern(plan)
-        self.assertEqual(bloecke["konflikt"], ["101001"])
-        self.assertEqual(bloecke["behoben"], [])
-        self.assertContains(plan, "Behobene Konflikte")
+        # It stands out as open, and the conflicts come first: only they must be decided.
+        self.assertEqual(konflikt.stand, "offen")
+        self.assertEqual(list(self.bloecke_mit_nummern(plan)), ["konflikt", "neu"])
+        self.assertEqual(self.staende(plan, "konflikt"), {"offen": 1})
+        self.assertContains(plan, '<tr data-zeile data-stand="offen">')
+        self.assertContains(plan, "Noch offen")
 
     def test_offener_konflikt_haelt_das_uebernehmen_auf(self):
         """The other rows do not arise either. Writing happens entirely or not at all."""
@@ -549,8 +542,8 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertTrue(Hausartikel.objects.filter(artikelnummer="101002").exists())
         self.assertFalse(self.cola.ware.gebinde.exists())
 
-    def test_entschiedener_konflikt_steht_bei_den_behobenen(self):
-        """After an error on submit the row stays where the choice moved it."""
+    def test_entschiedener_konflikt_bleibt_an_seinem_platz(self):
+        """After an error on submit the row shows its choice, in the same block."""
         plan = self.konflikt_hochladen()
         formen = plan.context["formset"].forms
         konflikt = next(i for i, f in enumerate(formen) if f.zeilenart == "konflikt")
@@ -560,21 +553,20 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             **{f"plan-{konflikt}-vorgehen": "aktualisieren", f"plan-{andere}-gebinde": "kaputt"},
         )
         self.assertEqual(antwort.status_code, 200)
-        bloecke = self.bloecke_mit_nummern(antwort)
-        self.assertEqual(bloecke["konflikt"], [])
-        self.assertEqual(bloecke["behoben"], ["101001"])
+        self.assertEqual(self.bloecke_mit_nummern(antwort)["konflikt"], ["101001"])
+        self.assertEqual(self.staende(antwort, "konflikt"), {"aktualisieren": 1})
         self.assertNotContains(antwort, "Offene Konflikte: 1.")
 
     def test_skript_sperrt_das_uebernehmen_bei_offenen_konflikten(self):
         inhalt = self.konflikt_hochladen().content.decode()
-        for kennung in ("konflikt", "behoben"):
-            self.assertIn(f'data-block="{kennung}"', inhalt)
         self.assertIn("data-uebernehmen", inhalt)
         self.assertIn("data-offene-konflikte", inhalt)
+        self.assertIn("data-naechster-konflikt", inhalt)
         quelle = skript("import_plan")
-        self.assertIn("bloecke.behoben", quelle)
+        self.assertIn("[data-stand='offen']", quelle)
         self.assertIn("[data-uebernehmen]", quelle)
         self.assertIn("[data-offene-konflikte]", quelle)
+        self.assertIn("[data-naechster-konflikt]", quelle)
 
     def mehrfach_konflikt_hochladen(self):
         """Another product group **and** a quantity the product lacks."""
@@ -592,7 +584,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertNotContains(plan, "data-nur-bei-aendern")
 
     def test_skript_laeuft_auch_ohne_neue_artikel(self):
-        """A maintained house: the file brings only a conflict, no body for "aktiv".
+        """A maintained house: the file brings only a conflict, no block for new articles.
 
         The script used to bail out on the missing block, and with it the
         group buttons and the lock on the submit button were dead.
@@ -600,11 +592,10 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.konflikt_hochladen()
         plan = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         inhalt = plan.content.decode()
-        self.assertNotIn('data-block="aktiv"', inhalt)
-        self.assertIn('data-block="konflikt"', inhalt)
-        quelle = skript("import_plan")
-        self.assertNotIn("bloecke.aktiv) return", quelle)
-        self.assertIn("Object.keys(bloecke).length", quelle)
+        self.assertNotIn('data-gruppe="import:neu"', inhalt)
+        self.assertIn('data-gruppe="import:konflikt"', inhalt)
+        # The script asks for the plan, not for a block.
+        self.assertIn('querySelector("[data-importplan]")', skript("import_plan"))
 
     def test_mehrere_abweichungen_lassen_sich_einzeln_uebernehmen(self):
         plan = self.mehrfach_konflikt_hochladen()
@@ -819,8 +810,8 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertEqual(antwort.status_code, 302)
         self.assertEqual(Hausartikel.objects.filter(haus=self.haus, aktiv=True).count(), 1)
 
-    def test_umgestellte_zeile_landet_im_richtigen_block(self):
-        """After an error the server rebuilds the blocks. The row follows along."""
+    def test_umgestellte_zeile_behaelt_ihren_platz(self):
+        """After an error the row shows its new state, in its place."""
         antwort = self.plan_absenden(
             self.hochladen(
                 "101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
@@ -829,9 +820,9 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             **{"plan-0-vorgehen": "inaktiv", "plan-1-gebinde": "kaputt"},
         )
         self.assertEqual(antwort.status_code, 200)
-        bloecke = self.bloecke_mit_nummern(antwort)
-        self.assertEqual(bloecke["inaktiv"], ["101001"])
-        self.assertEqual(bloecke["aktiv"], ["101002"])
+        self.assertEqual(self.bloecke_mit_nummern(antwort), {"neu": ["101001", "101002"]})
+        self.assertEqual(self.staende(antwort, "neu"), {"aktiv": 1, "inaktiv": 1})
+        self.assertContains(antwort, '<tr data-zeile data-stand="inaktiv">')
 
     def test_einheit_steht_in_der_tabelle(self):
         antwort = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")

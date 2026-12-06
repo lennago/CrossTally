@@ -2968,26 +2968,17 @@ msgstr ""
 "Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. Wie "
 "viele %(ware)s ein %(haus)s ist, weiß nur, wer die Ware kennt."
 
-msgid "Wird aktiv angelegt"
-msgstr "Wird aktiv angelegt"
-
-msgid "Wird inaktiv angelegt"
-msgstr "Wird inaktiv angelegt"
-
-msgid "Wird eingestellt angelegt"
-msgstr "Wird eingestellt angelegt"
-
-msgid "Wird nicht gezählt (nicht zählbar)"
-msgstr "Wird nicht gezählt (nicht zählbar)"
-
-msgid "Eingestellt, lässt sich zurückholen"
-msgstr "Eingestellt, lässt sich zurückholen"
+msgid "Offen"
+msgstr "Offen"
 
 msgid "Konflikte mit dem Bestand"
 msgstr "Konflikte mit dem Bestand"
 
-msgid "Behobene Konflikte"
-msgstr "Behobene Konflikte"
+msgid "Neue Artikel"
+msgstr "Neue Artikel"
+
+msgid "Eingestellt, lässt sich zurückholen"
+msgstr "Eingestellt, lässt sich zurückholen"
 
 msgid "Nummer mit anderer Bezeichnung"
 msgstr "Nummer mit anderer Bezeichnung"
@@ -6397,6 +6388,10 @@ msgstr ""
 "Nicht bestätigt, denn die Anmeldung ist abgelaufen. Bitte melde dich neu "
 "an."
 
+msgctxt "hinter einer Zahl"
+msgid "Artikel"
+msgstr "Artikel"
+
 msgid "Wird geholt …"
 msgstr "Wird geholt …"
 
@@ -8114,15 +8109,11 @@ msgstr ""
 "Einheit stehen fest, sie kommen aus der Datei. Fehlende Warengruppen "
 "entstehen von selbst."
 
-msgctxt "hinter einer Zahl"
-msgid "Artikel"
-msgstr "Artikel"
-
-msgid "Nichts in dieser Gruppe."
-msgstr "Nichts in dieser Gruppe."
-
 msgid "Ganze Warengruppe setzen"
 msgstr "Ganze Warengruppe setzen"
+
+msgid "Noch offen"
+msgstr "Noch offen"
 
 msgid "Jetzt übernehmen"
 msgstr "Jetzt übernehmen"
@@ -8132,6 +8123,9 @@ msgstr "Offene Konflikte:"
 
 msgid ". Übernommen wird erst, wenn über jeden entschieden ist."
 msgstr ". Übernommen wird erst, wenn über jeden entschieden ist."
+
+msgid "Zum nächsten offenen"
+msgstr "Zum nächsten offenen"
 
 msgid ""
 "Alles wird in einem Zug geschrieben. Eine Zeile, die sich nicht "

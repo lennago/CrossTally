@@ -1,0 +1,12 @@
+{% load i18n %}
+{# The count per state in the heading of an import plan block or product      #}
+{# group. Every state of the block stands there, the empty ones hidden: the   #}
+{# script only updates numbers ('import_plan.js'). The dot carries the colour #}
+{# of the state ('site.css'), the word says it.                               #}
+{# Call: {% include "components/plan_states.html" with staende=… anzahl=… %}   #}
+<span class="planstaende small">
+    {% for stand in staende %}
+    <span class="planstand" data-stand-anzahl="{{ stand.wert }}" {% if not stand.anzahl %}hidden{% endif %}>{{ stand.text }} <span data-zahl>{{ stand.anzahl }}</span></span>
+    {% endfor %}
+    <span class="text-body-secondary text-nowrap">{{ anzahl }} {% translate "Artikel" context "hinter einer Zahl" %}</span>
+</span>
