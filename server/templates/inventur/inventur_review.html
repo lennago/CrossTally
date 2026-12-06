@@ -53,22 +53,29 @@
     {# as in the counting app ('Inventur.differenz_von_hand'). An ordinary form, #}
     {# outside the one of the list: the page comes anew, with or without the    #}
     {# field for the difference. Open notes go out on leaving ('notes.js').     #}
+    {# Both states have a sentence on the left and the button on the right, so #}
+    {# the button stays where it was clicked. Offered to switch on, there is no #}
+    {# target, and the box stands out: without it the list has no difference.  #}
     {% if von_hand_umschaltbar %}
     <form method="post" action="{% url 'inventur_differenz_von_hand' inventur.pk %}"
-        class="d-flex align-items-center flex-wrap gap-2 small mb-3">
+        class="alert {% if inventur.differenz_von_hand %}alert-secondary{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 small mb-3">
         {% csrf_token %}
         <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
         {% if inventur.differenz_von_hand %}
         <input type="hidden" name="an" value="0">
+        <span>
+            {% translate "Die Differenz wird je Artikel von Hand aus der Warenwirtschaft eingetragen." %}
+        </span>
         <button class="btn btn-outline-secondary btn-sm" type="submit">
             {% translate "Differenz von Hand ausschalten" %}
         </button>
         {% else %}
         <input type="hidden" name="an" value="1">
-        <span class="text-body-secondary">
+        <span>
+            <strong>{% translate "Kein Sollbestand." %}</strong>
             {% translate "Keine Datei mit dem Bestand? Dann lässt sich die Differenz aus der Warenwirtschaft je Artikel eintragen." %}
         </span>
-        <button class="btn btn-outline-secondary btn-sm" type="submit">
+        <button class="btn btn-primary btn-sm" type="submit">
             {% translate "Differenz von Hand eintragen" %}
         </button>
         {% endif %}
