@@ -209,6 +209,146 @@ details > summary {
   }
 }
 
+/* The import plan keeps every row in its place and shows on the row what it
+   will do: the chosen button is filled, a bar on the left of the row and the
+   dot in the count of the heading carry the same colour. The word on the
+   button says it too, the colour only helps to skim. Green is created
+   active, light blue inactive, grey discontinued, dark not countable, the
+   primary colour changes something existing. "Leave" stays neutral, and an
+   open conflict stands in the warning colour. White text reads at least
+   4.5:1 on every fill ('import_plan.js' sets 'data-stand'). */
+[data-importplan] {
+  --stand-lassen: var(--bs-secondary-bg);
+  --stand-dunkel: #343a40;
+  --stand-dunkel-schrift: #fff;
+}
+
+[data-bs-theme="dark"] [data-importplan] {
+  --stand-dunkel: #dee2e6;
+  --stand-dunkel-schrift: #000;
+}
+
+/* The default without weight: ':is()' would take the weight of its heaviest
+   entry and win over the colours below. */
+:where([data-importplan])
+  :where([data-stand], [data-stand-anzahl], .btn-check + .btn) {
+  --stand-farbe: transparent;
+  --stand-schrift: #fff;
+}
+
+[data-importplan]
+  :is(
+    [data-stand="aktiv"],
+    [data-stand-anzahl="aktiv"],
+    [value="aktiv"] + .btn
+  ) {
+  --stand-farbe: #198754;
+}
+
+[data-importplan]
+  :is(
+    [data-stand="inaktiv"],
+    [data-stand-anzahl="inaktiv"],
+    [value="inaktiv"] + .btn
+  ) {
+  --stand-farbe: #0dcaf0;
+  --stand-schrift: #000;
+}
+
+[data-importplan]
+  :is(
+    [data-stand="einstellen"],
+    [data-stand-anzahl="einstellen"],
+    [value="einstellen"] + .btn
+  ) {
+  --stand-farbe: #6c757d;
+}
+
+[data-importplan]
+  :is(
+    [data-stand="ignorieren"],
+    [data-stand-anzahl="ignorieren"],
+    [value="ignorieren"] + .btn
+  ) {
+  --stand-farbe: var(--stand-dunkel);
+  --stand-schrift: var(--stand-dunkel-schrift);
+}
+
+[data-importplan]
+  :is(
+    [data-stand="aktualisieren"],
+    [data-stand-anzahl="aktualisieren"],
+    [value="aktualisieren"] + .btn,
+    [data-stand="ersetzen"],
+    [data-stand-anzahl="ersetzen"],
+    [value="ersetzen"] + .btn,
+    [data-stand="zurueckholen"],
+    [data-stand-anzahl="zurueckholen"],
+    [value="zurueckholen"] + .btn
+  ) {
+  --stand-farbe: #0b5ed7;
+}
+
+[data-importplan]
+  :is(
+    [data-stand="uebergehen"],
+    [data-stand-anzahl="uebergehen"],
+    [value="uebergehen"] + .btn
+  ) {
+  --stand-farbe: var(--stand-lassen);
+  --stand-schrift: var(--bs-body-color);
+}
+
+[data-importplan] :is([data-stand="offen"], [data-stand-anzahl="offen"]) {
+  --stand-farbe: #ffc107;
+}
+
+[data-importplan] .btn-check[type="radio"]:checked + .btn {
+  --bs-btn-active-bg: var(--stand-farbe);
+  --bs-btn-active-border-color: var(--stand-farbe);
+  --bs-btn-active-color: var(--stand-schrift);
+}
+
+/* "Leave" has a light fill. Its border keeps it apart from its neighbours. */
+[data-importplan] .btn-check[value="uebergehen"]:checked + .btn {
+  --bs-btn-active-border-color: var(--bs-secondary-color);
+}
+
+/* Bootstrap paints hover and stripes of a cell as an inset shadow. The bar
+   goes on top of that instead of replacing it. */
+[data-importplan] tr[data-stand] > td:first-child {
+  box-shadow:
+    inset 0.3rem 0 0 var(--stand-farbe),
+    inset 0 0 0 9999px
+      var(
+        --bs-table-bg-state,
+        var(--bs-table-bg-type, var(--bs-table-accent-bg))
+      );
+}
+
+.planstaende {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.planstand {
+  white-space: nowrap;
+}
+
+.planstand::before {
+  content: "";
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  background: var(--stand-farbe);
+  border: 1px solid var(--bs-secondary-color);
+}
+
 /* A ticked entry in a multiple choice as a button row ('button_group.html')
    carries a check mark. Its fill alone did not say whether it was chosen or
    only hovered. A single choice needs none: there only one button is filled. */

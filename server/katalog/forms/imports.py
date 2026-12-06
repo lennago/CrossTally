@@ -151,10 +151,9 @@ class GeteilteWarenwahl(forms.ModelChoiceField):
 #: Where the options stand on the import page ('json_script').
 WARENOPTIONEN = "ware-optionen"
 
-#: The block for conflicts that have already been decided. No kind and no
-#: procedure, only a place on the page, which is why the id stands here and
-#: not in 'services'.
-BEHOBEN = "behoben"
+#: The state of a conflict nobody has decided yet. No procedure, only a mark
+#: on the page, which is why it stands here and not in 'services'.
+OFFEN = "offen"
 
 #: The rows of the plan in the form: 'plan-0-name'.
 PLAN_PRAEFIX = "plan"
@@ -458,6 +457,16 @@ class ImportZeileForm(forms.Form):
         )
 
     @property
+    def stand(self) -> str:
+        """What the row stands for on the page: its procedure, or open.
+
+        The row keeps its place in the plan, and the state shows on the row
+        itself (colour and count, 'import_plan.js'). Rows that jumped from
+        block to block with every click lost the overview.
+        """
+        return OFFEN if self.ist_offener_konflikt else str(self["vorgehen"].value() or "")
+
+    @property
     def hinweiszeilen(self) -> list[str]:
         return [zeile for zeile in str(self["hinweise"].value() or "").splitlines() if zeile]
 
@@ -577,36 +586,68 @@ class ImportZeileForm(forms.Form):
 
 
 @dataclass
-class Warengruppenblock:
-    """A product group within a block of the plan.
+class Planstand:
+    """How many rows of a block or product group stand on one procedure."""
 
-    'nummer' is the id for the script. The name is no good for that: it comes
-    from the inventory management system and may contain anything an
-    attribute selector does not tolerate.
+    wert: str
+    text: Beschriftung
+    anzahl: int
+
+
+def planstaende(wahl, zeilen: list) -> list[Planstand]:
+    """The count per procedure, in the order of the buttons.
+
+    Every procedure stands there, the empty ones too: the script only updates
+    the numbers and hides what is zero.
     """
+    anzahl: dict[str, int] = defaultdict(int)
+    for form in zeilen:
+        anzahl[form.stand] += 1
+    return [Planstand(wert, text, anzahl[wert]) for wert, text in wahl]
 
-    nummer: int
+
+@dataclass
+class Warengruppenblock:
+    """A product group within a block of the plan."""
+
     name: str
+    #: The procedures of the block, for the count per procedure.
+    wahl: list[tuple[str, Beschriftung]]
     zeilen: list = field(default_factory=list)
 
     @property
     def anzeige(self) -> str | Beschriftung:
         return OHNE_WARENGRUPPE_ANZEIGE if self.name == OHNE_WARENGRUPPE else self.name
 
+    @property
+    def staende(self) -> list[Planstand]:
+        return planstaende(self.wahl, self.zeilen)
+
 
 @dataclass
 class Planblock:
-    """A block of the plan, grouped by product groups."""
+    """A block of the plan: all rows of one kind, grouped by product groups."""
 
+    #: The kind of the rows in it. It says which procedures they offer.
     kennung: str
     titel: Beschriftung
-    #: The kind of the rows in it. It says which procedures the bulk button offers.
-    art: str
     gruppen: list[Warengruppenblock] = field(default_factory=list)
 
     @property
     def anzahl(self) -> int:
         return sum(len(gruppe.zeilen) for gruppe in self.gruppen)
+
+    @property
+    def wahl(self) -> list[tuple[str, Beschriftung]]:
+        """Every state a row of the block can have. An open conflict comes first."""
+        wahl = list(services.VORGEHEN_JE_ART.get(self.kennung, ()))
+        if self.kennung == services.KONFLIKT:
+            wahl.insert(0, (OFFEN, _("Offen")))
+        return wahl
+
+    @property
+    def staende(self) -> list[Planstand]:
+        return planstaende(self.wahl, [form for gruppe in self.gruppen for form in gruppe.zeilen])
 
     @property
     def vorgehen(self) -> list[tuple[str, Beschriftung]]:
@@ -617,7 +658,7 @@ class Planblock:
         """
         return [
             (wert, text)
-            for wert, text in services.VORGEHEN_JE_ART.get(self.art, ())
+            for wert, text in services.VORGEHEN_JE_ART.get(self.kennung, ())
             if wert != services.ERSETZEN
         ]
 
@@ -626,8 +667,9 @@ class BaseImportFormSet(forms.BaseFormSet):
     """The import plan as a whole.
 
     Sorts the rows for display into the blocks that stand one below the other
-    in the form: at the top what would arise new (one block per status),
-    below it what would concern an existing row.
+    in the form, one per kind of row: at the top the conflicts, because only
+    they must be decided, then what would arise new, below it what would
+    concern an existing row otherwise.
 
     And watches over no product being carried twice in the house. Per house
     the partial index allows only one active or inactive house article per
@@ -636,32 +678,15 @@ class BaseImportFormSet(forms.BaseFormSet):
     writing, as a server error.
     """
 
-    #: The blocks in the order of the page. For a new article the procedure
-    #: decides about the block, otherwise the kind of the row. The ids are
-    #: therefore their values, and the script gets by without a table.
-    BLOECKE_NEU = (
-        (services.AKTIV, _("Wird aktiv angelegt")),
-        (services.INAKTIV, _("Wird inaktiv angelegt")),
-        (services.EINSTELLEN, _("Wird eingestellt angelegt")),
-        (services.IGNORIEREN, _("Wird nicht gezählt (nicht zählbar)")),
-    )
-    BLOECKE_BESTAND = (
-        (services.EINGESTELLT, _("Eingestellt, lässt sich zurückholen")),
+    #: The blocks in the order of the page. The ids are the kinds of the rows.
+    #: A row stays in its block whatever is chosen, the choice shows on the row.
+    BLOECKE = (
         (services.KONFLIKT, _("Konflikte mit dem Bestand")),
-        (BEHOBEN, _("Behobene Konflikte")),
+        (services.NEU, _("Neue Artikel")),
+        (services.EINGESTELLT, _("Eingestellt, lässt sich zurückholen")),
         (services.UMBENANNT, _("Nummer mit anderer Bezeichnung")),
         (services.FEHLT, _("Fehlt in der Datei")),
     )
-
-    #: Which kind sits in which block. The four for creating all carry the
-    #: same, because there the procedure decides about the block.
-    ART_JE_BLOCK = {
-        services.AKTIV: services.NEU,
-        services.INAKTIV: services.NEU,
-        services.EINSTELLEN: services.NEU,
-        services.IGNORIEREN: services.NEU,
-        BEHOBEN: services.KONFLIKT,
-    }
 
     #: The house imported into. Without it only the comparison with the
     #: database drops away, the one within the plan remains.
@@ -1009,68 +1034,23 @@ class BaseImportFormSet(forms.BaseFormSet):
     def bloecke(self) -> list[Planblock]:
         """The rows per block and within it per product group.
 
-        Blocks for the stock are only there if they contain something. The four
-        for creating are always there: between them the rows migrate in the
-        browser, and an empty block is a target there. For the same reason the
-        two blocks for conflicts are only there together, because a conflict
-        comes without preselection and migrates to the resolved ones with the
-        decision.
-
-        The same consideration applies one level down: where rows can migrate,
-        all involved blocks keep the same product groups, the empty ones too. The
-        script then only moves instead of building tables. Empty product groups
-        it hides.
+        Only blocks and product groups that contain something are there. Rows
+        never move between them, so an empty one would never fill.
         """
         zeilen: dict[str, dict[str, list]] = defaultdict(lambda: defaultdict(list))
         for form in self.forms:
-            zeilen[self._blockname(form)][form.warengruppenname].append(form)
-        konflikte = (services.KONFLIKT, BEHOBEN)
-        mit_konflikten = any(zeilen[kennung] for kennung in konflikte)
-        gezeigt = [
-            Planblock(kennung, titel, self.ART_JE_BLOCK.get(kennung, kennung))
-            for kennung, titel in self.BLOECKE_NEU
-        ]
-        gezeigt += [
-            Planblock(kennung, titel, self.ART_JE_BLOCK.get(kennung, kennung))
-            for kennung, titel in self.BLOECKE_BESTAND
-            if zeilen[kennung] or (mit_konflikten and kennung in konflikte)
-        ]
-        self._gruppen_fuellen(gezeigt, zeilen)
-        return gezeigt
-
-    @staticmethod
-    def _blockname(form) -> str:
-        """In which block the row stands. For a new one the procedure says it."""
-        art = form.zeilenart
-        if art == services.KONFLIKT:
-            return services.KONFLIKT if form.ist_offener_konflikt else BEHOBEN
-        if art != services.NEU:
-            return art
-        vorgehen = form["vorgehen"].value()
-        return vorgehen if vorgehen in dict(BaseImportFormSet.BLOECKE_NEU) else services.AKTIV
-
-    def _gruppen_fuellen(
-        self, gezeigt: list[Planblock], zeilen: dict[str, dict[str, list]]
-    ) -> None:
-        """Distributes the rows onto the product groups and numbers them.
-
-        The number applies to the whole page: the same product group has the
-        same in every block, otherwise the script would not find its counterpart
-        when migrating.
-        """
-        namen = sorted({name for gruppen in zeilen.values() for name in gruppen})
-        nummern = {name: nummer for nummer, name in enumerate(namen, start=1)}
-        # Where rows migrate to, all blocks need the same product groups.
-        gemeinsam: dict[str, list[str]] = defaultdict(list)
-        for block in gezeigt:
-            if block.art in (services.NEU, services.KONFLIKT):
-                gemeinsam[block.art] += zeilen[block.kennung]
-        for block in gezeigt:
-            vorrat = gemeinsam.get(block.art) or list(zeilen[block.kennung])
+            zeilen[form.zeilenart][form.warengruppenname].append(form)
+        gezeigt = []
+        for kennung, titel in self.BLOECKE:
+            if not zeilen[kennung]:
+                continue
+            block = Planblock(kennung, titel)
             block.gruppen = [
-                Warengruppenblock(nummern[name], name, zeilen[block.kennung][name])
-                for name in sorted(set(vorrat))
+                Warengruppenblock(name, block.wahl, zeilen[kennung][name])
+                for name in sorted(zeilen[kennung])
             ]
+            gezeigt.append(block)
+        return gezeigt
 
 
 # Django's default takes at most 2,000 rows back and shows only those again

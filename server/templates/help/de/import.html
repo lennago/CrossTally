@@ -18,10 +18,21 @@
     das waren, steht in der Meldung über dem Plan.
 </p>
 <p>
-    Jeder Block ist nach <strong>Warengruppen</strong> gegliedert, und beide Ebenen
-    lassen sich auf- und zuklappen. Im Kopf einer Warengruppe stehen Knöpfe, die alle
-    ihre Zeilen auf einmal setzen. So ist eine ganze Warengruppe mit einem Klick
-    erledigt, etwa Pfand und Gutscheine als <em>Nicht zählbar</em>.
+    Oben stehen die <strong>Konflikte</strong>, denn nur über sie muss entschieden werden.
+    Darunter folgen die neuen Artikel und was sonst den Bestand betrifft. Jeder Block ist
+    nach <strong>Warengruppen</strong> gegliedert, und beide Ebenen lassen sich auf- und
+    zuklappen. Im Kopf einer Warengruppe stehen Knöpfe, die alle ihre Zeilen auf einmal
+    setzen. So ist eine ganze Warengruppe mit einem Klick erledigt, etwa Pfand und
+    Gutscheine als <em>Nicht zählbar</em>.
+</p>
+<p>
+    Eine Zeile bleibt an ihrem Platz, was auch gewählt ist. Was mit ihr geschieht, zeigt
+    ihre <strong>Farbe</strong>: die gewählte Taste ist gefüllt, und ein Streifen am linken
+    Rand der Zeile hat dieselbe Farbe. Grün heißt aktiv anlegen, Hellblau inaktiv, Grau
+    eingestellt und Dunkel nicht zählbar. Blau ändert etwas, das es schon gibt, und Gelb
+    ist ein Konflikt, über den noch nicht entschieden ist. <em>Lassen</em> rückt die Zeile
+    blass in den Hintergrund. Der Kopf jedes Blocks und jeder Warengruppe zählt mit, wie
+    viele Zeilen gerade worauf stehen.
 </p>
 <p>
     Ein Plan hat höchstens <strong>{{ hoechstens_planzeilen }} Zeilen</strong>, denn er geht
@@ -38,8 +49,7 @@
     Zähl-App lässt er sich ganz hinten hinzuzählen, wenn die Inventur seine Inventurart
     zählt. So ist es vorgeschlagen, wenn in der Datei keine Anzahl je Gebinde steht. <em>Nicht zählbar</em>
     legt die Ware in die Warenfamilie „Nicht zählbar“: für Pfand, Gutscheine und alles,
-    was die Warenwirtschaft als Artikel führt, ohne dass es einer ist. Das gilt in jedem Haus. Ein
-    Klick schiebt die Zeile in den passenden Block. Gar nicht anlegen lässt sich ein
+    was die Warenwirtschaft als Artikel führt, ohne dass es einer ist. Das gilt in jedem Haus. Gar nicht anlegen lässt sich ein
     Artikel nicht. Er stünde sonst bei jedem Import wieder hier.
 </p>
 <p>
@@ -59,8 +69,11 @@
     Der Artikel wird geführt, aber die Datei sagt etwas anderes: eine andere Warengruppe,
     eine andere Einheit oder eine Anzahl je Gebinde, die bei der Ware nicht hinterlegt
     ist. Vorgewählt ist nichts: über jeden Konflikt wird eigens entschieden, und solange
-    einer offen ist, lässt sich der Plan nicht übernehmen. Mit der Wahl wandert die Zeile
-    zu den <strong>behobenen Konflikten</strong>. Dort lässt sich die Wahl noch ändern.
+    einer offen ist, lässt sich der Plan nicht übernehmen. Ein offener Konflikt ist gelb
+    und trägt den Vermerk <strong>Noch offen</strong>. Mit der Wahl nimmt er ihre Farbe an
+    und bleibt, wo er ist. Die Wahl lässt sich bis zum Übernehmen ändern. Unten neben
+    „Jetzt übernehmen“ steht, wie viele noch offen sind, und <em>Zum nächsten offenen</em>
+    springt hin.
     <em>Lassen</em> rührt nichts an. Die Zeile steht dann beim nächsten Import
     wieder hier. <em>Ändern</em> übernimmt die Warengruppe und die Einheit aus der
     Datei, dazu die gewählte Ware und die Gebinde, die im Feld stehen.

@@ -31,7 +31,7 @@
     {# from them (see 'NurGewaehlteOption').                                 #}
     {{ formset.optionen|json_script:"ware-optionen" }}
 
-    <form method="post" novalidate>
+    <form method="post" novalidate data-importplan>
         {% csrf_token %}
         <input type="hidden" name="schritt" value="uebernehmen">
         <input type="hidden" name="format" value="{{ format }}">
@@ -45,26 +45,17 @@
         {% for block in formset.bloecke %}
         {# Open by default: work happens here, not looking up. What someone      #}
         {# collapses is remembered by 'expand.js'. A block with an error message #}
-        {# stays open nonetheless.                                               #}
-        <details class="border rounded mb-3" data-gruppe="import:{{ block.kennung }}" data-anfangs-offen open>
-            <summary class="px-3 py-2 bg-body-tertiary d-flex justify-content-between gap-3">
+        {# stays open nonetheless. A row never leaves its block: what is chosen  #}
+        {# shows on the row and in the count per state of the heading.          #}
+        <details class="border rounded mb-3" data-gruppe="import:{{ block.kennung }}" data-anfangs-offen open data-zaehlbereich>
+            <summary class="px-3 py-2 bg-body-tertiary d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <strong>{{ block.titel }}</strong>
-                <span class="text-body-secondary small">
-                    <span data-anzahl-block="{{ block.kennung }}">{{ block.anzahl }}</span> {% translate "Artikel" context "hinter einer Zahl" %}
-                </span>
+                {% include "components/plan_states.html" with staende=block.staende anzahl=block.anzahl %}
             </summary>
 
-            <div class="text-center text-body-secondary py-4" data-leer-block="{{ block.kennung }}"
-                {% if block.anzahl %}hidden{% endif %}>
-                {% translate "Nichts in dieser Gruppe." %}
-            </div>
-
-            {# One level down the product groups. Empty ones are included as long #}
-            {# as rows can move into this block, and are hidden.                  #}
             {% for gruppe in block.gruppen %}
             <details class="border-top" data-gruppe="import:{{ block.kennung }}:{{ gruppe.name }}"
-                data-warengruppe-block="{{ block.kennung }}:{{ gruppe.nummer }}"
-                data-anfangs-offen open {% if not gruppe.zeilen %}hidden{% endif %}>
+                data-warengruppe-block data-anfangs-offen open data-zaehlbereich>
                 {# A grid ('warengruppen-kopf'): the buttons stand in the middle of  #}
                 {# every group, however long its name. A long name is shortened,    #}
                 {# the whole one is in the tooltip.                                 #}
@@ -77,9 +68,7 @@
                         <button type="button" class="btn btn-outline-secondary" data-alle-setzen="{{ wert }}">{{ text }}</button>
                         {% endfor %}
                     </span>
-                    <span class="text-body-secondary small text-nowrap">
-                        <span data-anzahl-warengruppe="{{ block.kennung }}:{{ gruppe.nummer }}">{{ gruppe.zeilen|length }}</span> {% translate "Artikel" context "hinter einer Zahl" %}
-                    </span>
+                    {% include "components/plan_states.html" with staende=gruppe.staende anzahl=gruppe.zeilen|length %}
                 </summary>
 
                 <div class="table-responsive">
@@ -95,12 +84,11 @@
                                 <th class="breite-19" scope="col">{% translate "Vorgehen" %}</th>
                             </tr>
                         </thead>
-                        {# The rows move by script between the blocks and there into their #}
-                        {# product group. Django reads them via the field names, not via   #}
-                        {# their position.                                                 #}
-                        <tbody data-block="{{ block.kennung }}" data-warengruppe="{{ gruppe.nummer }}">
+                        {# 'data-stand' colours the row by what it will do ('site.css'). #}
+                        {# The script keeps it current.                                  #}
+                        <tbody>
                             {% for zeile in gruppe.zeilen %}
-                            <tr data-zeile data-warengruppe="{{ gruppe.nummer }}">
+                            <tr data-zeile data-stand="{{ zeile.stand }}">
                                 <td class="font-monospace text-body-secondary align-top pt-3">
                                     {{ zeile.artikelnummer.value }}
                                     {# Only those with a value: every row travels back with the  #}
@@ -157,6 +145,11 @@
                                 </td>
                                 {% endif %}
                                 <td>
+                                    {% if zeile.zeilenart == "konflikt" %}
+                                    {# Undecided. Hidden by the script once a choice is made. #}
+                                    <span class="badge text-bg-warning mb-1" data-offen-vermerk
+                                        {% if not zeile.ist_offener_konflikt %}hidden{% endif %}>{% translate "Noch offen" %}</span>
+                                    {% endif %}
                                     {% include "components/button_group.html" with feld=zeile.vorgehen %}
                                     {% if zeile.zeilenart == "umbenannt" %}
                                     {# Only asked with "Replace", the script  #}
@@ -176,7 +169,7 @@
                                 </td>
                             </tr>
                             {% if zeile.hinweiszeilen %}
-                            <tr class="tabellenzeile-auffaellig" data-hinweis>
+                            <tr class="tabellenzeile-auffaellig" data-hinweis data-stand="{{ zeile.stand }}">
                                 <td colspan="7" class="small">
                                     {% for text in zeile.hinweiszeilen %}<div>{{ text }}</div>{% endfor %}
                                 </td>
@@ -198,6 +191,8 @@
             <a href="{{ haus.get_absolute_url }}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
             <span class="text-danger small" data-offene-konflikte hidden>
                 {% translate "Offene Konflikte:" %} <span data-offen></span>{% translate ". Übernommen wird erst, wenn über jeden entschieden ist." %}
+                {# Rows no longer gather at the top once decided. This finds the next open one. #}
+                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-naechster-konflikt>{% translate "Zum nächsten offenen" %}</button>
             </span>
             <span class="text-body-secondary small">
                 {% translate "Alles wird in einem Zug geschrieben. Eine Zeile, die sich nicht übernehmen lässt, bleibt liegen und wird danach genannt. Die anderen gehen durch." %}

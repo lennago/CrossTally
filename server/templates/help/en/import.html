@@ -19,10 +19,21 @@
     everything not countable. How many those were is stated in the message above the plan.
 </p>
 <p>
-    Every block is structured by <strong>article group</strong>, and both levels can be
-    expanded and collapsed. The head of an article group carries buttons that set all of
-    its lines at once. A whole article group is thus done with one click, deposits and
-    vouchers as <em>Not countable</em>, for instance.
+    The <strong>conflicts</strong> come first, because only they must be decided. Below
+    them follow the new articles and whatever else concerns the existing records. Every
+    block is structured by <strong>article group</strong>, and both levels can be expanded
+    and collapsed. The head of an article group carries buttons that set all of its lines
+    at once. A whole article group is thus done with one click, deposits and vouchers as
+    <em>Not countable</em>, for instance.
+</p>
+<p>
+    A line stays in its place, whatever is chosen. What happens to it shows in its
+    <strong>colour</strong>: the chosen button is filled, and a bar on the left edge of the
+    line has the same colour. Green means create as active, light blue inactive, grey
+    discontinued and dark not countable. Blue changes something that already exists, and
+    yellow is a conflict not yet decided. <em>Leave</em> fades the line into the
+    background. The head of every block and every article group counts how many lines
+    currently stand on what.
 </p>
 <p>
     A plan has at most <strong>{{ hoechstens_planzeilen }} lines</strong>, because applying it
@@ -40,7 +51,7 @@
     its inventory type. That is what is suggested when the file holds no quantity per pack. <em>Not
     countable</em> puts the product into the family “Not countable”: for deposits, vouchers
     and everything the merchandise management system carries as an article without it being one. That applies at every
-    site. One click moves the line into the matching block. An article cannot be left
+    site. An article cannot be left
     uncreated. It would otherwise show up here at every import again.
 </p>
 <p>
@@ -60,8 +71,10 @@
     The article is carried, but the file says something else: a different article group, a
     different unit or a quantity per pack that is not kept on the product. Nothing is
     preselected: every conflict is decided separately, and as long as one is open the plan
-    cannot be applied. With the choice the line moves to the <strong>resolved
-    conflicts</strong>. The choice can still be changed there. <em>Leave</em> touches
+    cannot be applied. An open conflict is yellow and marked <strong>Still open</strong>.
+    With the choice it takes on that choice's colour and stays where it is. The choice can
+    be changed until the plan is applied. Next to “Apply now” at the bottom stands how many
+    are still open, and <em>Go to the next open one</em> jumps there. <em>Leave</em> touches
     nothing. The line then shows up here again at the next import. <em>Change</em> takes the
     article group and the unit from the file, together with the selected product and the
     packs in the field.
