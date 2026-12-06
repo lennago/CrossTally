@@ -6,7 +6,7 @@
 {% block content %}
 <div class="container py-4">
 
-    <nav aria-label="{% translate 'Navigationspfad' %}">
+    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{% url 'user_list' %}">{% translate "Benutzer" %}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ object }}</li>

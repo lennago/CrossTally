@@ -101,8 +101,9 @@ body:not(:has(.navbar)) {
    way back should be visible far down in a long list too. Their height is
    fixed so a header bar can attach itself below. The background reaches
    beyond the page edge, otherwise the content would show through left and
-   right next to it. */
-main nav[aria-label="breadcrumb"] {
+   right next to it. Found by its class: the label is translated, and until
+   12/2026 only the English one matched here. */
+main nav.pfadleiste {
   position: sticky;
   top: calc(var(--band-hoehe) + var(--nav-hoehe));
   z-index: 4;
@@ -116,11 +117,11 @@ main nav[aria-label="breadcrumb"] {
     0.75rem 0 0 var(--bs-body-bg);
 }
 
-main nav[aria-label="breadcrumb"] .breadcrumb {
+main nav.pfadleiste .breadcrumb {
   margin-bottom: 0;
 }
 
-main:has(nav[aria-label="breadcrumb"]) .kopfleiste {
+main:has(nav.pfadleiste) .kopfleiste {
   top: calc(var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe));
 }
 

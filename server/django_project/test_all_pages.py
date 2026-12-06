@@ -49,7 +49,7 @@ from katalog.models import (
 )
 from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
 
-from .testing import AngemeldeteSeiten
+from .testing import AngemeldeteSeiten, stylesheet
 
 #: Reference point from the measurement of 2026-09-18: the pages average
 #: seven queries, the most expensive honest one 39.
@@ -69,6 +69,22 @@ ABBRECHEN = re.compile(r">\s*Abbrechen\s*</a>")
 #: A decimal as '<input type="number">'. Django gives a number field 'step'
 #: only for decimals, so the page number and other whole numbers stay allowed.
 DEZIMALZAHL_ALS_ZAHLENFELD = re.compile(r'<input\b(?=[^>]*\btype="number")(?=[^>]*\bstep=)[^>]*>')
+
+#: A breadcrumb bar as the pages render it: the '<nav>' around the steps.
+PFADLEISTE = re.compile(r'(<nav\b[^>]*>)\s*<ol class="breadcrumb\b')
+
+#: How the stylesheet recognises that bar: a class ('.name') or an attribute
+#: ('[name="wert"]') right after 'nav'.
+PFAD_IM_STYLESHEET = re.compile(r"(?<![\w-])nav(\.[\w-]+|\[[^\]]+\])")
+
+
+def traegt(tag: str, haken: str) -> bool:
+    """Whether an opening tag carries the class or attribute a selector asks for."""
+    if haken.startswith("."):
+        klassen = re.search(r'\bclass="([^"]*)"', tag)
+        return bool(klassen) and haken[1:] in klassen.group(1).split()
+    return haken[1:-1] in tag
+
 
 #: Deliberately not loaded, with a reason.
 AUSGELASSEN = {
@@ -287,13 +303,17 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
         if ABBRECHEN.search(seite):
             self.assertIn('class="fussleiste ', seite, f"{adresse}: Knöpfe kleben nicht")
 
-    def test_jede_eigene_seite(self):
-        ohne_daten = []
-        geladen = 0
+    def eigene_adressen(self):
+        """Every own page as (name, address), with None as address where data is missing."""
         for name, pfad in muster():
             if name in AUSGELASSEN or name.startswith("admin") or "format" in pfad:
                 continue
-            adresse = self.adresse(name, pfad)
+            yield name, self.adresse(name, pfad)
+
+    def test_jede_eigene_seite(self):
+        ohne_daten = []
+        geladen = 0
+        for name, adresse in self.eigene_adressen():
             if adresse is None:
                 ohne_daten.append(name)
                 continue
@@ -311,6 +331,33 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             "Für diese Muster kennt der Test keine Daten. In 'setUpTestData' oder "
             "'ABWEICHEND' ergänzen, oder mit Grund in 'AUSGELASSEN' eintragen.",
         )
+
+    def test_brotkrumen_kleben_in_jeder_sprache(self):
+        """The stylesheet finds every breadcrumb bar, whatever the account's language.
+
+        Until 12/2026 it looked for the label a screen reader hears, and only
+        the English catalog translates that to "breadcrumb". On a German
+        interface the breadcrumbs scrolled away, and the header bar computed
+        without their height.
+        """
+        haken = set(PFAD_IM_STYLESHEET.findall(stylesheet("site.css")))
+        self.assertEqual(len(haken), 1, f"site.css sucht die Brotkrumen verschieden: {haken}")
+        (haken,) = haken
+        gefunden = 0
+        for sprache in ("de", "en"):
+            CustomUser.objects.filter(pk=self.user.pk).update(sprache=sprache)
+            for name, adresse in self.eigene_adressen():
+                if adresse is None:
+                    continue
+                antwort = self.client.get(adresse)
+                if "html" not in antwort.headers.get("Content-Type", ""):
+                    continue
+                for leiste in PFADLEISTE.findall(antwort.content.decode()):
+                    gefunden += 1
+                    with self.subTest(sprache=sprache, seite=name):
+                        self.assertTrue(traegt(leiste, haken), f"{adresse}: {leiste}")
+        # Without a single bar found the test would be green and worthless.
+        self.assertGreaterEqual(gefunden, 40)
 
     def geschuetzte_adressen(self) -> list[tuple[str, str]]:
         """Every own page the block closes: everything outside 'freie_praefixe'."""
