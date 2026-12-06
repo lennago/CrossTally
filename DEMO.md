@@ -267,7 +267,9 @@ Blöcke hat hier etwas zu fragen:
    Satz führt die Ware. Die Zeile sagt, welcher.
 2. **Unerwartet gezählt.** Was in der App dazugelegt wurde. Die Frage ist, ob es
    künftig in der Zählliste dieses Orts stehen soll.
-3. **Erwartet, aber nichts eingetragen.** Einzelne Gebinde, die offen blieben.
+3. **Erwartet, aber nichts eingetragen.** Einzelne Gebinde, die offen blieben,
+   und die Sprühsahne im Kühlschrank Theke: Dort wird sie nur gewogen, und die
+   Waage wurde in der App entfernt. Der Haken nimmt sie ganz von diesem Ort.
 4. **Gar nicht gezählt.** Artikel ohne jede Eingabe. Hier lässt sich ein Artikel
    inaktiv setzen, einstellen oder in eine andere Inventurart wechseln, etwa in
    die Jahresinventur.
@@ -299,6 +301,8 @@ die Differenz aus der Warenwirtschaft. Bei den beiden Mehrwegbechern ist schon
 eine eingetragen, beim kleinen mit Notiz. Der in der App dazugezählte Becher
 wartet noch auf seine. Auf der Seite der Inventur und über ihrer Prüfliste lässt sich die
 Differenz von Hand wieder ausschalten. Was eingetragen ist, bleibt dabei stehen.
+Wer die Prüfliste in zwei Tabs öffnet, sieht eine Differenz aus dem einen nach
+spätestens einer halben Minute im anderen. Enter springt in die nächste Zeile.
 
 **Gesperrt** ist die Becherinventur auch: gezählt wird dort nicht mehr, geprüft
 schon. Der Knopf mit dem Schloss auf ihrer Seite heißt deshalb „Öffnen“. Offen

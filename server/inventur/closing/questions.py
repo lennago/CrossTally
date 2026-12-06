@@ -84,6 +84,9 @@ class UngezaehltesGebinde:
     in_der_app_geloescht: bool
     #: Only set for weighing.
     erwartung: Erwartung | None = None
+    #: The scale was the article's only row here and was removed in the app.
+    #: Taking it out takes the article off this location ('_ort_verlassen').
+    ganzer_artikel: bool = False
 
     @property
     def schluessel(self) -> str:
@@ -93,7 +96,11 @@ class UngezaehltesGebinde:
 
     @property
     def bezeichnung(self) -> str:
-        return str(self.vorgabe.gebinde.anzeigename) if self.vorgabe else str(_("Wiegen"))
+        if self.vorgabe:
+            return str(self.vorgabe.gebinde.anzeigename)
+        if self.ganzer_artikel:
+            return str(_("Wiegen, der Artikel geht vom Ort"))
+        return str(_("Wiegen"))
 
 
 @dataclass
@@ -394,6 +401,7 @@ def _ungezaehlte_gebinde(positionen, erwartungen) -> list[UngezaehltesGebinde]:
     stayed empty counts when the expectation asked for weighing here.
     """
     ungezaehlt = []
+    sonst_gezaehlt = _sonst_gezaehlt(positionen)
     for position in positionen:
         if position.unerwartet:
             continue
@@ -401,7 +409,8 @@ def _ungezaehlte_gebinde(positionen, erwartungen) -> list[UngezaehltesGebinde]:
         if erwartung is None:
             continue
         if position.gebinde_id is None:
-            if _waage_blieb_leer(position, erwartung):
+            ganz = _ort_verlassen(position, erwartung, sonst_gezaehlt)
+            if ganz or _waage_blieb_leer(position, erwartung):
                 ungezaehlt.append(
                     UngezaehltesGebinde(
                         None,
@@ -409,6 +418,7 @@ def _ungezaehlte_gebinde(positionen, erwartungen) -> list[UngezaehltesGebinde]:
                         artikel=position.artikel.konkret(),
                         in_der_app_geloescht=not position.aktiv,
                         erwartung=erwartung,
+                        ganzer_artikel=ganz,
                     )
                 )
             continue
@@ -433,14 +443,43 @@ def _ungezaehlte_gebinde(positionen, erwartungen) -> list[UngezaehltesGebinde]:
     return ungezaehlt
 
 
+def _sonst_gezaehlt(positionen) -> set[tuple[int, int]]:
+    """Location and article of every pack row that holds a number."""
+    return {
+        (position.ort_id, position.artikel_id)
+        for position in positionen
+        if position.aktiv and position.gebinde_id is not None and position.eingabemenge is not None
+    }
+
+
+def _ort_verlassen(position, erwartung, sonst_gezaehlt: set[tuple[int, int]]) -> bool:
+    """A scale removed in the app that was the article's only row at this location.
+
+    Then the question is whether the article stays here at all. Asked only
+    where someone removed it, not where it stayed empty: an empty scale
+    without a pack is an article nobody counted, and the fourth block asks
+    about that. Not where a pack holds a number here either, found in the
+    box: then the location stays, and the scale alone goes
+    ('_waage_blieb_leer'), or nothing.
+    """
+    if position.aktiv or not position.wird_gewogen:
+        return False
+    if not isinstance(position.artikel.konkret(), Hausartikel):
+        return False
+    if any(vorgabe.gebinde.aktiv for vorgabe in erwartung.gebinde_vorgaben.all()):
+        return False
+    return (position.ort_id, position.artikel_id) not in sonst_gezaehlt
+
+
 def _waage_blieb_leer(position, erwartung) -> bool:
     """An expected weighing row without a weighing, only where weighing can be deselected.
 
     That is weighable goods that **also have a pack** here. Without a pack the
     weighing is the article's only row at this location, and taking it out
-    would take the article out of the count list. That is done in the count
-    list itself. No block asks it: the fourth one only lists an article that
-    was counted nowhere, and it offers inactive, discontinue or another type.
+    takes the article off the location. That is asked only where someone
+    removed the scale in the app ('_ort_verlassen'). Left empty, the fourth
+    block lists the article if it was counted nowhere, and it offers
+    inactive, discontinue or another type.
     Only an active pack counts: an inactive one gets no row in the next
     inventory ('Inventur.zaehlpositionen_anlegen'), and without the scale the
     article would have none left there.

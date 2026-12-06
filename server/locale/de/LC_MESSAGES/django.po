@@ -1382,6 +1382,9 @@ msgstr ""
 "%(haus)s hat „%(name)s“ in diesem Lauf für die ganze Ware nach „%(art)s“ "
 "gesetzt. Das gilt auch hier. Für diesen Artikel allein geht es."
 
+msgid "Wiegen, der Artikel geht vom Ort"
+msgstr "Wiegen, der Artikel geht vom Ort"
+
 msgid "Wiegen"
 msgstr "Wiegen"
 
@@ -6743,10 +6746,14 @@ msgstr "Erwartet, aber nichts eingetragen: aus der Zählliste nehmen?"
 
 msgid ""
 "Herausgenommen wird nur das Gebinde oder das Wiegen an diesem Ort. Der "
-"Artikel bleibt in der Zählliste, samt seinen übrigen Gebinden."
+"Artikel bleibt in der Zählliste, samt seinen übrigen Gebinden. Wurde er "
+"dort nur gewogen und das Wiegen in der App entfernt, geht er ganz von "
+"diesem Ort."
 msgstr ""
 "Herausgenommen wird nur das Gebinde oder das Wiegen an diesem Ort. Der "
-"Artikel bleibt in der Zählliste, samt seinen übrigen Gebinden."
+"Artikel bleibt in der Zählliste, samt seinen übrigen Gebinden. Wurde er "
+"dort nur gewogen und das Wiegen in der App entfernt, geht er ganz von "
+"diesem Ort."
 
 msgid "in der App gelöscht"
 msgstr "in der App gelöscht"
@@ -7129,8 +7136,18 @@ msgstr ""
 "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen "
 "werden hier die Notiz und der Haken „Soll zählt“."
 
+msgid ""
+"Die Differenz wird je Artikel von Hand aus der Warenwirtschaft "
+"eingetragen."
+msgstr ""
+"Die Differenz wird je Artikel von Hand aus der Warenwirtschaft "
+"eingetragen."
+
 msgid "Differenz von Hand ausschalten"
 msgstr "Differenz von Hand ausschalten"
+
+msgid "Kein Sollbestand."
+msgstr "Kein Sollbestand."
 
 msgid ""
 "Es sind Artikel dazugekommen, die in dieser Liste noch fehlen. "
@@ -7141,6 +7158,13 @@ msgstr ""
 
 msgid "Seite neu laden"
 msgstr "Seite neu laden"
+
+msgid ""
+"Die Differenz von Hand wurde inzwischen umgeschaltet. Ungesicherte "
+"Notizen vorher speichern, dann die"
+msgstr ""
+"Die Differenz von Hand wurde inzwischen umgeschaltet. Ungesicherte "
+"Notizen vorher speichern, dann die"
 
 msgid "Notizen speichern"
 msgstr "Notizen speichern"

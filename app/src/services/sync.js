@@ -41,6 +41,7 @@ export {
     enterDifference,
     enterNote,
     enterTargetCounts,
+    fetchRemarks,
     fetchReview,
     switchLock,
     switchManualDifference,

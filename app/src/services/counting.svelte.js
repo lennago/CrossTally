@@ -13,6 +13,7 @@ import { inventoryProgress } from "./progress.js";
 import { currentMark, db, remember, remembered } from "./storage.js";
 import {
     fetchInventories,
+    fetchRemarks,
     fetchReview,
     hasPendingJobs,
     fetchMasterData,
@@ -164,6 +165,27 @@ function reviewWantedHere(id) {
     return id !== null && (reviewWantedFor === id || reviewWantedFor === NEXT_OPEN);
 }
 
+//: While the review list is open: which of its rows someone is working in
+//: right now. Each run then takes over the remarks of others into the rest
+//: ('watchRemarks'). Null while the list is closed.
+let remarksKeep = null;
+
+/**
+ * The review list is open: every sync brings the remarks of other devices.
+ *
+ * Notes, differences by hand and "target counts" come in, the numbers do
+ * not. Two people typing differences into the same list otherwise each saw
+ * an old state, and every entry the other had made meanwhile ended in a
+ * conflict. 'keep' names the rows nobody may write into now, because
+ * someone types there. Returned is the way to stop.
+ */
+export function watchRemarks(keep) {
+    remarksKeep = keep;
+    return () => {
+        if (remarksKeep === keep) remarksKeep = null;
+    };
+}
+
 //: A sync was asked for while one was running: once more right after it.
 //: Otherwise a language switch or a newly opened inventory would wait for
 //: the next round, up to twenty seconds, with a list in two languages. Not
@@ -203,6 +225,10 @@ let againWanted = false;
  * **A run belongs to the storage it started on** ('taken'). Signed out
  * meanwhile, it writes nothing more, and it leaves the state of the next
  * sign-in alone. Until 10/2026 such a run set "offline" and "synced" for it.
+ *
+ * **Its remarks come with every run** while the list is open
+ * ('watchRemarks'): notes, differences and "target counts" of other devices,
+ * without the numbers.
  *
  * **The review list does not decide whether the sync got through.** When
  * the counts went out and the rows came, the sync stands, even if the list
@@ -268,6 +294,16 @@ export async function refresh({ masterData = false, review = false, background =
                 if (error instanceof SignedOutMeanwhile || error.isSignedOut) throw error;
                 // The wish stays for the next round, and none follows at once.
                 failed = true;
+            }
+        } else if (remarksKeep && id !== null && counting.inventoryId === id) {
+            try {
+                // Switched elsewhere: the columns differ, the whole list comes.
+                if ((await fetchRemarks(id, remarksKeep(), taken)) === "switched") {
+                    reviewWantedFor = id;
+                }
+            } catch (error) {
+                if (error instanceof SignedOutMeanwhile || error.isSignedOut) throw error;
+                // Like the list: the remarks wait for the next round.
             }
         }
         counting.online = true;

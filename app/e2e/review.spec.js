@@ -428,3 +428,55 @@ test("text typed while its save is on its way goes out when the field is left", 
     await expect(state).toHaveText("Notizen gesichert");
     expect(errors).toEqual([]);
 });
+
+/**
+ * Two people carry the differences over from the inventory management
+ * system. What one types comes into the other's page by itself, and Enter
+ * goes down the column. Until 12/2026 the second entry for an article heard
+ * that someone else had written there.
+ */
+test("a difference typed in another tab comes in by itself, and Enter goes down the column", async ({
+    page,
+    request,
+}) => {
+    const errors = watchErrors(page, { allowNetwork: true });
+    const inventory = await runningInventory(request, "Kino Nord", "Becherinventur");
+    await signInWebsite(page, MANAGER);
+    const review = `/inventuren/${inventory.id}/pruefen/`;
+    await page.goto(`${review}?zuruecksetzen=1`);
+    const name = "Differenz zu Mehrwegbecher 0,3 l";
+    const here = page.getByRole("textbox", { name, exact: true });
+    const before = await here.inputValue();
+    const typed = before === "-7" ? "-8" : "-7";
+
+    const other = await page.context().newPage();
+    await other.goto(review);
+    const there = other.getByRole("textbox", { name, exact: true });
+    await there.fill(typed);
+    const saved = nextSave(other, review);
+    await other.locator("h1").click();
+    expect((await saved).status()).toBe(204);
+
+    // The page asks every 30 seconds and when the tab comes back. That second way now.
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(here).toHaveValue(typed);
+    await expect(here).toHaveClass(/wert-neu/);
+
+    // Typed over here, it goes out as having seen the other's number: no conflict.
+    await here.fill(before);
+    const fields = page.locator("input[name^=differenz_]:not([name*=vorher])");
+    const index = await here.evaluate((field) =>
+        [...document.querySelectorAll("input[name^=differenz_]:not([name*=vorher])")].indexOf(
+            field,
+        ),
+    );
+    const back = nextSave(page, review);
+    await here.press("Enter");
+    expect((await back).status()).toBe(204);
+    if ((await fields.count()) > index + 1) {
+        await expect(fields.nth(index + 1)).toBeFocused();
+    }
+    await expect(page.locator("[data-notizstand]")).toHaveText("Notizen gesichert");
+    await other.close();
+    expect(errors).toEqual([]);
+});

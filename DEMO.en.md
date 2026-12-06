@@ -268,7 +268,9 @@ has something to ask here:
    the product. The row says which one.
 2. **Counted unexpectedly.** What was added in the app. The question is whether
    it should be in the count list of this location in future.
-3. **Expected, but nothing entered.** Individual packs that stayed open.
+3. **Expected, but nothing entered.** Individual packs that stayed open, and
+   the spray cream in the counter fridge: it is only weighed there, and the
+   scale was removed in the app. The tick takes it off this location entirely.
 4. **Not counted at all.** Articles without any entry. Here an article can be
    set inactive, discontinued or switched to another inventory type, say the
    annual inventory.
@@ -301,6 +303,8 @@ management system instead of target and difference. For the two reusable cups
 one is already entered, for the small one with a note. The cup added in the
 app is still waiting for its. On the inventory's page and above its review list the
 difference by hand can be switched off again. What has been entered stays.
+Whoever opens the review list in two tabs sees a difference from one in the
+other within half a minute. Enter moves on to the next row.
 
 The cup inventory is **locked** too: counting there has stopped, reviewing has
 not. The button with the lock on its page therefore reads “Open”. Open, it reads

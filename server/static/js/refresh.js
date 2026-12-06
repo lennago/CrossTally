@@ -6,7 +6,10 @@
  * of reading and miss nothing.
  *
  * - **Checking:** every 30 seconds and when returning to the tab the script
- *   queries the id of the stored count state ('data-zaehlstand-adresse') and
+ *   queries the id of the stored count state ('data-zaehlstand-adresse'). The
+ *   id of the remarks comes along and goes on as the event
+ *   'bemerkungen:stand': notes, ticks and differences of others come in by
+ *   themselves ('notes.js'). For the count state the script
  *   compares it with the one the numbers here belong to. Nothing new: the
  *   button is disabled, "No new values". Something new: the button turns
  *   yellow and pressable, and closing is locked, because it would close with
@@ -126,7 +129,14 @@
         zeigen();
         return;
       }
-      const neu = (await antwort.json()).stand;
+      const daten = await antwort.json();
+      const neu = daten.stand;
+      // The remarks' state goes to whoever holds the text fields ('notes.js').
+      // They come in by themselves, unlike the numbers.
+      if (daten.bemerkungen)
+        document.dispatchEvent(
+          new CustomEvent("bemerkungen:stand", { detail: daten.bemerkungen }),
+        );
       // During the check the button may already have fetched new numbers.
       if (laeuft) return;
       veraltet = neu !== knopf.dataset.zaehlstand;

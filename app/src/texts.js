@@ -550,6 +550,10 @@ export const TEXTS = {
         de: "Jedes Gefäß einzeln: von jeder Wiegung geht seine eigene Tara ab.",
         en: "One line per container: each weighing has its own tare deducted.",
     },
+    "entry.scale_removed": {
+        de: "Das Wiegen geht beim Weitergehen hier heraus. Vor dem Abschluss fragt die Klärung, ob es an diesem Ort bleibt.",
+        en: "Weighing is taken out here when you move on. Before closing, the clarification asks whether it stays at this location.",
+    },
     "entry.count": { de: "Anzahl", en: "Quantity" },
     "entry.in_unit": { de: "in {unit}", en: "in {unit}" },
     "entry.so_far": {

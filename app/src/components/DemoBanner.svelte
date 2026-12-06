@@ -8,7 +8,7 @@
      *
      * It sticks below the header and stays when scrolling. Whoever works here
      * should never forget that the numbers are invented. Everything that in
-     * turn attaches itself below the header (the account menu, the search
+     * turn attaches itself below the header (the row with back, the search
      * line, the article header) reckons with its height: it stands as
      * '--banner-height' on the root node. It is measured instead of set,
      * because on a narrow device the sentence wraps.

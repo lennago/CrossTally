@@ -327,9 +327,16 @@ def _neu_in_der_liste(eintrag: NeueErwartung) -> Erwartung | None:
 
 
 def _herausnehmen(eintrag: UngezaehltesGebinde) -> None:
-    """The pack loses its default. The scale is on the expectation itself."""
+    """The pack loses its default. The scale is on the expectation itself.
+
+    Where the scale was the article's only row here, the whole expectation
+    goes: the article is no longer expected at this location, as after the ✕
+    in the count list.
+    """
     if eintrag.vorgabe is not None:
         eintrag.vorgabe.delete()
+    elif eintrag.ganzer_artikel and eintrag.erwartung is not None:
+        eintrag.erwartung.delete()
     elif eintrag.erwartung is not None:
         eintrag.erwartung.wiegen_erwartet = False
         eintrag.erwartung.save(update_fields=["wiegen_erwartet"])

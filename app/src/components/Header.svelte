@@ -1,7 +1,10 @@
 <script>
     /**
-     * The header bar: left back, in the middle where one stands, right the
-     * account and the sync, or "Cancel" where something is being filled in.
+     * The header bar: left where one stands, right the account and the sync.
+     *
+     * The same on every page. Back and "Cancel" stand in the row below it
+     * ('NavBar.svelte'): until 12/2026 "Cancel" took the place of the sync in
+     * the entry form, and whoever counted did not see the connection.
      *
      * Big enough for the thumb: it is used standing, with one hand.
      */
@@ -11,59 +14,40 @@
     import RefreshButton from "./RefreshButton.svelte";
     import SyncState from "./SyncState.svelte";
 
-    let {
-        title,
-        subtitle = "",
-        canGoBack,
-        cancellable,
-        accountName,
-        back,
-        cancel,
-        menu,
-        sync,
-        refresh,
-    } = $props();
+    let { title, subtitle = "", accountName, menuOpen = false, menu, sync, refresh } = $props();
 </script>
 
 <header class="header">
-    {#if canGoBack}
-        <button class="back" onclick={back}>
-            <span aria-hidden="true">‹</span>
-            {t("header.back")}
-        </button>
-    {/if}
     <span class="middle">
         <strong>{title}</strong>
         {#if subtitle}<span class="small">{subtitle}</span>{/if}
     </span>
-    {#if cancellable}
-        <button class="flat" onclick={cancel}>{t("header.cancel")}</button>
-    {:else}
-        <span class="right">
-            <button class="account" onclick={menu}>
-                {accountName}
-            </button>
-            <!-- Green means: the state is out. Yellow means: it waits.
-                 Counting goes on, that is the normal case in storage. -->
-            <button
-                class="sync-state"
-                onclick={sync}
-                title={counting.online
-                    ? t("sync_state.online")
-                    : counting.pending
-                      ? t("sync_state.offline_pending", { n: counting.pending })
-                      : t("sync_state.offline")}
-                aria-label={t("header.sync")}
-            >
-                <SyncState
-                    online={counting.online}
-                    pending={counting.pending}
-                    conflicts={counting.rejected + counting.quantityConflicts}
-                />
-            </button>
-            <RefreshButton onclick={refresh} running={counting.loading} />
-        </span>
-    {/if}
+    <span class="right">
+        <!-- 'data-account-toggle': a press here is no press outside the
+             menu, which would close it and open it again at once. -->
+        <button class="account" data-account-toggle aria-expanded={menuOpen} onclick={menu}>
+            {accountName}
+        </button>
+        <!-- Green means: the state is out. Yellow means: it waits.
+             Counting goes on, that is the normal case in storage. -->
+        <button
+            class="sync-state"
+            onclick={sync}
+            title={counting.online
+                ? t("sync_state.online")
+                : counting.pending
+                  ? t("sync_state.offline_pending", { n: counting.pending })
+                  : t("sync_state.offline")}
+            aria-label={t("header.sync")}
+        >
+            <SyncState
+                online={counting.online}
+                pending={counting.pending}
+                conflicts={counting.rejected + counting.quantityConflicts}
+            />
+        </button>
+        <RefreshButton onclick={refresh} running={counting.loading} />
+    </span>
 </header>
 
 <style>
@@ -94,32 +78,14 @@
         border-bottom: 1px solid var(--border);
     }
 
-    /* Big enough for the thumb and clearly recognisable as the way back. */
-    .back {
-        display: flex;
-        align-items: center;
-        gap: 0.2rem;
-        min-height: 2.75rem;
-        padding: 0.4rem 0.8rem 0.4rem 0.6rem;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: var(--selected);
-        color: var(--accent);
-        font-weight: 600;
-    }
-
-    .back span[aria-hidden] {
-        font-size: 1.35rem;
-        line-height: 1;
-    }
-
     .middle {
         flex: 1;
         min-width: 0;
-        text-align: center;
+        padding-left: 0.25rem;
     }
 
-    .middle strong {
+    .middle strong,
+    .middle .small {
         display: block;
         overflow: hidden;
         text-overflow: ellipsis;
