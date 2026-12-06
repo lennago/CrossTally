@@ -16,13 +16,12 @@ from urllib.parse import urlencode
 from django.contrib.messages import get_messages
 from django.urls import reverse
 
-from .closing import WECHSEL_PRAEFIX
+from .closing import OHNE_STAND, WECHSEL_PRAEFIX, Entscheidungen, NeueWerte, abschliessen
 from .models import Inventur, Inventurstatus
 from .services import bemerkungsstand, zaehlstand
 from .test_closing import Klaerung
 from .test_run import LaufSeiten
 from .test_views import STICHTAG, gesehen
-from .views.review import OHNE_STAND
 
 
 def meldungen(antwort) -> list[str]:
@@ -61,6 +60,26 @@ class DiePruefliste(Klaerung):
         self.assertRedirects(antwort, self.inv.get_absolute_url())
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)
+
+
+class DerDienst(Klaerung):
+    """The service itself demands both: a new caller cannot freeze unseen by leaving one out."""
+
+    def setUp(self):
+        super().setUp()
+        self.zaehlen()
+
+    def test_ohne_einen_der_staende_friert_er_nicht_ein(self):
+        staende = {"gesehen": zaehlstand(self.inv), "bemerkungen": bemerkungsstand(self.inv)}
+        for fehlt in ("gesehen", "bemerkungen"):
+            with self.subTest(fehlt=fehlt):
+                with self.assertRaises(NeueWerte) as fehler:
+                    abschliessen(self.inv, Entscheidungen(), **(staende | {fehlt: None}))
+
+                self.assertEqual(fehler.exception.messages, [str(OHNE_STAND)])
+                self.inv.refresh_from_db()
+                self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG)
+                self.assertFalse(self.inv.ergebnisse.exists())
 
 
 class DieFragen(Klaerung):

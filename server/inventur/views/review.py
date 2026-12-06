@@ -15,7 +15,6 @@ from django.views.generic import DetailView
 from django.views.generic.detail import SingleObjectMixin
 
 from django_project.form_fields import Dezimalfeld
-from django_project.labels import Beschriftung
 from django_project.middleware import im_hintergrund
 from django_project.validation import ganzzahl
 from katalog.family_tree import Familienknoten
@@ -27,8 +26,6 @@ from ..closing import (
     EINSTELLEN,
     GANZE_WARE,
     INAKTIV_SETZEN,
-    NEUE_BEMERKUNGEN,
-    NEUE_WERTE,
     NUR_DIESER,
     SOLL_EIGENER_WERT,
     SOLL_NULL,
@@ -37,6 +34,7 @@ from ..closing import (
     NeueWerte,
     abschliessen,
     klaeren,
+    ungesehen,
 )
 from ..evaluation import (
     Paar,
@@ -55,7 +53,6 @@ from ..services import (
     InventurAbgeschlossen,
     NotizenVeraltet,
     bemerkungsstand,
-    bemerkungsstand_wie,
     ergebniszeilen,
     ist_bemerkungsstand,
     menge_text_mit_vorzeichen,
@@ -76,13 +73,6 @@ NICHT_GESPEICHERT_KOPF = "X-Nicht-Gespeichert"
 #: What a background save answers with a sentence. It names articles, and as
 #: HTML a name would be markup ('notes.js' shows it as text anyway).
 NUR_TEXT = "text/plain; charset=utf-8"
-
-#: Why a request to close was sent back: it did not say what the page showed,
-#: the count state or the remarks' state is missing ('_abschliessen').
-OHNE_STAND = _(
-    "Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte prüfen und "
-    "dann abschließen."
-)
 
 
 @dataclass
@@ -117,28 +107,6 @@ class Pruefblock(Familienknoten):
     @property
     def anzahl_auffaellig(self) -> int:
         return sum(1 for zeile in self.alle_eintraege() if zeile.auffaellig)
-
-
-def ungesehen(
-    inventur: Inventur, gesehen: str | None, bemerkungen: str | None
-) -> Beschriftung | None:
-    """Why a page with these states may not close, None while they still apply.
-
-    'gesehen' is the count state the page showed, 'bemerkungen' its remarks'
-    state. Both are needed: without one nobody can say what was seen. Until
-    10/2026 a request without them closed without comparing anything: the
-    page of the questions reached without its query, or the check list
-    without its remarks' state. Pages from before the states existed are long
-    gone. Asked early, for the message. Final is the comparison under the
-    lock ('abschliessen').
-    """
-    if gesehen is None or bemerkungen is None:
-        return OHNE_STAND
-    if gesehen != zaehlstand(inventur):
-        return NEUE_WERTE
-    if bemerkungen != bemerkungsstand_wie(inventur, bemerkungen):
-        return NEUE_BEMERKUNGEN
-    return None
 
 
 class InventurZaehlstandView(View):
@@ -428,8 +396,10 @@ class InventurPruefenView(DetailView):
             )
             return redirect(request.get_full_path())
         gesehen = request.POST.get("zaehlstand") or None
+        # Asked early, before the way to the questions. Final is the same
+        # question under the lock.
         if (warum := ungesehen(self.object, gesehen, bemerkungen)) is not None:
-            messages.warning(request, warum)
+            messages.warning(request, " ".join(warum.messages))
             return redirect(request.get_full_path())
         if not klaeren(self.object).leer:
             # The seen states go along, they are checked once more when freezing.
@@ -602,12 +572,9 @@ class InventurAbschlussView(SingleObjectMixin, View):
             return self._zurueck(request, inventur)
         # From the check list the states came along whose numbers and remarks
         # were visible there. If either moved since, or one is missing, it
-        # goes back there ('_abschliessen').
+        # goes back there ('ungesehen').
         gesehen = request.POST.get("zaehlstand") or None
         bemerkungen = request.POST.get("bemerkungsstand") or None
-        if (warum := ungesehen(inventur, gesehen, bemerkungen)) is not None:
-            messages.warning(request, warum)
-            return redirect("inventur_pruefen", pk=inventur.pk)
         entscheidungen = Entscheidungen.aus_formular(request.POST)
         try:
             bericht = abschliessen(

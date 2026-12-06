@@ -22,8 +22,10 @@ from ..closing import (
     Entscheidungen,
     NeueBemerkungen,
     NeueWerte,
+    OhneStand,
     abschliessen,
     klaeren,
+    ungesehen,
 )
 from ..evaluation import (
     familien_eines_laufs,
@@ -36,7 +38,7 @@ from ..models import (
     zeilen_der_inventuren_sperren,
 )
 from ..pdf import als_pdf
-from ..services import bemerkungsstand, bemerkungsstand_wie, zaehlstand
+from ..services import bemerkungsstand, zaehlstand
 from .base import melde_abschluss, mit_fortschritt
 
 
@@ -226,16 +228,23 @@ def lauf_fortsetzen(request, lauf: Lauf):
     """
     gesehen = _gesehen(request, lauf)
     offen = [inventur for inventur in lauf.inventuren if inventur.status == Inventurstatus.ZAEHLUNG]
-    if ohne := [inventur for inventur in offen if inventur.pk not in gesehen]:
+    # Asked early, for one message over all houses. Final is the same question
+    # under the lock of each house ('abschliessen').
+    warum = {
+        inventur.pk: ungesehen(inventur, *gesehen.get(inventur.pk, (None, None)))
+        for inventur in offen
+    }
+    if ohne := [inventur for inventur in offen if isinstance(warum[inventur.pk], OhneStand)]:
         return _ohne_stand(request, lauf, ohne)
     if veraltet := [
-        inventur for inventur in offen if gesehen[inventur.pk][0] != zaehlstand(inventur)
+        inventur
+        for inventur in offen
+        if isinstance(grund := warum[inventur.pk], NeueWerte)
+        and not isinstance(grund, (OhneStand, NeueBemerkungen))
     ]:
         return _neue_werte(request, lauf, veraltet)
     if geaendert := [
-        inventur
-        for inventur in offen
-        if gesehen[inventur.pk][1] != bemerkungsstand_wie(inventur, gesehen[inventur.pk][1])
+        inventur for inventur in offen if isinstance(warum[inventur.pk], NeueBemerkungen)
     ]:
         return _neue_werte(request, lauf, geaendert, bemerkungen=True)
     mit_fragen = []

@@ -171,13 +171,44 @@ class NeueBemerkungen(NeueWerte):
     """Like 'NeueWerte', for notes, ticks and differences by hand ('bemerkungsstand')."""
 
 
+#: Why a request to close was sent back: it did not say what the page showed,
+#: the count state or the remarks' state is missing ('ungesehen').
+OHNE_STAND = _(
+    "Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte prüfen und "
+    "dann abschließen."
+)
+
+
+class OhneStand(NeueWerte):
+    """Like 'NeueWerte', for a caller that did not say what was seen."""
+
+
+def ungesehen(inventur: Inventur, gesehen: str | None, bemerkungen: str | None) -> NeueWerte | None:
+    """Why these states may not close, None while they still apply.
+
+    'gesehen' is the count state the page showed ('zaehlstand'), 'bemerkungen'
+    its remarks' state ('bemerkungsstand'). Both are needed: without one nobody
+    can say what was seen. Until 10/2026 a request without them closed without
+    comparing anything: the page of the questions reached without its query,
+    or the check list without its remarks' state. The views ask early, for
+    the message. Final is the same question under the lock ('abschliessen').
+    """
+    if gesehen is None or bemerkungen is None:
+        return OhneStand(OHNE_STAND)
+    if gesehen != zaehlstand(inventur):
+        return NeueWerte(NEUE_WERTE)
+    if bemerkungen != bemerkungsstand_wie(inventur, bemerkungen):
+        return NeueBemerkungen(NEUE_BEMERKUNGEN)
+    return None
+
+
 @transaction.atomic
 def abschliessen(
     inventur: Inventur,
     entscheidungen: Entscheidungen,
     *,
-    gesehen: str | None = None,
-    bemerkungen: str | None = None,
+    gesehen: str | None,
+    bemerkungen: str | None,
 ) -> Abschlussbericht:
     """Freeze and then apply what was answered, or nothing at all.
 
@@ -195,7 +226,9 @@ def abschliessen(
     notes, ticks and differences by hand ('bemerkungsstand'). They lock the
     inventory before they write ('services.notes'), so they too land before
     the comparison or wait until the result is frozen. Until 10/2026 they
-    were frozen unseen.
+    were frozen unseen. Both have no default, and a missing one closes
+    nothing ('ungesehen'): a caller that leaves them out would freeze what
+    nobody saw.
     """
     inventur = inventur.zum_abschluss_sperren()
     # The status as it stands under the lock, not as the page loaded it: a
@@ -209,10 +242,8 @@ def abschliessen(
             _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
             % {"inventur": inventur}
         )
-    if gesehen is not None and gesehen != zaehlstand(inventur):
-        raise NeueWerte(NEUE_WERTE)
-    if bemerkungen is not None and bemerkungen != bemerkungsstand_wie(inventur, bemerkungen):
-        raise NeueBemerkungen(NEUE_BEMERKUNGEN)
+    if (warum := ungesehen(inventur, gesehen, bemerkungen)) is not None:
+        raise warum
     klaerung = klaeren(inventur)
     _pruefen(klaerung, entscheidungen)
 

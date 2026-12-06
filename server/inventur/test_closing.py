@@ -15,7 +15,7 @@ from django.db import IntegrityError
 from django.urls import reverse
 from django.utils import translation
 
-from django_project.testing import jahresinventur, monatsinventur
+from django_project.testing import gesehene_staende, jahresinventur, monatsinventur
 from katalog.models import (
     Artikelstatus,
     Basiseinheit,
@@ -134,7 +134,7 @@ class MehrAlsEinErgebnisFasst(Klaerung):
 
     def test_der_abschluss_nennt_den_artikel(self):
         with self.assertRaises(ValidationError) as fehler:
-            abschliessen(self.inv, Entscheidungen())
+            abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.assertEqual(fehler.exception.messages, [self.MELDUNG])
         self.assertNichtsEingefroren()
 
@@ -212,7 +212,7 @@ class WasGefragtWird(Klaerung):
 
         klaerung = klaeren(self.inv)
         self.assertNotIn(fassbrause.pk, [e.artikel.pk for e in klaerung.neue_erwartungen])
-        abschliessen(self.inv, Entscheidungen())
+        abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.assertEqual(
             self.inv.ergebnisse.get(hausartikel=fassbrause).gesamtmenge_basiseinheit, Decimal("20")
         )
@@ -229,7 +229,11 @@ class WasGefragtWird(Klaerung):
         (eintrag,) = klaeren(self.inv).wiederaufnahmen
         self.assertEqual((eintrag.hausartikel, eintrag.hinderung), (fassbrause, ""))
 
-        bericht = abschliessen(self.inv, Entscheidungen(wiederaufnehmen={eintrag.schluessel}))
+        bericht = abschliessen(
+            self.inv,
+            Entscheidungen(wiederaufnehmen={eintrag.schluessel}),
+            **gesehene_staende(self.inv),
+        )
         fassbrause.refresh_from_db()
         self.assertEqual(fassbrause.status, Artikelstatus.AKTIV)
         self.assertEqual(bericht.wieder_aktiv, 1)
@@ -246,12 +250,16 @@ class WasGefragtWird(Klaerung):
         (eintrag,) = klaeren(self.inv).wiederaufnahmen
         self.assertIn("301011", str(eintrag.hinderung))
         with self.assertRaises(ValidationError):
-            abschliessen(self.inv, Entscheidungen(wiederaufnehmen={eintrag.schluessel}))
+            abschliessen(
+                self.inv,
+                Entscheidungen(wiederaufnehmen={eintrag.schluessel}),
+                **gesehene_staende(self.inv),
+            )
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG, "Nichts davon ist geschehen.")
 
         # Without the tick the closing goes through, and the quantity is in the result.
-        abschliessen(self.inv, Entscheidungen())
+        abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.assertEqual(
             self.inv.ergebnisse.get(hausartikel=fassbrause).gesamtmenge_basiseinheit, Decimal("20")
         )
@@ -268,7 +276,11 @@ class WasGefragtWird(Klaerung):
         with translation.override("en"):
             (eintrag,) = klaeren(self.inv).wiederaufnahmen
             with self.assertRaises(ValidationError) as fehler:
-                abschliessen(self.inv, Entscheidungen(wiederaufnehmen={eintrag.schluessel}))
+                abschliessen(
+                    self.inv,
+                    Entscheidungen(wiederaufnehmen={eintrag.schluessel}),
+                    **gesehene_staende(self.inv),
+                )
             (meldung,) = fehler.exception.messages
 
         self.assertTrue(meldung.startswith("“Artikel F”: "), meldung)
@@ -306,7 +318,7 @@ class WasGefragtWird(Klaerung):
 class OhneHakenBleibtAlles(Klaerung):
     def test_abschluss_ohne_antworten_friert_nur_ein(self):
         self.unerwartet(self.artikel, self.flasche)
-        abschliessen(self.inv, Entscheidungen())
+        abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
 
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)
@@ -319,7 +331,11 @@ class OhneHakenBleibtAlles(Klaerung):
 
 class Antworten(Klaerung):
     def test_leeres_gebinde_herausnehmen(self):
-        abschliessen(self.inv, Entscheidungen(herausnehmen={str(self.kasten_vorgabe.pk)}))
+        abschliessen(
+            self.inv,
+            Entscheidungen(herausnehmen={str(self.kasten_vorgabe.pk)}),
+            **gesehene_staende(self.inv),
+        )
         self.assertFalse(ErwartungGebinde.objects.filter(pk=self.kasten_vorgabe.pk).exists())
         # The article itself stays in the counting list.
         self.assertTrue(Erwartung.objects.filter(ort=self.ort, artikel=self.artikel).exists())
@@ -327,7 +343,9 @@ class Antworten(Klaerung):
     def test_inaktiv_setzen(self):
         """Seasonal goods: they stay in the counting list, for the next season."""
         bericht = abschliessen(
-            self.inv, Entscheidungen(ungezaehlt={str(self.artikel.pk): INAKTIV_SETZEN})
+            self.inv,
+            Entscheidungen(ungezaehlt={str(self.artikel.pk): INAKTIV_SETZEN}),
+            **gesehene_staende(self.inv),
         )
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.status, Artikelstatus.INAKTIV)
@@ -336,7 +354,9 @@ class Antworten(Klaerung):
 
     def test_einstellen(self):
         bericht = abschliessen(
-            self.inv, Entscheidungen(ungezaehlt={str(self.artikel.pk): EINSTELLEN})
+            self.inv,
+            Entscheidungen(ungezaehlt={str(self.artikel.pk): EINSTELLEN}),
+            **gesehene_staende(self.inv),
         )
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.status, Artikelstatus.EINGESTELLT)
@@ -346,7 +366,9 @@ class Antworten(Klaerung):
     def test_in_eine_andere_art(self):
         """The product has no further article: no question for whom it applies."""
         bericht = abschliessen(
-            self.inv, Entscheidungen(ungezaehlt={str(self.artikel.pk): nach(jahresinventur())})
+            self.inv,
+            Entscheidungen(ungezaehlt={str(self.artikel.pk): nach(jahresinventur())}),
+            **gesehene_staende(self.inv),
         )
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.inventurart, jahresinventur())
@@ -358,7 +380,9 @@ class Antworten(Klaerung):
         andere.inventurart_setzen(jahresinventur())
         Erwartung.objects.create(ort=self.ort, artikel=andere)
         abschliessen(
-            self.inv, Entscheidungen(ungezaehlt={str(self.artikel.pk): nach(jahresinventur())})
+            self.inv,
+            Entscheidungen(ungezaehlt={str(self.artikel.pk): nach(jahresinventur())}),
+            **gesehene_staende(self.inv),
         )
         folge = Erwartung.objects.filter(ort=self.ort).order_by("sortierung")
         self.assertEqual([satz.artikel_id for satz in folge], [andere.pk, self.artikel.pk])
@@ -375,7 +399,9 @@ class Antworten(Klaerung):
         self.unerwartet(self.artikel, self.kasten, ort=lager)
         (eintrag,) = klaeren(self.inv).neue_erwartungen
 
-        abschliessen(self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}))
+        abschliessen(
+            self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}), **gesehene_staende(self.inv)
+        )
         erwartung = Erwartung.objects.get(ort=lager, artikel=self.artikel)
         self.assertFalse(erwartung.wiegen_erwartet)
         self.assertEqual([v.gebinde for v in erwartung.gebinde_vorgaben.all()], [self.kasten])
@@ -415,7 +441,11 @@ class Antworten(Klaerung):
             return echt(ort, artikel, **angaben)
 
         with mock.patch.object(Erwartung, "anlegen", side_effect=erst_besetzt):
-            abschliessen(self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}))
+            abschliessen(
+                self.inv,
+                Entscheidungen(aufnehmen={eintrag.schluessel}),
+                **gesehene_staende(self.inv),
+            )
 
         self.assertEqual(len(versuche), 2)
         erwartung = Erwartung.objects.get(ort=lager, artikel=self.artikel)
@@ -427,7 +457,7 @@ class Antworten(Klaerung):
         self.zaehlen()
         self.unerwartet(self.artikel, self.flasche)
         schluessel = klaeren(self.inv).neue_erwartungen[0].schluessel
-        abschliessen(self.inv, Entscheidungen(aufnehmen={schluessel}))
+        abschliessen(self.inv, Entscheidungen(aufnehmen={schluessel}), **gesehene_staende(self.inv))
         self.assertTrue(
             ErwartungGebinde.objects.filter(
                 erwartung__ort=self.ort, erwartung__artikel=self.artikel, gebinde=self.flasche
@@ -445,7 +475,7 @@ class Antworten(Klaerung):
         self.unerwartet(self.artikel, self.kasten, ort=lager)
         schluessel = klaeren(self.inv).neue_erwartungen[0].schluessel
 
-        abschliessen(self.inv, Entscheidungen(aufnehmen={schluessel}))
+        abschliessen(self.inv, Entscheidungen(aufnehmen={schluessel}), **gesehene_staende(self.inv))
 
         folge = list(
             Erwartung.objects.filter(ort=lager).order_by("sortierung").values_list("pk", flat=True)
@@ -457,7 +487,11 @@ class Antworten(Klaerung):
         self.zaehlen()
         artikel, karton = self.nicht_aktiv("Artikel A", "301003")
         self.unerwartet(artikel, karton)
-        abschliessen(self.inv, Entscheidungen(wiederaufnehmen={str(artikel.pk)}))
+        abschliessen(
+            self.inv,
+            Entscheidungen(wiederaufnehmen={str(artikel.pk)}),
+            **gesehene_staende(self.inv),
+        )
         artikel.refresh_from_db()
         self.assertTrue(artikel.aktiv)
         self.assertEqual(
@@ -481,7 +515,11 @@ class Antworten(Klaerung):
         self.unerwartet(tuete, menge="5")
         vorher = self.inv.mengen_je_hausartikel()[artikel.pk]
 
-        abschliessen(self.inv, Entscheidungen(wiederaufnehmen={str(artikel.pk)}))
+        abschliessen(
+            self.inv,
+            Entscheidungen(wiederaufnehmen={str(artikel.pk)}),
+            **gesehene_staende(self.inv),
+        )
 
         ergebnis = self.inv.ergebnisse.get(hausartikel=artikel)
         self.assertEqual(ergebnis.gesamtmenge_basiseinheit, vorher)
@@ -505,8 +543,12 @@ class WasNichtGeht(Klaerung):
         self.unerwartet(alt, self.flasche)
 
         with self.assertRaises(ValidationError):
-            abschliessen(self.inv, Entscheidungen(wiederaufnehmen={str(alt.pk)}))
-        abschliessen(self.inv, Entscheidungen())
+            abschliessen(
+                self.inv,
+                Entscheidungen(wiederaufnehmen={str(alt.pk)}),
+                **gesehene_staende(self.inv),
+            )
+        abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
 
         alt.refresh_from_db()
         self.assertEqual(alt.status, Artikelstatus.EINGESTELLT)
@@ -518,7 +560,9 @@ class WasNichtGeht(Klaerung):
     def test_eine_unbekannte_art_wird_abgewiesen(self):
         with self.assertRaises(ValidationError):
             abschliessen(
-                self.inv, Entscheidungen(ungezaehlt={str(self.artikel.pk): f"{WECHSEL_PRAEFIX}0"})
+                self.inv,
+                Entscheidungen(ungezaehlt={str(self.artikel.pk): f"{WECHSEL_PRAEFIX}0"}),
+                **gesehene_staende(self.inv),
             )
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG)
@@ -527,18 +571,20 @@ class WasNichtGeht(Klaerung):
         """The app has submitted in the meantime. The answer from the page no longer applies."""
         schluessel = str(self.kasten_vorgabe.pk)
         self.zaehlen()
-        abschliessen(self.inv, Entscheidungen(herausnehmen={schluessel}))
+        abschliessen(
+            self.inv, Entscheidungen(herausnehmen={schluessel}), **gesehene_staende(self.inv)
+        )
         self.assertTrue(ErwartungGebinde.objects.filter(pk=self.kasten_vorgabe.pk).exists())
 
     def test_zurueck_in_der_vorbereitung_schliesst_nicht_ab(self):
         """Decided is the status under the lock, not the one the object was loaded with."""
         self.zaehlen()
         veraltet = Inventur.objects.get(pk=self.inv.pk)
-        stand = zaehlstand(veraltet)
+        staende = gesehene_staende(veraltet)
         Inventur.objects.get(pk=self.inv.pk).zurueck_in_vorbereitung()
 
         with self.assertRaises(ValidationError):
-            abschliessen(veraltet, Entscheidungen(), gesehen=stand)
+            abschliessen(veraltet, Entscheidungen(), **staende)
 
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.VORBEREITUNG)
@@ -580,7 +626,11 @@ class WasNichtGeht(Klaerung):
         )
 
         with self.assertRaises(ValidationError) as fehler:
-            abschliessen(self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}))
+            abschliessen(
+                self.inv,
+                Entscheidungen(aufnehmen={eintrag.schluessel}),
+                **gesehene_staende(self.inv),
+            )
 
         self.assertEqual(
             fehler.exception.messages, [f"„Portion M“ an Thekenfront: {eintrag.hinderung}"]
@@ -596,7 +646,9 @@ class WasNichtGeht(Klaerung):
 
         with self.assertRaises(ValidationError) as fehler:
             abschliessen(
-                self.inv, Entscheidungen(in_art={str(becher.pk): str(jahresinventur().pk)})
+                self.inv,
+                Entscheidungen(in_art={str(becher.pk): str(jahresinventur().pk)}),
+                **gesehene_staende(self.inv),
             )
 
         self.assertEqual(
@@ -654,7 +706,7 @@ class GezaehltAusserhalb(Klaerung):
 
     def test_ohne_antwort_bleibt_die_art(self):
         self.unerwartet(self.becher, self.karton)
-        bericht = abschliessen(self.inv, Entscheidungen())
+        bericht = abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, jahresinventur())
         self.assertEqual(bericht.in_die_art, 0)
@@ -662,7 +714,9 @@ class GezaehltAusserhalb(Klaerung):
     def test_mit_antwort_kommt_er_in_die_art_der_inventur(self):
         self.unerwartet(self.becher, self.karton, menge="2")
         bericht = abschliessen(
-            self.inv, Entscheidungen(in_art={str(self.becher.pk): str(monatsinventur().pk)})
+            self.inv,
+            Entscheidungen(in_art={str(self.becher.pk): str(monatsinventur().pk)}),
+            **gesehene_staende(self.inv),
         )
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, monatsinventur())
@@ -831,13 +885,15 @@ class GezaehltOhneSoll(Klaerung):
         self.assertEqual(klaeren(self.inv).ohne_soll, [])
 
     def test_ohne_antwort_bleibt_die_zeile_ohne_soll(self):
-        abschliessen(self.inv, Entscheidungen())
+        abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.assertIsNone(self.ergebnis().sollbestand)
         self.assertIsNone(self.ergebnis().differenz)
 
     def test_soll_null_macht_das_gezaehlte_zum_ueberschuss(self):
         schluessel = str(self.cola.pk)
-        bericht = abschliessen(self.inv, Entscheidungen(soll={schluessel: SOLL_NULL}))
+        bericht = abschliessen(
+            self.inv, Entscheidungen(soll={schluessel: SOLL_NULL}), **gesehene_staende(self.inv)
+        )
         self.assertEqual(bericht.soll_gesetzt, 1)
         self.assertEqual(self.ergebnis().sollbestand, Decimal("0"))
         self.assertEqual(self.ergebnis().differenz, self.ergebnis().gesamtmenge_basiseinheit)
@@ -851,6 +907,7 @@ class GezaehltOhneSoll(Klaerung):
         abschliessen(
             self.inv,
             Entscheidungen(soll={schluessel: SOLL_EIGENER_WERT}, sollwerte={schluessel: "37,5"}),
+            **gesehene_staende(self.inv),
         )
         ergebnis = self.ergebnis()
         self.assertEqual(ergebnis.sollbestand, Decimal("38"))
@@ -862,6 +919,7 @@ class GezaehltOhneSoll(Klaerung):
         abschliessen(
             self.inv,
             Entscheidungen(soll={schluessel: SOLL_EIGENER_WERT}, sollwerte={schluessel: "-3"}),
+            **gesehene_staende(self.inv),
         )
         self.assertEqual(self.ergebnis().sollbestand, Decimal("-3"))
 
@@ -874,6 +932,7 @@ class GezaehltOhneSoll(Klaerung):
                     Entscheidungen(
                         soll={schluessel: SOLL_EIGENER_WERT}, sollwerte={schluessel: wert}
                     ),
+                    **gesehene_staende(self.inv),
                 )
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG)
@@ -881,11 +940,19 @@ class GezaehltOhneSoll(Klaerung):
 
     def test_getippter_wert_ohne_die_wahl_dazu_wird_uebergangen(self):
         """Back to "without target" means without target, even if the field still holds a value."""
-        abschliessen(self.inv, Entscheidungen(sollwerte={str(self.cola.pk): "12"}))
+        abschliessen(
+            self.inv,
+            Entscheidungen(sollwerte={str(self.cola.pk): "12"}),
+            **gesehene_staende(self.inv),
+        )
         self.assertIsNone(self.ergebnis().sollbestand)
 
     def test_antwort_zu_fremdem_artikel_wird_uebergangen(self):
-        abschliessen(self.inv, Entscheidungen(soll={str(self.anderer.pk): SOLL_NULL}))
+        abschliessen(
+            self.inv,
+            Entscheidungen(soll={str(self.anderer.pk): SOLL_NULL}),
+            **gesehene_staende(self.inv),
+        )
         self.assertEqual(
             self.inv.ergebnisse.get(hausartikel=self.anderer).sollbestand, Decimal("5")
         )
@@ -918,7 +985,9 @@ class GezaehltOhneSoll(Klaerung):
         )
         self.assertIn(becher, [eintrag.hausartikel for eintrag in klaeren(self.inv).ohne_soll])
 
-        bericht = abschliessen(self.inv, Entscheidungen(soll={str(becher.pk): SOLL_NULL}))
+        bericht = abschliessen(
+            self.inv, Entscheidungen(soll={str(becher.pk): SOLL_NULL}), **gesehene_staende(self.inv)
+        )
 
         ergebnis = self.inv.ergebnisse.get(hausartikel=becher)
         self.assertEqual(bericht.soll_gesetzt, 1)
@@ -1008,7 +1077,7 @@ class FremderBehaelter(Klaerung):
 
     def test_ohne_antwort_bleibt_die_zuordnung(self):
         self.wiegen(self.wanne)
-        bericht = abschliessen(self.inv, Entscheidungen())
+        bericht = abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.assertEqual(bericht.behaelter_zugeordnet, 0)
         self.assertFalse(self.nachos_ware.behaelter.exists())
         self.assertEqual(list(self.wanne.haeuser.all()), [self.zweites])
@@ -1016,7 +1085,11 @@ class FremderBehaelter(Klaerung):
     def abschliessen_mit(self, antwort: str):
         """Tests of their own instead of 'subTest': every answer writes and closes the inventory."""
         self.wiegen(self.wanne)
-        bericht = abschliessen(self.inv, Entscheidungen(behaelter={self.schluessel(): antwort}))
+        bericht = abschliessen(
+            self.inv,
+            Entscheidungen(behaelter={self.schluessel(): antwort}),
+            **gesehene_staende(self.inv),
+        )
         self.assertEqual(bericht.behaelter_zugeordnet, 1)
         # The weighing applied in every case: 1900 g gross, 900 g tare.
         ergebnis = self.inv.ergebnisse.get(hausartikel=self.nachos)
@@ -1147,7 +1220,9 @@ class WiegenJeOrt(Klaerung):
         self.erwartung.gebinde_vorgaben.all().delete()
         self.waage_in_der_app_entfernen()
         bericht = abschliessen(
-            self.inv, Entscheidungen(herausnehmen={f"wiegen-{self.erwartung.pk}"})
+            self.inv,
+            Entscheidungen(herausnehmen={f"wiegen-{self.erwartung.pk}"}),
+            **gesehene_staende(self.inv),
         )
         self.assertFalse(Erwartung.objects.filter(pk=self.erwartung.pk).exists())
         self.assertEqual(bericht.herausgenommen, 1)
@@ -1158,12 +1233,14 @@ class WiegenJeOrt(Klaerung):
         self.kartonzeile.delete()
         self.erwartung.gebinde_vorgaben.all().delete()
         self.waage_in_der_app_entfernen()
-        abschliessen(self.inv, Entscheidungen())
+        abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
         self.assertTrue(Erwartung.objects.filter(pk=self.erwartung.pk).exists())
 
     def test_herausnehmen_schaltet_das_wiegen_am_ort_ab(self):
         bericht = abschliessen(
-            self.inv, Entscheidungen(herausnehmen={f"wiegen-{self.erwartung.pk}"})
+            self.inv,
+            Entscheidungen(herausnehmen={f"wiegen-{self.erwartung.pk}"}),
+            **gesehene_staende(self.inv),
         )
         self.erwartung.refresh_from_db()
         self.assertFalse(self.erwartung.wiegen_erwartet)
@@ -1181,7 +1258,9 @@ class WiegenJeOrt(Klaerung):
         self.assertTrue(eintrag.gewogen)
         self.assertTrue(eintrag.artikel_schon_erwartet)
 
-        abschliessen(self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}))
+        abschliessen(
+            self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}), **gesehene_staende(self.inv)
+        )
         self.erwartung.refresh_from_db()
         self.assertTrue(self.erwartung.wiegen_erwartet)
 
@@ -1219,7 +1298,9 @@ class WiegenJeOrt(Klaerung):
         self.unerwartet(self.nachos, self.karton, ort=lager)
         (eintrag,) = klaeren(self.inv).neue_erwartungen
 
-        abschliessen(self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}))
+        abschliessen(
+            self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}), **gesehene_staende(self.inv)
+        )
         self.assertFalse(Erwartung.objects.get(ort=lager, artikel=self.nachos).wiegen_erwartet)
 
     def test_auf_der_waage_gefunden_wird_mit_wiegen_aufgenommen(self):
@@ -1232,7 +1313,9 @@ class WiegenJeOrt(Klaerung):
         Zaehlposition.objects.filter(pk=position.pk).update(eingabemenge=None)
         (eintrag,) = klaeren(self.inv).neue_erwartungen
 
-        abschliessen(self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}))
+        abschliessen(
+            self.inv, Entscheidungen(aufnehmen={eintrag.schluessel}), **gesehene_staende(self.inv)
+        )
         self.assertTrue(Erwartung.objects.get(ort=lager, artikel=self.nachos).wiegen_erwartet)
 
     def test_die_seite_nennt_das_wiegen(self):

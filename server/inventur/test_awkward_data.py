@@ -13,7 +13,7 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import AngemeldeteSeiten, gesehene_staende, inventur_anlegen
 from katalog.models import (
     Artikelstatus,
     Basiseinheit,
@@ -168,7 +168,7 @@ class UnbequemerBestand(AngemeldeteSeiten):
     def abgeschlossen(self) -> tuple[Inventur, Inventur]:
         """Both closed, read fresh: the frozen rows hang on the status."""
         for inventur in self.lauf():
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
         nord, sued = Inventur.objects.order_by("haus__name")
         return nord, sued
 
@@ -187,7 +187,7 @@ class UnbequemerBestand(AngemeldeteSeiten):
                         zahl(zeile.differenz_text),
                         zeile.hausartikel.name,
                     )
-                abschliessen(inventur, Entscheidungen())
+                abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
                 inventur.refresh_from_db()
                 blatt = [z for block in warengruppen_einer_inventur(inventur) for z in block.zeilen]
                 self.assertEqual(len(blatt), len(zeilen))
