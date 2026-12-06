@@ -86,6 +86,12 @@
         {% translate "Es sind Artikel dazugekommen, die in dieser Liste noch fehlen. Ungesicherte Notizen vorher speichern, dann die" %}
         <a href="{{ request.get_full_path }}" class="alert-link">{% translate "Seite neu laden" %}</a>.
     </div>
+    {# Someone switched the difference by hand meanwhile. The columns differ, #}
+    {# so the remarks of others cannot come in here any more ('notes.js').    #}
+    <div class="alert alert-info py-2 small" data-umgeschaltet hidden>
+        {% translate "Die Differenz von Hand wurde inzwischen umgeschaltet. Ungesicherte Notizen vorher speichern, dann die" %}
+        <a href="{{ request.get_full_path }}" class="alert-link">{% translate "Seite neu laden" %}</a>.
+    </div>
 
     {# Resetting also forgets the remembered view ('_ansicht').      #}
     {% url 'inventur_pruefen' inventur.pk as pfad %}
@@ -102,7 +108,10 @@
     {# missed since the navigation bar carries one for signing out.             #}
     {# 'autocomplete="off"': on Back and Forward the browser would otherwise put #}
     {# back what the fields held when the page was left, over the stored notes. #}
-    <form method="post" data-pruefliste autocomplete="off">
+    {# 'data-von-hand' tells the script whether a fetched page has the same    #}
+    {# columns before it takes over the remarks of others ('notes.js').       #}
+    <form method="post" data-pruefliste autocomplete="off"
+        data-von-hand="{% if inventur.differenz_von_hand %}1{% endif %}">
         {% csrf_token %}
         {# The state whose numbers are visible here. Closed only if it still     #}
         {# applies ('_abschliessen'). The script keeps it up to date.            #}

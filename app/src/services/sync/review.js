@@ -36,6 +36,61 @@ export async function fetchReview(inventoryId, taken = currentMark()) {
     });
 }
 
+/**
+ * Lay the remarks of other devices over the stored review list.
+ *
+ * Notes, "target counts" and, where typed by hand, the differences: the
+ * numbers stay as they were read. An article without a remark has none
+ * any more. Rows in 'keep' stay as they are, because someone types there:
+ * what they show is what their entry goes out as having seen, and the server
+ * decides as ever. What still waits in the queue is laid over again.
+ *
+ * Returns "switched" where the difference by hand was switched elsewhere:
+ * then the columns differ, and only the whole list helps.
+ */
+export async function fetchRemarks(inventoryId, keep = new Set(), taken = currentMark()) {
+    const data = await get(`/inventuren/${inventoryId}/bemerkungen/`, taken);
+    return await guarded(taken, async () => {
+        const review = await db.reviews.get(inventoryId);
+        if (!review) return "none";
+        const manual = review.differenz_von_hand === true;
+        if ((data?.differenz_von_hand === true) !== manual) return "switched";
+        const byArticle = new Map(
+            (data?.vermerke ?? []).map((entry) => [entry.hausartikel, entry]),
+        );
+        const rows = review.zeilen.map((row) =>
+            keep.has(row.hausartikel)
+                ? row
+                : withRemark(row, byArticle.get(row.hausartikel), manual),
+        );
+        await db.reviews.put(
+            asPlainData({ ...review, zeilen: await withPending(inventoryId, rows) }),
+        );
+        return "taken";
+    });
+}
+
+/** A row with the server's remark, or without any. */
+function withRemark(row, remark, manual) {
+    const fresh = {
+        ...row,
+        notiz: remark?.notiz ?? "",
+        soll_statt_ist: remark?.soll_statt_ist === true,
+    };
+    if (!manual) return fresh;
+    const differenz = remark?.differenz ?? null;
+    const before = row.differenz ?? null;
+    const same =
+        differenz === null || before === null
+            ? differenz === before
+            : Number(differenz) === Number(before);
+    if (same) return fresh;
+    const changed = { ...fresh, differenz };
+    // The server's verdict was for the old number ('overlaid').
+    delete changed.auffaellig;
+    return changed;
+}
+
 /** The rows with what still waits in the queue for them, the newest last. */
 async function withPending(inventoryId, rows, answered = null) {
     const jobs = (await db.queue.orderBy("number").toArray()).filter(

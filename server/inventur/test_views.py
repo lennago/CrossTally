@@ -1909,7 +1909,21 @@ class VeralteteZahlen(InventurSeiten):
 
     def test_die_adresse_nennt_den_jetzigen_stand(self):
         antwort = self.client.get(reverse("inventur_stand", args=[self.inv.pk]))
-        self.assertEqual(antwort.json(), {"stand": zaehlstand(self.inv)})
+        self.assertEqual(
+            antwort.json(),
+            {"stand": zaehlstand(self.inv), "bemerkungen": bemerkungsstand(self.inv)},
+        )
+
+    def test_eine_notiz_aendert_nur_den_stand_der_bemerkungen(self):
+        """The page takes notes of others in by itself, numbers only on request ('notes.js')."""
+        adresse = reverse("inventur_stand", args=[self.inv.pk])
+        vorher = self.client.get(adresse).json()
+        Inventurnotiz.objects.create(
+            inventur=self.inv, hausartikel=self.position.artikel.konkret(), text="Regal leer"
+        )
+        nachher = self.client.get(adresse).json()
+        self.assertEqual(nachher["stand"], vorher["stand"])
+        self.assertNotEqual(nachher["bemerkungen"], vorher["bemerkungen"])
 
     def test_eine_eingabe_aendert_den_stand(self):
         vorher = zaehlstand(self.inv)

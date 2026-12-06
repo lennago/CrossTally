@@ -20,7 +20,13 @@
      * Notes and differences go through the queue like counts: shown at once,
      * sent once there is network. The list itself comes only on request, when
      * the page opens and with the button in the header. As on the website,
-     * the numbers do not move while someone reads them.
+     * the numbers do not move while someone reads them. **The remarks do:**
+     * every sync brings what other devices typed ('watchRemarks'), except into
+     * the row someone types in here. Two people carrying differences over from
+     * the inventory management system otherwise ran into each other's entries.
+     *
+     * **Enter moves on** to the same field of the next row, for the difference
+     * as for the note. In a note Shift+Enter breaks the line.
      *
      * **A difference is taken over when its field is left**, and in addition
      * when the app goes to the background or the page is left with the cursor
@@ -39,7 +45,12 @@
      */
     import { onDestroy, onMount, untrack } from "svelte";
 
-    import { counting, loadFromStorage, refresh } from "../services/counting.svelte.js";
+    import {
+        counting,
+        loadFromStorage,
+        refresh,
+        watchRemarks,
+    } from "../services/counting.svelte.js";
     import {
         enterDifference,
         enterNote,
@@ -78,6 +89,10 @@
     let locking = $state(false);
     let message = $state("");
 
+    //: The article whose difference field holds the cursor. A remark of
+    //: another device does not come in there ('watchRemarks').
+    let focused = null;
+
     //: Differences typed but not taken over yet: the article, its field and its row.
     //: Leaving the field takes them over ('change'). Going to the background or
     //: leaving the page does it too ('takeOverTyped').
@@ -92,6 +107,11 @@
     function intoBackground() {
         if (document.visibilityState === "hidden") takeOverTyped();
     }
+
+    // Rows someone works in here keep what they show.
+    const stopWatching = watchRemarks(
+        () => new Set([...typed.keys(), editing, focused].filter((id) => id !== null)),
+    );
 
     onMount(() => {
         document.addEventListener("visibilitychange", intoBackground);
@@ -110,6 +130,7 @@
     // Left through the app, the field is gone before it could be left. Its
     // value is still readable, and saving does not need the page any more.
     onDestroy(() => {
+        stopWatching();
         document.removeEventListener("visibilitychange", intoBackground);
         window.removeEventListener("pagehide", takeOverTyped);
         takeOverTyped();
@@ -234,6 +255,37 @@
         if (text === (row.notiz ?? "")) return;
         await enterNote(counting.inventoryId, row.hausartikel, text);
         await loadFromStorage();
+    }
+
+    /**
+     * Enter in a note: saved, and the next row's note opens. Shift+Enter is a
+     * new line. The last row only saves.
+     */
+    function noteKey(event, row) {
+        if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+        event.preventDefault();
+        const next = shown[shown.findIndex((entry) => entry.hausartikel === row.hausartikel) + 1];
+        const saving = saveNote(row);
+        if (next) openNote(next);
+        return saving;
+    }
+
+    /**
+     * Enter in a difference: on to the next row's field. Leaving this one
+     * takes the number over ('change'). The last one only lets go.
+     */
+    function differenceKey(event) {
+        if (event.key !== "Enter" || event.isComposing) return;
+        event.preventDefault();
+        const field = event.currentTarget;
+        const fields = [...(field.closest(".rows")?.querySelectorAll(".difference input") ?? [])];
+        const next = fields[fields.indexOf(field) + 1];
+        if (!next) {
+            field.blur();
+            return;
+        }
+        next.focus();
+        next.select();
     }
 
     async function removeNote(row) {
@@ -460,9 +512,12 @@
                             oninput={(event) =>
                                 typed.set(row.hausartikel, { row, field: event.currentTarget })}
                             onchange={(event) => saveDifference(row, event.currentTarget)}
-                            onkeydown={(event) => {
-                                if (event.key === "Enter") event.currentTarget.blur();
+                            onfocus={() => (focused = row.hausartikel)}
+                            onblur={() => {
+                                if (focused === row.hausartikel) focused = null;
                             }}
+                            enterkeyhint="next"
+                            onkeydown={differenceKey}
                         />
                     {:else}
                         <strong class={tone(row.differenz)}>{signed(row.differenz)}</strong>
@@ -551,6 +606,8 @@
                             rows="3"
                             maxlength="2000"
                             autofocus
+                            enterkeyhint="next"
+                            onkeydown={(event) => noteKey(event, row)}
                             aria-label={t("review.note_of", { name: row.name })}></textarea>
                         <div class="buttons">
                             <button class="flat" onclick={() => (editing = null)}>

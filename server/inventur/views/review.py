@@ -142,15 +142,23 @@ def ungesehen(
 
 
 class InventurZaehlstandView(View):
-    """The id of the stored count state, for the check view.
+    """The id of the stored count state and of the remarks, for the check view.
 
     It regularly asks here instead of fetching the whole page, and highlights
-    "Refresh values" as soon as the id differs from its own
-    ('services.zaehlstand', 'static/js/refresh.js').
+    "Refresh values" as soon as the count state differs from its own
+    ('services.zaehlstand', 'static/js/refresh.js'). The remarks come in by
+    themselves: when their id differs, the page fetches itself and takes over
+    the notes, ticks and differences of others ('notes.js'). Two people typing
+    differences from the inventory management system into the same list
+    otherwise each worked on an old state, and every second entry ended in a
+    conflict.
     """
 
     def get(self, request, pk):
-        return JsonResponse({"stand": zaehlstand(get_object_or_404(Inventur, pk=pk))})
+        inventur = get_object_or_404(Inventur, pk=pk)
+        return JsonResponse(
+            {"stand": zaehlstand(inventur), "bemerkungen": bemerkungsstand(inventur)}
+        )
 
 
 class InventurPruefenView(DetailView):

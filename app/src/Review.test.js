@@ -580,10 +580,14 @@ function noting(answer) {
     return calls;
 }
 
-/** Inventory 1 on the server. 'review' answers its review list, so a case can let it fail. */
-function serving(review) {
+/**
+ * Inventory 1 on the server. 'review' answers its review list, so a case can let it fail.
+ * 'remarks', where given, answers its remarks ('fetchRemarks').
+ */
+function serving(review, remarks = null) {
     return noting((path) => {
         if (path === "/ich/") return respond({ id: 1, vorname: "Zoe" });
+        if (remarks && path === `/inventuren/${INVENTORY}/bemerkungen/`) return remarks();
         if (path === "/inventuren/") return respond([header(INVENTORY)]);
         if (path === `/inventuren/${INVENTORY}/stammdaten/`) {
             return respond({
@@ -703,4 +707,113 @@ it("keeps the lock without network and says why", async () => {
     await shows("Umschalten geht nur mit Verbindung.");
     expect((await db.inventories.get(INVENTORY)).gesperrt).toBe(true);
     expect(findButton(target, "Öffnen")).toBeTruthy();
+});
+
+/** The review list with the difference by hand, as the server sends it. */
+const manualList = () =>
+    respond({
+        inventur: INVENTORY,
+        differenz_von_hand: true,
+        hat_sollbestand: false,
+        stand: "2026-01-31T11:00:00+01:00",
+        zeilen: [
+            row(2, { name: "Artikel C", differenz: null, soll: null }),
+            row(3, { name: "Ware Z", differenz: null, soll: null }),
+        ],
+    });
+
+it("brings the remarks of other devices with every sync, but not into the field in use", async () => {
+    const remarks = `/inventuren/${INVENTORY}/bemerkungen/`;
+    let typedElsewhere = [];
+    const calls = serving(manualList, () =>
+        respond({ inventur: INVENTORY, differenz_von_hand: true, vermerke: typedElsewhere }),
+    );
+    await start({ manual: true, ready: "Artikel C" });
+    await settled();
+    const before = asked(calls, remarks);
+    rowOf("Ware Z").querySelector(".difference input").focus();
+    typedElsewhere = [
+        { hausartikel: 2, notiz: "Kiste fehlt", soll_statt_ist: false, differenz: "-4" },
+        { hausartikel: 3, notiz: "", soll_statt_ist: false, differenz: "6" },
+    ];
+
+    await refresh();
+    await settled();
+
+    expect(asked(calls, remarks)).toBe(before + 1);
+    expect(rowOf("Artikel C").querySelector(".difference input").value).toBe("-4");
+    // The note came too: the × says there is one.
+    expect(rowOf("Artikel C").querySelectorAll("button.icon")).toHaveLength(2);
+    // Someone types there: it keeps what it showed.
+    expect(rowOf("Ware Z").querySelector(".difference input").value).toBe("");
+});
+
+it("asks for no remarks once the review list is left", async () => {
+    const remarks = `/inventuren/${INVENTORY}/bemerkungen/`;
+    const calls = serving(manualList, () =>
+        respond({ inventur: INVENTORY, differenz_von_hand: true, vermerke: [] }),
+    );
+    await start({ manual: true, ready: "Artikel C" });
+    await settled();
+    // The inventory is locked and opens on its list: away to all inventories.
+    go();
+    await vi.waitFor(() => expect(target.querySelector(".difference")).toBeNull());
+    const before = asked(calls, remarks);
+
+    await refresh();
+    await settled();
+
+    expect(asked(calls, remarks)).toBe(before);
+});
+
+function enter(field, extra = {}) {
+    const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+        ...extra,
+    });
+    field.dispatchEvent(event);
+    return event;
+}
+
+it("goes on to the next row's difference with Enter", async () => {
+    await start({ manual: true });
+    const first = rowOf("Ware N").querySelector(".difference input");
+    first.focus();
+
+    const event = enter(first);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(rowOf("Artikel C").querySelector(".difference input"));
+    // The last one only lets go.
+    const last = rowOf("Ware Z").querySelector(".difference input");
+    last.focus();
+    enter(last);
+    expect(document.activeElement).not.toBe(last);
+});
+
+it("saves a note with Enter and opens the next one, Shift+Enter breaks the line", async () => {
+    await start();
+    rowOf("Ware N").querySelector("button.icon").click();
+    await tick();
+    const field = rowOf("Ware N").querySelector("textarea");
+    field.value = "lag hinten\nund vorn";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(enter(field, { shiftKey: true }).defaultPrevented).toBe(false);
+    expect(await db.queue.count()).toBe(0);
+
+    expect(enter(field).defaultPrevented).toBe(true);
+
+    await vi.waitFor(async () => {
+        const [job] = await db.queue.toArray();
+        expect(job).toMatchObject({
+            kind: "note",
+            article: 1,
+            payload: { notiz: "lag hinten\nund vorn" },
+        });
+    });
+    await vi.waitFor(() => expect(rowOf("Artikel C").querySelector("textarea")).toBeTruthy());
+    expect(rowOf("Ware N").querySelector("textarea")).toBeNull();
 });

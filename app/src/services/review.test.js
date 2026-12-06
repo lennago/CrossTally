@@ -12,6 +12,7 @@ import {
     enterDifference,
     enterNote,
     enterTargetCounts,
+    fetchRemarks,
     fetchReview,
     pendingJobs,
     removeInventory,
@@ -325,4 +326,88 @@ it("fetches the review list anew after an entry of the run went through", async 
     // Once before the note went out, once after it.
     expect(seen).toEqual(["", "hinten"]);
     expect((await db.reviews.get(INVENTORY)).zeilen[1].notiz).toBe("hinten");
+});
+
+it("takes over the remarks of other devices and leaves the numbers", async () => {
+    await db.reviews.put({
+        inventory_id: INVENTORY,
+        ...list(
+            [
+                row(11, { differenz: null, soll: null, auffaellig: false }),
+                row(12, { differenz: "-2", soll: null, notiz: "alt", soll_statt_ist: true }),
+            ],
+            { differenz_von_hand: true },
+        ),
+    });
+    const asked = [];
+    globalThis.fetch = (url) => {
+        asked.push(url);
+        return respond({
+            inventur: INVENTORY,
+            differenz_von_hand: true,
+            vermerke: [{ hausartikel: 11, notiz: "", soll_statt_ist: false, differenz: "-3.5" }],
+        });
+    };
+
+    expect(await fetchRemarks(INVENTORY)).toBe("taken");
+
+    expect(asked[0]).toContain(`/inventuren/${INVENTORY}/bemerkungen/`);
+    const [first, second] = (await db.reviews.get(INVENTORY)).zeilen;
+    expect(first.differenz).toBe("-3.5");
+    // The verdict was for the old number. The page decides by the new one.
+    expect(first).not.toHaveProperty("auffaellig");
+    expect(first.ist).toBe("40");
+    // Without a remark there is none any more.
+    expect([second.differenz, second.notiz, second.soll_statt_ist]).toEqual([null, "", false]);
+});
+
+it("leaves the rows someone types in, and what waits stays on top", async () => {
+    await db.reviews.put({
+        inventory_id: INVENTORY,
+        ...list([row(11, { differenz: null }), row(12, { differenz: null })], {
+            differenz_von_hand: true,
+        }),
+    });
+    globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
+    await enterDifference(INVENTORY, 12, "7");
+    globalThis.fetch = () =>
+        respond({
+            inventur: INVENTORY,
+            differenz_von_hand: true,
+            vermerke: [
+                { hausartikel: 11, notiz: "", soll_statt_ist: false, differenz: "1" },
+                { hausartikel: 12, notiz: "", soll_statt_ist: false, differenz: "2" },
+            ],
+        });
+
+    await fetchRemarks(INVENTORY, new Set([11]));
+
+    const [first, second] = (await db.reviews.get(INVENTORY)).zeilen;
+    expect(first.differenz).toBeNull();
+    expect(second.differenz).toBe("7");
+});
+
+it("takes no difference over where it is computed", async () => {
+    await db.reviews.put({ inventory_id: INVENTORY, ...list([row(11)]) });
+    globalThis.fetch = () =>
+        respond({
+            inventur: INVENTORY,
+            differenz_von_hand: false,
+            vermerke: [{ hausartikel: 11, notiz: "hinten", soll_statt_ist: true, differenz: null }],
+        });
+
+    await fetchRemarks(INVENTORY);
+
+    const [first] = (await db.reviews.get(INVENTORY)).zeilen;
+    expect([first.differenz, first.notiz, first.soll_statt_ist]).toEqual(["10", "hinten", true]);
+});
+
+it("says when the difference by hand was switched elsewhere, and changes nothing", async () => {
+    await db.reviews.put({ inventory_id: INVENTORY, ...list([row(11)]) });
+    globalThis.fetch = () =>
+        respond({ inventur: INVENTORY, differenz_von_hand: true, vermerke: [] });
+
+    expect(await fetchRemarks(INVENTORY)).toBe("switched");
+
+    expect((await db.reviews.get(INVENTORY)).zeilen[0].differenz).toBe("10");
 });

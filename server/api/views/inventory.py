@@ -21,6 +21,7 @@ from ..serializers import (
     ZaehlpositionSerializer,
     mitgeben,
     positionen_geladen,
+    zahl,
 )
 from .base import seit_wann
 
@@ -141,5 +142,39 @@ class InventurViewSet(viewsets.ReadOnlyModelViewSet):
                     many=True,
                     context={"von_hand": inventur.differenz_von_hand},
                 ).data,
+            }
+        )
+
+    @action(detail=True, methods=["get"])
+    def bemerkungen(self, request, *args, **kwargs):
+        """Only the remarks of the check list: note, tick and difference by hand per article.
+
+        The app asks here every few seconds while its check list is open.
+        Several devices typing differences into the same list otherwise each
+        saw an old state, and every entry another had made meanwhile ended in
+        a conflict. The whole list is computed over every count and stays on
+        request: the numbers do not move while someone reads them, the
+        remarks do. Listed is every article with a remark, also one in "Not
+        countable": the app lays them over the rows it has and leaves out
+        what it does not show. An article without one has none.
+        """
+        inventur = self.get_object()
+        von_hand = inventur.differenz_von_hand
+        alle = set(inventur.notizen.values_list("hausartikel_id", flat=True))
+        return Response(
+            {
+                "inventur": inventur.pk,
+                "differenz_von_hand": von_hand,
+                "vermerke": [
+                    {
+                        "hausartikel": hausartikel_id,
+                        "notiz": text,
+                        "soll_statt_ist": uebernehmen,
+                        "differenz": zahl(differenz) if von_hand else None,
+                    }
+                    for hausartikel_id, (text, uebernehmen, differenz) in sorted(
+                        inventur.vermerke(mit_zeile=alle).items()
+                    )
+                ],
             }
         )

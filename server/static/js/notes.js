@@ -38,6 +38,10 @@
  * since. The page's own saves are no news to it: their answer brings the new
  * state ('X-Bemerkungsstand'), and closing waits for a save on its way.
  *
+ * Enter moves on to the same field of the next row, Shift+Enter in a note
+ * breaks the line. Notes, ticks and differences written elsewhere come in
+ * by themselves, into every row nobody is working in here (see below).
+ *
  * If the session has expired, the text stays in its field and the state
  * says so, also when a filter or "Refresh values" hears it first
  * ('notizenAbgemeldet'). Signed in anew in another tab, "Save notes" here
@@ -315,6 +319,152 @@
     melden(TEXT.abgemeldet, "text-danger");
     return true;
   };
+
+  // Enter goes on to the same field of the next row: whoever carries the
+  // differences over from the inventory management system types down the
+  // list. Leaving the field saves it ('focusout'). Shift+Enter in a note is
+  // a new line. Without this, Enter in the difference sent the whole form,
+  // and in a note it only broke the line.
+  formular.addEventListener("keydown", (ereignis) => {
+    const feldHier = ereignis.target;
+    if (ereignis.key !== "Enter" || ereignis.isComposing) return;
+    if (ereignis.ctrlKey || ereignis.metaKey || ereignis.altKey) return;
+    if (!istGetippt(feldHier)) return;
+    if (ereignis.shiftKey && NOTIZ.test(feldHier.name)) return;
+    ereignis.preventDefault();
+    const weiter = naechstesFeld(feldHier);
+    if (!weiter) {
+      feldHier.blur();
+      return;
+    }
+    weiter.focus();
+    if (weiter instanceof HTMLTextAreaElement) {
+      weiter.setSelectionRange(weiter.value.length, weiter.value.length);
+    } else {
+      weiter.select();
+    }
+  });
+
+  // The next field of the same kind that can be seen. A group folded shut
+  // is skipped: its fields are there but cannot take the cursor.
+  function naechstesFeld(feldHier) {
+    const muster = NOTIZ.test(feldHier.name) ? NOTIZ : DIFFERENZ;
+    const reihe = [...formular.elements].filter(
+      (element) =>
+        element === feldHier ||
+        (muster.test(element.name || "") && element.getClientRects().length),
+    );
+    return reihe[reihe.indexOf(feldHier) + 1] ?? null;
+  }
+
+  // Notes, ticks and differences of others come in by themselves. The
+  // numbers do not: they wait for "Refresh values". Two people carrying the
+  // differences over from the inventory management system into the same
+  // list otherwise each saw an old state, and the second entry for an
+  // article heard that someone else had written there.
+  //
+  // 'refresh.js' asks for the remarks' state anyway and passes it on
+  // ('bemerkungen:stand'). Where it differs from the page's, the page
+  // fetches itself and takes over the text fields of every row nobody is
+  // working in here: open, waiting, or holding the cursor. Such a row keeps
+  // what it showed, and the server decides on saving as ever. The page's
+  // state moves on only where every row that differed was taken: closing
+  // should stop for what nobody here has seen.
+  const umgeschaltet = document.querySelector("[data-umgeschaltet]");
+  const SICHTBAR = (pk) => [`notiz_${pk}`, `differenz_${pk}`];
+  const VORHER = (pk) => [
+    `notiz_vorher_${pk}`,
+    `differenz_vorher_${pk}`,
+    `sollstattist_vorher_${pk}`,
+  ];
+  let abgleich = null;
+
+  document.addEventListener("bemerkungen:stand", (ereignis) => {
+    if (!feldStand || ereignis.detail === feldStand.value) return;
+    if (abgleich || lauf) return;
+    abgleich = abgleichen().finally(() => {
+      abgleich = null;
+    });
+  });
+
+  async function abgleichen() {
+    let antwort;
+    try {
+      antwort = await window.imHintergrund(window.location.href);
+    } catch (fehler) {
+      return; // No network: the next look tries again.
+    }
+    // An expired session is said by "Refresh values" and the notes' state.
+    if (!antwort.ok) return;
+    const frisch = new DOMParser()
+      .parseFromString(await antwort.text(), "text/html")
+      .querySelector("form[data-pruefliste]");
+    // A save of this page went out meanwhile. Its answer brings the state,
+    // and the next look starts from there.
+    if (!frisch || lauf) return;
+    // The difference by hand was switched: other columns, other fields.
+    if (frisch.dataset.vonHand !== formular.dataset.vonHand) {
+      if (umgeschaltet) umgeschaltet.hidden = false;
+      return;
+    }
+    let liegen = false;
+    for (const zeile of formular.querySelectorAll("tr[data-zeile]")) {
+      const pk = zeile.dataset.zeile;
+      const dort = frisch.querySelector(`tr[data-zeile="${CSS.escape(pk)}"]`);
+      if (!dort) continue;
+      if (inArbeit(pk, zeile)) {
+        liegen ||= VORHER(pk).some(
+          (name) => wert(zeile, name) !== wert(dort, name),
+        );
+        continue;
+      }
+      zeileUebernehmen(pk, zeile, dort);
+    }
+    const stand = frisch.querySelector("[data-bemerkungsstand-feld]")?.value;
+    if (!liegen && stand) feldStand.value = stand;
+  }
+
+  function inArbeit(pk, zeile) {
+    return (
+      wartend.has(pk) ||
+      zeile.contains(document.activeElement) ||
+      [...offen.keys()].some((name) => nummer(name) === pk)
+    );
+  }
+
+  function wert(zeile, name) {
+    return zeile.querySelector(`[name="${CSS.escape(name)}"]`)?.value;
+  }
+
+  // What changed is marked until someone puts the cursor in it.
+  function zeileUebernehmen(pk, zeile, dort) {
+    const finden = (wo, name) =>
+      wo.querySelector(`[name="${CSS.escape(name)}"]`);
+    for (const name of VORHER(pk)) {
+      const hier = finden(zeile, name);
+      const neu = finden(dort, name);
+      if (hier && neu) hier.value = neu.value;
+    }
+    for (const name of SICHTBAR(pk)) {
+      const hier = finden(zeile, name);
+      const neu = finden(dort, name);
+      if (!hier || !neu || hier.value === neu.value) continue;
+      hier.value = neu.value;
+      // The colour of a difference comes with its class.
+      if (hier instanceof HTMLInputElement) hier.className = neu.className;
+      hier.classList.add("wert-neu");
+    }
+    const haken = finden(zeile, `sollstattist_${pk}`);
+    const neuerHaken = finden(dort, `sollstattist_${pk}`);
+    if (haken && neuerHaken && haken.checked !== neuerHaken.checked) {
+      haken.checked = neuerHaken.checked;
+      haken.classList.add("wert-neu");
+    }
+  }
+
+  formular.addEventListener("focusin", (ereignis) => {
+    ereignis.target.classList?.remove("wert-neu");
+  });
 
   // Last chance. 'pagehide' fires reliably there too where
   // 'beforeunload' is skipped (mobile devices, back button).

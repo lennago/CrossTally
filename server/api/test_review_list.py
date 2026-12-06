@@ -523,3 +523,58 @@ class SperreOhneAeusserenJoin(PruefGrundlagen):
         self.assertTrue(gesperrt, "ohne gesperrte Abfrage prüft der Test nichts")
         for sql in gesperrt:
             self.assertNotIn("OUTER JOIN", sql.upper())
+
+
+class Bemerkungen(PruefGrundlagen):
+    """Only the remarks, asked for every few seconds while the app's check list is open.
+
+    Several devices typing differences into the same list should see what
+    the others typed before they type over it.
+    """
+
+    def bemerkungen(self) -> dict:
+        rsp = self.client.get(adresse("inventur-bemerkungen", self.inventur.pk))
+        self.assertEqual(rsp.status_code, 200, rsp.data)
+        return rsp.data
+
+    def test_ohne_vermerk_ist_die_liste_leer(self):
+        self.anmelden()
+        daten = self.bemerkungen()
+        self.assertEqual(daten["vermerke"], [])
+        self.assertFalse(daten["differenz_von_hand"])
+
+    def test_was_ein_anderes_geraet_eingetragen_hat(self):
+        self.inventur.differenz_von_hand_setzen(True)
+        self.anmelden()
+        self.aendern(self.cola, differenz="-3.5")
+        self.aendern(self.cola, notiz="hinten im Lager")
+
+        self.assertEqual(
+            self.bemerkungen()["vermerke"],
+            [
+                {
+                    "hausartikel": self.cola.pk,
+                    "notiz": "hinten im Lager",
+                    "soll_statt_ist": False,
+                    "differenz": "-3.5",
+                }
+            ],
+        )
+
+    def test_ausgeschaltet_kommt_keine_differenz(self):
+        """Switched off, a stored difference says nothing, as in the list ('Inventur.vermerke')."""
+        self.inventur.differenz_von_hand_setzen(True)
+        self.anmelden()
+        self.aendern(self.cola, differenz="-3")
+        self.aendern(self.cola, notiz="gezählt")
+        self.inventur.differenz_von_hand_setzen(False)
+
+        (vermerk,) = self.bemerkungen()["vermerke"]
+
+        self.assertIsNone(vermerk["differenz"])
+        self.assertEqual(vermerk["notiz"], "gezählt")
+
+    def test_wer_nicht_zugeordnet_ist_sieht_nichts(self):
+        self.anmelden(self.fremder)
+        rsp = self.client.get(adresse("inventur-bemerkungen", self.inventur.pk))
+        self.assertEqual(rsp.status_code, 404)

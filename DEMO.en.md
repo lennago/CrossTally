@@ -303,6 +303,8 @@ management system instead of target and difference. For the two reusable cups
 one is already entered, for the small one with a note. The cup added in the
 app is still waiting for its. On the inventory's page and above its review list the
 difference by hand can be switched off again. What has been entered stays.
+Whoever opens the review list in two tabs sees a difference from one in the
+other within half a minute. Enter moves on to the next row.
 
 The cup inventory is **locked** too: counting there has stopped, reviewing has
 not. The button with the lock on its page therefore reads “Open”. Open, it reads
