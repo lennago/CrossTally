@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/lennago/CrossTally/compare/v0.1.5...v0.2.0) (2026-12-06)
+
+
+### Neu
+
+* Importplan lässt Zeilen stehen und zeigt den Zustand farbig ([#48](https://github.com/lennago/CrossTally/issues/48)) ([97d2c64](https://github.com/lennago/CrossTally/commit/97d2c649812b84f37fbadc22c509d5e10847ce25))
+* Prüfliste gleicht Bemerkungen ab, Waage geht wie ein Gebinde, Kopfleiste überall gleich ([#45](https://github.com/lennago/CrossTally/issues/45)) ([d4bf0da](https://github.com/lennago/CrossTally/commit/d4bf0dacc3ab5c3e0a2628fb79cb8306fdfe7577))
+
 ## [0.1.5](https://github.com/lennago/CrossTally/compare/v0.1.4...v0.1.5) (2026-12-01)
 
 
