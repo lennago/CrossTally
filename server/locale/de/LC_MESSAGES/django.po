@@ -1356,6 +1356,9 @@ msgstr ""
 "%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
 "dort."
 
+msgid "„%(name)s“: %(hinderung)s"
+msgstr "„%(name)s“: %(hinderung)s"
+
 msgid "„%(artikel)s“ an %(ort)s: %(hinderung)s"
 msgstr "„%(artikel)s“ an %(ort)s: %(hinderung)s"
 

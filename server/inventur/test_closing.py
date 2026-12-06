@@ -13,6 +13,7 @@ from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.urls import reverse
+from django.utils import translation
 
 from django_project.testing import jahresinventur, monatsinventur
 from katalog.models import (
@@ -254,6 +255,24 @@ class WasGefragtWird(Klaerung):
         self.assertEqual(
             self.inv.ergebnisse.get(hausartikel=fassbrause).gesamtmenge_basiseinheit, Decimal("20")
         )
+
+    def test_hinderung_der_wiederaufnahme_spricht_die_sprache_des_kontos(self):
+        """The whole message is translated, the quotation marks included."""
+        self.zaehlen()
+        fassbrause, karton = self.nicht_aktiv(
+            "Artikel F", "301012", status=Artikelstatus.EINGESTELLT
+        )
+        self.unerwartet(fassbrause, karton, menge="2")
+        self.nicht_aktiv("Artikel F neu", "301012", status=Artikelstatus.AKTIV)
+
+        with translation.override("en"):
+            (eintrag,) = klaeren(self.inv).wiederaufnahmen
+            with self.assertRaises(ValidationError) as fehler:
+                abschliessen(self.inv, Entscheidungen(wiederaufnehmen={eintrag.schluessel}))
+            (meldung,) = fehler.exception.messages
+
+        self.assertTrue(meldung.startswith("“Artikel F”: "), meldung)
+        self.assertNotIn("„", meldung)
 
     def test_inaktive_zutat_eines_rezepturartikels_steht_zur_wiederaufnahme(self):
         """The portion was counted. Its share lies on the inactive row, which is asked about."""

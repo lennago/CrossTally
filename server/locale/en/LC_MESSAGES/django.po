@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 19:01+0100\n"
+"POT-Creation-Date: 2026-12-06 22:20+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -1503,27 +1503,32 @@ msgid ""
 msgstr ""
 "%(inventur)s is not in the counting stage. It can only be closed from there."
 
-#: inventur/closing/decisions.py:431
+#: inventur/closing/decisions.py:428
+#, python-format
+msgid "„%(name)s“: %(hinderung)s"
+msgstr "“%(name)s”: %(hinderung)s"
+
+#: inventur/closing/decisions.py:434
 #, python-format
 msgid "„%(artikel)s“ an %(ort)s: %(hinderung)s"
 msgstr "“%(artikel)s” at %(ort)s: %(hinderung)s"
 
-#: inventur/closing/decisions.py:444
+#: inventur/closing/decisions.py:447
 #, python-format
 msgid "Sollbestand für „%(name)s“: %(meldungen)s"
 msgstr "Target stock for “%(name)s”: %(meldungen)s"
 
-#: inventur/closing/decisions.py:470
+#: inventur/closing/decisions.py:473
 #, python-format
 msgid "„%(name)s“: unbekannte Inventurart zum Wechseln."
 msgstr "“%(name)s”: unknown inventory type to switch to."
 
-#: inventur/closing/decisions.py:481
+#: inventur/closing/decisions.py:484
 #, python-format
 msgid "„%(name)s“: diese Inventur zählt die gewählte Art nicht."
 msgstr "“%(name)s”: this inventory does not count the chosen type."
 
-#: inventur/closing/decisions.py:492
+#: inventur/closing/decisions.py:495
 #, python-format
 msgid ""
 "„%(name)s“: Gilt die neue Inventurart nur für diesen Artikel oder für alle "
@@ -1532,7 +1537,7 @@ msgstr ""
 "“%(name)s”: does the new inventory type apply to this article only or to all "
 "articles of the product?"
 
-#: inventur/closing/decisions.py:500
+#: inventur/closing/decisions.py:503
 #, python-format
 msgid ""
 "%(haus)s hat „%(name)s“ in diesem Lauf für die ganze Ware nach „%(art)s“ "

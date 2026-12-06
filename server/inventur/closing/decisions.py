@@ -424,7 +424,10 @@ def _pruefen(klaerung: Klaerung, entscheidungen: Entscheidungen) -> None:
     fehler = []
     for eintrag in klaerung.wiederaufnahmen:
         if eintrag.schluessel in entscheidungen.wiederaufnehmen and eintrag.hinderung:
-            fehler.append(f"„{eintrag.hausartikel.name}“: {eintrag.hinderung}")
+            fehler.append(
+                _("„%(name)s“: %(hinderung)s")
+                % {"name": eintrag.hausartikel.name, "hinderung": eintrag.hinderung}
+            )
     for eintrag in klaerung.neue_erwartungen:
         if eintrag.schluessel in entscheidungen.aufnehmen and eintrag.hinderung:
             fehler.append(
