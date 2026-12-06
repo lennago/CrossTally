@@ -146,7 +146,7 @@
 <style>
     .header {
         position: sticky;
-        top: calc(var(--header-height) + var(--banner-height));
+        top: calc(var(--header-height) + var(--banner-height) + var(--nav-height));
         z-index: 1;
         background: var(--background);
         border-bottom: 1px solid var(--border);

@@ -131,10 +131,37 @@ it("leads to the list on an address that names no number", async () => {
     await shows("Kino Ost");
     await new Promise((done) => setTimeout(done, 50));
     expect(errors).toEqual([]);
-    expect(target.querySelector(".sync-state svg.offline")).toBeNull();
+    // Without network the header says "offline", on this page too since
+    // 12/2026. What the storage refused showed as a failed sync instead.
+    expect(target.querySelector(".message")).toBeNull();
 
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onError);
+    unmount(app);
+});
+
+/**
+ * The header bar looks the same everywhere: the connection stays in sight
+ * while counting. Back and "Cancel" stand in the row below it.
+ */
+it("keeps the connection in the header while counting, back and cancel below it", async () => {
+    const app = mount(App, { target: target });
+    await shows("Kino Ost");
+    // On the list of inventories there is no way back and nothing to cancel.
+    expect(target.querySelector("nav.nav")).toBeNull();
+
+    go("inventory", INVENTORY, "area", "Theke", "location", LOCATION.id, "article", 11);
+    await vi.waitFor(() => expect(target.querySelector(".nav .cancel")).toBeTruthy());
+
+    expect(target.querySelector("header .sync-state")).toBeTruthy();
+    expect(target.querySelector("header button.account")).toBeTruthy();
+    expect(target.querySelector("header").textContent).not.toContain("Abbrechen");
+    expect(target.querySelector("header").textContent).not.toContain("Zurück");
+    expect(target.querySelector(".nav .back").textContent).toContain("Zurück");
+
+    go("inventory", INVENTORY, "area", "Theke");
+    await vi.waitFor(() => expect(target.querySelector(".nav .cancel")).toBeNull());
+    expect(target.querySelector(".nav .back")).toBeTruthy();
     unmount(app);
 });
 

@@ -22,6 +22,8 @@
     --header-height: 3rem;
     /* The height of the demo banner. Without banner zero, see 'DemoBanner.svelte'. */
     --banner-height: 0px;
+    /* The row with back and cancel below the header, see 'NavBar.svelte'. */
+    --nav-height: 0px;
     color-scheme: light;
 }
 

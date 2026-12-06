@@ -1,4 +1,4 @@
-import { mount, unmount } from "svelte";
+import { mount, tick, unmount } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "./App.svelte";
@@ -127,6 +127,44 @@ it("sends a language chosen without network with the next start", async () => {
     globalThis.fetch = offline;
     localStorage.clear();
     apply("de");
+});
+
+/**
+ * The menu lies over the page and closes with a tap next to it. Until
+ * 12/2026 it pushed the page down and stayed open until someone found the
+ * name in the header again.
+ */
+it("closes the account menu with a tap next to it, with Escape and on its button", async () => {
+    await signedIn();
+    await db.state.put({ key: "me", value: { vorname: "Zoe" } });
+
+    const app = mount(App, { target: target });
+    await vi.waitFor(() => expect(target.querySelector("button.account")).toBeTruthy());
+    const toggle = target.querySelector("button.account");
+
+    toggle.click();
+    await vi.waitFor(() => expect(target.querySelector(".menu")).toBeTruthy());
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    // A tap inside keeps it open.
+    target.querySelector(".menu .who").click();
+    await tick();
+    expect(target.querySelector(".menu")).toBeTruthy();
+    // The shade takes the tap next to it, nothing beneath gets it.
+    target.querySelector(".shade").click();
+    await vi.waitFor(() => expect(target.querySelector(".menu")).toBeNull());
+    expect(target.querySelector(".shade")).toBeNull();
+
+    toggle.click();
+    await vi.waitFor(() => expect(target.querySelector(".menu")).toBeTruthy());
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await vi.waitFor(() => expect(target.querySelector(".menu")).toBeNull());
+
+    // Its own button opens and closes it, and does not count as a tap next to it.
+    toggle.click();
+    await vi.waitFor(() => expect(target.querySelector(".menu")).toBeTruthy());
+    toggle.click();
+    await vi.waitFor(() => expect(target.querySelector(".menu")).toBeNull());
+    unmount(app);
 });
 
 /**

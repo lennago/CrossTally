@@ -26,6 +26,11 @@
      * "Report a problem or suggestion" opens a mail to the address the
      * administration named ('services/feedback.js'). Without one the entry is
      * missing. The version stands below it, the first question on any report.
+     *
+     * **It lies over the page** and closes with a tap next to it or with
+     * Escape ('onclose'). Until 12/2026 it pushed the page down and stayed
+     * open until someone found the name in the header bar again. The shade
+     * behind it takes the tap, so it does not open the location beneath.
      */
     import { onMount } from "svelte";
 
@@ -62,7 +67,29 @@
         legalNoticeUrl = "/impressum/",
         feedbackAddress = "",
         online = true,
+        onclose,
     } = $props();
+
+    let panel = $state(null);
+
+    // A press anywhere but in the menu and on its button in the header closes
+    // it: on the shade, on the sync state, on the refresh button.
+    $effect(() => {
+        const outside = (event) => {
+            if (panel?.contains(event.target)) return;
+            if (event.target?.closest?.("[data-account-toggle]")) return;
+            onclose?.();
+        };
+        const escape = (event) => {
+            if (event.key === "Escape") onclose?.();
+        };
+        document.addEventListener("click", outside, true);
+        document.addEventListener("keydown", escape);
+        return () => {
+            document.removeEventListener("click", outside, true);
+            document.removeEventListener("keydown", escape);
+        };
+    });
 
     //: What waits in the storage, counted when the menu opens, for the mail.
     //: Right after the start the working state ('unsent') does not know it yet.
@@ -128,7 +155,8 @@
     }
 </script>
 
-<div class="menu">
+<div class="shade" aria-hidden="true"></div>
+<div class="menu" bind:this={panel}>
     <div class="row">
         <p class="who">{t("account.who", { who: username ?? "?" })}</p>
         <button class="flat" onclick={signOutAsked}>{t("account.sign_out")}</button>
@@ -199,10 +227,26 @@
 </div>
 
 <style>
+    /* Below the header bar, over everything else: the page stays where it
+       is, and a tap on it only closes the menu. */
+    .shade {
+        position: fixed;
+        inset: calc(var(--header-height) + env(safe-area-inset-top)) 0 0 0;
+        z-index: 3;
+        background: rgb(0 0 0 / 0.25);
+    }
+
     .menu {
-        position: sticky;
-        top: calc(var(--header-height) + var(--banner-height) + env(safe-area-inset-top));
-        z-index: 2;
+        position: fixed;
+        top: calc(var(--header-height) + env(safe-area-inset-top));
+        right: env(safe-area-inset-right);
+        z-index: 4;
+        width: min(100%, 26rem);
+        max-height: calc(100dvh - var(--header-height) - env(safe-area-inset-top));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-bottom-left-radius: 0.75rem;
+        box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
         display: flex;
         flex-wrap: wrap;
         align-items: center;

@@ -448,7 +448,10 @@
        otherwise know any more which article is currently open. */
     header {
         position: sticky;
-        top: calc(var(--header-height) + var(--banner-height) + env(safe-area-inset-top));
+        top: calc(
+            var(--header-height) + var(--banner-height) + var(--nav-height) +
+                env(safe-area-inset-top)
+        );
         z-index: 1;
         padding: 0.85rem 1rem 0.85rem calc(1rem - 5px);
         border-left: 5px solid var(--accent);

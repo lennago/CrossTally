@@ -42,6 +42,7 @@
     import DemoBanner from "./components/DemoBanner.svelte";
     import AccountMenu from "./components/AccountMenu.svelte";
     import Header from "./components/Header.svelte";
+    import NavBar from "./components/NavBar.svelte";
     import PasswordDialog from "./components/PasswordDialog.svelte";
     import EmailDialog from "./components/EmailDialog.svelte";
     import PasskeyDialog from "./components/PasskeyDialog.svelte";
@@ -325,7 +326,7 @@
         return "";
     });
 
-    /** Cancel stands where something is being filled in, otherwise the sync. */
+    /** Cancel stands where something is being filled in, in the row below the header. */
     let cancellable = $derived(articleId !== null);
 
     function chooseArticle(article) {
@@ -361,17 +362,16 @@
     <Header
         {title}
         {subtitle}
-        canGoBack={parts.length > 0}
-        {cancellable}
         accountName={me?.vorname || me?.benutzername || t("header.account")}
-        back={backFromHere}
-        cancel={up}
+        {menuOpen}
         menu={() => (menuOpen = !menuOpen)}
         sync={() => (syncOpen = true)}
         refresh={() => refresh({ masterData: true, review: reviewing })}
     />
 
     <DemoBanner visible={me?.demo === true} />
+
+    <NavBar canGoBack={parts.length > 0} {cancellable} back={backFromHere} cancel={up} />
 
     {#if menuOpen}
         <AccountMenu
@@ -399,6 +399,7 @@
             legalNoticeUrl={me?.impressum_adresse || "/impressum/"}
             feedbackAddress={me?.rueckmeldeadresse || ""}
             online={counting.online}
+            onclose={() => (menuOpen = false)}
         />
     {/if}
 
