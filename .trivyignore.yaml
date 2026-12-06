@@ -25,8 +25,10 @@
 # libxml2 2.13.9-r2. Alpine ships 2.13.9-r5, which fixes all seven findings, so
 # the next rebuild of the image brings it.
 #
-# Both images still contain OpenSSL 3.5.9-r0 (memory leak in QUIC). Alpine ships
-# 3.5.10-r0, so the next rebuild of each image brings it.
+# Both images still contain OpenSSL 3.5.9-r0 (memory leak and unbounded frame
+# queue in QUIC) and BusyBox 1.37.0-r31. Alpine ships OpenSSL 3.5.10-r0 and
+# BusyBox 1.37.0-r32, so the next rebuild of each image brings them. Our own
+# image takes the Debian fix with its next build.
 vulnerabilities:
   - id: CVE-2026-78661
     paths: [usr/bin/caddy]
@@ -35,6 +37,14 @@ vulnerabilities:
   - id: CVE-2026-124709
     purls: [pkg:apk/alpine/libcrypto3, pkg:apk/alpine/libssl3]
     statement: OpenSSL 3.5.9-r0 in caddy:2-alpine and postgres:18-alpine, fixed in 3.5.9-r2
+    expired_at: 2026-12-22
+  - id: CVE-2026-107494
+    purls: [pkg:apk/alpine/libcrypto3, pkg:apk/alpine/libssl3]
+    statement: OpenSSL 3.5.9-r0 in caddy:2-alpine and postgres:18-alpine, fixed in 3.5.10-r0
+    expired_at: 2026-12-22
+  - id: CVE-2026-140044
+    purls: [pkg:apk/alpine/busybox, pkg:apk/alpine/busybox-binsh, pkg:apk/alpine/ssl_client]
+    statement: BusyBox 1.37.0-r31 in caddy:2-alpine and postgres:18-alpine, fixed in 1.37.0-r32
     expired_at: 2026-12-22
   - id: CVE-2026-11979
     purls: [pkg:apk/alpine/libxml2]
