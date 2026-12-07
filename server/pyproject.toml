@@ -108,7 +108,6 @@ select = ["E", "F", "I", "UP", "DJ", "PL", "D212", "RUF100"]
 
 [tool.ruff.lint.per-file-ignores]
 "manage.py" = ["PLC0415"]
-"transform.py" = ["PLC0415"]
 
 [tool.ruff.lint.pylint]
 max-args = 8

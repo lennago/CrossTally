@@ -23,10 +23,10 @@ from django.utils import translation
 
 from django_project.testing import AngemeldeteSeiten, inventur_anlegen
 from organisation.models import Haus
-from scripts.transform import transform_artikelbestandsliste
 
 from .formats import MAX_MELDUNGEN, Zeilenmeldungen, zitat
 from .formats.winticket import WinTicket
+from .formats.winticket.transform import transform_artikelbestandsliste
 from .formats.workbook import MAX_ZEICHEN
 from .models import GEBINDENAME_LAENGE, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
 from .services import planen

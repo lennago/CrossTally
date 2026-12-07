@@ -61,8 +61,8 @@ EINZELN = pgettext_lazy("Gebinde", "Einzeln")
 
 
 #: Under this name it is stored. The name stays, because sort order and
-#: uniqueness hang on it. It is no longer displayed. 'scripts.normalize'
-#: carries it once more without Django, a test keeps both together.
+#: uniqueness hang on it. It is no longer displayed. The import gives it to
+#: a loose single unit from the file ('formats.winticket.normalize').
 EINZELN_NAME = "Einzeln"
 
 

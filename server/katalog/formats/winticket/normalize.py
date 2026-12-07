@@ -12,65 +12,46 @@ it reads sometimes "Kiste(n)", sometimes "Karton", sometimes "Stück(e)", and
 what is meant is always the same loose single unit. But that applies only to
 piece goods: "gekauft in Flasche(n) zu 1 Liter" is a one-litre bottle and
 very much a pack.
-
-The module gets by **without Django**, because 'python -m scripts.transform'
-runs without 'django.setup()'. That the ids here are the same as in
-'katalog.models.Einheitenkennung' is pinned down by a test.
 """
 
 import math
 from decimal import Decimal
 
-STUECK = "STUECK"
-GRAMM = "GRAMM"
-KILOGRAMM = "KILOGRAMM"
-MILLILITER = "MILLILITER"
-LITER = "LITER"
+from django_project.decimals import dezimal_normalisieren
+
+from ...models import EINZELN_NAME, Einheitenkennung
 
 #: What is no recognisable unit is counted.
-RUECKFALL = STUECK
+RUECKFALL = Einheitenkennung.STUECK.value
 
-#: Spelling (lower case) to the id. The ids themselves stand here on
-#: purpose too: that way an already normalised file can be read in again
-#: without anything tipping over.
-EINHEITEN: dict[str, str] = {
-    # Pieces, in every spelling that occurred in the files or suggests itself.
-    "stück(e)": STUECK,
-    "stücke": STUECK,
-    "stück": STUECK,
-    "stk": STUECK,
-    "stk.": STUECK,
-    "st": STUECK,
-    "st.": STUECK,
-    "pcs": STUECK,
-    "pieces": STUECK,
-    "piece(s)": STUECK,
-    "stueck": STUECK,
-    # Mass.
-    "g": GRAMM,
-    "gr": GRAMM,
-    "gramm": GRAMM,
-    "gram": GRAMM,
-    "grams": GRAMM,
-    "kg": KILOGRAMM,
-    "kilo": KILOGRAMM,
-    "kilogramm": KILOGRAMM,
-    "kilogram": KILOGRAMM,
-    "kilograms": KILOGRAMM,
-    # Volume.
-    "ml": MILLILITER,
-    "milliliter": MILLILITER,
-    "millilitre": MILLILITER,
-    "millilitres": MILLILITER,
-    "l": LITER,
-    "ltr": LITER,
-    "liter": LITER,
-    "litre": LITER,
-    "litres": LITER,
+#: Per unit the spellings (lower case) that occurred in the files or suggest
+#: themselves. The id itself counts too: that way an already normalised file
+#: can be read in again without anything tipping over.
+_SCHREIBWEISEN: dict[Einheitenkennung, tuple[str, ...]] = {
+    Einheitenkennung.STUECK: (
+        "stück(e)",
+        "stücke",
+        "stück",
+        "stk",
+        "stk.",
+        "st",
+        "st.",
+        "pcs",
+        "pieces",
+        "piece(s)",
+    ),
+    Einheitenkennung.GRAMM: ("g", "gr", "gram", "grams"),
+    Einheitenkennung.KILOGRAMM: ("kg", "kilo", "kilogram", "kilograms"),
+    Einheitenkennung.MILLILITER: ("ml", "millilitre", "millilitres"),
+    Einheitenkennung.LITER: ("l", "ltr", "litre", "litres"),
 }
 
-#: The name for the loose single unit.
-EINZELN = "Einzeln"
+#: Spelling (lower case) to the id.
+EINHEITEN: dict[str, str] = {
+    wort: kennung.value
+    for kennung, woerter in _SCHREIBWEISEN.items()
+    for wort in (*woerter, kennung.value.casefold())
+}
 
 #: Compeso designation to the name usual in the house. What is missing here
 #: stays: "Karton", "Becher", "Beutel", "Eimer", "Dose" and "Glas" are
@@ -109,24 +90,9 @@ def gebindename(bezeichnung: object, anzahl: object, kennung: str) -> str:
     house term.
     """
     gestrafft = _wort(bezeichnung)
-    if kennung == STUECK and _als_zahl(anzahl) == 1:
-        return EINZELN
+    if kennung == Einheitenkennung.STUECK and _als_zahl(anzahl) == 1:
+        return EINZELN_NAME
     return GEBINDE.get(gestrafft.casefold(), gestrafft)
-
-
-def zahl_normalisieren(text: str) -> str:
-    """'django_project.decimals.dezimal_normalisieren', here without Django.
-
-    The last separator separates the decimal places: "1.234,5" and "1,234.5"
-    are both twelve hundred and thirty-four and a half. A test holds both to
-    the same answers.
-    """
-    text = text.strip().replace(" ", "").replace("\u00a0", "")
-    punkt, komma = text.rfind("."), text.rfind(",")
-    if punkt >= 0 and komma >= 0:
-        tausender = "," if punkt > komma else "."
-        text = text.replace(tausender, "")
-    return text.replace(",", ".")
 
 
 def _wort(wert: object) -> str:
@@ -139,6 +105,6 @@ def _wort(wert: object) -> str:
 def _als_zahl(wert: object) -> Decimal | None:
     """The count as a number, with comma as with point. Unreadable yields nothing."""
     try:
-        return Decimal(zahl_normalisieren(str(wert)))
+        return Decimal(dezimal_normalisieren(str(wert)))
     except ArithmeticError, ValueError:
         return None

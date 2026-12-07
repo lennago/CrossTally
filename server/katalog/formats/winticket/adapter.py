@@ -1,9 +1,8 @@
-"""WinTICKET by Compeso: the inventory management system of the cinemas.
+"""WinTICKET by Compeso: the class the register knows.
 
 The article master is the article stock list per house, as xlsx or csv.
-What is in it and how it becomes the table is known by 'scripts.transform'.
-It also runs without Django from the command line, which is why it lives
-there and not here.
+'loader' reads it, 'transform' turns it into the table, 'normalize' turns
+the file's words into the house's terms.
 
 The target stock comes in two ways. The convenient one is the **count
 sheet** from WinTICKET ("Inventurzählliste mit Sollbestand nach Lager und
@@ -28,9 +27,8 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from django_project.validation import ganzzahl
-from scripts.loader import LoaderError, get_artikel_und_warengruppen
 
-from .base import (
+from ..base import (
     NUMMER_LAENGE,
     Format,
     Lesefehler,
@@ -41,7 +39,8 @@ from .base import (
     zitat,
     zu_lang,
 )
-from .workbook import MAX_ZEILEN, arbeitsmappe_pruefen
+from ..workbook import MAX_ZEILEN, arbeitsmappe_pruefen
+from .loader import artikel_lesen
 
 #: Compeso writes semicolons. The encoding changes between exports.
 TRENNER = ";"
@@ -72,15 +71,11 @@ class WinTicket(Format):
 
     def artikelstamm_lesen(self, quelle: IO[bytes] | str, haus: str) -> pd.DataFrame:
         # The loader expects {house name: source} and writes the key as house
-        # column into the table. It also runs without Django, which is why its
-        # message is only translated here.
+        # column into the table.
         if not isinstance(quelle, str):
             arbeitsmappe_pruefen(quelle)
-        try:
-            tabelle, _gruppen = get_artikel_und_warengruppen({haus: quelle})
-        except LoaderError as fehler:
-            raise Lesefehler(_(fehler.vorlage) % fehler.werte) from fehler
-        # A file the command line already converted keeps the house it was
+        tabelle = artikel_lesen({haus: quelle})
+        # A file the former command line converted keeps the house it was
         # written for, and 'artikel_combined.csv' carries several. Until
         # 10/2026 the plan took them all as articles of this house, and rows
         # of the same number from two houses merged into one.

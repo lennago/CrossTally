@@ -963,7 +963,7 @@ def _ist_einzeln(ware: Ware, name: str, menge: Decimal) -> bool:
 
     There is one only for piece goods and only for exactly one. A one-litre
     bottle rightly carries its name. The import assigns the name itself
-    ('scripts.normalize'), whoever enters it by hand means the same.
+    ('formats.winticket.normalize'), whoever enters it by hand means the same.
     """
     return (
         name == EINZELN_NAME and menge == 1 and ware.basiseinheit.kennung == Einheitenkennung.STUECK

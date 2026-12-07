@@ -21,11 +21,8 @@ from django.utils import timezone, translation
 
 from django_project.testing import bereich, inventur_anlegen, jahresinventur, monatsinventur
 from organisation.models import Haus, Ort
-from scripts import normalize
 
 from .models import (
-    EINZELN_NAME,
-    NUR_FUER_FAMILIEN,
     OHNE_WARENGRUPPE,
     Artikel,
     Artikelstatus,
@@ -1353,27 +1350,6 @@ class StammdatenSprechenDieSpracheDesKontosTests(TestCase):
             self.assertEqual(
                 Behaelter.ohne_behaelter().natural_key(), ("Ohne Behälter (Waage genullt)",)
             )
-
-
-class NormalisierungPasstZumKatalogTests(SimpleTestCase):
-    """'scripts.normalize' gets by without Django and carries the names a second time.
-
-    The transformation run ('python -m scripts.transform') starts without
-    'django.setup()'. The ids and the name of the single unit therefore stand
-    there once more. They must not drift apart.
-    """
-
-    def test_dieselben_kennungen(self):
-        """Without the units only a family carries: an export never brings a portion."""
-        aus_katalog = {kennung.value for kennung in Einheitenkennung} - set(NUR_FUER_FAMILIEN)
-        aus_normalisierung = set(normalize.EINHEITEN.values())
-        self.assertEqual(aus_normalisierung, aus_katalog)
-
-    def test_derselbe_name_fuer_das_einzelstueck(self):
-        self.assertEqual(normalize.EINZELN, EINZELN_NAME)
-
-    def test_der_rueckfall_ist_stueck(self):
-        self.assertEqual(normalize.RUECKFALL, Einheitenkennung.STUECK.value)
 
 
 class EinzelstueckTests(TestCase):
