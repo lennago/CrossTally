@@ -38,14 +38,15 @@
  * since. The page's own saves are no news to it: their answer brings the new
  * state ('X-Bemerkungsstand'), and closing waits for a save on its way.
  *
- * Enter moves on to the same field of the next row, Shift+Enter in a note
- * breaks the line. Notes, ticks and differences written elsewhere come in
- * by themselves, into every row nobody is working in here (see below).
+ * Enter moving on to the next row lives in 'notes_keys.js'. Notes, ticks
+ * and differences written elsewhere come in by themselves, into every row
+ * nobody is working in here (see below).
  *
  * If the session has expired, the text stays in its field and the state
  * says so, also when a filter or "Refresh values" hears it first
- * ('notizenAbgemeldet'). Signed in anew in another tab, "Save notes" here
- * sends it: the CSRF token comes from the cookie at sending time ('marke').
+ * ('beiAbmeldung' in 'shared.js'). Signed in anew in another tab, "Save
+ * notes" here sends it: the CSRF token comes from the cookie at sending time
+ * ('marke').
  * Reloading instead would lead to the sign-in and take the text along.
  */
 (function () {
@@ -100,7 +101,7 @@
 
   // Saves these rows, after the save on its way if there is one. Back comes
   // a promise that holds until nothing waits any more: whoever replaces
-  // the list waits for it ('notizenSichern').
+  // the list waits for it ('vorDemErsetzen' in 'shared.js').
   function sichern(nummern) {
     for (const pk of nummern) wartend.add(pk);
     if (!lauf) {
@@ -323,43 +324,6 @@
     melden(TEXT.abgemeldet, "text-danger");
     return true;
   });
-
-  // Enter goes on to the same field of the next row: whoever carries the
-  // differences over from the inventory management system types down the
-  // list. Leaving the field saves it ('focusout'). Shift+Enter in a note is
-  // a new line. Without this, Enter in the difference sent the whole form,
-  // and in a note it only broke the line.
-  formular.addEventListener("keydown", (ereignis) => {
-    const feldHier = ereignis.target;
-    if (ereignis.key !== "Enter" || ereignis.isComposing) return;
-    if (ereignis.ctrlKey || ereignis.metaKey || ereignis.altKey) return;
-    if (!istGetippt(feldHier)) return;
-    if (ereignis.shiftKey && NOTIZ.test(feldHier.name)) return;
-    ereignis.preventDefault();
-    const weiter = naechstesFeld(feldHier);
-    if (!weiter) {
-      feldHier.blur();
-      return;
-    }
-    weiter.focus();
-    if (weiter instanceof HTMLTextAreaElement) {
-      weiter.setSelectionRange(weiter.value.length, weiter.value.length);
-    } else {
-      weiter.select();
-    }
-  });
-
-  // The next field of the same kind that can be seen. A group folded shut
-  // is skipped: its fields are there but cannot take the cursor.
-  function naechstesFeld(feldHier) {
-    const muster = NOTIZ.test(feldHier.name) ? NOTIZ : DIFFERENZ;
-    const reihe = [...formular.elements].filter(
-      (element) =>
-        element === feldHier ||
-        (muster.test(element.name || "") && element.getClientRects().length),
-    );
-    return reihe[reihe.indexOf(feldHier) + 1] ?? null;
-  }
 
   // Notes, ticks and differences of others come in by themselves. The
   // numbers do not: they wait for "Refresh values". Two people carrying the
