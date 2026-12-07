@@ -223,6 +223,22 @@ def gebinde_text(gebinde: dict[str, Decimal]) -> str:
     return "\n".join(f"{name} = {menge_text(menge)}" for name, menge in gebinde.items())
 
 
+def warenschluessel(ware_pk: int | None, name: str) -> str:
+    """Which product a row occupies, as one key for plan and form.
+
+    A chosen product counts by its primary key, a new one by its name: two
+    rows with the same new name mean the same product. The plan and the
+    formset both ask whether a house would carry one product twice, and
+    with two spellings of the key they could disagree.
+    """
+    return f"pk:{ware_pk}" if ware_pk is not None else f"name:{name.lower()}"
+
+
+def ware_im_schluessel(schluessel: str) -> int | None:
+    """The primary key in a 'warenschluessel', or 'None' for a new product."""
+    return int(schluessel[3:]) if schluessel.startswith("pk:") else None
+
+
 def freier_gebindename(name: str, menge: Decimal, vergeben: Container[str]) -> str:
     """The name for a new quantity whose own name the product already gives to another one.
 

@@ -66,6 +66,8 @@ from .base import (
     gebinde_lesen,
     gebinde_text,
     menge_text,
+    ware_im_schluessel,
+    warenschluessel,
 )
 from .pack_field import gebindefeld_fuer
 from .planning import (
@@ -117,6 +119,8 @@ __all__ = [
     "gebinde_text",
     "gebindefeld_fuer",
     "menge_text",
+    "ware_im_schluessel",
+    "warenschluessel",
     "planen",
     "saetze_je_nummer",
     "schreibt_gebinde",

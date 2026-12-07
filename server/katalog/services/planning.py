@@ -52,6 +52,7 @@ from .base import (
     _faktor,
     _text,
     menge_text,
+    warenschluessel,
 )
 from .pack_field import (
     einheiten_der_zeile,
@@ -467,7 +468,7 @@ def _ware_schon_gefuehrt(
     for it can only be assigned by whoever keeps the two apart.
     """
     ware = satz.ware_pk
-    schluessel = f"pk:{ware}" if ware is not None else f"name:{satz.name.lower()}"
+    schluessel = warenschluessel(ware, satz.name)
     if ware is not None and ware in belegt:
         wo = _("%(haus)s führt „%(name)s“ bereits unter %(nummer)s") % {
             "haus": haus,

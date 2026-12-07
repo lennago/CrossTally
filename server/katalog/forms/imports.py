@@ -569,22 +569,18 @@ class ImportZeileForm(forms.Form):
 
     @property
     def warenschluessel(self) -> str | None:
-        """The product this row occupies, as a key for the comparison.
-
-        A chosen product counts by its primary key, a new one by its name: two
-        rows with the same new name mean the same product.
-        """
+        """The product this row occupies, as a key ('services.warenschluessel')."""
         daten = getattr(self, "cleaned_data", {})
         # Whoever comes back or is missing from the file brings their product
         # from the stock. The row's selection then does not count.
         if self.satz is not None and (
             daten.get("vorgehen") == services.ZURUECKHOLEN or daten.get("art") == services.FEHLT
         ):
-            return f"pk:{self.satz.ware_id}"
+            return services.warenschluessel(self.satz.ware_id, "")
         if gewaehlt := daten.get("ware"):
-            return f"pk:{gewaehlt.pk}"
+            return services.warenschluessel(gewaehlt.pk, "")
         if daten.get("name"):
-            return f"name:{services.warename(daten).lower()}"
+            return services.warenschluessel(None, services.warename(daten))
         return None
 
 
@@ -766,7 +762,8 @@ class BaseImportFormSet(forms.BaseFormSet):
                 )
                 continue
             gesehen[ware] = daten["artikelnummer"]
-            inhaber = belegt.get(int(ware[3:])) if ware.startswith("pk:") else None
+            nummer = services.ware_im_schluessel(ware)
+            inhaber = belegt.get(nummer) if nummer is not None else None
             if inhaber is not None and inhaber.pk != daten.get("vorhanden_pk"):
                 form.add_error(
                     feld,
