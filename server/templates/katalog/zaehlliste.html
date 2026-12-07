@@ -217,28 +217,7 @@
                         {# the dragged order go along.                               #}
                         <td class="text-end">
                             <div class="d-flex justify-content-end gap-2">
-                                <div class="btn-group btn-group-sm">
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="ganz_hoch" value="{{ erwartung.pk }}"
-                                        title="{% translate 'Ganz nach oben' %}" aria-label="{% translate 'Ganz nach oben' %}"
-                                        {% if forloop.first %}disabled{% endif %}>
-                                        <span class="pfeil-bis-rand oben">{% translate "&uarr;" %}</span>
-                                    </button>
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="hoch" value="{{ erwartung.pk }}" title="{% translate 'Nach oben' %}"
-                                        aria-label="{% translate 'Nach oben' %}"
-                                        {% if forloop.first %}disabled{% endif %}>{% translate "&uarr;" %}</button>
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="runter" value="{{ erwartung.pk }}" title="{% translate 'Nach unten' %}"
-                                        aria-label="{% translate 'Nach unten' %}"
-                                        {% if forloop.last %}disabled{% endif %}>{% translate "&darr;" %}</button>
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="ganz_runter" value="{{ erwartung.pk }}"
-                                        title="{% translate 'Ganz nach unten' %}" aria-label="{% translate 'Ganz nach unten' %}"
-                                        {% if forloop.last %}disabled{% endif %}>
-                                        <span class="pfeil-bis-rand unten">{% translate "&darr;" %}</span>
-                                    </button>
-                                </div>
+                                {% include "components/move_buttons.html" with wert=erwartung.pk bezeichnung=artikel.warenname erste=forloop.first letzte=forloop.last rand=True %}
                                 <button class="btn btn-sm btn-outline-danger" type="submit"
                                     name="entfernen" value="{{ erwartung.pk }}"
                                     title="{% translate 'Aus der Zählliste nehmen' %}"

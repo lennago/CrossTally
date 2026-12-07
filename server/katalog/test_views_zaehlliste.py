@@ -1,5 +1,6 @@
 """The counting list of a location in its two tabs and the location choice on the recipe article."""
 
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -422,6 +423,17 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         )
         self.assertRedirects(antwort, self.liste)
         self.assertEqual(self.folge(), ["Artikel C 0,33", "Ware S", "Artikel F 0,33"])
+
+    def test_pfeile_nennen_ihre_zeile(self):
+        """In a long list "Move up" alone does not say which row moves."""
+        self.drei_erwartete()
+        html = self.client.get(self.liste).content.decode()
+        self.assertIn('aria-label="„Artikel C 0,33“ ganz nach unten"', html)
+        self.assertIn('aria-label="„Ware S“ nach oben"', html)
+        # The first row cannot go further up.
+        knopf = re.search(r'<button[^>]*„Artikel C 0,33“ ganz nach oben"[^>]*>', html)
+        self.assertIsNotNone(knopf)
+        self.assertIn("disabled", knopf.group(0) if knopf else "")
 
     def test_ganz_nach_oben_und_unten(self):
         cola, fassbrause, schokoriegel = self.drei_erwartete()

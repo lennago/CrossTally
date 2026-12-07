@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 19:01+0100\n"
+"POT-Creation-Date: 2026-12-07 17:18+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -1474,7 +1474,7 @@ msgstr "of them counted"
 msgid "Inventur"
 msgstr "Inventory"
 
-#: inventur/closing/decisions.py:142
+#: inventur/closing/decisions.py:155
 msgid ""
 "Nicht abgeschlossen: in der Zähl-App wurde inzwischen weitergezählt. Die "
 "neuen Werte stehen jetzt da. Bitte prüfen und dann abschließen."
@@ -1482,7 +1482,7 @@ msgstr ""
 "Not closed: counting has continued in the counting app in the meantime. The "
 "new values are shown now. Please review and then close."
 
-#: inventur/closing/decisions.py:149
+#: inventur/closing/decisions.py:162
 msgid ""
 "Nicht abgeschlossen: inzwischen wurde anderswo eine Notiz, „Soll zählt“ oder "
 "eine Differenz von Hand geändert, etwa in der Zähl-App. Die Seite zeigt "
@@ -1492,38 +1492,38 @@ msgstr ""
 "elsewhere in the meantime, for example in the counting app. The page now "
 "shows what is there. Please review and then close."
 
-#: inventur/closing/decisions.py:206 inventur/models/inventur.py:729
+#: inventur/closing/decisions.py:219 inventur/models/inventur.py:729
 msgid "Diese Inventur ist bereits abgeschlossen."
 msgstr "This inventory is already closed."
 
-#: inventur/closing/decisions.py:209 inventur/views/review.py:573
+#: inventur/closing/decisions.py:222 inventur/views/review.py:574
 #, python-format
 msgid ""
 "%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort."
 msgstr ""
 "%(inventur)s is not in the counting stage. It can only be closed from there."
 
-#: inventur/closing/decisions.py:431
+#: inventur/closing/decisions.py:444
 #, python-format
 msgid "„%(artikel)s“ an %(ort)s: %(hinderung)s"
 msgstr "“%(artikel)s” at %(ort)s: %(hinderung)s"
 
-#: inventur/closing/decisions.py:444
+#: inventur/closing/decisions.py:457
 #, python-format
 msgid "Sollbestand für „%(name)s“: %(meldungen)s"
 msgstr "Target stock for “%(name)s”: %(meldungen)s"
 
-#: inventur/closing/decisions.py:470
+#: inventur/closing/decisions.py:483
 #, python-format
 msgid "„%(name)s“: unbekannte Inventurart zum Wechseln."
 msgstr "“%(name)s”: unknown inventory type to switch to."
 
-#: inventur/closing/decisions.py:481
+#: inventur/closing/decisions.py:494
 #, python-format
 msgid "„%(name)s“: diese Inventur zählt die gewählte Art nicht."
 msgstr "“%(name)s”: this inventory does not count the chosen type."
 
-#: inventur/closing/decisions.py:492
+#: inventur/closing/decisions.py:505
 #, python-format
 msgid ""
 "„%(name)s“: Gilt die neue Inventurart nur für diesen Artikel oder für alle "
@@ -1532,7 +1532,7 @@ msgstr ""
 "“%(name)s”: does the new inventory type apply to this article only or to all "
 "articles of the product?"
 
-#: inventur/closing/decisions.py:500
+#: inventur/closing/decisions.py:513
 #, python-format
 msgid ""
 "%(haus)s hat „%(name)s“ in diesem Lauf für die ganze Ware nach „%(art)s“ "
@@ -2388,7 +2388,7 @@ msgstr "Only inactive or discontinued works here."
 msgid "Eine Notiz hat höchstens {max_length} Zeichen."
 msgstr "A note has at most {max_length} characters."
 
-#: inventur/services/notes.py:81 inventur/views/review.py:408
+#: inventur/services/notes.py:81 inventur/views/review.py:409
 msgid "Diese Inventur ist abgeschlossen."
 msgstr "This inventory is closed."
 
@@ -2678,7 +2678,7 @@ msgstr ""
 msgid "%(bezeichnung)s wurde gelöscht."
 msgstr "%(bezeichnung)s was deleted."
 
-#: inventur/views/review.py:83
+#: inventur/views/review.py:84
 msgid ""
 "Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte "
 "prüfen und dann abschließen."
@@ -2686,11 +2686,11 @@ msgstr ""
 "Not closed: it is not known which values you last saw. Please review and "
 "then close."
 
-#: inventur/views/review.py:199
+#: inventur/views/review.py:200
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "This inventory is closed. The frozen result is shown here."
 
-#: inventur/views/review.py:337
+#: inventur/views/review.py:338
 msgid ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. Die "
 "Notizen sind gespeichert, die eingetragenen Differenzen nicht."
@@ -2698,20 +2698,20 @@ msgstr ""
 "In this inventory the difference is no longer entered by hand. The notes are "
 "saved, the differences entered are not."
 
-#: inventur/views/review.py:377
+#: inventur/views/review.py:378
 msgid "Notizen gespeichert."
 msgstr "Notes saved."
 
-#: inventur/views/review.py:404
+#: inventur/views/review.py:405
 msgid ""
 "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."
 msgstr "Notes not saved because the inventory has been closed in the meantime."
 
-#: inventur/views/review.py:427 templates/inventur/inventur_review.html:164
+#: inventur/views/review.py:428 templates/inventur/inventur_review.html:164
 msgid "Abgeschlossen wird aus der Zählung heraus. Sie läuft noch nicht."
 msgstr "Closing happens from the counting stage. It has not started yet."
 
-#: inventur/views/review.py:511
+#: inventur/views/review.py:512
 #, python-format
 msgid ""
 "Nicht gespeichert, weil die Differenz keine Zahl ist (höchstens drei "
@@ -2720,7 +2720,7 @@ msgstr ""
 "Not saved, because the difference is not a number (at most three decimal "
 "places): %(namen)s."
 
-#: inventur/views/review.py:565
+#: inventur/views/review.py:566
 #, python-format
 msgid ""
 "%(inventur)s ist schon abgeschlossen. Die übrigen Häuser schließt „Alle "
@@ -7729,7 +7729,7 @@ msgstr "Restore backup"
 #: templates/katalog/import_plan.html:191 templates/katalog/ort_copy.html:121
 #: templates/katalog/ware_merge.html:198
 #: templates/katalog/warenfamilie_form.html:187
-#: templates/katalog/zaehlliste.html:269
+#: templates/katalog/zaehlliste.html:248
 msgid "Abbrechen"
 msgstr "Cancel"
 
@@ -7922,11 +7922,11 @@ msgstr "Skip to content"
 msgid "Hilfe"
 msgstr "Help"
 
-#: templates/base.html:198 templates/base.html:219
+#: templates/base.html:198 templates/base.html:210 templates/base.html:229
 msgid "Schließen"
 msgstr "Close"
 
-#: templates/base.html:218
+#: templates/base.html:228
 msgid "Hilfe zu dieser Seite"
 msgstr "Help for this page"
 
@@ -7992,7 +7992,7 @@ msgstr "New"
 
 #: templates/components/form_page.html:57 templates/inventur/soll_edit.html:134
 #: templates/katalog/warenfamilie_form.html:184
-#: templates/katalog/zaehlliste.html:268
+#: templates/katalog/zaehlliste.html:247
 msgid "Speichern"
 msgstr "Save"
 
@@ -8029,16 +8029,16 @@ msgid_plural "Mit den %(anzahl)s anderen Artikeln der Ware"
 msgstr[0] "With the other article of the product"
 msgstr[1] "With the %(anzahl)s other articles of the product"
 
-#: templates/components/list_filter.html:50
+#: templates/components/list_filter.html:52
 #: templates/inventur/evaluation.html:39
 msgid "Anwenden"
 msgstr "Apply"
 
-#: templates/components/list_filter.html:54
+#: templates/components/list_filter.html:56
 msgid "Filter zurücksetzen"
 msgstr "Reset filters"
 
-#: templates/components/list_filter.html:64
+#: templates/components/list_filter.html:66
 msgid "Dieser Filter wurde übergangen."
 msgstr "This filter was skipped."
 
@@ -8093,6 +8093,42 @@ msgstr "%(name)s (is merged)"
 #, python-format
 msgid "„%(quelle)s“ in „%(ziel)s“ aufgehen lassen?"
 msgstr "Merge “%(quelle)s” into “%(ziel)s”?"
+
+#: templates/components/move_buttons.html:20
+msgid "Ganz nach oben"
+msgstr "Move to top"
+
+#: templates/components/move_buttons.html:21
+#, python-format
+msgid "„%(name)s“ ganz nach oben"
+msgstr "Move “%(name)s” to top"
+
+#: templates/components/move_buttons.html:25
+msgid "Nach oben"
+msgstr "Move up"
+
+#: templates/components/move_buttons.html:26
+#, python-format
+msgid "„%(name)s“ nach oben"
+msgstr "Move “%(name)s” up"
+
+#: templates/components/move_buttons.html:29
+msgid "Nach unten"
+msgstr "Move down"
+
+#: templates/components/move_buttons.html:30
+#, python-format
+msgid "„%(name)s“ nach unten"
+msgstr "Move “%(name)s” down"
+
+#: templates/components/move_buttons.html:34
+msgid "Ganz nach unten"
+msgstr "Move to bottom"
+
+#: templates/components/move_buttons.html:35
+#, python-format
+msgid "„%(name)s“ ganz nach unten"
+msgstr "Move “%(name)s” to bottom"
 
 #: templates/components/multi_select.html:26
 msgid "Keine"
@@ -8256,13 +8292,13 @@ msgstr "There are new values. The total appears after “Update values”."
 msgid "Tippen zum Suchen …"
 msgstr "Type to search …"
 
-#: templates/components/soft_reload_script.html:10
+#: templates/components/soft_reload_script.html:11
 #, python-brace-format
 msgid "{anzahl} Zeilen sind inzwischen weg, ihre Eingaben auch."
 msgstr "{anzahl} rows are gone in the meantime, and their inputs with them."
 
 #: templates/components/sortable_script.html:10
-#: templates/katalog/components/gebinde_list.html:76
+#: templates/katalog/components/gebinde_list.html:69
 msgid "Reihenfolge speichern"
 msgstr "Save order"
 
@@ -9684,7 +9720,7 @@ msgstr ""
 "neither from the file nor by hand."
 
 #: templates/inventur/sollbestand.html:257
-#: templates/katalog/components/gebinde_list.html:55
+#: templates/katalog/components/gebinde_list.html:48
 msgid "Inaktiv setzen"
 msgstr "Set inactive"
 
@@ -9792,53 +9828,33 @@ msgstr "No container matches this search."
 msgid "Noch keine Behälter angelegt."
 msgstr "No containers created yet."
 
-#: templates/katalog/components/gebinde_list.html:44
-#: templates/katalog/zaehlliste.html:228 templates/katalog/zaehlliste.html:229
-msgid "Nach oben"
-msgstr "Move up"
-
-#: templates/katalog/components/gebinde_list.html:45
-#: templates/katalog/zaehlliste.html:225 templates/katalog/zaehlliste.html:230
-msgid "&uarr;"
-msgstr "&uarr;"
-
-#: templates/katalog/components/gebinde_list.html:47
-#: templates/katalog/zaehlliste.html:232 templates/katalog/zaehlliste.html:233
-msgid "Nach unten"
-msgstr "Move down"
-
 #: templates/katalog/components/gebinde_list.html:48
-#: templates/katalog/zaehlliste.html:234 templates/katalog/zaehlliste.html:239
-msgid "&darr;"
-msgstr "&darr;"
-
-#: templates/katalog/components/gebinde_list.html:55
 msgid "Aktivieren"
 msgstr "Activate"
 
-#: templates/katalog/components/gebinde_list.html:56
-#: templates/katalog/zaehlliste.html:245
+#: templates/katalog/components/gebinde_list.html:49
+#: templates/katalog/zaehlliste.html:224
 msgid "&times;"
 msgstr "&times;"
 
-#: templates/katalog/components/gebinde_list.html:56
+#: templates/katalog/components/gebinde_list.html:49
 msgid "&plus;"
 msgstr "&plus;"
 
-#: templates/katalog/components/gebinde_list.html:63
+#: templates/katalog/components/gebinde_list.html:56
 #: templates/katalog/hausartikel_detail.html:202
 msgid ""
 "Keine Gebinde. Die Gebinde hängen an der Ware und gelten für alle Häuser."
 msgstr "No packs. Packs hang on the product and apply to all sites."
 
-#: templates/katalog/components/gebinde_list.html:65
+#: templates/katalog/components/gebinde_list.html:58
 msgid ""
 "Noch keine Gebinde hinterlegt. Dann lässt sich die Ware nur in ihrer "
 "Basiseinheit zählen."
 msgstr ""
 "No packs set up yet. The product can then only be counted in its base unit."
 
-#: templates/katalog/components/gebinde_list.html:79
+#: templates/katalog/components/gebinde_list.html:72
 msgid ""
 "Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus und beim Zählen an "
 "jedem Ort. Ein inaktives Gebinde steht nicht mehr zur Auswahl, bleibt aber "
@@ -9848,7 +9864,7 @@ msgstr ""
 "at every location. An inactive pack is no longer offered but stays on "
 "existing defaults."
 
-#: templates/katalog/components/gebinde_list.html:81
+#: templates/katalog/components/gebinde_list.html:74
 msgid ""
 "Diese Reihenfolge gilt beim Zählen an jedem Ort. Ein inaktives Gebinde steht "
 "nicht mehr zur Auswahl, bleibt aber an bestehenden Vorgaben erhalten."
@@ -11481,7 +11497,7 @@ msgstr "Refresh"
 msgid "Ort bearbeiten"
 msgstr "Edit location"
 
-#: templates/katalog/zaehlliste.html:51 templates/katalog/zaehlliste.html:258
+#: templates/katalog/zaehlliste.html:51 templates/katalog/zaehlliste.html:237
 #: templates/organisation/ort_detail.html:106
 msgid "Artikel auswählen"
 msgstr "Select articles"
@@ -11545,30 +11561,22 @@ msgstr "no active packs. Create them on the"
 msgid "anlegen"
 msgstr "page"
 
-#: templates/katalog/zaehlliste.html:223
-msgid "Ganz nach oben"
-msgstr "Move to top"
-
-#: templates/katalog/zaehlliste.html:237
-msgid "Ganz nach unten"
-msgstr "Move to bottom"
-
-#: templates/katalog/zaehlliste.html:244 templates/katalog/zaehlliste.html:245
+#: templates/katalog/zaehlliste.html:223 templates/katalog/zaehlliste.html:224
 #: templates/katalog/zaehlliste_selection.html:14
 msgid "Aus der Zählliste nehmen"
 msgstr "Remove from the count list"
 
-#: templates/katalog/zaehlliste.html:257
+#: templates/katalog/zaehlliste.html:236
 #: templates/organisation/ort_detail.html:105
 msgid "An diesem Ort wird noch kein Artikel erwartet. Im Reiter"
 msgstr "No article is expected at this location yet. Assemble it in the"
 
-#: templates/katalog/zaehlliste.html:258
+#: templates/katalog/zaehlliste.html:237
 #: templates/organisation/ort_detail.html:106
 msgid "zusammenstellen."
 msgstr "tab."
 
-#: templates/katalog/zaehlliste.html:287
+#: templates/katalog/zaehlliste.html:265
 msgid "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden."
 msgstr "Refreshing did not work. Please reload the page."
 
@@ -11983,6 +11991,12 @@ msgstr ""
 #: templates/registration/password_reset_form.html:21
 msgid "Anweisungen senden"
 msgstr "Send instructions"
+
+#~ msgid "&uarr;"
+#~ msgstr "&uarr;"
+
+#~ msgid "&darr;"
+#~ msgstr "&darr;"
 
 #~ msgid "Wird aktiv angelegt"
 #~ msgstr "Will be created as active"

@@ -6290,6 +6290,30 @@ msgstr "%(name)s (geht auf)"
 msgid "„%(quelle)s“ in „%(ziel)s“ aufgehen lassen?"
 msgstr "„%(quelle)s“ in „%(ziel)s“ aufgehen lassen?"
 
+msgid "Ganz nach oben"
+msgstr "Ganz nach oben"
+
+msgid "„%(name)s“ ganz nach oben"
+msgstr "„%(name)s“ ganz nach oben"
+
+msgid "Nach oben"
+msgstr "Nach oben"
+
+msgid "„%(name)s“ nach oben"
+msgstr "„%(name)s“ nach oben"
+
+msgid "Nach unten"
+msgstr "Nach unten"
+
+msgid "„%(name)s“ nach unten"
+msgstr "„%(name)s“ nach unten"
+
+msgid "Ganz nach unten"
+msgstr "Ganz nach unten"
+
+msgid "„%(name)s“ ganz nach unten"
+msgstr "„%(name)s“ ganz nach unten"
+
 msgid "Keine"
 msgstr "Keine"
 
@@ -7536,18 +7560,6 @@ msgstr "Kein Behälter passt zu dieser Suche."
 
 msgid "Noch keine Behälter angelegt."
 msgstr "Noch keine Behälter angelegt."
-
-msgid "Nach oben"
-msgstr "Nach oben"
-
-msgid "&uarr;"
-msgstr "&uarr;"
-
-msgid "Nach unten"
-msgstr "Nach unten"
-
-msgid "&darr;"
-msgstr "&darr;"
 
 msgid "Aktivieren"
 msgstr "Aktivieren"
@@ -8863,12 +8875,6 @@ msgstr "keine aktiven Gebinde. Beim"
 
 msgid "anlegen"
 msgstr "anlegen"
-
-msgid "Ganz nach oben"
-msgstr "Ganz nach oben"
-
-msgid "Ganz nach unten"
-msgstr "Ganz nach unten"
 
 msgid "Aus der Zählliste nehmen"
 msgstr "Aus der Zählliste nehmen"
