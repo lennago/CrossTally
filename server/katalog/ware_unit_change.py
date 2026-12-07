@@ -53,7 +53,6 @@ from .models import (
     REZEPTUR_HOECHSTMENGE,
     REZEPTUR_STELLEN,
     Basiseinheit,
-    Einheitenkennung,
     Gebinde,
     Gebindemenge,
     Hausartikel,
@@ -184,10 +183,12 @@ def gebinde_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> list[Ge
         raise ValidationError({"basiseinheit": fehler})
 
     ehemals_einzeln = []
-    stueck = neu.kennung == Einheitenkennung.STUECK
     for menge in umgerechnet:
         satz = menge.gebinde
-        einzeln = stueck and menge.menge == 1 and (satz.ist_einzeln or satz.name == EINZELN_NAME)
+        # Beside the core rule, what already was the single unit stays one.
+        einzeln = Gebinde.kann_einzeln_sein(menge.menge, neu) and (
+            satz.ist_einzeln or satz.name == EINZELN_NAME
+        )
         if satz.ist_einzeln and not einzeln:
             ehemals_einzeln.append(satz)
         satz.ist_einzeln = einzeln

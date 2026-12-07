@@ -1399,6 +1399,17 @@ class EinzelstueckTests(TestCase):
             flasche.full_clean()
         self.assertIn("ist_einzeln", fehler.exception.message_dict)
 
+    def test_die_kernregel_kennt_nur_stueck_und_genau_eines(self):
+        stueck, liter = self.cola.basiseinheit, self.sirup.basiseinheit
+        for menge, einheit, erwartet in (
+            (Decimal("1"), stueck, True),
+            (Decimal("1.000"), stueck, True),
+            (Decimal("6"), stueck, False),
+            (Decimal("1"), liter, False),
+        ):
+            with self.subTest(menge=menge, einheit=einheit.name):
+                self.assertEqual(Gebinde.kann_einzeln_sein(menge, einheit), erwartet)
+
 
 class GebindemengeEindeutigTests(TestCase):
     """Per product every quantity occurs only once, now in the database too.

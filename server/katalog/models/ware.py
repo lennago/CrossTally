@@ -968,14 +968,29 @@ class Gebinde(Sortiert):
                 }
             )
 
+    @staticmethod
+    def kann_einzeln_sein(menge: Decimal, einheit: Basiseinheit) -> bool:
+        """The core rule of the loose single unit: only piece goods, only exactly one.
+
+        A litre in a bottle is a pack. Which name marks the single unit is up
+        to each caller, and on purpose differently: the import takes only
+        'EINZELN_NAME' ('services.apply._ist_einzeln'), a change of unit also
+        keeps the one that already was the single unit
+        ('ware_unit_change.gebinde_umrechnen'), and the backfill after an old
+        backup knows the older spelling ('einzelstuecke_nachtragen'). 'clean()'
+        and the constraint hold the same rule for what is saved.
+        """
+        return menge == 1 and einheit.kennung == Einheitenkennung.STUECK
+
     @classmethod
     def einzelstuecke_nachtragen(cls) -> int:
         """Sets the switch where the name means the loose single unit.
 
         Needed after restoring a backup older than the switch
         ('django_project/backup.py'). There the single unit still stands as a
-        name, and on an English interface it would stay German. The rule: only
-        piece goods, only the quantity 1. A litre in a bottle is a pack.
+        name, and on an English interface it would stay German. The rule is
+        'kann_einzeln_sein' as a filter, and the name may also be the spelling
+        from before the switch.
         """
         gefunden = cls.objects.filter(
             ware__basiseinheit__kennung=Einheitenkennung.STUECK,
