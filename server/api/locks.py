@@ -30,15 +30,15 @@ from .rows import positionen_geladen
 def zaehlbar_unter_sperre(inventur: Inventur) -> Inventur:
     """The inventory read fresh under a lock, and only then checked as countable.
 
-    For every write that creates, revives or removes a row. The check in
+    For every write that creates or revives a row. The check in
     'validate' ran before any lock, and a closing may commit in between:
     it locks the inventory's row and holds it until the frozen result is
     written ('Inventur.abschliessen'). A write that arrives meanwhile waits
     here and then sees the closed state, instead of landing in an inventory
     whose rows are gone. Until 10/2026 a new row from the app got a 201
-    during the closing and was missing from the result. A quantity or a
-    weighing needs no such lock: it locks its row, and the closing locks
-    every row before it reads ('Inventur.zum_abschluss_sperren'). Called
+    during the closing and was missing from the result. A quantity, a
+    weighing or a removal needs no such lock: it locks its row, and the
+    closing locks every row before it reads ('Inventur.zum_abschluss_sperren'). Called
     inside 'transaction.atomic()'. The lock is a no-op under SQLite, as in
     'vermerk_aendern'. Without the key ('Inventur.gesperrt_lesen'): under
     'FOR UPDATE' a new row that waited for a merge's article

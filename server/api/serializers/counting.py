@@ -536,10 +536,11 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
         """Location and article only of the inventory's house: another house's number is unknown.
 
         Such a number fails as one that does not exist, field by field
-        beside the others ('ORT_WEG', 'ARTIKEL_WEG'). Until 10/2026 it heard
-        a sentence of its own, after the fields and only where they all
-        passed. Both told a counter which numbers exist in other houses. A
-        recipe article belongs to no house.
+        beside the others ('ORT_WEG', 'ARTIKEL_WEG'). Not with its name, or a
+        counter would read the locations and articles of every house over the
+        numbers. Until 10/2026 it heard a sentence of its own, after the
+        fields and only where they all passed. Both told a counter which
+        numbers exist in other houses. A recipe article belongs to no house.
         """
         for name, im_haus in (
             ("ort", Ort.objects.filter(bereich__haus_id=inventur.haus_id)),

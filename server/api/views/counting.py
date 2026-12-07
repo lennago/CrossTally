@@ -12,7 +12,8 @@ from rest_framework.response import Response
 from django_project.validation import ganzzahl
 from inventur.models import Inventur, Wiegung, Zaehlposition
 
-from ..locks import gesperrte_zeile, zaehlbar_unter_sperre
+from ..checks import UNBEKANNTE_ZEILE
+from ..locks import gesperrte_zeile
 from ..permissions import IstAktiverBenutzer
 from ..rows import mitgeben, positionen_geladen
 from ..serializers import (
@@ -102,7 +103,7 @@ class ZaehlpositionViewSet(
                 raise NotFound(ZEILE_ENTFERNT) from None
             # Gone for good (closing cleared it) or never this person's: in
             # the app's words, not Django's "No Zaehlposition matches …".
-            raise NotFound(_("Diese Zählposition ist hier nicht (mehr) bekannt.")) from None
+            raise NotFound(UNBEKANNTE_ZEILE) from None
 
     def list(self, request, *args, **kwargs):
         """Like the default, only with the suggested values in the luggage, and never all at once.
@@ -166,14 +167,22 @@ class ZaehlpositionViewSet(
         return ZaehlpositionSerializer
 
     def perform_destroy(self, instance):
-        """Mark as deleted instead of deleting, and only while counting is running."""
+        """Mark as deleted instead of deleting, and only while counting is running.
+
+        Removing writes the row like a quantity, under the row's lock and on
+        the row read there ('gesperrte_zeile'), never the inventory's. The row
+        exists, and the closing and "Lock" lock every row before they read.
+        Only a row that does not exist yet needs the inventory
+        ('zaehlbar_unter_sperre'). Until 12/2026 removing locked the
+        inventory and wrote the row loaded before, removing a weighing locked
+        both. A closing in between has cleared the row away, which
+        'gesperrte_zeile' answers with 409 and not a server error.
+        """
         with transaction.atomic():
-            # Under the inventory's lock: a closing in between has cleared the
-            # rows away, and this one would otherwise fail as a server error.
-            zaehlbar_unter_sperre(instance.inventur)
-            instance.aktiv = False
+            position = gesperrte_zeile(instance)
+            position.aktiv = False
             # 'zuletzt_geaendert' hangs on 'auto_now' and only applies on 'save'.
-            instance.save(update_fields=["aktiv", "zuletzt_geaendert"])
+            position.save(update_fields=["aktiv", "zuletzt_geaendert"])
 
 
 class WiegungViewSet(viewsets.ModelViewSet):
@@ -231,13 +240,12 @@ class WiegungViewSet(viewsets.ModelViewSet):
         If no weighing remains afterwards, the position is uncounted again: a
         zero would be the claim that the shelf is empty. The row is the one
         read under its lock, and only its timestamps are written, as for a new
-        weighing ('WiegungSerializer.save').
+        weighing ('WiegungSerializer.save'). Only the row is locked, as when
+        removing a row ('ZaehlpositionViewSet.perform_destroy'). After a
+        closing in between the row is gone, and the lock says so before
+        'save' could insert it into the closed inventory.
         """
         with transaction.atomic():
-            # Under the inventory's lock: after a closing in between the row is
-            # gone, and 'save' would otherwise insert it into the closed inventory.
-            # Then the row's, in the closing's order: inventory first.
-            zaehlbar_unter_sperre(instance.zaehlposition.inventur)
             position = gesperrte_zeile(instance.zaehlposition)
             instance.delete()
             position.gezaehlt_am = position.gezaehlt_am if position.wiegungen.exists() else None

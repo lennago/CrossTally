@@ -68,6 +68,29 @@ class ErstDieZeilen(ApiGrundlagen):
         self.inventur.refresh_from_db()
         self.assertTrue(self.inventur.gesperrt)
 
+    def test_entfernen_sperrt_nur_die_zeile_wie_eine_menge(self):
+        """Removing a row or a weighing locks the row, then writes. The inventory stays unlocked.
+
+        The row exists, and the closing and "Lock" lock every row before
+        they read. Only a row that does not exist yet needs the inventory.
+        """
+        self.anmelden()
+        faelle = {
+            "Zeile": lambda: self.client.delete(adresse("zaehlposition-detail", self.position.pk)),
+            "Wiegung": lambda: self.client.delete(adresse("wiegung-detail", self.wiegung.pk)),
+        }
+        for name, entfernen in faelle.items():
+            with self.subTest(name):
+                abfragen = abfragen_waehrend(entfernen)
+
+                zeile = erste_abfrage(abfragen, Zaehlposition, gesperrt=True)
+                geschrieben = erste_abfrage(abfragen, Zaehlposition, beginnt="UPDATE")
+                self.assertLess(zeile, geschrieben)
+                self.assertFalse(
+                    any(art is Inventur and sperre for art, sperre, *_rest in abfragen),
+                    "die Inventur gesperrt",
+                )
+
     def test_jeder_schreibweg_hinter_der_sperre_wartet(self):
         """409 with 'gesperrt', and nothing written: the app keeps the job until it opens."""
         self.anmelden()

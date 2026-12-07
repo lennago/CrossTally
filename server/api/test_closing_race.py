@@ -2,9 +2,9 @@
 
 The closing locks the inventory and then every one of its rows, and holds
 both until the result is frozen ('Inventur.zum_abschluss_sperren'). Every
-write of the app that creates, revives or removes a row reads the inventory
-under the same lock and checks it again there ('zaehlbar_unter_sperre'). A
-quantity or a weighing locks only its row. Here the closing is slipped in
+write of the app that creates or revives a row reads the inventory under
+the same lock and checks it again there ('zaehlbar_unter_sperre'). A
+quantity, a weighing or a removal locks only its row. Here the closing is slipped in
 after the write's own checks and right before its transaction, so the test
 needs no timing. The overlap itself is forced on PostgreSQL, for a new row
 in 'tests.AbschlussUndAnlegenGleichzeitig' and for quantity and weighing in

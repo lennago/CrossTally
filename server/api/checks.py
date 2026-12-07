@@ -65,14 +65,6 @@ ORT_WEG = _(
     "Bitte wähle den Ort neu."
 )
 
-#: What a new row hears for a location or an article of another house: what
-#: a number that does not exist hears ('ZaehlpositionAnlegenSerializer._im_haus').
-#: Not its name, or a counter would read the locations and articles of every
-#: house over the numbers. Not a sentence of its own either: until 10/2026 one
-#: told which numbers exist in other houses.
-ORT_FREMD = ORT_WEG
-ARTIKEL_FREMD = ARTIKEL_WEG
-
 
 def pruefen(position: Zaehlposition) -> None:
     """The model's rules apply here too, translated into a response with 400.

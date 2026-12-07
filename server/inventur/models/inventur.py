@@ -659,10 +659,10 @@ class Inventur(models.Model):
     def zum_abschluss_sperren(self) -> Inventur:
         """The inventory and every one of its count positions, locked until the transaction ends.
 
-        First the inventory: two closings take turns, and creating, reviving
-        or removing a row waits for it ('api.locks.zaehlbar_unter_sperre').
-        Then the rows: a quantity or a weighing from the app locks only its
-        own row while it writes. One that holds a row now is waited for, so
+        First the inventory: two closings take turns, and creating or
+        reviving a row waits for it ('api.locks.zaehlbar_unter_sperre').
+        Then the rows: a quantity, a weighing or a removal from the app locks
+        only its own row while it writes. One that holds a row now is waited for, so
         what it wrote is compared and frozen. One that comes later waits until
         the result is frozen, finds its row gone and hears 409. Only after both
         is anything compared or read. Until 10/2026 only the inventory was
