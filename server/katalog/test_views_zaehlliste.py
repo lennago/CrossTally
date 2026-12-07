@@ -499,12 +499,12 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         html = self.client.get(self.liste).content.decode()
         for stueck in (
             "data-alle-menue",
-            'data-alle="gebinde" data-richtung="an"',
-            'data-alle="gebinde" data-richtung="ab"',
-            'data-alle="einzeln" data-richtung="an"',
-            'data-alle="einzeln" data-richtung="ab"',
-            'data-alle="wiegen" data-richtung="an"',
-            'data-alle="wiegen" data-richtung="ab"',
+            'data-alle-haken="gebinde" data-richtung="an"',
+            'data-alle-haken="gebinde" data-richtung="ab"',
+            'data-alle-haken="einzeln" data-richtung="an"',
+            'data-alle-haken="einzeln" data-richtung="ab"',
+            'data-alle-haken="wiegen" data-richtung="an"',
+            'data-alle-haken="wiegen" data-richtung="ab"',
             "Alle Gebinde anwählen",
             "Alle Gebinde abwählen",
             "Überall „Einzeln“ anwählen",
@@ -513,7 +513,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         ):
             with self.subTest(stueck=stueck):
                 self.assertIn(stueck, html)
-        for stueck in ("[data-alle]", "[data-einzeln]", "[data-wiegen]", "[data-alle-menue]"):
+        for stueck in ("[data-alle-haken]", "[data-einzeln]", "[data-wiegen]", "[data-alle-menue]"):
             with self.subTest(stueck=stueck):
                 self.assertIn(stueck, skript("zaehlliste"))
 

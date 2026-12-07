@@ -4,7 +4,7 @@ const EIGENER_WERT = document.currentScript.dataset.wert;
 
 // "all" per block: only what can be chosen. Locked rows stay out.
 document.addEventListener("change", (ereignis) => {
-  const name = ereignis.target.dataset?.alle;
+  const name = ereignis.target.dataset?.alleGruppe;
   if (!name) return;
   for (const kaestchen of document.querySelectorAll(
     `input[name="${name}"]:not(:disabled)`,

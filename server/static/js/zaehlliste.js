@@ -73,8 +73,8 @@
     const menue = document.querySelector("[data-alle-menue]");
     if (!menue) return;
     let etwas = false;
-    for (const eintrag of menue.querySelectorAll("[data-alle]")) {
-      const liste = haken(eintrag.dataset.alle);
+    for (const eintrag of menue.querySelectorAll("[data-alle-haken]")) {
+      const liste = haken(eintrag.dataset.alleHaken);
       const an = eintrag.dataset.richtung === "an";
       etwas = etwas || liste.length > 0;
       eintrag.disabled =
@@ -107,10 +107,10 @@
   });
 
   document.addEventListener("click", (ereignis) => {
-    const eintrag = ereignis.target.closest("[data-alle]");
+    const eintrag = ereignis.target.closest("[data-alle-haken]");
     if (!eintrag || eintrag.disabled) return;
     const setzen = eintrag.dataset.richtung === "an";
-    for (const kaestchen of haken(eintrag.dataset.alle))
+    for (const kaestchen of haken(eintrag.dataset.alleHaken))
       kaestchen.checked = setzen;
     alleRichten();
     // Bootstrap closes the menu, and the focus would stay on the hidden

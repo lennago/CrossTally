@@ -62,10 +62,10 @@
         zeigen(knopf);
       });
     }
-    for (const knopf of wahl.querySelectorAll("[data-alle]")) {
+    for (const knopf of wahl.querySelectorAll("[data-alle-filter]")) {
       knopf.addEventListener("click", () => {
         for (const haken of wahl.querySelectorAll("input[type=checkbox]")) {
-          haken.checked = knopf.dataset.alle === "1";
+          haken.checked = knopf.dataset.alleFilter === "1";
         }
         pruefen();
       });
