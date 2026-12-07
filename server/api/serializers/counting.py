@@ -14,7 +14,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import get_object_or_404
 
-from inventur.models import Inventur, Wiegung, Zaehlposition
+from inventur.models import GEWOGEN, Inventur, Wiegung, Zaehlposition
 from katalog.models import (
     Artikel,
     Behaelter,
@@ -220,13 +220,6 @@ ORT_WEG = _(
 ORT_FREMD = ORT_WEG
 ARTIKEL_FREMD = ARTIKEL_WEG
 
-#: What a number hears on a row the scale fills, entered there or brought
-#: along when the row is created or revived.
-GEWOGEN = _(
-    "Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, "
-    "damit von jedem Behälter seine eigene Tara abgeht."
-)
-
 
 def pruefe_gewogen(position: Zaehlposition) -> None:
     """A weighing needs a row the scale fills. Asked before the row's lock and once more under it.
@@ -270,11 +263,13 @@ def pruefe_behaelter(position: Zaehlposition, behaelter: Behaelter) -> None:
 
 
 def pruefe_ohne_anzahl(position: Zaehlposition) -> None:
-    """A row the scale fills takes no number, before the lock and once more under it.
+    """A row the scale fills takes no quantity, not even an empty one.
 
-    A recipe article moved from pieces to grams in between makes its row one
-    the scale fills. A number that landed there anyway counted as counted
-    and added nothing (until 10/2026).
+    The rule for a number lies at the model ('Zaehlposition.clean'), and every
+    write asks it there ('pruefen'). Asked here for the early answer, and for a
+    quantity sent to such a row, before the lock and once more under it: a
+    recipe article moved from pieces to grams in between makes its row one the
+    scale fills. The app never sends one there.
     """
     if position.wird_gewogen:
         raise serializers.ValidationError({"eingabemenge": [GEWOGEN]})
@@ -859,7 +854,7 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
         discontinued. Until then too the row was written as loaded, onto a
         pack that was being deleted, and its commit ended in a server error.
         A number is refused once more where the row as it stands now is one
-        the scale fills, a revived one too ('pruefe_ohne_anzahl').
+        the scale fills, a revived one too ('Zaehlposition.clean').
         """
         with transaction.atomic():
             # 'validate' checked the inventory before any lock. Checked once
@@ -886,8 +881,6 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
                 "gebinde": aktuelles_gebinde(daten.get("gebinde")),
             }
             position = Zaehlposition(**daten, unerwartet=True)
-            if position.eingabemenge is not None:
-                pruefe_ohne_anzahl(position)
             position.gezaehlt_am = None if position.eingabemenge is None else timezone.now()
             try:
                 pruefen(position)
@@ -925,8 +918,6 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
         if position.gebinde is not None and not position.gebinde.aktiv:
             # Set inactive since 'validate' looked ('aktuelles_gebinde').
             raise serializers.ValidationError({"gebinde": [GEBINDE_WEG]})
-        if daten.get("eingabemenge") is not None:
-            pruefe_ohne_anzahl(position)
         position.wiegungen.all().delete()
         position.aktiv = True
         position.eingabemenge = daten.get("eingabemenge")

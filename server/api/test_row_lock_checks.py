@@ -14,11 +14,10 @@ from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock
 
-from inventur.models import Wiegung, Zaehlposition
+from inventur.models import GEWOGEN, Wiegung, Zaehlposition
 from katalog.models import Rezepturartikel, Ware
 
 from .serializers import counting as counting_serializers
-from .serializers.counting import GEWOGEN
 from .tests import ApiGrundlagen, adresse
 
 

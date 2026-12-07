@@ -22,10 +22,11 @@ from .ergebnis import (
 )
 from .inventur import Inventur, InventurInventurart, arten_des_laufs, orte_und_artikel_sperren
 from .sollbestand import Sollbestand, Sollgrund, Sollherkunft, Sollzeile
-from .zaehlung import Wiegung, Zaehlposition, zeilen_der_inventuren_sperren
+from .zaehlung import GEWOGEN, Wiegung, Zaehlposition, zeilen_der_inventuren_sperren
 
 __all__ = [
     "ANS_ENDE",
+    "GEWOGEN",
     "Artentscheidung",
     "IST_DABEI",
     "IST_GEZAEHLT",

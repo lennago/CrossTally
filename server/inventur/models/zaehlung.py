@@ -31,6 +31,14 @@ if TYPE_CHECKING:
     from katalog.models import Artikel, Basiseinheit
 
 
+#: What a number hears on a row the scale fills: in the app, in the
+#: administration, when the row is created or revived.
+GEWOGEN = _(
+    "Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, "
+    "damit von jedem Behälter seine eigene Tara abgeht."
+)
+
+
 class Zaehlposition(models.Model):
     """An input row when counting: article, location and what is counted in.
 
@@ -181,7 +189,9 @@ class Zaehlposition(models.Model):
         missing there, its share lapses when resolving, and that is the intended
         treatment. Counted in a pack or as portions, the quantity has to fit into
         the result ('_menge_pruefen'). What is weighed is checked with the
-        weighing ('wiegung_pruefen').
+        weighing ('wiegung_pruefen'), and a row the scale fills takes no number
+        ('GEWOGEN'): it counted as counted and added nothing. Until 12/2026 only
+        the app refused it, and the administration stored it.
         """
         if self.inventur_id and self.ort_id and self.ort.bereich.haus_id != self.inventur.haus_id:
             raise ValidationError(
@@ -209,6 +219,8 @@ class Zaehlposition(models.Model):
                         % {"name": artikel.name}
                     }
                 )
+            if self.eingabemenge is not None and self.wird_gewogen:
+                raise ValidationError({"eingabemenge": GEWOGEN})
             if isinstance(artikel, Rezepturartikel) and not artikel.wird_gewogen:
                 self._menge_pruefen(artikel)
             return
