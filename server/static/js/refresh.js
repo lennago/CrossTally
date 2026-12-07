@@ -17,7 +17,7 @@
  *   ('_abschliessen'). Has the session expired, the button says that, and
  *   closing is locked too: it would land on the sign-in.
  * - **Fetching:** the button fetches the same page via 'fetch' and takes
- *   over from it only the numbers ('data-wert') and the classes of the rows
+ *   over from it only the numbers ('data-pruefwert') and the classes of the rows
  *   ('data-zeile'). The text fields stay untouched. What changed is marked
  *   until the next fetch, in rows the filter is currently hiding too. After a
  *   reload nothing is marked.
@@ -55,7 +55,7 @@
   //: The session has expired: nobody here learns any more whether
   //: something is new, and closing would land on the sign-in.
   let abgemeldet = false;
-  //: The numbers at the state of this page, per 'data-wert', from the snapshot
+  //: The numbers at the state of this page, per 'data-pruefwert', from the snapshot
   //: and the page's header. Against them is measured what is new.
   const bekannt = new Map();
   //: The class of every row at the same state (say "auffällig").
@@ -72,9 +72,9 @@
     )?.content;
     for (const quelle of [seite, schnappschuss]) {
       if (!quelle) continue;
-      for (const stelle of quelle.querySelectorAll("[data-wert]")) {
-        if (!abgeleitet(stelle.dataset.wert))
-          werte.set(stelle.dataset.wert, stelle.innerHTML);
+      for (const stelle of quelle.querySelectorAll("[data-pruefwert]")) {
+        if (!abgeleitet(stelle.dataset.pruefwert))
+          werte.set(stelle.dataset.pruefwert, stelle.innerHTML);
       }
       for (const zeile of quelle.querySelectorAll("[data-zeile]"))
         zeilen.set(zeile.dataset.zeile, zeile.className);
@@ -84,11 +84,14 @@
 
   /** Bring what stands here to the known state and set the marks. */
   function einsetzen() {
-    for (const stelle of document.querySelectorAll("[data-wert]")) {
-      const wert = bekannt.get(stelle.dataset.wert);
+    for (const stelle of document.querySelectorAll("[data-pruefwert]")) {
+      const wert = bekannt.get(stelle.dataset.pruefwert);
       if (wert !== undefined && stelle.innerHTML !== wert)
         stelle.innerHTML = wert;
-      stelle.classList.toggle("wert-neu", markiert.has(stelle.dataset.wert));
+      stelle.classList.toggle(
+        "wert-neu",
+        markiert.has(stelle.dataset.pruefwert),
+      );
     }
     for (const zeile of document.querySelectorAll("[data-zeile]")) {
       const klasse = klassen.get(zeile.dataset.zeile);
@@ -159,10 +162,10 @@
 
     // The sums per product family come as the server computes them for this
     // list: fetched was the same filtered list.
-    for (const stelle of frisch.querySelectorAll("[data-wert]")) {
-      if (!abgeleitet(stelle.dataset.wert)) continue;
+    for (const stelle of frisch.querySelectorAll("[data-pruefwert]")) {
+      if (!abgeleitet(stelle.dataset.pruefwert)) continue;
       const hier = document.querySelector(
-        `[data-wert="${stelle.dataset.wert}"]`,
+        `[data-pruefwert="${stelle.dataset.pruefwert}"]`,
       );
       if (hier) {
         hier.innerHTML = stelle.innerHTML;
@@ -242,8 +245,8 @@
       ereignis.detail?.querySelector("[data-auffrischen]")?.dataset.zaehlstand;
     einsetzen();
     if (kennung === undefined || kennung === knopf.dataset.zaehlstand) return;
-    for (const stelle of document.querySelectorAll("[data-wert]")) {
-      if (!abgeleitet(stelle.dataset.wert)) continue;
+    for (const stelle of document.querySelectorAll("[data-pruefwert]")) {
+      if (!abgeleitet(stelle.dataset.pruefwert)) continue;
       stelle.textContent = "…";
       stelle.title = TEXT.veraltetHinweis;
     }

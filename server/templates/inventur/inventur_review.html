@@ -37,7 +37,7 @@
                     data-auffrischen data-zaehlstand="{{ zaehlstand }}"
                     data-zaehlstand-adresse="{% url 'inventur_stand' inventur.pk %}">{% translate "Werte aktualisieren" %}</a>
                 <span class="text-body-secondary small text-nowrap">
-                    {% translate "Stand" context "Zeitpunkt" %} <span data-wert="stand">{{ stand|time:"H:i" }}</span>
+                    {% translate "Stand" context "Zeitpunkt" %} <span data-pruefwert="stand">{{ stand|time:"H:i" }}</span>
                     <span data-geaendert aria-live="polite"></span>
                 </span>
             </div>
@@ -45,8 +45,8 @@
     </div>
     <p class="text-body-secondary small mb-3">
     {% blocktranslate %}{{ inventur }}. Hier steht, was der Abschluss einfriert:{% endblocktranslate %}
-<strong data-wert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
-        <strong data-wert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung und" %} <span data-wert="anzahl-offen">{{ anzahl_offen }}</span> {% if inventur.differenz_von_hand %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und die Differenz aus der Warenwirtschaft, in der Einheit des Ist." %}{% else %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und der Haken „Soll zählt“." %}{% endif %}
+<strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
+        <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung und" %} <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% if inventur.differenz_von_hand %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und die Differenz aus der Warenwirtschaft, in der Einheit des Ist." %}{% else %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und der Haken „Soll zählt“." %}{% endif %}
     </p>
 
     {# Without a target the difference can be typed in instead, switched here  #}

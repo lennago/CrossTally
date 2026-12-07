@@ -27,7 +27,7 @@ from organisation.models import Bereich, Haus, Ort
 
 
 class _Werte(HTMLParser):
-    """The inner HTML of every element with 'data-wert', per key, in document order."""
+    """The inner HTML of every element with 'data-pruefwert', per key, in document order."""
 
     def __init__(self):
         super().__init__(convert_charrefs=False)
@@ -41,8 +41,8 @@ class _Werte(HTMLParser):
         text = self.get_starttag_text() or ""
         for _schluessel, teile, _ebene in self._offen:
             teile.append(text)
-        if "data-wert" in attrs:
-            self._offen.append((str(attrs["data-wert"] or ""), [], self._tiefe))
+        if "data-pruefwert" in attrs:
+            self._offen.append((str(attrs["data-pruefwert"] or ""), [], self._tiefe))
 
     def handle_endtag(self, tag):
         if self._offen and self._offen[-1][2] == self._tiefe:

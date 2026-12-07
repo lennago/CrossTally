@@ -68,7 +68,7 @@
                     <span class="d-block text-body-secondary small text-truncate">
                         {{ zeile.hausartikel.name }}
                     </span>
-                    <span data-wert="stand-{{ zeile.hausartikel.pk }}">
+                    <span data-pruefwert="stand-{{ zeile.hausartikel.pk }}">
                         {% if not zeile.gezaehlt %}
                         <span class="badge bg-body-secondary text-body border"
                             title="{% translate 'Es gibt Zählpositionen, aber es ist noch nichts eingetragen' %}">
@@ -84,16 +84,16 @@
                 {% endif %}
                 {# The counted first: it is the result of the work. The expected  #}
                 {# stands next to it and is only the comparison value.            #}
-                {# 'data-wert' sits on a span and not on the cell: Bootstrap paints #}
+                {# 'data-pruefwert' sits on a span and not on the cell: Bootstrap paints #}
                 {# every table cell itself, and the mark of "Refresh values" did   #}
                 {# not show there ('.wert-neu').                                   #}
                 <td class="text-center font-monospace fs-6 fw-semibold">
-                    <span data-wert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
+                    <span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
                         <span class="text-body-secondary small fw-normal">{{ zeile.einheit.kurz }}</span></span>
                 </td>
                 {% if von_hand %}
                 {# Typed in from the inventory management system, saved like a note.  #}
-                {# The field carries no 'data-wert': "Refresh values" leaves what     #}
+                {# The field carries no 'data-pruefwert': "Refresh values" leaves what     #}
                 {# someone types alone.                                               #}
                 <td>
                     <input type="hidden" name="differenz_vorher_{{ zeile.hausartikel.pk }}" value="{{ zeile.differenz_eingabe }}">
@@ -106,10 +106,10 @@
                 </td>
                 {% else %}
                 <td class="text-center font-monospace text-body-secondary">
-                    <span data-wert="soll-{{ zeile.hausartikel.pk }}">{% if zeile.sollbestand is None %}{% translate "&mdash;" %}{% else %}{{ zeile.soll_text }}{% endif %}</span>
+                    <span data-pruefwert="soll-{{ zeile.hausartikel.pk }}">{% if zeile.sollbestand is None %}{% translate "&mdash;" %}{% else %}{{ zeile.soll_text }}{% endif %}</span>
                 </td>
                 <td class="text-center font-monospace fw-semibold">
-                    <span data-wert="differenz-{{ zeile.hausartikel.pk }}">
+                    <span data-pruefwert="differenz-{{ zeile.hausartikel.pk }}">
                         {% if zeile.differenz is None %}
                         <span class="text-body-secondary fw-normal" title="{% translate 'Für diesen Artikel kam kein Soll herein' %}">
                             {% translate "&mdash;" %}

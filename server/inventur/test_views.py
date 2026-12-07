@@ -1422,7 +1422,7 @@ class Pruefansicht(InventurSeiten):
         # Nothing counted: 2 kg and 500 g are missing, together 2.5 kg.
         self.assertEqual(gruppen[0].differenz, "-2,5 kg")
         self.assertEqual(gruppen[0].differenz_klasse, "differenz-fehlt")
-        self.assertContains(antwort, f'data-wert="familiensumme-{familie.pk}"')
+        self.assertContains(antwort, f'data-pruefwert="familiensumme-{familie.pk}"')
         # The article without family has no target. There is nothing to sum.
         self.assertEqual(gruppen[1].differenz, "")
         self.assertEqual(gruppen[1].differenz_klasse, "")
@@ -1456,7 +1456,7 @@ class Pruefansicht(InventurSeiten):
             reverse("inventur_pruefen", args=[inventur.pk]), {"gliederung": "warengruppe"}
         )
         self.assertNotIn("differenz", antwort.context["gruppen"][0])
-        self.assertNotContains(antwort, 'data-wert="familiensumme-')
+        self.assertNotContains(antwort, 'data-pruefwert="familiensumme-')
 
     def test_ungezaehlte_position_steht_trotzdem_in_der_liste(self):
         """The chosen scope: what there is a position for belongs on the list."""
