@@ -17,11 +17,9 @@ login does not link to it, and the address answers 404. Until 10/2026 the page
 said "mail sent", and the valid link stood in the log of the container.
 """
 
-import logging
 import threading
 from collections.abc import Callable
 from datetime import timedelta
-from smtplib import SMTPException
 
 from axes.helpers import get_client_ip_address
 from django.contrib.auth.forms import PasswordResetForm
@@ -30,7 +28,6 @@ from django.contrib.auth.views import (
     PasswordResetDoneView,
     PasswordResetView,
 )
-from django.core.mail import send_mail
 from django.db import connection
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
@@ -42,10 +39,8 @@ from organisation.mail_texts import Mailart
 
 from .invitation import gueltig_fuer_tage
 from .models import CustomUser, Passwortanfrage
-from .notification import passwort_melden, verfasst
+from .notification import passwort_melden, zustellen
 from .password_forms import NeuesPasswortForm
-
-logger = logging.getLogger(__name__)
 
 #: Requests per address and per sender within an hour. Five is generous for
 #: a person who mistyped and a wall for a script.
@@ -111,13 +106,9 @@ class PasswortVergessenForm(PasswordResetForm):
             "link": f"{context['protocol']}://{context['domain']}{pfad}",
             "tage": gueltig_fuer_tage(),
         }
-        betreff, text = verfasst(konto, Mailart.PASSWORT_VERGESSEN, werte)
-        try:
-            send_mail(betreff, text, from_email, [to_email])
-        except SMTPException, OSError:
-            # Like Django: logged, and the page says the same as for an
-            # unknown address.
-            logger.exception("Password reset mail to account %s not sent", konto.pk)
+        # Like Django: a mail that did not leave is logged, and the page says
+        # the same as for an unknown address.
+        zustellen(konto, [to_email], Mailart.PASSWORT_VERGESSEN, werte, absender=from_email)
 
 
 class GedrosseltePasswordResetView(NurMitMailserver, PasswordResetView):

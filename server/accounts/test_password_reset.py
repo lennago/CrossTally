@@ -124,8 +124,8 @@ class PasswortVergessen(TestCase):
 
     def test_ein_stummer_mailserver_bleibt_im_log(self, _hintergrund):
         with (
-            mock.patch("accounts.password_reset.send_mail", side_effect=OSError("zu")),
-            self.assertLogs("accounts.password_reset", level="ERROR"),
+            mock.patch("accounts.notification.send_mail", side_effect=OSError("zu")),
+            self.assertLogs("accounts.notification", level="ERROR"),
         ):
             antwort = self.anfragen()
         self.assertRedirects(antwort, reverse("password_reset_done"))

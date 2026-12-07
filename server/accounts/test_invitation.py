@@ -120,8 +120,8 @@ class EinladungBeimAnlegen(TestCase):
     def test_ein_stummer_mailserver_laesst_das_konto_stehen(self):
         """The account exists and is wanted. The page says so and offers the button."""
         with (
-            mock.patch("accounts.invitation.send_mail", side_effect=SMTPException("nein")),
-            self.assertLogs("accounts.invitation", level="ERROR"),
+            mock.patch("accounts.notification.send_mail", side_effect=SMTPException("nein")),
+            self.assertLogs("accounts.notification", level="ERROR"),
         ):
             antwort = self.client.post(reverse("user_add"), angaben(), follow=True)
         konto = CustomUser.objects.get(username="nele")
@@ -315,8 +315,8 @@ class EinladungErneutSenden(TestCase):
 
     def test_der_knopf_meldet_einen_stummen_mailserver(self):
         with (
-            mock.patch("accounts.invitation.send_mail", side_effect=OSError("zu")),
-            self.assertLogs("accounts.invitation", level="ERROR"),
+            mock.patch("accounts.notification.send_mail", side_effect=OSError("zu")),
+            self.assertLogs("accounts.notification", level="ERROR"),
         ):
             antwort = self.client.post(reverse("user_einladen", args=[self.konto.pk]), follow=True)
         self.assertContains(antwort, "E-Mail-Server antwortet nicht")

@@ -9,12 +9,8 @@ nothing else is stored for it. Switched off, the links sent so far die
 ('einladungen_entwerten').
 """
 
-import logging
-from smtplib import SMTPException
-
 from django.conf import settings
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
-from django.core.mail import send_mail
 from django.db import transaction
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -23,7 +19,7 @@ from django.utils.http import urlsafe_base64_encode
 from organisation.mail_texts import Mailart
 
 from .models import CustomUser
-from .notification import verfasst
+from .notification import zustellen
 
 
 class EinladungsToken(PasswordResetTokenGenerator):
@@ -79,9 +75,6 @@ def einladungen_entwerten(konto: CustomUser) -> None:
         konto.save(update_fields=["password"])
 
 
-logger = logging.getLogger(__name__)
-
-
 def einladung_senden(benutzer: CustomUser, request) -> bool:
     """The mail with the link, in the language of the account.
 
@@ -101,10 +94,4 @@ def einladung_senden(benutzer: CustomUser, request) -> bool:
         "wer": str(request.user),
         "tage": gueltig_fuer_tage(),
     }
-    betreff, text = verfasst(benutzer, Mailart.EINLADUNG, werte)
-    try:
-        send_mail(betreff, text, None, [benutzer.email])
-    except SMTPException, OSError:
-        logger.exception("Invitation mail for account %s not sent", benutzer.pk)
-        return False
-    return True
+    return zustellen(benutzer, [benutzer.email], Mailart.EINLADUNG, werte)
