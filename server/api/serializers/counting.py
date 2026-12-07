@@ -55,6 +55,33 @@ from .inventory import GebindeSerializer, OrtSerializer
 from .numbers import Dezimalzahl, Modellserializer
 
 
+def wiederbeleben(position: Zaehlposition, eingabemenge: Decimal | None = None) -> None:
+    """A row marked as deleted comes back, with the new value or none, for a new row and a bowl.
+
+    What stood in it before no longer applies, since it was deleted. The old
+    weighings therefore go with it. Otherwise a quantity would count that
+    nobody expects any more. Whether the row was expected stays as it was: one
+    from the counting list that someone deleted and recreated is no unexpected
+    find, and the clarification before closing asks about that.
+
+    'position' is the row read under its lock ('gesperrte_zeile'), and only
+    what reviving changes is written. Whether the app would offer the article
+    is the caller's ('pruefe_nicht_aktiv'), because a new row asks that before
+    it knows whether a removed one exists. A pack set inactive since
+    'validate' looked does not come back ('aktuelles_gebinde'). Until 12/2026
+    a bowl revived its row by rules of its own, without the model's rules
+    ('pruefen') and without the pack's.
+    """
+    if position.gebinde is not None and not position.gebinde.aktiv:
+        raise serializers.ValidationError({"gebinde": [GEBINDE_WEG]})
+    position.wiegungen.all().delete()
+    position.aktiv = True
+    position.eingabemenge = eingabemenge
+    position.zaehlzeit_setzen()
+    pruefen(position)
+    position.save(update_fields=["aktiv", "eingabemenge", "gezaehlt_am", "zuletzt_geaendert"])
+
+
 class WiegungSerializer(Modellserializer):
     """A vessel on the scale. The server subtracts the tare, per row.
 
@@ -194,9 +221,7 @@ class WiegungSerializer(Modellserializer):
             return vorhanden
         if not position.aktiv:
             pruefe_nicht_aktiv(position.artikel, position.inventur)
-            position.wiegungen.all().delete()
-            position.aktiv = True
-            position.eingabemenge = None
+            wiederbeleben(position)
         return super().create(daten)
 
     def update(self, instance: Wiegung, daten: dict) -> Wiegung:
@@ -277,7 +302,6 @@ class WiegungSerializer(Modellserializer):
                 pruefe_behaelter(position, behaelter)
             if self.instance is None:
                 kwargs["zaehlposition"] = position
-            war_aktiv = position.aktiv
             wiegung = super().save(**kwargs)
             try:
                 position.wiegung_pruefen(wiegung)
@@ -285,11 +309,7 @@ class WiegungSerializer(Modellserializer):
                 # As lists: DRF wraps the messages only for errors from 'validate'.
                 raise serializers.ValidationError(fehler.message_dict) from fehler
             position.gezaehlt_am = timezone.now()
-            felder = ["gezaehlt_am", "zuletzt_geaendert"]
-            if position.aktiv != war_aktiv:
-                # Brought back to life by 'create', without a number.
-                felder += ["aktiv", "eingabemenge"]
-            position.save(update_fields=felder)
+            position.save(update_fields=["gezaehlt_am", "zuletzt_geaendert"])
         return wiegung
 
 
@@ -490,9 +510,7 @@ class ZaehlpositionEingabeSerializer(Modellserializer):
             ):
                 raise Mengenkonflikt
             position.eingabemenge = neu
-            # Only here 'gezaehlt_am' gets a value: before, nobody counted, and a
-            # timestamp without a quantity would claim the opposite.
-            position.gezaehlt_am = None if position.eingabemenge is None else timezone.now()
+            position.zaehlzeit_setzen()
             pruefen(position)
             position.save(update_fields=["eingabemenge", "gezaehlt_am", "zuletzt_geaendert"])
         return position
@@ -619,8 +637,13 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
             pruefe_nicht_aktiv(artikel, daten["inventur"])
             if (wieder := getattr(self, "wiederbeleben", None)) is not None:
                 # The row exists: read under its own lock, it carries the pack
-                # a merge or a split left it ('_wiederbeleben').
-                return self._wiederbeleben(wieder, daten)
+                # a merge or a split left it.
+                position = gesperrte_zeile(wieder)
+                if position.aktiv:
+                    # Another device revived it in the meantime.
+                    raise dublette(position)
+                wiederbeleben(position, daten.get("eingabemenge"))
+                return position
             daten = {
                 **daten,
                 "ort": ort,
@@ -628,7 +651,7 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
                 "gebinde": aktuelles_gebinde(daten.get("gebinde")),
             }
             position = Zaehlposition(**daten, unerwartet=True)
-            position.gezaehlt_am = None if position.eingabemenge is None else timezone.now()
+            position.zaehlzeit_setzen()
             try:
                 pruefen(position)
                 with transaction.atomic():
@@ -644,34 +667,6 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
                     raise
                 raise dublette(vorhanden) from None
             return position
-
-    @staticmethod
-    def _wiederbeleben(geloescht: Zaehlposition, daten: dict) -> Zaehlposition:
-        """A row marked as deleted comes back with the new value.
-
-        What stood in it before no longer applies, since it was deleted. The old
-        weighings therefore go with it. Otherwise a quantity would count that
-        nobody expects any more. Whether the row was expected stays as it was: one
-        from the counting list that someone deleted and recreated is no unexpected
-        find, and the clarification before closing asks about that.
-
-        Read once more under its lock, and only what reviving changes is
-        written, as for a quantity ('gesperrte_zeile'). A row another device
-        revived in the meantime is the row that already exists.
-        """
-        position = gesperrte_zeile(geloescht)
-        if position.aktiv:
-            raise dublette(position)
-        if position.gebinde is not None and not position.gebinde.aktiv:
-            # Set inactive since 'validate' looked ('aktuelles_gebinde').
-            raise serializers.ValidationError({"gebinde": [GEBINDE_WEG]})
-        position.wiegungen.all().delete()
-        position.aktiv = True
-        position.eingabemenge = daten.get("eingabemenge")
-        position.gezaehlt_am = None if position.eingabemenge is None else timezone.now()
-        pruefen(position)
-        position.save(update_fields=["aktiv", "eingabemenge", "gezaehlt_am", "zuletzt_geaendert"])
-        return position
 
     def to_representation(self, instance: Zaehlposition) -> dict:
         """Back comes the complete row. The PWA stores it as it came."""

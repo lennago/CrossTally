@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
@@ -329,6 +330,15 @@ class Zaehlposition(models.Model):
             (zutat.ware.name, zutat.in_hauseinheit(nach_ware[zutat.ware_id]), zutat.basiseinheit)
             for zutat in zutaten
         ]
+
+    def zaehlzeit_setzen(self) -> None:
+        """Counted now where the row holds a number, uncounted where it holds none.
+
+        Before, nobody counted, and a timestamp without a quantity would claim
+        the opposite. For a quantity, a new row and a revived one alike. A
+        weighing counts the row by its bowl and sets the time itself.
+        """
+        self.gezaehlt_am = None if self.eingabemenge is None else timezone.now()
 
     @property
     def wird_gewogen(self) -> bool:
