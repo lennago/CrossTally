@@ -66,10 +66,19 @@ export function confirmationHolds(confirmation) {
     return Boolean(confirmation) && Date.now() < confirmation.until;
 }
 
-/** The password, or for an account without one ('password' undefined) a passkey's confirmation. */
-async function proof(password, taken) {
+/**
+ * The password, or for an account without one ('password' undefined) the
+ * passkey's confirmation the form holds already.
+ */
+function proofOf({ password, confirmation }) {
     if (password !== undefined) return { passwort: password };
-    return { bestaetigung: (await confirmWithPasskey(taken)).token };
+    return { bestaetigung: confirmation?.token };
+}
+
+/** Like 'proofOf', with a confirmation asked for now: the form has none. */
+async function freshProof(password, taken) {
+    if (password !== undefined) return proofOf({ password });
+    return proofOf({ confirmation: await confirmWithPasskey(taken) });
 }
 
 /**
@@ -88,7 +97,7 @@ export async function createPasskey(name, { password, confirmation } = {}) {
     const taken = currentMark();
     const step = await send(
         "/passkey/anlegen/optionen/",
-        password === undefined ? { bestaetigung: confirmation?.token } : { passwort: password },
+        proofOf({ password, confirmation }),
         "POST",
         taken,
     );
@@ -127,8 +136,7 @@ export async function createPasskey(name, { password, confirmation } = {}) {
  */
 export async function removePasskey(id, { password, confirmation } = {}) {
     const taken = currentMark();
-    const proof =
-        password === undefined ? { bestaetigung: confirmation?.token } : { passwort: password };
+    const proof = proofOf({ password, confirmation });
     const data = await request(
         `/passkey/${id}/`,
         (refreshToken) => ({
@@ -188,5 +196,5 @@ export async function fetchMe() {
  */
 export async function changeEmail(email, password) {
     const taken = currentMark();
-    return await send("/email/", { email, ...(await proof(password, taken)) }, "POST", taken);
+    return await send("/email/", { email, ...(await freshProof(password, taken)) }, "POST", taken);
 }

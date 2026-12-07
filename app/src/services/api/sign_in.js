@@ -11,7 +11,6 @@ import {
     SIGN_OUT_OWED,
     clearAll,
     currentMark,
-    remember,
     remembered,
     unsavedCount,
     unsentCount,
@@ -130,7 +129,7 @@ async function adopt(data, me, discard, taken) {
     const switching = await guarded(taken, async () => {
         const before = await remembered("me");
         if (!before || before.id === me.id) {
-            await storePair(data, me);
+            await storePair(data, { me, fromSession: false });
             return false;
         }
         const pending = await unsentCount();
@@ -140,7 +139,7 @@ async function adopt(data, me, discard, taken) {
     });
     if (switching) {
         await clearAll();
-        await guarded(currentMark(), () => storePair(data, me));
+        await guarded(currentMark(), () => storePair(data, { me, fromSession: false }));
     }
     return me;
 }
@@ -216,11 +215,6 @@ export async function fromSession() {
         await clearAll();
         now = currentMark();
     }
-    await guarded(now, async () => {
-        await remember("access_token", data.access);
-        await remember("refresh_token", data.refresh);
-        await remember("me", data.ich);
-        await remember("from_session", true);
-    });
+    await guarded(now, () => storePair(data, { me: data.ich, fromSession: true }));
     return data.ich;
 }

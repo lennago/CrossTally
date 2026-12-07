@@ -861,6 +861,21 @@ it("stores the tokens the change of the password brings", async () => {
     expect(await remembered("refresh_token")).toBe("r-new");
 });
 
+/**
+ * Every pair goes into the storage the same way: a refresh token only where
+ * one came, as after a renewal. An answer with only the access token keeps
+ * the one held, instead of storing none.
+ */
+it("keeps the refresh token where the answer brings only the access token", async () => {
+    await withToken();
+    globalThis.fetch = () => respond({ access: "a-new" });
+
+    await changePassword("alt", "neu");
+
+    expect(await remembered("access_token")).toBe("a-new");
+    expect(await remembered("refresh_token")).toBe("r");
+});
+
 it("leaves the tokens alone when the change is rejected", async () => {
     await withToken();
     globalThis.fetch = () => raw(JSON.stringify({ altes_passwort: ["stimmt nicht"] }), 400);

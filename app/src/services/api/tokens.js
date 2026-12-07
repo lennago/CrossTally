@@ -65,25 +65,26 @@ export function remove(path, taken = currentMark()) {
     return request(path, { method: "DELETE" }, taken);
 }
 
-/** The pair of a sign-in and who signed in. Inside a guarded step. */
-export async function storePair(data, me) {
+/**
+ * A token pair as the server sends it. Inside a guarded step.
+ *
+ * Every way a pair arrives goes through here, so none stores it differently.
+ * The refresh token only where one came: a renewal may send none, and the
+ * one held then still applies. A sign-in names who signed in ('me') and
+ * whether the pair came from the website's session ('fromSession'). A pair
+ * that comes with another answer of the same account leaves both as they are.
+ */
+export async function storePair(data, { me, fromSession } = {}) {
     await remember("access_token", data.access);
-    await remember("refresh_token", data.refresh);
-    await remember("me", me);
-    await forget("from_session");
+    if (data.refresh) await remember("refresh_token", data.refresh);
+    if (me !== undefined) await remember("me", me);
+    if (fromSession === true) await remember("from_session", true);
+    else if (fromSession === false) await forget("from_session");
 }
 
-/**
- * The token pair as the server sends it, into the storage of 'taken'.
- *
- * For a pair that comes with another answer of the same account. A sign-in
- * stores its pair together with who signed in ('adopt').
- */
+/** A pair that comes with another answer of the same account, into the storage of 'taken'. */
 export async function storeTokens(data, taken) {
-    await guarded(taken, async () => {
-        await remember("access_token", data.access);
-        await remember("refresh_token", data.refresh);
-    });
+    await guarded(taken, () => storePair(data));
 }
 
 /** Both tokens out of the storage: the sign-in is over. Inside a guarded step. */
@@ -138,12 +139,9 @@ async function refreshOnce(taken) {
             false,
             taken,
         );
-        await guarded(taken, async () => {
-            await remember("access_token", data.access);
-            // The server swaps the refresh token every time and puts the old
-            // one on the blocklist. So the new one has to come along.
-            if (data.refresh) await remember("refresh_token", data.refresh);
-        });
+        // The server swaps the refresh token every time and puts the old one
+        // on the blocklist. So the new one has to come along.
+        await storeTokens(data, taken);
         return true;
     } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 401) throw againLater(error);
