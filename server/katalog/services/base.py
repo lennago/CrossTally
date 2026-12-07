@@ -172,7 +172,7 @@ class Planzeile:
     einheit: str
     #: The pack field: pack name -> quantity per pack, in the row's unit. The
     #: packs of the product first, then what only the file brings
-    #: ('_gebinde_vorbelegen'). What the file brought alone is 'gebinde_datei'.
+    #: ('pack_field.gebinde_vorbelegen'). What the file brought alone is 'gebinde_datei'.
     gebinde: dict[str, Decimal] = field(default_factory=dict)
     vorgehen: str = AKTIV
     #: How the row relates to the house's stock: NEU, EINGESTELLT, KONFLIKT, UMBENANNT or FEHLT.

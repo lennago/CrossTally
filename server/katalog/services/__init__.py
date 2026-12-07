@@ -20,7 +20,8 @@ houses, duplicates inevitably arise. They are united afterwards through
 'WareZusammenfuehrenView'.
 
 The two steps lie in 'planning.py' and 'apply.py', what both need in
-'base.py'. To the outside everything stays with 'katalog.services'.
+'base.py'. The pack field of a plan row has a module of its own
+('pack_field.py'). To the outside everything stays with 'katalog.services'.
 """
 
 from .apply import (
@@ -66,12 +67,12 @@ from .base import (
     gebinde_text,
     menge_text,
 )
+from .pack_field import gebindefeld_fuer
 from .planning import (
     FEHLENDE_WARNSCHWELLE,
     Namensregister,
     als_daten,
     einordnen,
-    gebindefeld_fuer,
     planen,
     saetze_je_nummer,
 )

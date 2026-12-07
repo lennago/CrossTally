@@ -208,7 +208,7 @@ def _gebinde_uebernehmen(
     The field is in the row's unit, the product carries its quantities in its
     own. If the house counts in a different dimension, only **additions** are
     made: the plan may then not have been able to show the product's packs
-    ('_gebinde_vorbelegen'), and what it did not show the field must not
+    ('pack_field.gebinde_vorbelegen'), and what it did not show the field must not
     retire.
 
     The same holds for a product the field was not filled for ('gebinde_von'):
@@ -860,10 +860,10 @@ def _gebinde_sichern(
     positions hang on a pack, and an inventory from the year before last
     should stay readable. An inactive one comes back as soon as its quantity
     is in the field again: the plan puts it there under its own name when
-    the file carries it, with a hint ('_gebindefeld'), and the report counts it.
+    the file carries it, with a hint ('pack_field._gebindefeld'), and the report counts it.
 
     Packs hang on the product and apply across all houses. The field
-    therefore shows everything the product carries ('_gebinde_vorbelegen').
+    therefore shows everything the product carries ('pack_field.gebinde_vorbelegen').
     Whoever takes something away here takes it away from all houses. The
     quantities here are already in the product's unit. With 'nur_ergaenzen'
     nothing is retired. With 'fremd' the field was not filled for this
@@ -936,7 +936,7 @@ def _gebinde_anlegen(
 ) -> None:
     """A quantity the product does not carry yet becomes a pack, under a name that is free.
 
-    The plan proposes a free name itself ('_gebindefeld'). Here it is needed
+    The plan proposes a free name itself ('pack_field._gebindefeld'). Here it is needed
     where the plan could not show the product's packs, or where someone
     typed a taken one. Until 10/2026 the pack was skipped if the name with
     its quantity was taken as well, and the quantity from the file was lost.
