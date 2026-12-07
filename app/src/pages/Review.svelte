@@ -61,12 +61,7 @@
         switchLock,
         switchManualDifference,
     } from "../services/sync.js";
-    import {
-        asNumberText,
-        formatQuantity,
-        hasTooManyDecimals,
-        isTooLarge,
-    } from "../services/numbers.js";
+    import { asNumberText, formatQuantity, numberProblem } from "../services/numbers.js";
     import { unitText } from "../services/units.js";
     import { locale, t } from "../services/language.svelte.js";
 
@@ -315,14 +310,7 @@
         typed.delete(row.hausartikel);
         const text = asNumberText(field.value);
         // What the server would refuse stays out, as in the entry form.
-        const problem =
-            text === undefined
-                ? "error.numbers_only"
-                : hasTooManyDecimals(text)
-                  ? "error.decimals"
-                  : isTooLarge(text)
-                    ? "error.too_large"
-                    : null;
+        const problem = numberProblem(field.value);
         if (problem) {
             invalid = row.hausartikel;
             message = t(problem);

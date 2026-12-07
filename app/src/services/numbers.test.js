@@ -4,11 +4,13 @@ import { language } from "./language.svelte.js";
 import {
     addQuantities,
     asNumberText,
+    firstNumberProblem,
     formatQuantity,
     hasTooManyDecimals,
     isBelowZero,
     isTooLarge,
     multiplyQuantities,
+    numberProblem,
     subtractQuantities,
     sum,
 } from "./numbers.js";
@@ -140,4 +142,16 @@ it("knows a fourth decimal place", () => {
     expect(hasTooManyDecimals("1,234")).toBe(false);
     expect(hasTooManyDecimals("")).toBe(false);
     expect(hasTooManyDecimals(null)).toBe(false);
+});
+
+/** The entry form and the review list name a refused number the same way. */
+it("names what the server would refuse about a number, the first kind first", () => {
+    expect(numberProblem("12,5")).toBeNull();
+    expect(numberProblem("")).toBeNull();
+    expect(numberProblem("zwölf")).toBe("error.numbers_only");
+    expect(numberProblem("1,2345")).toBe("error.decimals");
+    expect(numberProblem("1000000000")).toBe("error.too_large");
+    expect(firstNumberProblem(["1000000000", "1,2345", "x"])).toBe("error.numbers_only");
+    expect(firstNumberProblem(["1000000000", "1,2345"])).toBe("error.decimals");
+    expect(firstNumberProblem(["3", ""])).toBeNull();
 });

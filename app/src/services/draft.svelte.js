@@ -23,14 +23,7 @@ import {
     removeWeighing,
     submit,
 } from "./sync.js";
-import {
-    LIMIT,
-    asNumberText,
-    formatQuantity,
-    hasTooManyDecimals,
-    isBelowZero,
-    isTooLarge,
-} from "./numbers.js";
+import { LIMIT, asNumberText, firstNumberProblem, formatQuantity, isBelowZero } from "./numbers.js";
 import { currentMark } from "./storage.js";
 import { t } from "./language.svelte.js";
 
@@ -259,21 +252,17 @@ export function validate(draft, containers = []) {
         draft.pieceCount,
         ...draft.weighings.filter((entry) => !entry.removed).map((entry) => entry.gross),
     ];
-    if (fields.some((value) => asNumberText(value) === undefined)) {
-        return t("error.numbers_only");
-    }
-    // The server stores three places and would refuse a fourth, but only
-    // once the form is left, with a sentence from its library.
-    if (fields.some(hasTooManyDecimals)) return t("error.decimals");
-    // Ten places before the comma, or so many crates that the pieces no
-    // longer fit into a result: the server refuses both. Until 10/2026 the
-    // number went out, came back refused, and stood here as counted.
+    // What the server would refuse, but only once the form is left: no
+    // number, a fourth place, ten places before the comma ('numberProblem').
+    // Or so many crates that the pieces no longer fit into a result. Sent,
+    // the number came back refused and stood here as counted.
     const tooMany = draft.packs.some(
         (entry) =>
             Number(asNumberText(entry.quantity)) * Number(entry.pack.faktor_in_basiseinheit) >=
             LIMIT,
     );
-    if (fields.some(isTooLarge) || tooMany) return t("error.too_large");
+    const problem = firstNumberProblem(fields) ?? (tooMany ? "error.too_large" : null);
+    if (problem) return t(problem);
     // The server rejects it anyway, but only after the form is left. Taking
     // off more than stands there is a slip someone wants to see at once.
     if (fields.some(isBelowZero)) return t("error.below_zero");
