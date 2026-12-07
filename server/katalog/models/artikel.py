@@ -37,6 +37,7 @@ from .units import (
     Dimension,
     braucht_faktor,
     faktor_gerundet,
+    faktor_nach_wechsel,
     menge_kurz,
     netto_in_basiseinheit,
     umrechnung,
@@ -897,11 +898,7 @@ class Hausartikel(Artikel):
             bisher = umrechnung(ergebnis.einheit, alt, ergebnis.faktor_zur_ware)
             if bisher is None:
                 continue
-            ergebnis.faktor_zur_ware = (
-                None
-                if ergebnis.einheit.dimension == neu.dimension
-                else faktor_gerundet(bisher * faktor)
-            )
+            ergebnis.faktor_zur_ware = faktor_nach_wechsel(ergebnis.einheit, neu, bisher, faktor)
         return andere
 
     def _ergebnisse_nach_aenderung(

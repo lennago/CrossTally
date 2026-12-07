@@ -1,7 +1,7 @@
 """Step 2 of the import: execute what is in the form."""
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -34,6 +34,7 @@ from ..models import (
     artikel_sperren,
     braucht_faktor,
     einheit_kurz,
+    faktor_gerundet,
     gebindemengen_umrechnen,
     neue_art_ans_ende,
     umrechnung,
@@ -835,7 +836,7 @@ def faktor_behalten(
     if getippt and datei is not None and datei.dimension == eigene.dimension:
         kandidaten.append(getippt * eigene.faktor_zur_referenz / datei.faktor_zur_referenz)
     for faktor in kandidaten:
-        gerundet = faktor.quantize(FAKTOR_MINDESTENS, rounding=ROUND_HALF_UP)
+        gerundet = faktor_gerundet(faktor)
         # What the column holds: six places before the point, twelve after.
         if FAKTOR_MINDESTENS <= gerundet < FAKTOR_HOECHSTENS:
             return gerundet

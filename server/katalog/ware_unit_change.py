@@ -61,6 +61,7 @@ from .models import (
     eingabe_zu_faktor,
     ergebnisfaktor_zu_gross,
     faktor_gerundet,
+    faktor_nach_wechsel,
     faktor_zu_eingabe,
     gebindemengen_umrechnen,
     menge_kurz,
@@ -346,9 +347,9 @@ def _danach(
     old conversion is unknown.
     """
     menge = umrechnung(einheit, alt, bisher)
-    if menge is None or einheit.dimension == neu.dimension:
+    if menge is None:
         return None
-    return faktor_gerundet(menge * faktor)
+    return faktor_nach_wechsel(einheit, neu, menge, faktor)
 
 
 def hausartikel_nachziehen(
@@ -372,10 +373,7 @@ def hausartikel_nachziehen(
             # A row without a factor across dimensions: the model does not allow
             # that. If it is there anyway, it gets none now.
             continue
-        if artikel.basiseinheit.dimension == neu.dimension:
-            artikel.faktor_zur_ware = None
-        else:
-            artikel.faktor_zur_ware = faktor_gerundet(bisher * faktor)
+        artikel.faktor_zur_ware = faktor_nach_wechsel(artikel.basiseinheit, neu, bisher, faktor)
         artikel.save(update_fields=["faktor_zur_ware"])
         artikel.ergebnisse_nachziehen(alt, faktor)
 

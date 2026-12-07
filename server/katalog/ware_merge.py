@@ -46,7 +46,7 @@ packs and expected quantities are added up.
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Prefetch
@@ -56,7 +56,6 @@ from django_project.labels import Beschriftung
 from organisation.models import Haus
 
 from .models import (
-    FAKTOR_MINDESTENS,
     GEFUEHRT,
     Artikelstatus,
     Einheitenkennung,
@@ -67,6 +66,7 @@ from .models import (
     Rezepturkomponente,
     Ware,
     artikel_sperren,
+    faktor_nach_wechsel,
     gebindemenge_gerundet,
     menge_kurz,
     neue_art_ans_ende,
@@ -184,10 +184,11 @@ def _hausartikel_umhaengen(quelle: Ware, ziel: Ware, faktor: Decimal) -> int:
     haeuser_pruefen(artikel_der_quelle, quelle.basiseinheit, ziel.basiseinheit, faktor)
     for artikel in artikel_der_quelle:
         bisher = umrechnung(artikel.basiseinheit, quelle.basiseinheit, artikel.faktor_zur_ware)
-        if artikel.basiseinheit.dimension == ziel.basiseinheit.dimension or bisher is None:
-            neu = None
-        else:
-            neu = (bisher * faktor).quantize(FAKTOR_MINDESTENS, rounding=ROUND_HALF_UP)
+        neu = (
+            None
+            if bisher is None
+            else faktor_nach_wechsel(artikel.basiseinheit, ziel.basiseinheit, bisher, faktor)
+        )
         anzahl += Hausartikel.objects.filter(pk=artikel.pk).update(
             ware=ziel,
             faktor_zur_ware=neu,
