@@ -126,11 +126,11 @@ class WasLiegenBleibt(DifferenzVonHand):
             antwort[NICHT_GESPEICHERT_KOPF].split(), [f"notiz_{pk}", f"differenz_{pk}"]
         )
 
-    def test_wo_nichts_gespeichert_ist_nennt_sie_nichts(self):
-        """Switched off after the request read the inventory: the save goes back whole.
+    def test_ausgeschaltet_nach_dem_lesen_bleibt_nur_die_differenz_liegen(self):
+        """Switched off after the request read the inventory: decided under the lock.
 
-        The lock reads it anew, refuses the difference, and the note of the
-        other row goes back with it. Without the header the page moves nothing.
+        Until 12/2026 the lock refused the difference, and the note of the
+        other row went back with it.
         """
         artikel, anderer = self.artikel.pk, self.anderer.pk
         gelesen = Inventur.objects.get(pk=self.inv.pk)
@@ -146,16 +146,10 @@ class WasLiegenBleibt(DifferenzVonHand):
                 }
             )
 
-        self.assertEqual(
-            (antwort.status_code, antwort.content.decode()),
-            (
-                HTTPStatus.BAD_REQUEST,
-                "Bei dieser Inventur wird die Differenz nicht von Hand eingetragen. Sie ergibt "
-                "sich aus dem Sollbestand.",
-            ),
-        )
-        self.assertFalse(antwort.has_header(NICHT_GESPEICHERT_KOPF))
-        self.assertEqual(self.notizen(), {})
+        self.assertEqual(antwort.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertIn("die eingetragenen Differenzen nicht", antwort.content.decode())
+        self.assertEqual(antwort[NICHT_GESPEICHERT_KOPF], f"differenz_{artikel}")
+        self.assertEqual(self.notizen(), {anderer: "Neue Notiz zu N"})
 
     def test_alles_gespeichert_braucht_ihn_nicht(self):
         pk = self.artikel.pk

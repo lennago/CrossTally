@@ -87,6 +87,7 @@ from .decisions import (
     INAKTIV_SETZEN,
     NEUE_BEMERKUNGEN,
     NEUE_WERTE,
+    OHNE_STAND,
     SOLL_EIGENER_WERT,
     SOLL_NULL,
     WECHSEL_PRAEFIX,
@@ -94,7 +95,9 @@ from .decisions import (
     Entscheidungen,
     NeueBemerkungen,
     NeueWerte,
+    OhneStand,
     abschliessen,
+    ungesehen,
 )
 from .questions import (
     Artwechsel,
@@ -120,6 +123,7 @@ __all__ = [
     "NEUE_BEMERKUNGEN",
     "NEUE_WERTE",
     "NUR_DIESER",
+    "OHNE_STAND",
     "SOLL_EIGENER_WERT",
     "SOLL_NULL",
     "WECHSEL_PRAEFIX",
@@ -133,10 +137,12 @@ __all__ = [
     "NeueErwartung",
     "NeueBemerkungen",
     "NeueWerte",
+    "OhneStand",
     "UngezaehlterArtikel",
     "UngezaehltesGebinde",
     "Wiederaufnahme",
     "abschliessen",
     "festgelegte_arten",
     "klaeren",
+    "ungesehen",
 ]

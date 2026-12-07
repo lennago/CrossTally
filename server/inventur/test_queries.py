@@ -14,7 +14,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import inventur_anlegen, jahresinventur
+from django_project.testing import gesehene_staende, inventur_anlegen, jahresinventur
 from katalog.models import (
     Artikelstatus,
     Erwartung,
@@ -210,7 +210,9 @@ class ArtwechselImAbschluss(InventurSeiten):
         jahr = jahresinventur()
         antworten = {str(satz.pk): f"{WECHSEL_PRAEFIX}{jahr.pk}" for satz in artikel}
         with CaptureQueriesContext(connection) as gezaehlt:
-            bericht = abschliessen(inventur, Entscheidungen(ungezaehlt=antworten))
+            bericht = abschliessen(
+                inventur, Entscheidungen(ungezaehlt=antworten), **gesehene_staende(inventur)
+            )
         self.assertEqual(bericht.art_gewechselt, anzahl)
         return sum(
             1

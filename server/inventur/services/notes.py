@@ -9,7 +9,6 @@ from typing import NamedTuple
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import BooleanField, ExpressionWrapper, Q
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -94,6 +93,18 @@ class VermerkVeraltet(ValidationError):
         self.gespeichert = gespeichert
 
 
+class OhneSollbestand(ValidationError):
+    """The tick "Target counts" where there is no target to take over.
+
+    Or where the inventory takes the difference by hand: then the target
+    has no say. Asked under the inventory's lock ('_neue_werte'), so a
+    switch in between is seen.
+    """
+
+    def __init__(self):
+        super().__init__(_("Ohne Sollbestand gibt es nichts zu übernehmen."))
+
+
 class NotizenVeraltet(ValidationError):
     """Rows of the check list left as stored. The rest is saved.
 
@@ -101,10 +112,16 @@ class NotizenVeraltet(ValidationError):
     says why a row was refused, per article: its article takes no remark
     here any more ('_ohne_vermerk'), its note is too long. Raised after the
     save, so the other rows stay stored. Carries the house articles, the
-    messages name them.
+    messages name them, and the differences left out ('Gesichert.verworfen').
     """
 
-    def __init__(self, hausartikel_ids: list[int], abgewiesen: dict[int, str] | None = None):
+    def __init__(
+        self,
+        hausartikel_ids: list[int],
+        abgewiesen: dict[int, str] | None = None,
+        verworfen: list[int] | None = None,
+    ):
+        self.verworfen = verworfen or []
         abgewiesen = abgewiesen or {}
         meldungen = []
         if hausartikel_ids:
@@ -133,6 +150,10 @@ class Gesichert(NamedTuple):
     #: into. Otherwise the one it sent, and closing finds that outdated. None
     #: where the page sent none.
     bemerkungen: str | None
+    #: The articles whose typed difference was left out, because the
+    #: inventory no longer takes it by hand. Decided under the lock, the view
+    #: only says it.
+    verworfen: list[int]
 
 
 def bemerkungsstand(inventur: Inventur, *, mit_notizen: bool = True) -> str:
@@ -187,19 +208,12 @@ def _gesperrt(inventur: Inventur, pruefen: Callable[[Inventur], object] | None =
     instead of the remark landing in a closed inventory after its notes were
     frozen. Closing locks the same row ('Inventur.abschliessen'). A no-op
     under SQLite. Once per write: the check list locks once for all rows of
-    its page (until 10/2026 once per row, ten queries each).
-
-    Without the key, as the closing and the app lock it. A product saved
-    with a new name and moved into "Not countable" touches the inventory's
-    rows twice, deletes the article's remarks and checks the rows' keys
-    against the inventory at its commit. Under 'FOR UPDATE' that check
-    waited for this lock while the remark waited for the row being deleted,
-    and one of the two ended in a server error (until 10/2026). An inventory
-    deleted while the remark waited is a 404, not a server error.
+    its page (until 10/2026 once per row, ten queries each). Without the
+    key, as every writer locks it ('Inventur.gesperrt_lesen').
 
     'pruefen' is what the caller asks of the locked row on top ('vermerk_aendern').
     """
-    gesperrt = get_object_or_404(Inventur.objects.select_for_update(no_key=True), pk=inventur.pk)
+    gesperrt = Inventur.gesperrt_lesen(inventur.pk)
     if gesperrt.status == Inventurstatus.ABGESCHLOSSEN:
         raise InventurAbgeschlossen(gesperrt)
     if pruefen is not None:
@@ -292,6 +306,7 @@ def _gespeicherte(inventur: Inventur, hausartikel_ids: Iterable[int]) -> dict[in
 
 def _neue_werte(
     inventur: Inventur,
+    hausartikel_id: int,
     gespeichert: Inventurnotiz | None,
     *,
     text: str | _Unveraendert = UNVERAENDERT,
@@ -303,7 +318,10 @@ def _neue_werte(
     """The sent fields new, the others as stored. Checked, not yet written.
 
     'inventur' is the locked row: whether it takes the difference by hand
-    is read where nobody can switch it in between.
+    is read where nobody can switch it in between. The same goes for the
+    tick: it needs a target that has a say, and none while the difference
+    is typed in. Until 12/2026 only the app asked that, before the lock, and
+    the check list of the website not at all.
     """
     if isinstance(differenz, Decimal) and not inventur.differenz_von_hand:
         raise ValidationError(
@@ -312,6 +330,11 @@ def _neue_werte(
                 "sich aus dem Sollbestand."
             )
         )
+    if soll_statt_ist is True and (
+        inventur.differenz_von_hand
+        or hausartikel_id not in inventur.wirksame_sollbestaende(nur=hausartikel_id)
+    ):
+        raise OhneSollbestand
     neuer_text = gespeichert.text if gespeichert else ""
     neuer_haken = gespeichert.soll_statt_ist if gespeichert else False
     neue_differenz = gespeichert.differenz if gespeichert else None
@@ -433,6 +456,7 @@ def vermerk_aendern(
         raise ValidationError(grund)
     werte = _neue_werte(
         gesperrt,
+        hausartikel_id,
         gespeicherte.get(hausartikel_id),
         text=text,
         soll_statt_ist=soll_statt_ist,
@@ -494,16 +518,18 @@ def notizen_speichern(
     carries that on. Otherwise someone else wrote in between, it keeps the
     one it had, and closing stops ('abschliessen').
 
-    Back come how many remarks the inventory carries in total afterwards and
-    the remarks' state for the page ('Gesichert').
+    Differences from a page built before someone switched the difference by
+    hand off are stale and left out, the rest of their rows is saved. Decided
+    under the lock ('_geaendertes_schreiben'): until 12/2026 it was decided on
+    the inventory as the page loaded it, and a switch in between threw the
+    whole save back, the notes of every row included.
+
+    Back come how many remarks the inventory carries in total afterwards, the
+    remarks' state for the page and the differences left out ('Gesichert').
     """
     uebernahmen = uebernahmen or set()
     vorher = vorher or {}
-    # Differences from a page built before someone switched the difference by
-    # hand off are stale. Taken along, the first of them would throw the
-    # whole save back, notes of the other rows included (the save is one
-    # transaction). The view says that they were left out.
-    differenzen = (differenzen or {}) if inventur.differenz_von_hand else {}
+    differenzen = differenzen or {}
     erlaubt = set(
         Hausartikel.objects.filter(
             haus_id=inventur.haus_id, pk__in=set(eingaben) | set(differenzen)
@@ -515,14 +541,41 @@ def notizen_speichern(
         if (zeile := _geaendert(hausartikel_id, eingaben, uebernahmen, vorher, differenzen))
     }
     zu_lang = _zu_lange_notizen(geaendert)
-    veraltet, ohne_vermerk, getragen = _geaendertes_schreiben(
+    geschrieben = _geaendertes_schreiben(
         inventur,
         {pk: zeile for pk, zeile in geaendert.items() if pk not in zu_lang},
         bemerkungen,
     )
-    if veraltet or zu_lang or ohne_vermerk:
-        raise NotizenVeraltet(veraltet, zu_lang | ohne_vermerk)
-    return Gesichert(Inventurnotiz.objects.filter(inventur=inventur).count(), getragen)
+    if geschrieben.veraltet or zu_lang or geschrieben.abgewiesen:
+        raise NotizenVeraltet(
+            geschrieben.veraltet, zu_lang | geschrieben.abgewiesen, geschrieben.verworfen
+        )
+    return Gesichert(
+        Inventurnotiz.objects.filter(inventur=inventur).count(),
+        geschrieben.bemerkungen,
+        geschrieben.verworfen,
+    )
+
+
+class _Geschrieben(NamedTuple):
+    """What '_geaendertes_schreiben' left, and why."""
+
+    #: Rows someone else wrote in since.
+    veraltet: list[int]
+    #: Rows refused, with the sentence that names them.
+    abgewiesen: dict[int, str]
+    #: The remarks' state the page carries on.
+    bemerkungen: str | None
+    #: Rows whose difference was left out, the rest of them written.
+    verworfen: list[int]
+
+
+def _ohne_differenz(zeile: Gesendet) -> Gesendet | None:
+    """The row without its difference. None where it changed nothing else."""
+    text, haken, _differenz, text_vorher, _vorher = zeile
+    if isinstance(text, _Unveraendert) and isinstance(haken, _Unveraendert):
+        return None
+    return text, haken, UNVERAENDERT, text_vorher, UNVERAENDERT
 
 
 def _geaendert(
@@ -561,19 +614,32 @@ def _geaendert(
 @transaction.atomic
 def _geaendertes_schreiben(
     inventur: Inventur, geaendert: dict[int, Gesendet], bemerkungen: str | None
-) -> tuple[list[int], dict[int, str], str | None]:
+) -> _Geschrieben:
     """Writes what the rows changed. Back come the rows it left, and why.
 
-    Those someone else wrote in since, and those whose article takes no
-    remark here ('_ohne_vermerk'). One lock, one read and at most three
+    Those someone else wrote in since, those whose article takes no remark
+    here ('_ohne_vermerk') and those ticked without a target
+    ('OhneSollbestand'). One lock, one read and at most three
     writes for the whole page. Only where something changed, as before: a
     page that changed nothing does not wait for a closing and does not hear
     that it happened. With them comes the remarks' state the page carries
-    on ('Gesichert.bemerkungen'), compared and taken anew under the same lock.
+    on ('Gesichert.bemerkungen'), compared and taken anew under the same lock,
+    and the differences left out because the inventory no longer takes them
+    ('Gesichert.verworfen').
     """
     if not geaendert:
-        return [], {}, bemerkungen
+        return _Geschrieben([], {}, bemerkungen, [])
     gesperrt = _gesperrt(inventur)
+    verworfen: list[int] = []
+    if not gesperrt.differenz_von_hand:
+        for pk, zeile in list(geaendert.items()):
+            if isinstance(zeile[2], _Unveraendert):
+                continue
+            verworfen.append(pk)
+            if (ohne := _ohne_differenz(zeile)) is None:
+                del geaendert[pk]
+            else:
+                geaendert[pk] = ohne
     # After the inventory, in the order of every writer ('orte_und_artikel_sperren').
     artikel_sperren(geaendert)
     gesehen = bemerkungen is not None and bemerkungen == bemerkungsstand_wie(gesperrt, bemerkungen)
@@ -585,6 +651,7 @@ def _geaendertes_schreiben(
     )
     neu: dict[int, Werte] = {}
     veraltet: list[int] = []
+    ohne_soll: dict[int, OhneSollbestand] = {}
     for hausartikel_id, zeile in geaendert.items():
         if hausartikel_id in ohne_vermerk:
             continue
@@ -592,6 +659,7 @@ def _geaendertes_schreiben(
         try:
             neu[hausartikel_id] = _neue_werte(
                 gesperrt,
+                hausartikel_id,
                 gespeicherte.get(hausartikel_id),
                 text=text,
                 soll_statt_ist=haken,
@@ -601,7 +669,15 @@ def _geaendertes_schreiben(
             )
         except VermerkVeraltet:
             veraltet.append(hausartikel_id)
+        except OhneSollbestand as fehler:
+            # The row stays as stored, like one whose article takes no remark.
+            ohne_soll[hausartikel_id] = fehler
     _schreiben(gesperrt, gespeicherte, neu)
     if gesehen and bemerkungen is not None:
         bemerkungen = bemerkungsstand_wie(gesperrt, bemerkungen)
-    return veraltet, ohne_vermerk, bemerkungen
+    for pk, name in Hausartikel.objects.filter(pk__in=list(ohne_soll)).values_list("pk", "name"):
+        ohne_vermerk[pk] = _("„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert.") % {
+            "name": name,
+            "grund": " ".join(ohne_soll[pk].messages),
+        }
+    return _Geschrieben(veraltet, ohne_vermerk, bemerkungen, verworfen)

@@ -2,9 +2,9 @@
 
 The closing locks the inventory and then every one of its rows, and holds
 both until the result is frozen ('Inventur.zum_abschluss_sperren'). Every
-write of the app that creates, revives or removes a row reads the inventory
-under the same lock and checks it again there ('zaehlbar_unter_sperre'). A
-quantity or a weighing locks only its row. Here the closing is slipped in
+write of the app that creates or revives a row reads the inventory under
+the same lock and checks it again there ('zaehlbar_unter_sperre'). A
+quantity, a weighing or a removal locks only its row. Here the closing is slipped in
 after the write's own checks and right before its transaction, so the test
 needs no timing. The overlap itself is forced on PostgreSQL, for a new row
 in 'tests.AbschlussUndAnlegenGleichzeitig' and for quantity and weighing in
@@ -29,11 +29,10 @@ from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import counting as counting_serializers
 from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import gesehene_staende, inventur_anlegen
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as abschluss_dienst
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
-from inventur.services import zaehlstand
 from katalog.models import (
     Basiseinheit,
     Behaelter,
@@ -195,9 +194,9 @@ class DerAbschlussSperrtSeineZeilen(ApiGrundlagen):
 
     def test_ueber_den_dienst(self):
         """The way of the check list, the clarification and "Close all"."""
-        stand = zaehlstand(self.inventur)
+        staende = gesehene_staende(self.inventur)
         self.pruefe_zuerst_gesperrt(
-            self.abfragen(lambda: abschliessen(self.inventur, Entscheidungen(), gesehen=stand))
+            self.abfragen(lambda: abschliessen(self.inventur, Entscheidungen(), **staende))
         )
 
     def test_direkt_am_modell(self):
@@ -320,9 +319,11 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
             format="json",
         )
 
-    def ueber_den_dienst(self, gesehen: str | None = None):
+    def ueber_den_dienst(self):
+        """With the states the check list showed now, before the other side writes."""
+        staende = gesehene_staende(self.inventur)
         return lambda: abschliessen(
-            Inventur.objects.get(pk=self.inventur.pk), Entscheidungen(), gesehen=gesehen
+            Inventur.objects.get(pk=self.inventur.pk), Entscheidungen(), **staende
         )
 
     def am_modell(self):
@@ -419,10 +420,11 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
     # -- A write that holds its row first -----------------------------------
 
     def test_eine_menge_vor_dem_abschluss_wird_eingefroren(self):
+        """At the model, which compares nothing: the service would hear new values."""
         ergebnis = self.gleichzeitig(
             (counting_serializers, "gleiche_menge"),
             self.menge,
-            self.ueber_den_dienst(),
+            self.am_modell(),
             schreiben_zuerst=True,
         )
         self.assertEqual(ergebnis["antwort"].status_code, HTTPStatus.OK, ergebnis["antwort"].data)
@@ -447,11 +449,10 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
 
     def test_eine_menge_nach_dem_vergleich_wartet_und_hoert_409(self):
         """Compared and not yet read: what the check list showed is what freezes."""
-        gesehen = zaehlstand(self.inventur)
         ergebnis = self.gleichzeitig(
             (abschluss_dienst, "klaeren"),
             self.menge,
-            self.ueber_den_dienst(gesehen),
+            self.ueber_den_dienst(),
             schreiben_zuerst=False,
         )
         self.pruefe_abgewiesen(ergebnis["antwort"])
@@ -459,11 +460,10 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
 
     def test_eine_menge_vor_dem_vergleich_haelt_den_abschluss_auf(self):
         """It lands before the comparison, so the comparison sees it: new values, not closed."""
-        gesehen = zaehlstand(self.inventur)
         ergebnis = self.gleichzeitig(
             (counting_serializers, "gleiche_menge"),
             self.menge,
-            self.ueber_den_dienst(gesehen),
+            self.ueber_den_dienst(),
             schreiben_zuerst=True,
         )
         self.assertEqual(ergebnis["antwort"].status_code, HTTPStatus.OK, ergebnis["antwort"].data)

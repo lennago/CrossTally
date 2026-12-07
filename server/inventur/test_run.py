@@ -21,6 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from django_project.testing import (
+    gesehene_staende,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
@@ -249,7 +250,11 @@ class Gesamtansicht(LaufSeiten):
             with self.subTest(zustand):
                 if zustand == "abgeschlossen":
                     for inventur in (ost, sued):
-                        abschliessen(Inventur.objects.get(pk=inventur.pk), Entscheidungen())
+                        abschliessen(
+                            Inventur.objects.get(pk=inventur.pk),
+                            Entscheidungen(),
+                            **gesehene_staende(Inventur.objects.get(pk=inventur.pk)),
+                        )
                 (zeile,) = familien_eines_laufs(list(Lauf.aus_adresse("2026-01-31").inventuren))[
                     0
                 ].zeilen
@@ -317,7 +322,7 @@ class Gesamtansicht(LaufSeiten):
         ost, sued = self.lauf()
         self.zaehlen(ost, "1")
         self.zaehlen(sued, "2")
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
         antwort = self.client.get(self.adresse())
         self.assertEqual(antwort.context["bloecke"][0].zeilen[0].ist, Decimal("60"))
         self.assertContains(antwort, "1 noch offen")
@@ -462,7 +467,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         ost, sued = self.lauf()
         self.zaehlen(ost)
         self.zaehlen(sued)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
 
         antwort = self.client.get(reverse("inventur_abschluss", args=[ost.pk]) + "?lauf=1")
 
@@ -507,7 +512,11 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.zaehlen(ost)
         self.zaehlen(sued)
 
-        with mock.patch("inventur.closing.decisions.zaehlstand", return_value="anders"):
+        # The early question passes, the one under the lock sees new numbers.
+        with (
+            mock.patch("inventur.views.run.ungesehen", return_value=None),
+            mock.patch("inventur.closing.decisions.zaehlstand", return_value="anders"),
+        ):
             antwort = self.alle_abschliessen()
 
         self.assertRedirects(antwort, self.adresse())
@@ -520,7 +529,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         ost, sued = self.lauf()
         for inventur in (ost, sued):
             self.zaehlen(inventur)
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
 
         antwort = self.alle_abschliessen({})
 
@@ -536,7 +545,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.zaehlen(sued)  # Ost stays uncounted: that is a question.
         self.assertRedirects(self.alle_abschliessen(), self.zwischenseite(ost))
         zwischenseite = self.zwischenseite(ost)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
 
         antwort = self.client.post(zwischenseite)
 
@@ -550,7 +559,7 @@ class GemeinsamerAbschluss(LaufSeiten):
     def test_einzeln_auf_eine_abgeschlossene_schliesst_nichts_mehr(self):
         ost, _ = self.lauf()
         self.zaehlen(ost)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
 
         antwort = self.client.post(reverse("inventur_abschluss", args=[ost.pk]))
 
@@ -569,12 +578,12 @@ class GemeinsamerAbschluss(LaufSeiten):
         ost, sued = self.lauf()
         self.zaehlen(ost)
         self.zaehlen(sued)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
         antwort = self.client.get(self.adresse("inventur_lauf_pdf"))
         self.assertRedirects(antwort, self.adresse())
         self.assertNotContains(self.client.get(self.adresse()), "PDF über alle Häuser")
 
-        abschliessen(sued, Entscheidungen())
+        abschliessen(sued, Entscheidungen(), **gesehene_staende(sued))
         seite = self.client.get(self.adresse())
         self.assertContains(seite, "PDF über alle Häuser")
         # Both open in a new tab. The run stays where it was.
@@ -624,7 +633,7 @@ class AbfragenDesBlattsUeberAlleHaeuser(LaufSeiten):
                 self.inventur(status=Inventurstatus.ZAEHLUNG, haus=Haus.objects.create(name=name))
             )
         for inventur in inventuren:
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
             # Every house with a frozen row: an empty one costs no query for its rows.
             self.weitere_ergebnisse(inventur, 1)
         wenige = self.abfragen()
@@ -650,7 +659,7 @@ class BlattUeberAlleHaeuser(LaufSeiten):
             inventur=sued, hausartikel=self.sued_artikel, menge_basiseinheit=50
         )
         for inventur in (ost, sued):
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
 
     @staticmethod
     def blatt() -> tuple[str, str]:
@@ -828,7 +837,7 @@ class OffeneLoeschen(LaufSeiten):
     def test_abgeschlossene_bleiben_stehen(self):
         ost, sued = self.lauf()
         self.zaehlen(ost)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
         antwort = self.client.post(self.adresse("inventur_lauf_delete"))
         self.assertFalse(Inventur.objects.filter(pk=sued.pk).exists())
         self.assertTrue(Inventur.objects.filter(pk=ost.pk).exists())
@@ -845,7 +854,7 @@ class OffeneLoeschen(LaufSeiten):
         ost, sued = self.lauf()
         for inventur in (ost, sued):
             self.zaehlen(inventur)
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
         self.assertContains(self.client.get(self.adresse("inventur_lauf_delete")), "disabled")
         self.client.post(self.adresse("inventur_lauf_delete"))
         self.assertEqual(Inventur.objects.count(), 2)
@@ -858,7 +867,11 @@ class OffeneLoeschen(LaufSeiten):
 
         def geladen_dann_abgeschlossen(stichtag):
             lauf = echt(stichtag)
-            abschliessen(Inventur.objects.get(pk=ost.pk), Entscheidungen())
+            abschliessen(
+                Inventur.objects.get(pk=ost.pk),
+                Entscheidungen(),
+                **gesehene_staende(Inventur.objects.get(pk=ost.pk)),
+            )
             return lauf
 
         with mock.patch.object(Lauf, "aus_adresse", side_effect=geladen_dann_abgeschlossen):
@@ -890,6 +903,7 @@ class ArtImLauf(LaufSeiten):
                 ungezaehlt={schluessel: f"{WECHSEL_PRAEFIX}{jahresinventur().pk}"},
                 geltung={schluessel: GANZE_WARE},
             ),
+            **gesehene_staende(ost),
         )
         return ost, sued
 
@@ -920,13 +934,13 @@ class ArtImLauf(LaufSeiten):
         self.assertTrue(klaerung.leer)
         erwartet = "Kino Ost hat „Artikel C 0,33 Flasche“ in diesem Lauf"
         with self.assertRaisesMessage(ValidationError, erwartet):
-            abschliessen(sued, self.in_den_monat(GANZE_WARE))
+            abschliessen(sued, self.in_den_monat(GANZE_WARE), **gesehene_staende(sued))
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.inventurart, jahresinventur())
 
     def test_fuer_den_eigenen_artikel_bleibt_es_frei(self):
         _, sued = self.ganze_ware_in_ost()
-        abschliessen(sued, self.in_den_monat(NUR_DIESER))
+        abschliessen(sued, self.in_den_monat(NUR_DIESER), **gesehene_staende(sued))
         self.sued_artikel.refresh_from_db()
         self.artikel.refresh_from_db()
         self.assertEqual(

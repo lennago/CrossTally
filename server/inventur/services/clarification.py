@@ -5,7 +5,6 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -56,9 +55,10 @@ def _vorbereitung_sperren(inventur_id: int) -> Inventur:
     landed after the start of counting. The upload locks the same row
     ('soll_darf_herein'), the start writes it. Whoever comes second waits
     and then sees the first. First of all locks, in the order of every
-    writer ('orte_und_artikel_sperren'). Deleted meanwhile, it is a 404.
+    writer ('orte_und_artikel_sperren'). Deleted meanwhile, it is a 404
+    ('Inventur.gesperrt_lesen').
     """
-    gesperrt = get_object_or_404(Inventur.objects.select_for_update(no_key=True), pk=inventur_id)
+    gesperrt = Inventur.gesperrt_lesen(inventur_id)
     if gesperrt.status != Inventurstatus.VORBEREITUNG:
         raise NichtInDerVorbereitung(gesperrt)
     return gesperrt

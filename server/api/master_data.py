@@ -17,6 +17,8 @@ from katalog.models import (
     gebindemenge_gerundet,
 )
 
+from .rows import art_fuer_die_app
+
 
 def ware_name(artikel) -> tuple[str, str]:
     """Display name and the house's designation. Both are on the article.
@@ -108,6 +110,10 @@ def artikel_des_hauses(haus, umfang: Zaehlumfang) -> list[dict]:
     only option was to take some similar article. Whose number has been
     reassigned stays out: there the new row is available, and two entries for
     the same product could not be told apart. Ignored ones the app never offers.
+
+    A write checks the same rule one article at a time
+    ('api.checks.pruefe_nicht_aktiv'), and 'api/test_offer_rule.py' holds the
+    two side by side. Whoever changes one changes the other.
     """
     passt = umfang.hausartikel()
     hausartikel = (
@@ -136,9 +142,10 @@ def artikel_des_hauses(haus, umfang: Zaehlumfang) -> list[dict]:
         gefuehrte_waren.add(artikel.ware_id)
         if artikel.aktiv:
             aktive_waren.add(artikel.ware_id)
-        eintraege.append(_hausartikel_eintrag(artikel, ohne))
+        eintraege.append(_hausartikel_eintrag(artikel, umfang, ohne))
     eintraege.extend(
-        _hausartikel_eintrag(artikel, ohne) for artikel in _mit_freiem_platz(haus, eingestellte)
+        _hausartikel_eintrag(artikel, umfang, ohne)
+        for artikel in _mit_freiem_platz(haus, eingestellte)
     )
 
     eintraege.extend(_rezepturartikel_eintraege(haus, umfang, aktive_waren, gefuehrte_waren, ohne))
@@ -192,7 +199,7 @@ def _rezepturartikel_eintraege(haus, umfang, aktive_waren, gefuehrte_waren, ohne
                 "ist_rezepturartikel": True,
                 "aktiv": aktiv,
                 "eingestellt": False,
-                "inventurart": reiter if reiter is not None else arten[0],
+                "inventurart": art_fuer_die_app(umfang, arten),
                 "gebinde": [],
                 "behaelter": _behaelter_ids(artikel, ohne) if artikel.wird_gewogen else [],
             }
@@ -230,7 +237,7 @@ def _mit_freiem_platz(haus, eingestellte: list) -> list:
     return frei
 
 
-def _hausartikel_eintrag(artikel, ohne) -> dict:
+def _hausartikel_eintrag(artikel, umfang: Zaehlumfang, ohne) -> dict:
     ware = artikel.ware
     return {
         "id": artikel.pk,
@@ -244,7 +251,7 @@ def _hausartikel_eintrag(artikel, ohne) -> dict:
         "ist_rezepturartikel": False,
         "aktiv": artikel.aktiv,
         "eingestellt": artikel.status == Artikelstatus.EINGESTELLT,
-        "inventurart": artikel.inventurart_id,
+        "inventurart": art_fuer_die_app(umfang, [artikel.inventurart_id]),
         "gebinde": [gebinde_im_haus(artikel, g) for g in ware.gebinde.all() if g.aktiv],
         "behaelter": _behaelter_ids(ware, ohne) if ware.abwiegbar else [],
     }

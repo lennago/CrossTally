@@ -123,7 +123,7 @@ def zusammenfuehren(ziel: Ort, quelle: Ort, name: str) -> Zusammenfuehrbericht:
     location via PROTECT, and the form checks it beforehand.
 
     Both locations are locked before anything else, the way a new row of
-    the app locks its location ('api.serializers.counting.ort_sperren'). A row the app
+    the app locks its location ('api.locks.ort_sperren'). A row the app
     created first stops the merge at PROTECT, and the page names its
     inventory ('OrtZusammenfuehrenView.form_valid'). One that comes later
     waits and finds the location gone. Until 10/2026 it was written onto the

@@ -26,7 +26,6 @@ from katalog.models import (
 from ..models import (
     Artentscheidung,
     Inventur,
-    Inventurstatus,
     Sollbestand,
     Sollherkunft,
 )
@@ -173,7 +172,7 @@ class NeueWerte(ValidationError):
     comparison and the freezing. A quantity or a weighing that still held
     its row was waited for and counts in the comparison. One that comes later
     waits until the result is frozen and hears 409. A new, revived or removed
-    row waits for the inventory's lock ('api.checks.zaehlbar_unter_sperre').
+    row waits for the inventory's lock ('api.locks.zaehlbar_unter_sperre').
     The views compare early as well, for the message, but only this
     comparison is final. Until 10/2026 only the inventory was locked, and a
     quantity could still land between the comparison and the reading.
@@ -184,13 +183,44 @@ class NeueBemerkungen(NeueWerte):
     """Like 'NeueWerte', for notes, ticks and differences by hand ('bemerkungsstand')."""
 
 
+#: Why a request to close was sent back: it did not say what the page showed,
+#: the count state or the remarks' state is missing ('ungesehen').
+OHNE_STAND = _(
+    "Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte prüfen und "
+    "dann abschließen."
+)
+
+
+class OhneStand(NeueWerte):
+    """Like 'NeueWerte', for a caller that did not say what was seen."""
+
+
+def ungesehen(inventur: Inventur, gesehen: str | None, bemerkungen: str | None) -> NeueWerte | None:
+    """Why these states may not close, None while they still apply.
+
+    'gesehen' is the count state the page showed ('zaehlstand'), 'bemerkungen'
+    its remarks' state ('bemerkungsstand'). Both are needed: without one nobody
+    can say what was seen. Until 10/2026 a request without them closed without
+    comparing anything: the page of the questions reached without its query,
+    or the check list without its remarks' state. The views ask early, for
+    the message. Final is the same question under the lock ('abschliessen').
+    """
+    if gesehen is None or bemerkungen is None:
+        return OhneStand(OHNE_STAND)
+    if gesehen != zaehlstand(inventur):
+        return NeueWerte(NEUE_WERTE)
+    if bemerkungen != bemerkungsstand_wie(inventur, bemerkungen):
+        return NeueBemerkungen(NEUE_BEMERKUNGEN)
+    return None
+
+
 @transaction.atomic
 def abschliessen(
     inventur: Inventur,
     entscheidungen: Entscheidungen,
     *,
-    gesehen: str | None = None,
-    bemerkungen: str | None = None,
+    gesehen: str | None,
+    bemerkungen: str | None,
 ) -> Abschlussbericht:
     """Freeze and then apply what was answered, or nothing at all.
 
@@ -208,24 +238,15 @@ def abschliessen(
     notes, ticks and differences by hand ('bemerkungsstand'). They lock the
     inventory before they write ('services.notes'), so they too land before
     the comparison or wait until the result is frozen. Until 10/2026 they
-    were frozen unseen.
+    were frozen unseen. Both have no default, and a missing one closes
+    nothing ('ungesehen'): a caller that leaves them out would freeze what
+    nobody saw.
     """
     inventur = inventur.zum_abschluss_sperren()
-    # The status as it stands under the lock, not as the page loaded it: a
-    # second tab may have closed the inventory or taken it back into
-    # preparation in between (until 10/2026 a closing from preparation went
-    # through). A second click hears "already closed", not "new values".
-    if inventur.status == Inventurstatus.ABGESCHLOSSEN:
-        raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
-    if inventur.status != Inventurstatus.ZAEHLUNG:
-        raise ValidationError(
-            _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
-            % {"inventur": inventur}
-        )
-    if gesehen is not None and gesehen != zaehlstand(inventur):
-        raise NeueWerte(NEUE_WERTE)
-    if bemerkungen is not None and bemerkungen != bemerkungsstand_wie(inventur, bemerkungen):
-        raise NeueBemerkungen(NEUE_BEMERKUNGEN)
+    # The status as it stands under the lock, not as the page loaded it.
+    inventur.abschluss_pruefen()
+    if (warum := ungesehen(inventur, gesehen, bemerkungen)) is not None:
+        raise warum
     klaerung = klaeren(inventur)
     _pruefen(klaerung, entscheidungen)
 
@@ -233,7 +254,7 @@ def abschliessen(
     soll_von_hand = _soll_setzen(inventur, klaerung, entscheidungen)
 
     bericht = Abschlussbericht(
-        eingefroren=inventur.abschliessen(soll_von_hand=soll_von_hand),
+        eingefroren=inventur.ergebnisse_einfrieren(soll_von_hand=soll_von_hand),
         soll_gesetzt=len(soll_von_hand),
     )
 
@@ -412,7 +433,7 @@ def _soll_setzen(
 ) -> dict[int, Decimal]:
     """Creates the target stocks chosen by hand and returns them per house article.
 
-    They come back because they **always apply** ('Inventur.abschliessen'): an
+    They come back because they **always apply** ('Inventur.ergebnisse_einfrieren'): an
     ordinary 'Sollbestand' had no say for annual goods counted only as an
     ingredient, and the answer would have no effect. 'update_or_create',
     because for exactly this case a row from the file may already be there.
@@ -437,7 +458,10 @@ def _pruefen(klaerung: Klaerung, entscheidungen: Entscheidungen) -> None:
     fehler = []
     for eintrag in klaerung.wiederaufnahmen:
         if eintrag.schluessel in entscheidungen.wiederaufnehmen and eintrag.hinderung:
-            fehler.append(f"„{eintrag.hausartikel.name}“: {eintrag.hinderung}")
+            fehler.append(
+                _("„%(name)s“: %(hinderung)s")
+                % {"name": eintrag.hausartikel.name, "hinderung": eintrag.hinderung}
+            )
     for eintrag in klaerung.neue_erwartungen:
         if eintrag.schluessel in entscheidungen.aufnehmen and eintrag.hinderung:
             fehler.append(

@@ -5,7 +5,6 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -54,14 +53,14 @@ def soll_darf_herein(inventur: Inventur) -> None:
     was allowed to ('differenz_von_hand_setzen'). The target came in all
     the same, and the inventory carried both, the target unseen (until
     10/2026). The switch locks the same row: one of the two waits and then
-    sees the other. Without the key, as the closing and the app lock it.
+    sees the other ('Inventur.gesperrt_lesen').
 
     The status too: a start of counting in between let the file come in
     during the count and replace the target the apps already counted
     against (until 10/2026). The start writes the same row, so it waits or
-    is seen here. Deleted meanwhile, the inventory is a 404.
+    is seen here.
     """
-    gesperrt = get_object_or_404(Inventur.objects.select_for_update(no_key=True), pk=inventur.pk)
+    gesperrt = Inventur.gesperrt_lesen(inventur.pk)
     if gesperrt.differenz_von_hand:
         raise ValidationError(OHNE_SOLL_VON_HAND)
     if gesperrt.status != Inventurstatus.VORBEREITUNG:

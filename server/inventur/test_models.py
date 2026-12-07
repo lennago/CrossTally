@@ -478,6 +478,20 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
 
         self.assertEqual(position.menge_in_basiseinheit(), Decimal("2.45"))
 
+    def test_eine_gewogene_zeile_nimmt_keine_zahl(self):
+        """The scale fills it. A number counted as counted and added nothing.
+
+        The rule lies at the model, so the administration hears it as the app does.
+        """
+        nachos = self.ware("Artikel N", "kg", abwiegbar=True)
+        position = self.position(self.artikel(nachos))
+        position.full_clean()
+
+        position.eingabemenge = Decimal("3")
+        with self.assertRaises(ValidationError) as fehler:
+            position.full_clean()
+        self.assertIn("eingabemenge", fehler.exception.message_dict)
+
     def test_ohne_wiegung_ist_nichts_gezaehlt(self):
         """A zero would be the claim that the shelf is empty."""
         nachos = self.ware("Artikel N", "kg", abwiegbar=True)
@@ -685,6 +699,8 @@ class InventurAbschluss(InventurGrundlagen):
 
     def setUp(self):
         self.inv = self.inventur()
+        # Frozen is only from the count ('Inventur.abschluss_pruefen').
+        self.inv.zaehlung_starten()
         self.cola = self.ware("Artikel C 0,33")
         self.kasten = Gebinde.objects.create(
             ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")

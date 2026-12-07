@@ -29,7 +29,7 @@ from django.urls import reverse
 from accounts.models import CustomUser
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen
+from django_project.testing import gesehene_staende, inventur_anlegen
 from katalog.formats import STANDARD, Lesefehler, format_holen
 from katalog.formats.winticket import WinTicket
 
@@ -77,7 +77,11 @@ class ZaehlendeNachDemAbschluss(InventurSeiten):
         echt = ZaehlendeForm.is_valid
 
         def mit_abschluss(form):
-            abschliessen(Inventur.objects.get(pk=self.laufend.pk), Entscheidungen())
+            abschliessen(
+                Inventur.objects.get(pk=self.laufend.pk),
+                Entscheidungen(),
+                **gesehene_staende(Inventur.objects.get(pk=self.laufend.pk)),
+            )
             return echt(form)
 
         with mock.patch.object(ZaehlendeForm, "is_valid", mit_abschluss):
@@ -285,7 +289,11 @@ class InZweiVerbindungen(Nebeneinander):
         )
 
     def abschliessen(self):
-        return abschliessen(Inventur.objects.get(pk=self.inventur.pk), Entscheidungen())
+        return abschliessen(
+            Inventur.objects.get(pk=self.inventur.pk),
+            Entscheidungen(),
+            **gesehene_staende(Inventur.objects.get(pk=self.inventur.pk)),
+        )
 
     def hochladen(self):
         return versuchen(

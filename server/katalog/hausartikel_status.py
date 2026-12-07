@@ -41,7 +41,7 @@ def aufraeumen(artikel: Hausartikel) -> None:
     For an ignored one the article and its rows are locked first
     ('zaehlpositionen_sperren'), and only then is it decided. A count or a
     weighing the app is writing at this moment holds its row
-    ('api.serializers.counting.gesperrte_zeile') and is waited for. Whether
+    ('api.locks.gesperrte_zeile') and is waited for. Whether
     something is counted is asked once more under the lock: the check
     before saving ('Ware.pruefe_familienwechsel') may have been a moment too
     early, and a count that landed since refuses the ignore with the same

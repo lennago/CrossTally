@@ -22,14 +22,16 @@ from django.test import RequestFactory, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework import serializers
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.test import APIClient, APITestCase, APITransactionTestCase
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser, Sitzung
+from api import locks as api_locks
 from api import serializers as api_serializers
-from api.checks import NichtInDerZaehlung
+from api.checks import NichtInDerZaehlung, pruefe_nicht_aktiv
 from api.serializers import counting as counting_serializers
 from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
@@ -945,6 +947,15 @@ class InaktiveArtikel(ApiGrundlagen):
     def test_ignorierte_werden_nicht_angeboten(self):
         self.ignoriert("Artikel P", "200004")
         self.assertNotIn("Artikel P", {eintrag["name"] for eintrag in self.artikel()})
+
+    def test_die_pruefung_meldet_als_liste_auch_ausserhalb_von_validate(self):
+        """Like every check: DRF wraps the messages only from 'validate', and it also runs later."""
+        artikel = self.ignoriert("Artikel P", "200004")
+
+        with self.assertRaises(serializers.ValidationError) as abgewiesen:
+            pruefe_nicht_aktiv(artikel, self.inventur)
+
+        self.assertEqual(abgewiesen.exception.get_codes(), {"artikel": ["invalid"]})
 
     def test_eingestellte_mit_freiem_platz_stehen_ganz_hinten(self):
         self.nicht_aktiv(self.neue_ware("Artikel A"), "200001")
@@ -1936,12 +1947,12 @@ class FremdeHaeuserBeimAnlegen(ApiGrundlagen):
         self.anmelden()
         with (
             mock.patch.object(
-                counting_serializers, "ort_sperren", wraps=api_serializers.ort_sperren
+                counting_serializers, "ort_sperren", wraps=api_locks.ort_sperren
             ) as ort,
             mock.patch.object(
                 counting_serializers,
                 "gesperrter_artikel",
-                wraps=api_serializers.gesperrter_artikel,
+                wraps=api_locks.gesperrter_artikel,
             ) as artikel,
         ):
             self.anlegen(ort=self.kuehlraum.pk)

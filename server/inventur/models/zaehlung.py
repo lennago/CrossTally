@@ -1,15 +1,18 @@
 """What arises when counting: the count position and the weighing per vessel."""
 
 from collections.abc import Iterable
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
+from django_project.locking import nach_nummer_sperren
 from katalog.formats import HOECHSTMENGE
 from katalog.models import (
     GEFUEHRT,
@@ -29,6 +32,25 @@ if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
 
     from katalog.models import Artikel, Basiseinheit
+
+
+#: What a number hears on a row the scale fills: in the app, in the
+#: administration, when the row is created or revived.
+GEWOGEN = _(
+    "Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, "
+    "damit von jedem Behälter seine eigene Tara abgeht."
+)
+
+#: What a weighing hears on a row the scale does not fill ('Wiegung.clean').
+#: The app hears the same before and under the row's lock ('api' checks).
+NICHT_GEWOGEN = _("„%(name)s“ wird nicht gewogen.")
+
+#: What a weighing hears in a container the row does not offer
+#: ('Zaehlposition.behaelter_zur_wahl'), here and in the app.
+NICHT_ZUR_WAHL = _(
+    "„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist "
+    "weder dem Artikel noch einem Haus zugeordnet."
+)
 
 
 class Zaehlposition(models.Model):
@@ -181,7 +203,9 @@ class Zaehlposition(models.Model):
         missing there, its share lapses when resolving, and that is the intended
         treatment. Counted in a pack or as portions, the quantity has to fit into
         the result ('_menge_pruefen'). What is weighed is checked with the
-        weighing ('wiegung_pruefen').
+        weighing ('wiegung_pruefen'), and a row the scale fills takes no number
+        ('GEWOGEN'): it counted as counted and added nothing. Until 12/2026 only
+        the app refused it, and the administration stored it.
         """
         if self.inventur_id and self.ort_id and self.ort.bereich.haus_id != self.inventur.haus_id:
             raise ValidationError(
@@ -209,6 +233,8 @@ class Zaehlposition(models.Model):
                         % {"name": artikel.name}
                     }
                 )
+            if self.eingabemenge is not None and self.wird_gewogen:
+                raise ValidationError({"eingabemenge": GEWOGEN})
             if isinstance(artikel, Rezepturartikel) and not artikel.wird_gewogen:
                 self._menge_pruefen(artikel)
             return
@@ -305,6 +331,16 @@ class Zaehlposition(models.Model):
             (zutat.ware.name, zutat.in_hauseinheit(nach_ware[zutat.ware_id]), zutat.basiseinheit)
             for zutat in zutaten
         ]
+
+    def zaehlzeit(self) -> datetime | None:
+        """When the row counts as counted: now where it holds a number, never where it holds none.
+
+        Before, nobody counted, and a timestamp without a quantity would claim
+        the opposite. For a quantity, a new row and a revived one alike. A
+        weighing counts the row by its bowl and sets the time itself. Returned
+        and not set here, so 'gezaehlt_am' stays the field's type for pyright.
+        """
+        return None if self.eingabemenge is None else timezone.now()
 
     @property
     def wird_gewogen(self) -> bool:
@@ -431,19 +467,13 @@ class Wiegung(models.Model):
             return
         if not self.zaehlposition.wird_gewogen:
             raise ValidationError(
-                {
-                    "zaehlposition": _("„%(name)s“ wird nicht gewogen.")
-                    % {"name": self.zaehlposition.artikel.name}
-                }
+                {"zaehlposition": NICHT_GEWOGEN % {"name": self.zaehlposition.artikel.name}}
             )
         erlaubt = self.zaehlposition.behaelter_zur_wahl()
         if self.behaelter_id is not None and not erlaubt.filter(pk=self.behaelter_id).exists():
             raise ValidationError(
                 {
-                    "behaelter": _(
-                        "„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist "
-                        "weder dem Artikel noch einem Haus zugeordnet."
-                    )
+                    "behaelter": NICHT_ZUR_WAHL
                     % {
                         "behaelter": self.behaelter.anzeigename,
                         "artikel": self.zaehlposition.artikel.name,
@@ -469,7 +499,7 @@ def zeilen_der_inventuren_sperren(nummern: Iterable[int]) -> None:
 
     For deleting an inventory, once it is locked without the key. A quantity
     or a weighing of the app locks only its own row while it writes
-    ('api.serializers.counting.gesperrte_zeile'). One that holds a row now is
+    ('api.locks.gesperrte_zeile'). One that holds a row now is
     waited for, and Django then collects what it wrote. One that comes later
     finds its row gone. Until 10/2026 only the inventory was locked: a
     weighing written between Django's collecting and its delete ended the
@@ -477,13 +507,10 @@ def zeilen_der_inventuren_sperren(nummern: Iterable[int]) -> None:
 
     The rows of all of them in one query, by number: merging a product locks
     its rows by number too, across inventories ('katalog.models.zaehlpositionen_sperren').
-    Locked one inventory after the other, the two could wait for each other.
-    Not by 'Meta.ordering': that joins the nullable pack, and PostgreSQL
-    refuses to lock the nullable side of an outer join.
+    Locked one inventory after the other, the two could wait for each other
+    ('django_project.locking.nach_nummer_sperren').
     """
-    list(
-        Zaehlposition.objects.select_for_update()
-        .filter(inventur_id__in=sorted(set(nummern)))
-        .order_by("pk")
-        .values_list("pk", flat=True)
+    nach_nummer_sperren(
+        Zaehlposition.objects.filter(inventur_id__in=sorted(set(nummern))),
+        ohne_schluessel=False,
     )

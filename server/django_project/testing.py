@@ -63,6 +63,17 @@ def inventur_anlegen(haus, *arten, **felder):
     return inventur
 
 
+def gesehene_staende(inventur) -> dict[str, str]:
+    """The states a page would carry now, for closing through the service.
+
+    Closing demands both ('inventur.closing.abschliessen'). A test that only
+    wants to close passes what is there now.
+    """
+    from inventur.services import bemerkungsstand, zaehlstand  # noqa: PLC0415  (lies above)
+
+    return {"gesehen": zaehlstand(inventur), "bemerkungen": bemerkungsstand(inventur)}
+
+
 def ware_zusammenfuehren(client: Client, adresse: str, daten: dict) -> HttpResponseBase:
     """Merges two products the way the page does: the preview, then its button.
 

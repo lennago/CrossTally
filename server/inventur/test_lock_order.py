@@ -21,7 +21,7 @@ from django.test import TestCase
 
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen, monatsinventur
+from django_project.testing import gesehene_staende, inventur_anlegen, monatsinventur
 from inventur.closing import Entscheidungen, abschliessen
 from inventur.closing import decisions as entscheidungen_modul
 from inventur.closing.questions import klaeren
@@ -155,7 +155,9 @@ class ZuerstGesperrt(MehrBestand, TestCase):
 
     def test_der_abschluss_sperrt_die_artikel_vor_den_zeilen(self):
         inventur = self.gezaehlt()
-        abfragen = abfragen_waehrend(lambda: abschliessen(inventur, Entscheidungen()))
+        abfragen = abfragen_waehrend(
+            lambda: abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
+        )
 
         bestand = erste_abfrage(abfragen, Inventur, gesperrt=True)
         artikel = erste_abfrage(abfragen, Artikel, gesperrt=True)
@@ -193,7 +195,9 @@ class AbschlussWaehrendDesZusammenfuehrens(MehrBestand, Nebeneinander):
     def schliessen(self):
         inventur = Inventur.objects.get(pk=self.inventur.pk)
         wieder = {eintrag.schluessel for eintrag in klaeren(inventur).wiederaufnahmen}
-        return abschliessen(inventur, Entscheidungen(wiederaufnehmen=wieder))
+        return abschliessen(
+            inventur, Entscheidungen(wiederaufnehmen=wieder), **gesehene_staende(inventur)
+        )
 
     def pruefe_beides(self) -> None:
         self.assertEqual(

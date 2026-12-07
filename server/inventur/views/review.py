@@ -14,12 +14,9 @@ from django.views import View
 from django.views.generic import DetailView
 from django.views.generic.detail import SingleObjectMixin
 
-from django_project.form_fields import Dezimalfeld
-from django_project.labels import Beschriftung
 from django_project.middleware import im_hintergrund
-from django_project.validation import ganzzahl
 from katalog.family_tree import Familienknoten
-from katalog.models import Hausartikel
+from katalog.models import Hausartikel, menge_mit_vorzeichen
 
 from ..closing import (
     DEM_ARTIKEL,
@@ -28,8 +25,6 @@ from ..closing import (
     FELDER,
     GANZE_WARE,
     INAKTIV_SETZEN,
-    NEUE_BEMERKUNGEN,
-    NEUE_WERTE,
     NUR_DIESER,
     SOLL_EIGENER_WERT,
     SOLL_NULL,
@@ -38,6 +33,7 @@ from ..closing import (
     NeueWerte,
     abschliessen,
     klaeren,
+    ungesehen,
 )
 from ..evaluation import (
     Paar,
@@ -45,6 +41,7 @@ from ..evaluation import (
     summenklasse,
 )
 from ..forms import (
+    PrueflisteEingabe,
     PrueflisteFilterForm,
 )
 from ..models import (
@@ -56,10 +53,8 @@ from ..services import (
     InventurAbgeschlossen,
     NotizenVeraltet,
     bemerkungsstand,
-    bemerkungsstand_wie,
     ergebniszeilen,
     ist_bemerkungsstand,
-    menge_text_mit_vorzeichen,
     notizen_speichern,
     zaehlstand,
 )
@@ -77,13 +72,6 @@ NICHT_GESPEICHERT_KOPF = "X-Nicht-Gespeichert"
 #: What a background save answers with a sentence. It names articles, and as
 #: HTML a name would be markup ('notes.js' shows it as text anyway).
 NUR_TEXT = "text/plain; charset=utf-8"
-
-#: Why a request to close was sent back: it did not say what the page showed,
-#: the count state or the remarks' state is missing ('_abschliessen').
-OHNE_STAND = _(
-    "Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte prüfen und "
-    "dann abschließen."
-)
 
 
 @dataclass
@@ -109,7 +97,7 @@ class Pruefblock(Familienknoten):
 
     @property
     def differenz(self) -> str:
-        return familiensumme(self.familie, self.paare, menge_text_mit_vorzeichen)
+        return familiensumme(self.familie, self.paare, menge_mit_vorzeichen)
 
     @property
     def differenz_klasse(self) -> str:
@@ -120,25 +108,68 @@ class Pruefblock(Familienknoten):
         return sum(1 for zeile in self.alle_eintraege() if zeile.auffaellig)
 
 
-def ungesehen(
-    inventur: Inventur, gesehen: str | None, bemerkungen: str | None
-) -> Beschriftung | None:
-    """Why a page with these states may not close, None while they still apply.
+@dataclass
+class _Gespeichert:
+    """What saving the check list's form left for the answer ('InventurPruefenView._speichern')."""
 
-    'gesehen' is the count state the page showed, 'bemerkungen' its remarks'
-    state. Both are needed: without one nobody can say what was seen. Until
-    10/2026 a request without them closed without comparing anything: the
-    page of the questions reached without its query, or the check list
-    without its remarks' state. Pages from before the states existed are long
-    gone. Asked early, for the message. Final is the comparison under the
-    lock ('abschliessen').
+    #: The sentences for the page, empty where everything was stored.
+    fehler: list[str]
+    #: The remarks' state the page carries on ('Gesichert.bemerkungen').
+    getragen: str | None
+    #: The fields left as they were. None where nothing was stored at all.
+    liegen_geblieben: list[str] | None
+
+
+def _im_hintergrund_antworten(gespeichert: _Gespeichert) -> HttpResponse:
+    """The answer to a save in the background: a status, and in headers what the page moves.
+
+    Also with a 400 for a difference that is no number: the other rows are
+    written, and the page carries them on as its own. Where nothing was
+    written, the state is the one the page sent, so only one of the form the
+    server gives. With a line break in it the answer ended in a server error
+    (until 10/2026).
+
+    Told the fields left as they were, the page moves along what the stored
+    ones show. Until 10/2026 every field kept what it showed at loading after
+    a 400, and changing a stored one again heard that someone else had
+    written there. Without the header nothing was stored, and nothing moves.
     """
-    if gesehen is None or bemerkungen is None:
-        return OHNE_STAND
-    if gesehen != zaehlstand(inventur):
-        return NEUE_WERTE
-    if bemerkungen != bemerkungsstand_wie(inventur, bemerkungen):
-        return NEUE_BEMERKUNGEN
+    fehler = gespeichert.fehler
+    antwort = (
+        HttpResponse(" ".join(fehler), status=400, content_type=NUR_TEXT)
+        if fehler
+        else HttpResponse(status=204)
+    )
+    if gespeichert.getragen and ist_bemerkungsstand(gespeichert.getragen):
+        antwort[BEMERKUNGSSTAND_KOPF] = gespeichert.getragen
+    if fehler and gespeichert.liegen_geblieben is not None:
+        antwort[NICHT_GESPEICHERT_KOPF] = " ".join(dict.fromkeys(gespeichert.liegen_geblieben))
+    return antwort
+
+
+def abschliessen_oder_zurueck(
+    request,
+    inventur,
+    entscheidungen: Entscheidungen,
+    *,
+    gesehen: str | None,
+    bemerkungen: str | None,
+    zurueck: str,
+) -> HttpResponse | None:
+    """The one way both the check list and the questions page freeze an inventory.
+
+    New values or remarks send back to 'zurueck' with their sentence, for
+    someone has to look again. None means closed and reported, the caller
+    decides where to go next. Every other refusal is the caller's, because
+    the check list answers it with a message and the questions page shows it
+    beside the answers.
+    """
+    try:
+        bericht = abschliessen(inventur, entscheidungen, gesehen=gesehen, bemerkungen=bemerkungen)
+    except NeueWerte as neu:
+        messages.warning(request, " ".join(neu.messages))
+        return redirect(zurueck)
+    melde_abschluss(request, inventur, bericht)
     return None
 
 
@@ -178,16 +209,6 @@ class InventurPruefenView(DetailView):
     model = Inventur
     template_name = "inventur/inventur_review.html"
     context_object_name = "inventur"
-
-    #: Prefix of the note fields in the form: 'notiz_<house article pk>'.
-    NOTIZFELD = "notiz_"
-    #: The same for the tick "Target counts".
-    UEBERNAHMEFELD = "sollstattist_"
-    #: The difference by hand, where the inventory takes it: 'differenz_<pk>'.
-    DIFFERENZFELD = "differenz_"
-    #: What the row showed when the page was built, per field: 'notiz_vorher_<pk>'.
-    #: Against it 'notizen_speichern' decides what was changed on this page.
-    VORHER = "vorher_"
 
     def get_queryset(self):
         return mit_fortschritt(super().get_queryset())
@@ -291,46 +312,65 @@ class InventurPruefenView(DetailView):
         nebenbei = self._nebenbei(request)
         if not self.object.laeuft:
             return self._abgeschlossen(request, nebenbei=nebenbei)
-
-        differenzen, keine_zahl = self._differenzen(request)
-        fehler = []
         # Without it the remarks are saved all the same, but nothing closes
         # ('_abschliessen').
         bemerkungen = request.POST.get("bemerkungsstand") or None
+        try:
+            gespeichert = self._speichern(PrueflisteEingabe.aus_post(request.POST), bemerkungen)
+        except InventurAbgeschlossen:
+            return self._abgeschlossen(request, nebenbei=nebenbei)
+        if nebenbei:
+            return _im_hintergrund_antworten(gespeichert)
+
+        # A difference that is no number is not stored. Closing without it would
+        # freeze the row as if nobody had typed anything.
+        if gespeichert.fehler:
+            messages.error(request, " ".join(gespeichert.fehler))
+            return redirect(request.get_full_path())
+
+        if "abschliessen" not in request.POST:
+            messages.success(request, _("Notizen gespeichert."))
+            return redirect(request.get_full_path())
+
+        return self._abschliessen(request, gespeichert.getragen)
+
+    def _speichern(self, eingabe: PrueflisteEingabe, bemerkungen: str | None) -> _Gespeichert:
+        """Saves what the page sent. Back come the sentences, the state and what stayed."""
+        fehler = []
         getragen = None
         # The fields the save left as they were. None where nothing was
         # stored at all, the save being one transaction.
         liegen_geblieben: list[str] | None = None
+        # A page from before someone switched the difference by hand off: the
+        # notes are saved, its differences are not. The service decides it
+        # under the lock, the view only says it ('Gesichert.verworfen').
+        verworfen: list[int] = []
         try:
-            getragen = notizen_speichern(
+            gesichert = notizen_speichern(
                 self.object,
-                self._eingaben(request),
-                self._uebernahmen(request),
-                self._vorher(request),
-                differenzen,
+                eingabe.eingaben,
+                eingabe.uebernahmen,
+                eingabe.vorher,
+                eingabe.differenzen,
                 bemerkungen=bemerkungen,
-            ).bemerkungen
+            )
+            getragen, verworfen = gesichert.bemerkungen, gesichert.verworfen
             liegen_geblieben = []
-        except InventurAbgeschlossen:
-            return self._abgeschlossen(request, nebenbei=nebenbei)
         except NotizenVeraltet as veraltet:
             # Raised once the other rows are written ('notizen_speichern'). A row
             # someone else wrote in stays whole, its tick goes with its note.
             fehler.extend(veraltet.messages)
+            verworfen = veraltet.verworfen
             liegen_geblieben = [
                 f"{feld}{pk}"
                 for pk in veraltet.hausartikel_ids
-                for feld in (self.NOTIZFELD, self.DIFFERENZFELD)
+                for feld in (PrueflisteEingabe.NOTIZFELD, PrueflisteEingabe.DIFFERENZFELD)
             ]
+        except InventurAbgeschlossen:
+            # Closed in between: 'post' answers that, not with a sentence here.
+            raise
         except ValidationError as abgewiesen:
             fehler.extend(abgewiesen.messages)
-        # A page from before someone switched the difference by hand off: the
-        # notes are saved, its differences are not ('notizen_speichern').
-        verworfen = [
-            pk
-            for pk, (eingetragen, gezeigt) in differenzen.items()
-            if not self.object.differenz_von_hand and eingetragen != gezeigt
-        ]
         if verworfen:
             fehler.append(
                 str(
@@ -340,45 +380,14 @@ class InventurPruefenView(DetailView):
                     )
                 )
             )
-        if keine_zahl:
-            fehler.append(self._keine_zahl(keine_zahl))
+        if eingabe.keine_zahl:
+            fehler.append(self._keine_zahl(eingabe.keine_zahl))
         if liegen_geblieben is not None:
             # Of these rows only the difference stays as it was.
-            liegen_geblieben += [f"{self.DIFFERENZFELD}{pk}" for pk in [*verworfen, *keine_zahl]]
-
-        if nebenbei:
-            antwort = (
-                HttpResponse(" ".join(fehler), status=400, content_type=NUR_TEXT)
-                if fehler
-                else HttpResponse(status=204)
-            )
-            # Also with a 400 for a difference that is no number: the other
-            # rows are written, and the page carries them on as its own.
-            # Where nothing was written, the state is the one the page sent,
-            # so only one of the form the server gives. With a line break in
-            # it the answer ended in a server error (until 10/2026).
-            if getragen and ist_bemerkungsstand(getragen):
-                antwort[BEMERKUNGSSTAND_KOPF] = getragen
-            # Told the fields left as they were, the page moves along what
-            # the stored ones show. Until 10/2026 every field kept what it
-            # showed at loading after a 400, and changing a stored one again
-            # heard that someone else had written there. Without the header
-            # nothing was stored, and nothing moves.
-            if fehler and liegen_geblieben is not None:
-                antwort[NICHT_GESPEICHERT_KOPF] = " ".join(dict.fromkeys(liegen_geblieben))
-            return antwort
-
-        # A difference that is no number is not stored. Closing without it would
-        # freeze the row as if nobody had typed anything.
-        if fehler:
-            messages.error(request, " ".join(fehler))
-            return redirect(request.get_full_path())
-
-        if "abschliessen" not in request.POST:
-            messages.success(request, _("Notizen gespeichert."))
-            return redirect(request.get_full_path())
-
-        return self._abschliessen(request, getragen)
+            liegen_geblieben += [
+                f"{PrueflisteEingabe.DIFFERENZFELD}{pk}" for pk in [*verworfen, *eingabe.keine_zahl]
+            ]
+        return _Gespeichert(fehler, getragen, liegen_geblieben)
 
     @staticmethod
     def _nebenbei(request) -> bool:
@@ -429,8 +438,10 @@ class InventurPruefenView(DetailView):
             )
             return redirect(request.get_full_path())
         gesehen = request.POST.get("zaehlstand") or None
+        # Asked early, before the way to the questions. Final is the same
+        # question under the lock.
         if (warum := ungesehen(self.object, gesehen, bemerkungen)) is not None:
-            messages.warning(request, warum)
+            messages.warning(request, " ".join(warum.messages))
             return redirect(request.get_full_path())
         if not klaeren(self.object).leer:
             # The seen states go along, they are checked once more when freezing.
@@ -438,70 +449,20 @@ class InventurPruefenView(DetailView):
             abfrage = {"stand": gesehen, "bemerkungen": bemerkungen}
             return redirect(f"{ziel}?{urlencode(abfrage)}")
         try:
-            bericht = abschliessen(
-                self.object, Entscheidungen(), gesehen=gesehen, bemerkungen=bemerkungen
+            zurueck = abschliessen_oder_zurueck(
+                request,
+                self.object,
+                Entscheidungen(),
+                gesehen=gesehen,
+                bemerkungen=bemerkungen,
+                zurueck=request.get_full_path(),
             )
-        except NeueWerte as neu:
-            messages.warning(request, " ".join(neu.messages))
-            return redirect(request.get_full_path())
         except ValidationError as fehler:
             # Two almost simultaneous clicks: the second finds the inventory
             # already closed. A message, not an error page.
             messages.error(request, " ".join(fehler.messages))
-        else:
-            melde_abschluss(request, self.object, bericht)
-        return redirect(self.object.get_absolute_url())
-
-    def _eingaben(self, request) -> dict[int, str]:
-        """The note fields from the POST, mapped to house article numbers.
-
-        What does not look like 'notiz_<number>' is thrown out here. Whether the
-        number belongs to the house is checked by 'notizen_speichern'.
-        """
-        eingaben = {}
-        for name, wert in request.POST.items():
-            pk = ganzzahl(name.removeprefix(self.NOTIZFELD))
-            if name.startswith(self.NOTIZFELD) and pk is not None:
-                eingaben[pk] = wert
-        return eingaben
-
-    def _uebernahmen(self, request) -> set[int]:
-        """Where the tick is set, the target stock should apply at closing.
-
-        An unticked box sends nothing at all. Therefore only what arrives
-        counts, and everything else counts as deselected. That is right: the
-        rows in the form are exactly those someone is seeing right now.
-        """
-        gesetzt = set()
-        for name in request.POST:
-            pk = ganzzahl(name.removeprefix(self.UEBERNAHMEFELD))
-            if name.startswith(self.UEBERNAHMEFELD) and pk is not None:
-                gesetzt.add(pk)
-        return gesetzt
-
-    def _differenzen(self, request) -> tuple[dict, list[int]]:
-        """The differences by hand as (typed, shown), and the rows whose input is no number.
-
-        With a comma or a point, as in every number field ('Dezimalfeld'). The
-        shown value is read the same way: the page wrote it in the account's
-        language.
-        """
-        feld = Dezimalfeld(max_digits=12, decimal_places=3, required=False)
-        praefix_vorher = self.DIFFERENZFELD + self.VORHER
-        differenzen = {}
-        keine_zahl = []
-        for name, wert in request.POST.items():
-            nummer = name[len(self.DIFFERENZFELD) :]
-            if not name.startswith(self.DIFFERENZFELD) or ganzzahl(nummer) is None:
-                continue
-            try:
-                eingetragen = feld.clean(wert)
-                gezeigt = feld.clean(request.POST.get(f"{praefix_vorher}{nummer}", ""))
-            except ValidationError:
-                keine_zahl.append(int(nummer))
-                continue
-            differenzen[int(nummer)] = (eingetragen, gezeigt)
-        return differenzen, keine_zahl
+            zurueck = None
+        return zurueck or redirect(self.object.get_absolute_url())
 
     def _keine_zahl(self, nummern: list[int]) -> str:
         """Which differences stayed unsaved, by the article's name."""
@@ -512,22 +473,6 @@ class InventurPruefenView(DetailView):
             "Nicht gespeichert, weil die Differenz keine Zahl ist (höchstens drei "
             "Nachkommastellen): %(namen)s."
         ) % {"namen": ", ".join(sorted(namen))}
-
-    def _vorher(self, request) -> dict[int, tuple[str, bool]]:
-        """What each row showed when its page was built: note and tick.
-
-        Only rows that say so: a page from before carries no such field, and
-        its rows are written as they stand. The tick's field exists only where
-        the row has a box. Without it the row showed none.
-        """
-        praefix = self.NOTIZFELD + self.VORHER
-        vorher = {}
-        for name, wert in request.POST.items():
-            pk = ganzzahl(name.removeprefix(praefix))
-            if name.startswith(praefix) and pk is not None:
-                haken = request.POST.get(f"{self.UEBERNAHMEFELD}{self.VORHER}{pk}") == "1"
-                vorher[pk] = (wert, haken)
-        return vorher
 
 
 class InventurAbschlussView(SingleObjectMixin, View):
@@ -603,24 +548,22 @@ class InventurAbschlussView(SingleObjectMixin, View):
             return self._zurueck(request, inventur)
         # From the check list the states came along whose numbers and remarks
         # were visible there. If either moved since, or one is missing, it
-        # goes back there ('_abschliessen').
+        # goes back there ('ungesehen').
         gesehen = request.POST.get("zaehlstand") or None
         bemerkungen = request.POST.get("bemerkungsstand") or None
-        if (warum := ungesehen(inventur, gesehen, bemerkungen)) is not None:
-            messages.warning(request, warum)
-            return redirect("inventur_pruefen", pk=inventur.pk)
         entscheidungen = Entscheidungen.aus_formular(request.POST)
         try:
-            bericht = abschliessen(
-                inventur, entscheidungen, gesehen=gesehen, bemerkungen=bemerkungen
+            zurueck = abschliessen_oder_zurueck(
+                request,
+                inventur,
+                entscheidungen,
+                gesehen=gesehen,
+                bemerkungen=bemerkungen,
+                zurueck=reverse("inventur_pruefen", args=[inventur.pk]),
             )
-        except NeueWerte as neu:
-            messages.warning(request, " ".join(neu.messages))
-            return redirect("inventur_pruefen", pk=inventur.pk)
         except ValidationError as fehler:
             return self._zeigen(inventur, entscheidungen, fehler.messages)
-        melde_abschluss(request, inventur, bericht)
-        return self._weiter(request, inventur)
+        return zurueck or self._weiter(request, inventur)
 
     def _zeigen(self, inventur, entscheidungen, fehler=()):
         klaerung = klaeren(inventur)

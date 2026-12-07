@@ -2,7 +2,6 @@
 
 from django import forms
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext_lazy as _
 
 from django_project.form_fields import modellwahl
@@ -89,16 +88,13 @@ class ZaehlendeForm(forms.Form):
 
         Read on the locked row, as the switches do: the page looked at the
         status before, and a closing in between cleared the assignment
-        ('Inventur.abschliessen'). Until 10/2026 the chosen ones came back
+        ('Inventur.ergebnisse_einfrieren'). Until 10/2026 the chosen ones came back
         into the closed inventory although who counted is not kept. Locked
-        without the key, as the closing locks it: one of the two waits. An
-        inventory deleted in between is not found, as on any of its pages.
+        as the closing locks it ('Inventur.gesperrt_lesen'): one of the two waits.
         """
         gewaehlt = self.cleaned_data["zaehlende"]
         with transaction.atomic():
-            gesperrt = get_object_or_404(
-                Inventur.objects.select_for_update(no_key=True), pk=self.inventur.pk
-            )
+            gesperrt = Inventur.gesperrt_lesen(self.inventur.pk)
             if not gesperrt.laeuft:
                 raise InventurAbgeschlossen(gesperrt)
             gesperrt.zaehlende.set(gewaehlt)

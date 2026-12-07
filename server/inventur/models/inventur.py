@@ -8,10 +8,12 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from django_project.locking import nach_nummer_sperren
 from katalog.formats import HOECHSTMENGE
 from katalog.models import (
     GEFUEHRT,
@@ -52,7 +54,7 @@ def orte_und_artikel_sperren(haus_ids: Collection[int]) -> None:
     One order for every path that creates or changes count positions or what
     they hang on: the inventory, then the locations, then the articles, then
     the rows. A new row of the app locks its inventory, location and article
-    in that order ('api.checks.zaehlbar_unter_sperre', 'api.serializers.counting.ort_sperren',
+    in that order ('api.locks.zaehlbar_unter_sperre', 'api.locks.ort_sperren',
     'gesperrter_artikel'), merging or splitting a product its articles before
     its rows ('katalog.models.zaehlpositionen_sperren'), merging locations
     both locations by number ('katalog.ort_split_merge.zusammenfuehren').
@@ -68,19 +70,17 @@ def orte_und_artikel_sperren(haus_ids: Collection[int]) -> None:
     and house by house the articles would not come in one order. Locked are
     the houses' own articles and every article their expectations name, a
     recipe article belongs to no house. Without the key, so the foreign keys
-    of other rows go on checking against them meanwhile. By number and
-    without 'Meta.ordering', which joins area and house. The house of a
-    location is asked in a subquery: a join in the locking query would lock
-    the areas along. A no-op under SQLite.
+    of other rows go on checking against them meanwhile, and by number
+    ('django_project.locking.nach_nummer_sperren'). The house of a location
+    is asked in a subquery: a join in the locking query would lock the areas
+    along. A no-op under SQLite.
     """
     from katalog.models import Erwartung  # noqa: PLC0415  (avoids a circular import)
 
     haeuser = sorted(set(haus_ids))
-    list(
-        Ort.objects.select_for_update(no_key=True)
-        .filter(pk__in=Ort.objects.filter(bereich__haus_id__in=haeuser).values("pk"))
-        .order_by("pk")
-        .values_list("pk", flat=True)
+    nach_nummer_sperren(
+        Ort.objects.filter(pk__in=Ort.objects.filter(bereich__haus_id__in=haeuser).values("pk")),
+        ohne_schluessel=True,
     )
     artikel_sperren(
         {
@@ -350,7 +350,7 @@ class Inventur(models.Model):
         too, on the website as in the counting app.
         """
         with transaction.atomic():
-            frisch = self._frisch_und_gesperrt()
+            frisch = Inventur.gesperrt_lesen(self.pk)
             if not frisch.laeuft:
                 raise ValidationError(_("Eine abgeschlossene Inventur ändert sich nicht mehr."))
             if an and frisch.hat_sollbestand:
@@ -363,19 +363,23 @@ class Inventur(models.Model):
             self.differenz_von_hand = an
             self.save(update_fields=["differenz_von_hand"])
 
-    def _frisch_und_gesperrt(self) -> Inventur:
-        """The row as it stands now, locked until the transaction ends.
+    @classmethod
+    def gesperrt_lesen(cls, pk: int) -> Inventur:
+        """The inventory as it stands now, locked without the key until the transaction ends.
 
-        The object may be stale: another request can have closed the
-        inventory or read in a target since it was loaded. Checked is the
-        fresh row, as 'abschliessen' does it, and the lock keeps a closing or
-        an upload waiting until the switch is written (a no-op under SQLite).
-        Until 10/2026 the switches trusted the object and wrote without a lock.
-        Without the key, as every other writer locks it: 'FOR UPDATE' would
-        hold off the key checks of a transaction that touches the inventory's
-        rows twice, a merge for instance, until the switch commits.
+        Every writer that decides by the inventory reads it this way: the
+        object it holds may be stale, another request may have closed it,
+        started the count or read in a target since it was loaded. The status
+        is asked of the row read here, and each caller says in its own words
+        what it does not allow. Deleted in between, it is a 404, as on any of
+        its pages. Called inside 'transaction.atomic()'.
+
+        Without the key, as every writer locks it, the closing and the app
+        too: a merge of products that touched the inventory's rows twice
+        checks their keys against it at its commit
+        ('django_project.locking.nach_nummer_sperren').
         """
-        return Inventur.objects.select_for_update(no_key=True).get(pk=self.pk)
+        return get_object_or_404(cls.objects.select_for_update(no_key=True), pk=pk)
 
     def zurueck_in_vorbereitung(self) -> None:
         """Back out of the count. The counted quantities stay.
@@ -386,7 +390,7 @@ class Inventur(models.Model):
         cleared away by then.
         """
         with transaction.atomic():
-            if self._frisch_und_gesperrt().status != Inventurstatus.ZAEHLUNG:
+            if Inventur.gesperrt_lesen(self.pk).status != Inventurstatus.ZAEHLUNG:
                 raise ValidationError(_("Zurücknehmen lässt sich nur eine laufende Zählung."))
             self.status = Inventurstatus.VORBEREITUNG
             # The preparation holds the counts back anyway. Started again, the
@@ -412,14 +416,14 @@ class Inventur(models.Model):
         ('zum_abschluss_sperren'). A quantity or a weighing locks only its
         row while it writes. One that holds it now is finished first, and
         one that comes later reads the lock under its row
-        ('api.serializers.counting.gesperrte_zeile') and waits on the phone.
+        ('api.locks.gesperrte_zeile') and waits on the phone.
         Until 10/2026 only the inventory was locked, which those writes never
         touch: a count checked a moment before the lock landed after it,
         while the check had begun. Opening locks only the inventory, because
         no write waits for that.
         """
         with transaction.atomic():
-            frisch = self.zum_abschluss_sperren() if an else self._frisch_und_gesperrt()
+            frisch = self.zum_abschluss_sperren() if an else Inventur.gesperrt_lesen(self.pk)
             if frisch.status != Inventurstatus.ZAEHLUNG:
                 raise ValidationError(_("Sperren und öffnen lässt sich nur eine laufende Zählung."))
             self.gesperrt = an
@@ -655,10 +659,10 @@ class Inventur(models.Model):
     def zum_abschluss_sperren(self) -> Inventur:
         """The inventory and every one of its count positions, locked until the transaction ends.
 
-        First the inventory: two closings take turns, and creating, reviving
-        or removing a row waits for it ('api.checks.zaehlbar_unter_sperre').
-        Then the rows: a quantity or a weighing from the app locks only its
-        own row while it writes. One that holds a row now is waited for, so
+        First the inventory: two closings take turns, and creating or
+        reviving a row waits for it ('api.locks.zaehlbar_unter_sperre').
+        Then the rows: a quantity, a weighing or a removal from the app locks
+        only its own row while it writes. One that holds a row now is waited for, so
         what it wrote is compared and frozen. One that comes later waits until
         the result is frozen, finds its row gone and hears 409. Only after both
         is anything compared or read. Until 10/2026 only the inventory was
@@ -667,15 +671,9 @@ class Inventur(models.Model):
         a product lock the rows they re-hang in the same order, before they
         change anything ('katalog.models.zaehlpositionen_sperren').
 
-        By number and not by 'Meta.ordering': that joins the nullable pack, and
-        PostgreSQL refuses to lock the nullable side of an outer join. A no-op
-        under SQLite. Back comes the fresh row of the inventory.
-
-        The inventory 'FOR NO KEY UPDATE', as every write of the app locks it
-        ('api.checks.zaehlbar_unter_sperre'). A merge that holds rows checks
-        their keys against the inventory at its commit. Under 'FOR UPDATE' the
-        closing, waiting for those rows, held the inventory against that
-        check, and PostgreSQL broke one of the two off (until 10/2026).
+        Both by number ('django_project.locking.nach_nummer_sperren'), the
+        inventory without the key ('gesperrt_lesen'). A no-op under SQLite.
+        Back comes the fresh row of the inventory.
 
         Between the two the house's locations and articles: the answers of the
         closing change articles (activate, set inactive, discontinue, another
@@ -683,14 +681,52 @@ class Inventur(models.Model):
         Locked only after the rows, the closing and a merge could wait for each
         other (until 10/2026, 'orte_und_artikel_sperren').
         """
-        frisch = Inventur.objects.select_for_update(no_key=True).get(pk=self.pk)
+        frisch = Inventur.gesperrt_lesen(self.pk)
         orte_und_artikel_sperren([self.haus_id])
-        list(self.zaehlpositionen.select_for_update().order_by("pk").values_list("pk", flat=True))
+        nach_nummer_sperren(self.zaehlpositionen.all(), ohne_schluessel=False)
         return frisch
 
     @transaction.atomic
     def abschliessen(self, zeitpunkt=None, soll_von_hand: dict[int, Decimal] | None = None) -> int:
+        """Locks the inventory and freezes it, without asking anyone ('ergebnisse_einfrieren').
+
+        For the demo and for tests. A page closes through
+        'inventur.closing.abschliessen', which compares what was seen and asks
+        its questions under the same lock. Two requests that both loaded the
+        open state must not both freeze: the second would run into the partial
+        index of the results. So the row read under the lock freezes, and this
+        object only takes over its new state.
+        """
+        frisch = self.zum_abschluss_sperren()
+        eingefroren = frisch.ergebnisse_einfrieren(zeitpunkt, soll_von_hand)
+        self.status, self.abgeschlossen_am = frisch.status, frisch.abgeschlossen_am
+        return eingefroren
+
+    def abschluss_pruefen(self) -> None:
+        """Closed is only from the count, and only once, asked of the row read under the lock.
+
+        A second tab may have closed the inventory or taken it back into
+        preparation in between (until 10/2026 a closing from preparation went
+        through). A second click hears "already closed", not "new values".
+        """
+        if self.status == Inventurstatus.ABGESCHLOSSEN:
+            raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
+        if self.status != Inventurstatus.ZAEHLUNG:
+            raise ValidationError(
+                _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
+                % {"inventur": self}
+            )
+
+    def ergebnisse_einfrieren(
+        self, zeitpunkt=None, soll_von_hand: dict[int, Decimal] | None = None
+    ) -> int:
         """Freezes a result per house article and clears the working data away.
+
+        'self' is the row read under 'zum_abschluss_sperren', in the same
+        transaction: everything is computed from it, the switch for the
+        difference by hand too. Until 12/2026 the model locked once more and
+        computed on the object it was called on, which the service had read
+        fresh but a direct caller not.
 
         The count positions, the target stocks and the assignment of the
         counters vanish in the process. The troubleshooting over the locations
@@ -720,14 +756,7 @@ class Inventur(models.Model):
         # The result points to the inventory, its module comes after this one.
         from .ergebnis import Inventurergebnis  # noqa: PLC0415
 
-        # Read fresh and locked, do not trust the object: two requests that
-        # both loaded the open state must not both freeze, because the second
-        # would run into the partial index of the results. The rows are locked
-        # as well, before anything is read ('zum_abschluss_sperren').
-        frisch = self.zum_abschluss_sperren()
-        if frisch.status == Inventurstatus.ABGESCHLOSSEN:
-            raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
-
+        self.abschluss_pruefen()
         jetzt = zeitpunkt or timezone.now()
         soll = self.wirksame_sollbestaende() | (soll_von_hand or {})
         ergebnisse = self._ergebnisse(self.mengen_je_hausartikel(), soll, jetzt)

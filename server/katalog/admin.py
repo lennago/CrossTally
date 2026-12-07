@@ -37,7 +37,7 @@ def gebinde_sperren(waren: Iterable[int]) -> None:
     """To delete packs of these products: their articles, as the product page does.
 
     A new row of the app locks its article, not its pack
-    ('api.serializers.counting.gesperrter_artikel'). The product page locks the
+    ('api.locks.gesperrter_artikel'). The product page locks the
     product's articles before it checks the packs it deletes
     ('katalog.models.artikel_sperren'), the administration as well.
     """

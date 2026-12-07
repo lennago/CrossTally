@@ -32,9 +32,10 @@ from accounts.models import CustomUser, Passkey
 from accounts.test_notification import formular
 from accounts.test_passkey import Authenticator
 from api.checks import pruefe_nicht_aktiv
-from api.serializers import IchSerializer, erwartete_mengen
+from api.rows import erwartete_mengen
+from api.serializers import IchSerializer
 from django_project import backup
-from django_project.testing import skript
+from django_project.testing import gesehene_staende, skript
 from inventur import closing, services
 from inventur.evaluation import familien_eines_laufs, warengruppen_einer_inventur
 from inventur.forms import ohne_artikel_der_arten
@@ -679,7 +680,7 @@ class DemoBestand(TestCase):
     def test_abschliessen_geht_ohne_antwort(self):
         """Without a tick nothing changes, closing happens nonetheless."""
         nord = self.laufende(NORD)
-        bericht = closing.abschliessen(nord, closing.Entscheidungen())
+        bericht = closing.abschliessen(nord, closing.Entscheidungen(), **gesehene_staende(nord))
         nord.refresh_from_db()
         self.assertEqual(nord.status, Inventurstatus.ABGESCHLOSSEN)
         self.assertGreater(bericht.eingefroren, 0)

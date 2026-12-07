@@ -29,7 +29,7 @@ from organisation.models import Bereich, Haus, Ort
 
 from .evaluation import familien_eines_laufs
 from .models import Inventur, Inventurstatus, Sollbestand, Sollgrund, Sollzeile
-from .services import ergebniszeilen, vermerk_aendern
+from .services import NotizenVeraltet, ergebniszeilen, notizen_speichern, vermerk_aendern
 from .test_views import gesehen
 
 STICHTAG = date(2026, 1, 31)
@@ -210,6 +210,26 @@ class DieEingetrageneDifferenz(DifferenzVonHand):
         self.assertIsNone(ergebnis.sollbestand)
         self.assertEqual(ergebnis.differenz, Decimal("-3"))
 
+    def test_der_abschluss_liest_den_schalter_unter_der_sperre(self):
+        """Switched off after the object was loaded: frozen as the row stands, without it."""
+        inventur = self.inventur()
+        vermerk_aendern(inventur, self.artikel.pk, differenz=Decimal("-3"))
+        Inventur.objects.filter(pk=inventur.pk).update(differenz_von_hand=False)
+
+        inventur.abschliessen()
+
+        ergebnis = inventur.ergebnisse.get(hausartikel=self.artikel)
+        self.assertIsNone(ergebnis.differenz)
+        self.assertEqual(inventur.status, Inventurstatus.ABGESCHLOSSEN)
+
+    def test_aus_der_vorbereitung_wird_nichts_eingefroren(self):
+        inventur = self.inventur(status=Inventurstatus.VORBEREITUNG)
+
+        with self.assertRaises(ValidationError):
+            inventur.abschliessen()
+
+        self.assertFalse(inventur.ergebnisse.exists())
+
     def test_ein_ungezaehlter_artikel_mit_differenz_wird_eingefroren(self):
         """Nothing found, but the system books some: exactly the row that interests."""
         inventur = self.inventur()
@@ -349,6 +369,66 @@ class VermerkAendern(DifferenzVonHand):
         )
         with self.assertRaises(ValidationError):
             vermerk_aendern(inventur, fremd.pk, text="geht nicht")
+
+
+class SollZaehlt(DifferenzVonHand):
+    """The tick needs a target, and none while the difference is typed in.
+
+    Asked by the service under the lock, for the app and the check list alike.
+    """
+
+    def test_ohne_sollbestand_nimmt_der_dienst_ihn_nicht(self):
+        inventur = self.inventur(von_hand=False)
+        with self.assertRaises(ValidationError):
+            vermerk_aendern(inventur, self.artikel.pk, soll_statt_ist=True)
+        self.assertFalse(inventur.notizen.exists())
+
+        Sollbestand.objects.create(
+            inventur=inventur, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        vermerk_aendern(inventur, self.artikel.pk, soll_statt_ist=True)
+        self.assertTrue(inventur.notizen.get().soll_statt_ist)
+
+    def test_bei_differenz_von_hand_nimmt_der_dienst_ihn_nicht(self):
+        inventur = self.inventur()
+        with self.assertRaises(ValidationError):
+            vermerk_aendern(inventur, self.artikel.pk, soll_statt_ist=True)
+        self.assertFalse(inventur.notizen.exists())
+
+    def test_die_pruefliste_laesst_die_zeile_liegen_und_speichert_die_andere(self):
+        """A page from before the target went away sends the tick. The other row is stored."""
+        inventur = self.inventur(von_hand=False)
+        with self.assertRaises(NotizenVeraltet) as fehler:
+            notizen_speichern(
+                inventur,
+                {self.artikel.pk: "mit Haken", self.anderer.pk: "ohne Haken"},
+                uebernahmen={self.artikel.pk},
+            )
+
+        self.assertEqual(fehler.exception.hausartikel_ids, [self.artikel.pk])
+        self.assertIn("Artikel C 0,33 Flasche", " ".join(fehler.exception.messages))
+        self.assertEqual(
+            dict(inventur.notizen.values_list("hausartikel_id", "text")),
+            {self.anderer.pk: "ohne Haken"},
+        )
+
+
+class AusgeschaltetWaehrendDesSpeicherns(DifferenzVonHand):
+    """The page loaded the inventory with the switch on. It went off before the lock."""
+
+    def test_die_differenzen_bleiben_liegen_und_die_notizen_gespeichert(self):
+        geladen = self.inventur()
+        Inventur.objects.get(pk=geladen.pk).differenz_von_hand_setzen(False)
+
+        gesichert = notizen_speichern(
+            geladen,
+            {self.artikel.pk: "Regal hinten"},
+            differenzen={self.artikel.pk: (Decimal("-2"), None)},
+        )
+
+        self.assertEqual(list(gesichert.verworfen), [self.artikel.pk])
+        notiz = geladen.notizen.get()
+        self.assertEqual((notiz.text, notiz.differenz), ("Regal hinten", None))
 
 
 class DiePruefliste(DifferenzVonHand):

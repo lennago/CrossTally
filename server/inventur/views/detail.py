@@ -126,6 +126,9 @@ def positionszeilen(inventur: Inventur) -> list[dict]:
                 "menge": (menge := position.menge_in_basiseinheit()),
                 # As the sheet shows it: the unit's places, no superfluous zeros.
                 "menge_text": None if menge is None else menge_kurz(einheit.runden(menge)),
+                # The tab as the app shows it, its first where the inventory
+                # counts none of the article's types. The API sends the own
+                # type there instead, and the app names it ('api.rows.art_fuer_die_app').
                 "reiter": umfang.reiter(arten.get(position.artikel_id, [])) or erster,
             }
         )
@@ -399,7 +402,7 @@ class ZaehlendeView(SingleObjectMixin, View):
 
     @staticmethod
     def _abgeschlossen(request, inventur: Inventur):
-        """Closing cleared the assignment ('Inventur.abschliessen'), and nobody is added again."""
+        """Closing cleared the assignment ('Inventur.ergebnisse_einfrieren'), nobody is added."""
         messages.error(request, _("Eine abgeschlossene Inventur wird nicht mehr umbesetzt."))
         return redirect(inventur.get_absolute_url())
 

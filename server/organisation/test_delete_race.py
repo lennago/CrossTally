@@ -1,7 +1,7 @@
 """Deleting an area while the app creates a row at one of its locations.
 
 The area takes its locations along. A new row of the app locks its location
-('api.serializers.counting.ort_sperren'), so the area's page locks its locations
+('api.locks.ort_sperren'), so the area's page locks its locations
 before PROTECT looks ('BereichDeleteView.form_valid'). A row created first is
 seen and becomes the page's message, one that comes later finds its location
 gone and hears 400. Until 10/2026 nothing was locked: a row created in the

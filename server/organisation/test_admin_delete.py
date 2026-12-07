@@ -1,6 +1,6 @@
 """Deleting a location or an area in the administration while the app creates a row there.
 
-A new row of the app locks its location ('api.serializers.counting.ort_sperren'). The
+A new row of the app locks its location ('api.locks.ort_sperren'). The
 administration locks the location, or the locations of an area, before
 PROTECT looks ('django_project.deletion.VerwaltungSperrtZuerst'), as the
 website's delete pages do: the delete page, the action "Delete selected" and

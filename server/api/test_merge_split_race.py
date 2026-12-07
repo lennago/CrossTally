@@ -3,7 +3,7 @@
 Both hang rows of running inventories onto another pack: merging onto the
 pack of the product that stays (its own goes), splitting onto the copy on
 the new product. A quantity or a weighing from the app locks the row and
-reads it only then ('serializers.gesperrte_zeile'), and it writes nothing
+reads it only then ('api.locks.gesperrte_zeile'), and it writes nothing
 but what it changes. Merging and splitting lock the articles and the rows
 first, by number, and touch the rows last
 ('katalog.models.zaehlpositionen_sperren'). Until 10/2026 the app saved
@@ -14,7 +14,7 @@ forced: here after the view has loaded the row, and in
 'GleichzeitigMitDerApp' on PostgreSQL with two connections.
 
 A new row has no row to lock. It locks its article instead and reads
-article and pack only then ('serializers.gesperrter_artikel'). Until
+article and pack only then ('api.locks.gesperrter_artikel'). Until
 10/2026 it was written onto a pack the merge was deleting, and its commit
 ended in a server error. Forced the same two ways, here and in
 'WaehrendDesUmhaengens'.
@@ -32,6 +32,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
+from api import checks as api_checks
 from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import GEBINDE_WEG
@@ -82,14 +83,14 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def nach_der_pruefung(self, dazwischen):
         """A weighing is checked against its row ('behaelter_erlaubt'), then 'dazwischen' runs."""
-        echt = counting_serializers.behaelter_erlaubt
+        echt = api_checks.behaelter_erlaubt
 
         def pruefen(position, behaelter):
             erlaubt = echt(position, behaelter)
             dazwischen()
             return erlaubt
 
-        return mock.patch.object(counting_serializers, "behaelter_erlaubt", side_effect=pruefen)
+        return mock.patch.object(api_checks, "behaelter_erlaubt", side_effect=pruefen)
 
     def zaehlen(self, menge="3", vorher=None):
         return self.client.patch(
@@ -452,8 +453,8 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
         """Inventory, location and article, all without the key, then the pack, then the row.
 
         Without the key: a merge that touched rows twice checks their keys at
-        its commit, the inventory's too ('checks.zaehlbar_unter_sperre'). The
-        location for a merge of locations ('serializers.ort_sperren').
+        its commit, the inventory's too ('api.locks.zaehlbar_unter_sperre'). The
+        location for a merge of locations ('api.locks.ort_sperren').
         """
         self.anmelden()
         antworten = []

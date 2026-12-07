@@ -25,6 +25,7 @@ from django_project.admin_changes import NurGeaendertesSchreiben
 from django_project.admin_site import AuswahlMitBezuegen
 from django_project.deletion import VerwaltungSperrtZuerst
 from django_project.labels import Beschriftung
+from django_project.locking import nach_nummer_sperren
 from django_project.mixin_bases import ModelAdminBasis
 from django_project.validation import ganzzahl
 from katalog.models import artikel_sperren, menge_kurz, menge_mit_vorzeichen
@@ -314,16 +315,14 @@ def _inventuren_sperren(nummern: Iterable[int | None]) -> None:
 
     Without the key, as the closing locks them and the app does for a row it
     creates, revives or removes ('Inventur.zum_abschluss_sperren',
-    'api.checks.zaehlbar_unter_sperre'). A closing then waits until a change
+    'api.locks.zaehlbar_unter_sperre'). A closing then waits until a change
     is written and freezes it, or the change waits and finds its row gone. A
     merge that touched rows twice still checks their keys against the
-    inventory at its commit.
+    inventory at its commit ('django_project.locking.nach_nummer_sperren').
     """
-    list(
-        Inventur.objects.select_for_update(no_key=True)
-        .filter(pk__in=sorted({nummer for nummer in nummern if nummer is not None}))
-        .order_by("pk")
-        .values_list("pk", flat=True)
+    nach_nummer_sperren(
+        Inventur.objects.filter(pk__in={nummer for nummer in nummern if nummer is not None}),
+        ohne_schluessel=True,
     )
 
 
@@ -331,16 +330,9 @@ def _zeilen_sperren(nummern: Iterable[int]) -> None:
     """These count positions until the transaction ends, by number.
 
     'FOR UPDATE', as the app, the closing and a merge lock a row
-    ('api.serializers.counting.gesperrte_zeile'). By number and not by
-    'Meta.ordering': that joins the nullable pack, and PostgreSQL refuses to
-    lock the nullable side of an outer join.
+    ('api.locks.gesperrte_zeile').
     """
-    list(
-        Zaehlposition.objects.select_for_update()
-        .filter(pk__in=sorted(set(nummern)))
-        .order_by("pk")
-        .values_list("pk", flat=True)
-    )
+    nach_nummer_sperren(Zaehlposition.objects.filter(pk__in=set(nummern)), ohne_schluessel=False)
 
 
 @admin.register(Zaehlposition)
@@ -399,7 +391,7 @@ class ZaehlpositionAdmin(
 
         A new row hangs on the inventory, location and article the form names,
         and they are locked without the key, as the app locks them for one
-        ('api.serializers.counting.ort_sperren', 'gesperrter_artikel'). An
+        ('api.locks.ort_sperren', 'gesperrter_artikel'). An
         existing row locks its inventory, a location or an article the form
         gives it anew, and then itself. Its inventory is read before, without a
         lock: it is what is to be locked. Everything else Django reads after.
@@ -415,12 +407,7 @@ class ZaehlpositionAdmin(
             ) or {}
         _inventuren_sperren([bisher.get("inventur_id"), gesendet["inventur"]])
         if gesendet["ort"] is not None and gesendet["ort"] != bisher.get("ort_id"):
-            list(
-                Ort.objects.select_for_update(no_key=True)
-                .filter(pk=gesendet["ort"])
-                .order_by("pk")
-                .values_list("pk", flat=True)
-            )
+            nach_nummer_sperren(Ort.objects.filter(pk=gesendet["ort"]), ohne_schluessel=True)
         if gesendet["artikel"] is not None and gesendet["artikel"] != bisher.get("artikel_id"):
             artikel_sperren([gesendet["artikel"]])
         if nummer is not None:
@@ -460,7 +447,7 @@ class ZaehlpositionAdmin(
 
         Deleting a row takes its weighings along, and Django collects them
         first. A weighing of the app locks the row before it writes
-        ('api.serializers.counting.gesperrte_zeile'), so it is either among the
+        ('api.locks.gesperrte_zeile'), so it is either among the
         ones collected or finds its row gone. Until 10/2026 one could arrive
         between the look and the delete, and the delete ended at its foreign
         key.

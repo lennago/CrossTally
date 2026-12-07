@@ -22,7 +22,7 @@ import pandas as pd
 from django.db import connection, transaction
 from django.test import TestCase
 
-from django_project.testing import inventur_anlegen
+from django_project.testing import gesehene_staende, inventur_anlegen
 from inventur.closing import Entscheidungen, abschliessen
 from inventur.models import Inventurstatus
 from inventur.test_merge_race import Nebeneinander
@@ -310,7 +310,9 @@ class NebenEinemAbschluss(Bestand, Nebeneinander):
 
         ergebnis = self.gleichzeitig(
             lambda: ausfuehren(zeilen, self.haus),
-            lambda: abschliessen(self.inventur, Entscheidungen()),
+            lambda: abschliessen(
+                self.inventur, Entscheidungen(), **gesehene_staende(self.inventur)
+            ),
             (Hausartikel, "save"),
             nach_dem_aufruf=True,
         )

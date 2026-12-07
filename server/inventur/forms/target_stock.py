@@ -7,8 +7,9 @@ from django import forms
 
 from django_project.form_fields import Dezimalfeld
 from katalog.forms import DateiImportForm
+from katalog.models import menge_kurz
 
-from ..services import Pflegezeile, Sollpflege, menge_text
+from ..services import Pflegezeile, Sollpflege
 
 
 class SollbestandImportForm(DateiImportForm):
@@ -64,7 +65,7 @@ class SollPflegeForm(forms.Form):
                 localize=True,
                 required=False,
                 disabled=not offen,
-                initial=menge_text(zeile.soll.menge_basiseinheit) if zeile.soll else None,
+                initial=menge_kurz(zeile.soll.menge_basiseinheit) if zeile.soll else None,
                 label=zeile.hausartikel.name,
                 widget=forms.TextInput(
                     attrs={

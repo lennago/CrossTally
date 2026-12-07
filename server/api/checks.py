@@ -1,23 +1,76 @@
-"""What the server checks before the counting app may write.
+"""What the server checks before the counting app may write, and what it answers then.
 
 The same rules as when listing: counting happens only in a running
-inventory, and only for what the house still carries.
+inventory, and only for what the house still carries. The locks the writes
+take stand beside it ('api/locks.py'), the checks they ask once more under
+the lock stand here.
+
+Every check raises its messages as a list per field. DRF wraps them so only
+for errors from 'validate', and most of these run in 'create' or under a
+lock as well. A bare value arrives there as it is, and the app reads a
+field as a list ('dublette' tells what that did to a number).
 """
 
+from collections.abc import Mapping
 from http import HTTPStatus
 
 from django.core.exceptions import ValidationError as ModellFehler
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
-from rest_framework.generics import get_object_or_404
 
-from inventur.models import Inventur, Inventurstatus, Zaehlposition
+from inventur.models import (
+    GEWOGEN,
+    NICHT_GEWOGEN,
+    NICHT_ZUR_WAHL,
+    Inventur,
+    Inventurstatus,
+    Zaehlposition,
+)
 from katalog.models import (
     Artikelstatus,
     Behaelter,
     Hausartikel,
     Rezepturartikel,
+)
+
+from .master_data import _mit_freiem_platz
+
+#: What a weighing hears for a row that does not exist, and for one of an
+#: inventory the account does not count in ('pruefe_zugeordnet').
+UNBEKANNTE_ZEILE = _("Diese Zählposition ist hier nicht (mehr) bekannt.")
+
+#: What a quantity hears for a row another device removed, before or while it was sent.
+ZEILE_ENTFERNT = _("Die Zeile wurde inzwischen entfernt.")
+
+#: The same for a new row: an inventory that does not exist and one the
+#: account does not count in get the same answer.
+NICHT_ZUGEORDNET = _("Für diese Inventur bist du nicht als zählend eingetragen.")
+
+#: What a new row hears for a pack that no longer exists: merged into
+#: another one when two products became one, deleted on the website, or set
+#: inactive. The app then fetches its master data anew, and the pack to
+#: choose is there.
+GEBINDE_WEG = _(
+    "Dieses Gebinde gibt es nicht mehr, denn die Ware wurde inzwischen geändert. "
+    "Bitte wähle das Gebinde neu."
+)
+
+#: The same for an article that was deleted on the website.
+ARTIKEL_WEG = _("Diesen Artikel gibt es nicht mehr.")
+
+#: What a weighing hears for a container deleted on the website or in the
+#: administration. The app then fetches its master data anew.
+BEHAELTER_WEG = _(
+    "Diesen Behälter gibt es nicht mehr, denn er wurde inzwischen gelöscht. "
+    "Bitte wähle den Behälter neu."
+)
+
+#: The same for a location: merged into another one, or deleted on the website.
+ORT_WEG = _(
+    "Diesen Ort gibt es nicht mehr, denn er wurde inzwischen zusammengeführt oder gelöscht. "
+    "Bitte wähle den Ort neu."
 )
 
 
@@ -39,68 +92,105 @@ def pruefe_nicht_aktiv(artikel, inventur: Inventur) -> None:
     """A non-active article only if the app would offer it too.
 
     For the house article that means: an **inactive** one of a type this
-    inventory counts, or a **discontinued** one whose number and product are still free in the
-    house. What was delisted is sometimes still on the shelf. If the slot has
-    since been reassigned, the count belongs to the new row. Ignored was never
-    a product. The app does not offer that, and it must not come in through a
-    stale offline state either. A recipe article hangs on its ingredients: it
-    works as long as each is carried in the house. If one is only inactive, it
-    works like an inactive house article only if one ingredient is due.
+    inventory counts, or a **discontinued** one whose number and product are
+    still free in the house. What was delisted is sometimes still on the
+    shelf. If the slot has since been reassigned, the count belongs to the new
+    row. Of two free discontinued rows of one product or number only the one
+    discontinued last, as the app offers it. Ignored was never a product. The
+    app does not offer that, and it must not come in through a stale offline
+    state either. A recipe article hangs on its ingredients: it works as long
+    as each is carried in the house. If one is only inactive, it works like an
+    inactive house article only if one ingredient is due and every inactive
+    one is.
+
+    The offer is the same rule built from sets for all articles at once
+    ('api.master_data.artikel_des_hauses'). 'api/test_offer_rule.py' holds the
+    two side by side for every combination of status, type and recipe. Until
+    12/2026 the server let in an older discontinued row next to its younger
+    one, and a recipe article whose inactive ingredient was not due.
     """
     konkret = artikel.konkret()
     if isinstance(konkret, Rezepturartikel):
         if not konkret.aufloesbar_in(inventur.haus_id):
-            raise serializers.ValidationError(
-                {
-                    "artikel": _(
-                        "„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat "
-                        "dort keinen geführten Hausartikel."
-                    )
-                    % {"name": konkret.name, "haus": inventur.haus}
-                }
+            raise _artikel_abgewiesen(
+                _(
+                    "„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat "
+                    "dort keinen geführten Hausartikel."
+                )
+                % {"name": konkret.name, "haus": inventur.haus}
             )
-        if not konkret.verfuegbar_in(inventur.haus_id) and not konkret.umfang_passt(
-            inventur.zaehlumfang, inventur.haus_id
+        if not konkret.verfuegbar_in(inventur.haus_id) and not (
+            konkret.umfang_passt(inventur.zaehlumfang, inventur.haus_id)
+            and _zutaten_zur_hand(konkret, inventur)
         ):
-            raise serializers.ValidationError(
-                {
-                    "artikel": _("„%(name)s“ ist bei dieser Inventur nicht dran.")
-                    % {"name": konkret.name}
-                }
+            raise _artikel_abgewiesen(
+                _("„%(name)s“ ist bei dieser Inventur nicht dran.") % {"name": konkret.name}
             )
         return
     if not isinstance(konkret, Hausartikel) or konkret.aktiv:
         return
+    werte = {"name": konkret.name, "status": konkret.get_status_display().lower()}
     if konkret.status == Artikelstatus.EINGESTELLT:
         if (belegt := konkret.blockiert_durch()) is not None:
-            raise serializers.ValidationError(
-                {
-                    "artikel": _(
-                        "„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-                        "%(nummer)s „%(ersatz)s“."
-                    )
-                    % {
-                        "name": konkret.name,
-                        "haus": inventur.haus,
-                        "nummer": belegt.artikelnummer,
-                        "ersatz": belegt.name,
-                    }
+            raise _artikel_abgewiesen(
+                _(
+                    "„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
+                    "%(nummer)s „%(ersatz)s“."
+                )
+                % {
+                    "name": konkret.name,
+                    "haus": inventur.haus,
+                    "nummer": belegt.artikelnummer,
+                    "ersatz": belegt.name,
                 }
             )
     elif konkret.status != Artikelstatus.INAKTIV:
-        raise serializers.ValidationError(
-            {
-                "artikel": _("„%(name)s“ ist %(status)s und wird nicht mehr gezählt.")
-                % {"name": konkret.name, "status": konkret.get_status_display().lower()}
-            }
+        raise _artikel_abgewiesen(
+            _("„%(name)s“ ist %(status)s und wird nicht mehr gezählt.") % werte
         )
     if not inventur.zaehlumfang.umfasst(konkret):
-        raise serializers.ValidationError(
-            {
-                "artikel": _("„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran.")
-                % {"name": konkret.name, "status": konkret.get_status_display().lower()}
-            }
+        raise _artikel_abgewiesen(
+            _("„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran.") % werte
         )
+    if konkret.status == Artikelstatus.EINGESTELLT and not _zuletzt_eingestellt(konkret, inventur):
+        raise _artikel_abgewiesen(
+            _(
+                "„%(name)s“ ist eingestellt, und eine später eingestellte Zeile derselben "
+                "Ware oder Nummer steht an seiner Stelle."
+            )
+            % werte
+        )
+
+
+def _zutaten_zur_hand(rezeptur: Rezepturartikel, inventur: Inventur) -> bool:
+    """Whether every ingredient is carried active, or inactive and due, as the offer reads it.
+
+    An inactive ingredient of a type this inventory does not count has no
+    row here to take its share.
+    """
+    zutaten = set(rezeptur.komponenten.values_list("ware_id", flat=True))
+    zur_hand = Hausartikel.objects.filter(haus_id=inventur.haus_id, ware_id__in=zutaten).filter(
+        Q(status=Artikelstatus.AKTIV)
+        | (Q(status=Artikelstatus.INAKTIV) & inventur.zaehlumfang.hausartikel())
+    )
+    return zutaten <= set(zur_hand.values_list("ware_id", flat=True))
+
+
+def _zuletzt_eingestellt(artikel: Hausartikel, inventur: Inventur) -> bool:
+    """Whether the offer shows this discontinued row, by the offer's own rule ('_mit_freiem_platz').
+
+    A query over the house's discontinued rows, only for a discontinued
+    article, which comes rarely.
+    """
+    eingestellte = Hausartikel.objects.filter(
+        haus_id=inventur.haus_id, status=Artikelstatus.EINGESTELLT
+    ).filter(inventur.zaehlumfang.hausartikel())
+    return artikel in _mit_freiem_platz(inventur.haus_id, list(eingestellte))
+
+
+def _artikel_abgewiesen(text) -> serializers.ValidationError:
+    """The refusal of 'pruefe_nicht_aktiv', as a list like every check here."""
+    return serializers.ValidationError({"artikel": [text]})
 
 
 class NichtInDerZaehlung(APIException):
@@ -202,35 +292,83 @@ def pruefe_zugeordnet(inventur: Inventur, benutzer, unbekannt: dict) -> None:
     raise serializers.ValidationError(unbekannt)
 
 
-def zaehlbar_unter_sperre(inventur: Inventur) -> Inventur:
-    """The inventory read fresh under a lock, and only then checked as countable.
-
-    For every write that creates, revives or removes a row. The check in
-    'validate' ran before any lock, and a closing may commit in between:
-    it locks the inventory's row and holds it until the frozen result is
-    written ('Inventur.abschliessen'). A write that arrives meanwhile waits
-    here and then sees the closed state, instead of landing in an inventory
-    whose rows are gone. Until 10/2026 a new row from the app got a 201
-    during the closing and was missing from the result. A quantity or a
-    weighing needs no such lock: it locks its row, and the closing locks
-    every row before it reads ('Inventur.zum_abschluss_sperren'). Called
-    inside 'transaction.atomic()'. The lock is a no-op under SQLite, as in
-    'vermerk_aendern'.
-
-    'FOR NO KEY UPDATE' and not 'FOR UPDATE': it keeps every other writer of
-    the inventory waiting all the same, but not the check of a foreign key
-    that points to it. A merge or a split that touches a row twice checks
-    every key of that row at its commit, the inventory's too. Under
-    'FOR UPDATE' a new row that waited for the merge's article
-    ('katalog.models.artikel_sperren') held the inventory against it, and
-    the two waited for each other until PostgreSQL broke one off (until
-    10/2026, a server error in the app).
-    """
-    frisch = get_object_or_404(Inventur.objects.select_for_update(no_key=True), pk=inventur.pk)
-    pruefe_zaehlbar(frisch)
-    return frisch
-
-
 def behaelter_erlaubt(position: Zaehlposition, behaelter: Behaelter) -> bool:
     """Whether weighing in this container is allowed on this row, by the model's rule."""
     return position.behaelter_zur_wahl().filter(pk=behaelter.pk).exists()
+
+
+def pruefe_gewogen(position: Zaehlposition) -> None:
+    """A weighing needs a row the scale fills. Asked before the row's lock and once more under it.
+
+    Under the lock because the row may stop weighing in between: a merge
+    hangs its article on a product that is not weighed, the product goes off
+    the scale, a recipe article moves to pieces. A bowl on such a row adds
+    nothing ('menge_in_basiseinheit'). Until 10/2026 it was asked only
+    before the lock.
+
+    The rule and its sentence are the model's ('Wiegung.clean'). Asked here
+    one by one and not over 'full_clean': what the row weighs is checked
+    once the weighing is written ('Zaehlposition.wiegung_pruefen').
+    """
+    if not position.wird_gewogen:
+        raise serializers.ValidationError(
+            {"zaehlposition": [NICHT_GEWOGEN % {"name": position.artikel.name}]}
+        )
+
+
+def pruefe_behaelter(position: Zaehlposition, behaelter: Behaelter) -> None:
+    """The container has to be one the app offers for the row, before the lock and under it.
+
+    By the same rule the model knows ('behaelter_erlaubt'): a wrong tare
+    goes unnoticed by everyone counting. Under the lock because the row's
+    product may have changed in between, or lost the container. Until
+    10/2026 the bowl landed in a container the row no longer offered.
+    """
+    if not behaelter_erlaubt(position, behaelter):
+        raise serializers.ValidationError(
+            {
+                "behaelter": [
+                    NICHT_ZUR_WAHL
+                    % {"behaelter": behaelter.anzeigename, "artikel": position.artikel.name}
+                ]
+            }
+        )
+
+
+def pruefe_ohne_anzahl(position: Zaehlposition) -> None:
+    """A row the scale fills takes no quantity, not even an empty one.
+
+    The rule for a number lies at the model ('Zaehlposition.clean'), and every
+    write asks it there ('pruefen'). Asked here for the early answer, and for a
+    quantity sent to such a row, before the lock and once more under it: a
+    recipe article moved from pieces to grams in between makes its row one the
+    scale fills. The app never sends one there.
+    """
+    if position.wird_gewogen:
+        raise serializers.ValidationError({"eingabemenge": [GEWOGEN]})
+
+
+def zugeordnet_zuerst(
+    serializer: serializers.Serializer, data, feld: str, unbekannt
+) -> Inventur | None:
+    """The field that leads to the inventory, checked alone and before every other field.
+
+    Field by field, a number that does not exist failed along with the other
+    fields, one of an inventory the account does not count in only after
+    them. With a second wrong field the two answers differed, and the
+    difference told a stranger which numbers exist (until 10/2026). Checked
+    first and alone, a stranger hears what a number that does not exist
+    hears, whatever else came along ('pruefe_zugeordnet'). What is no
+    mapping at all is left to DRF's own answer. Back comes the inventory, the
+    caller may narrow the other fields to its house.
+    """
+    if not isinstance(data, Mapping):
+        return None
+    eingabe = serializer.fields[feld]
+    try:
+        wert = eingabe.run_validation(eingabe.get_value(data))
+    except serializers.ValidationError as fehler:
+        raise serializers.ValidationError({feld: fehler.detail}) from None
+    inventur = wert if isinstance(wert, Inventur) else wert.inventur
+    pruefe_zugeordnet(inventur, serializer.context["request"].user, {feld: [unbekannt]})
+    return inventur

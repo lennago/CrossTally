@@ -16,8 +16,14 @@ from rest_framework import serializers
 
 from api.checks import pruefe_nicht_aktiv
 from api.master_data import artikel_des_hauses
-from api.serializers import InventurSerializer, reiter_der_artikel
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from api.rows import reiter_der_artikel
+from api.serializers import InventurSerializer
+from django_project.testing import (
+    gesehene_staende,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikelstatus,
     Erwartung,
@@ -373,7 +379,9 @@ class Abschluss(MitArten):
 
     def test_ohne_weitere_artikel_fragt_niemand_nach_der_geltung(self):
         inventur = self.mit(self.monat, self.becherart, status=Inventurstatus.ZAEHLUNG)
-        bericht = abschliessen(inventur, self.wechsel(self.becher, self.monat))
+        bericht = abschliessen(
+            inventur, self.wechsel(self.becher, self.monat), **gesehene_staende(inventur)
+        )
         self.assertEqual(bericht.art_gewechselt, 1)
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, self.monat)
@@ -382,14 +390,20 @@ class Abschluss(MitArten):
         self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
         with self.assertRaisesMessage(ValidationError, "nur für diesen Artikel"):
-            abschliessen(inventur, self.wechsel(self.artikel, jahresinventur()))
+            abschliessen(
+                inventur, self.wechsel(self.artikel, jahresinventur()), **gesehene_staende(inventur)
+            )
         inventur.refresh_from_db()
         self.assertEqual(inventur.status, Inventurstatus.ZAEHLUNG)
 
     def test_nur_fuer_diesen_artikel(self):
         sued = self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
-        abschliessen(inventur, self.wechsel(self.artikel, jahresinventur(), NUR_DIESER))
+        abschliessen(
+            inventur,
+            self.wechsel(self.artikel, jahresinventur(), NUR_DIESER),
+            **gesehene_staende(inventur),
+        )
         self.artikel.refresh_from_db()
         sued.refresh_from_db()
         self.assertEqual(
@@ -400,7 +414,11 @@ class Abschluss(MitArten):
     def test_fuer_die_ganze_ware_und_im_lauf_festgehalten(self):
         sued = self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
-        abschliessen(inventur, self.wechsel(self.artikel, jahresinventur(), GANZE_WARE))
+        abschliessen(
+            inventur,
+            self.wechsel(self.artikel, jahresinventur(), GANZE_WARE),
+            **gesehene_staende(inventur),
+        )
         sued.refresh_from_db()
         self.assertEqual(sued.inventurart, jahresinventur())
         entscheidung = Artentscheidung.objects.get()
@@ -418,14 +436,19 @@ class Abschluss(MitArten):
         abschliessen(
             sued,
             self.wechsel(Hausartikel.objects.get(haus=self.zweites), jahresinventur(), GANZE_WARE),
+            **gesehene_staende(sued),
         )
 
         klaerung = klaeren(ost)
         (eintrag,) = [e for e in klaerung.ungezaehlte_artikel if e.hausartikel == self.artikel]
         self.assertTrue(eintrag.ware_gesperrt)
         with self.assertRaisesMessage(ValidationError, "Das gilt auch hier"):
-            abschliessen(ost, self.wechsel(self.artikel, self.becherart, GANZE_WARE))
-        abschliessen(ost, self.wechsel(self.artikel, self.becherart, NUR_DIESER))
+            abschliessen(
+                ost, self.wechsel(self.artikel, self.becherart, GANZE_WARE), **gesehene_staende(ost)
+            )
+        abschliessen(
+            ost, self.wechsel(self.artikel, self.becherart, NUR_DIESER), **gesehene_staende(ost)
+        )
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.inventurart, self.becherart)
 
@@ -442,7 +465,9 @@ class Abschluss(MitArten):
         (eintrag,) = klaeren(inventur).ausserhalb
         self.assertEqual(eintrag.ziele, [self.monat])
         bericht = abschliessen(
-            inventur, Entscheidungen(in_art={str(self.becher.pk): str(self.monat.pk)})
+            inventur,
+            Entscheidungen(in_art={str(self.becher.pk): str(self.monat.pk)}),
+            **gesehene_staende(inventur),
         )
         self.assertEqual(bericht.in_die_art, 1)
         self.becher.refresh_from_db()
@@ -457,6 +482,7 @@ class Abschluss(MitArten):
         abschliessen(
             sued,
             self.wechsel(Hausartikel.objects.get(haus=self.zweites), jahresinventur(), GANZE_WARE),
+            **gesehene_staende(sued),
         )
 
         klaerung = klaeren(ost)

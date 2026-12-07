@@ -345,64 +345,67 @@ msgstr "Gesperrt"
 msgid "Benutzer"
 msgstr "Benutzer"
 
-msgid ""
-"An %(email)s ist eine Mail mit einem Link unterwegs. Die Adresse gilt, "
-"sobald die Person ihn bestätigt hat. Bis dahin bleibt die bisherige."
-msgstr ""
-"An %(email)s ist eine Mail mit einem Link unterwegs. Die Adresse gilt, "
-"sobald die Person ihn bestätigt hat. Bis dahin bleibt die bisherige."
-
-msgid ""
-"Die Mail an %(email)s ging nicht hinaus, der E-Mail-Server antwortet "
-"nicht. Die Adresse bleibt, wie sie war."
-msgstr ""
-"Die Mail an %(email)s ging nicht hinaus, der E-Mail-Server antwortet "
-"nicht. Die Adresse bleibt, wie sie war."
-
-msgid ""
-"Das ist der letzte Administrator. Ohne einen Administrator kommt niemand "
-"mehr in die Verwaltung."
-msgstr ""
-"Das ist der letzte Administrator. Ohne einen Administrator kommt niemand "
-"mehr in die Verwaltung."
-
-msgid ""
-"Das ist der letzte Administrator, und er hat keinen Passkey. Ohne "
-"Passwort käme niemand mehr in die Verwaltung."
-msgstr ""
-"Das ist der letzte Administrator, und er hat keinen Passkey. Ohne "
-"Passwort käme niemand mehr in die Verwaltung."
-
-msgid ""
-"Das ist der letzte Administrator, und er hat kein Passwort. Ohne diesen "
-"Passkey käme niemand mehr in die Verwaltung."
-msgstr ""
-"Das ist der letzte Administrator, und er hat kein Passwort. Ohne diesen "
-"Passkey käme niemand mehr in die Verwaltung."
-
-msgid ""
-"Ein Administrator ist immer auch Führungskraft. Zurückstufen geht in der "
-"Verwaltung."
-msgstr ""
-"Ein Administrator ist immer auch Führungskraft. Zurückstufen geht in der "
-"Verwaltung."
-
-msgid ""
-"An eine neue Adresse geht erst eine Mail mit einem Link. Die Adresse "
-"gilt, sobald die Person ihn bestätigt hat."
-msgstr ""
-"An eine neue Adresse geht erst eine Mail mit einem Link. Die Adresse "
-"gilt, sobald die Person ihn bestätigt hat."
-
-msgid ""
-"Die Adresse ändert die Person selbst über das Kontomenü, oder ein "
-"Administrator."
-msgstr ""
-"Die Adresse ändert die Person selbst über das Kontomenü, oder ein "
-"Administrator."
-
 msgid "Diese Adresse gehört schon zu einem anderen Konto."
 msgstr "Diese Adresse gehört schon zu einem anderen Konto."
+
+msgid "Das ist schon deine Adresse."
+msgstr "Das ist schon deine Adresse."
+
+msgid ""
+"An %(email)s ist eine Mail mit einem Link unterwegs. Die Adresse gilt, "
+"sobald die Person ihn bestätigt hat. Bis dahin bleibt die bisherige."
+msgstr ""
+"An %(email)s ist eine Mail mit einem Link unterwegs. Die Adresse gilt, "
+"sobald die Person ihn bestätigt hat. Bis dahin bleibt die bisherige."
+
+msgid ""
+"Die Mail an %(email)s ging nicht hinaus, der E-Mail-Server antwortet "
+"nicht. Die Adresse bleibt, wie sie war."
+msgstr ""
+"Die Mail an %(email)s ging nicht hinaus, der E-Mail-Server antwortet "
+"nicht. Die Adresse bleibt, wie sie war."
+
+msgid ""
+"Das ist der letzte Administrator. Ohne einen Administrator kommt niemand "
+"mehr in die Verwaltung."
+msgstr ""
+"Das ist der letzte Administrator. Ohne einen Administrator kommt niemand "
+"mehr in die Verwaltung."
+
+msgid ""
+"Das ist der letzte Administrator, und er hat keinen Passkey. Ohne "
+"Passwort käme niemand mehr in die Verwaltung."
+msgstr ""
+"Das ist der letzte Administrator, und er hat keinen Passkey. Ohne "
+"Passwort käme niemand mehr in die Verwaltung."
+
+msgid ""
+"Das ist der letzte Administrator, und er hat kein Passwort. Ohne diesen "
+"Passkey käme niemand mehr in die Verwaltung."
+msgstr ""
+"Das ist der letzte Administrator, und er hat kein Passwort. Ohne diesen "
+"Passkey käme niemand mehr in die Verwaltung."
+
+msgid ""
+"Ein Administrator ist immer auch Führungskraft. Zurückstufen geht in der "
+"Verwaltung."
+msgstr ""
+"Ein Administrator ist immer auch Führungskraft. Zurückstufen geht in der "
+"Verwaltung."
+
+msgid ""
+"An eine neue Adresse geht erst eine Mail mit einem Link. Die Adresse "
+"gilt, sobald die Person ihn bestätigt hat."
+msgstr ""
+"An eine neue Adresse geht erst eine Mail mit einem Link. Die Adresse "
+"gilt, sobald die Person ihn bestätigt hat."
+
+msgid ""
+"Die Adresse ändert die Person selbst über das Kontomenü, oder ein "
+"Administrator."
+msgstr ""
+"Die Adresse ändert die Person selbst über das Kontomenü, oder ein "
+"Administrator."
 
 msgid ""
 "Das Konto „%(name)s“ gibt es nicht mehr. Deine Änderung ist nicht "
@@ -479,12 +482,6 @@ msgid ""
 msgstr ""
 "Zur Sicherheit, damit niemand die Adresse ändert, der nur dein Gerät "
 "hat."
-
-msgid "Das ist schon deine Adresse."
-msgstr "Das ist schon deine Adresse."
-
-msgid "Das Passwort stimmt nicht."
-msgstr "Das Passwort stimmt nicht."
 
 msgid ""
 "Zu viele Fehlversuche. Dieses Konto ist von hier aus vorübergehend "
@@ -697,31 +694,8 @@ msgstr "Dieser Passkey ist hier nicht bekannt."
 msgid "Dieser Passkey gehört zu einem anderen Konto."
 msgstr "Dieser Passkey gehört zu einem anderen Konto."
 
-msgid "Dieses Konto ist deaktiviert."
-msgstr "Dieses Konto ist deaktiviert."
-
 msgid "Die Anmeldung mit diesem Passkey ist fehlgeschlagen."
 msgstr "Die Anmeldung mit diesem Passkey ist fehlgeschlagen."
-
-msgid "Bitte gib dein Passwort ein."
-msgstr "Bitte gib dein Passwort ein."
-
-msgid "Bitte bestätige zuerst mit einem deiner Passkeys."
-msgstr "Bitte bestätige zuerst mit einem deiner Passkeys."
-
-msgid ""
-"Die Bestätigung ist abgelaufen. Bitte bestätige noch einmal mit einem "
-"deiner Passkeys."
-msgstr ""
-"Die Bestätigung ist abgelaufen. Bitte bestätige noch einmal mit einem "
-"deiner Passkeys."
-
-msgid ""
-"Dein Konto hat keinen Passkey, mit dem du bestätigen könntest. Ein "
-"Administrator kann dir ein Passwort setzen."
-msgstr ""
-"Dein Konto hat keinen Passkey, mit dem du bestätigen könntest. Ein "
-"Administrator kann dir ein Passwort setzen."
 
 msgid "Die Bestätigung mit diesem Passkey ist fehlgeschlagen."
 msgstr "Die Bestätigung mit diesem Passkey ist fehlgeschlagen."
@@ -744,8 +718,40 @@ msgstr "Passkey „%(name)s“ ist angelegt."
 msgid "Passkey „%(name)s“ ist entfernt."
 msgstr "Passkey „%(name)s“ ist entfernt."
 
+msgid "Das Passwort stimmt nicht."
+msgstr "Das Passwort stimmt nicht."
+
+msgid "Bitte gib dein Passwort ein."
+msgstr "Bitte gib dein Passwort ein."
+
+msgid "Bitte bestätige zuerst mit einem deiner Passkeys."
+msgstr "Bitte bestätige zuerst mit einem deiner Passkeys."
+
+msgid ""
+"Die Bestätigung ist abgelaufen. Bitte bestätige noch einmal mit einem "
+"deiner Passkeys."
+msgstr ""
+"Die Bestätigung ist abgelaufen. Bitte bestätige noch einmal mit einem "
+"deiner Passkeys."
+
+msgid ""
+"Dein Konto hat keinen Passkey, mit dem du bestätigen könntest. Ein "
+"Administrator kann dir ein Passwort setzen."
+msgstr ""
+"Dein Konto hat keinen Passkey, mit dem du bestätigen könntest. Ein "
+"Administrator kann dir ein Passwort setzen."
+
 msgid "Dieses Konto gibt es nicht mehr."
 msgstr "Dieses Konto gibt es nicht mehr."
+
+msgid "Dieses Konto ist deaktiviert."
+msgstr "Dieses Konto ist deaktiviert."
+
+msgid "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
+msgstr "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
+
+msgid "Das Passwort wurde geändert. Bitte melde dich neu an."
+msgstr "Das Passwort wurde geändert. Bitte melde dich neu an."
 
 msgid ""
 "Dieses Konto hat sich in der letzten Stunde zu oft angemeldet. Bitte "
@@ -792,69 +798,6 @@ msgstr "E-Mail"
 msgid "Letzte Anmeldung"
 msgstr "Letzte Anmeldung"
 
-msgid ""
-"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
-"keinen geführten Hausartikel."
-msgstr ""
-"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
-"keinen geführten Hausartikel."
-
-msgid "„%(name)s“ ist bei dieser Inventur nicht dran."
-msgstr "„%(name)s“ ist bei dieser Inventur nicht dran."
-
-msgid ""
-"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-"%(nummer)s „%(ersatz)s“."
-msgstr ""
-"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-"%(nummer)s „%(ersatz)s“."
-
-msgid "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
-msgstr "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
-
-msgid "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
-msgstr "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
-
-msgid "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
-msgstr "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
-
-msgid "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
-msgstr "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
-
-msgid ""
-"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
-"Führungskraft sie öffnet."
-msgstr ""
-"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
-"Führungskraft sie öffnet."
-
-msgid "Prüfsumme"
-msgstr "Prüfsumme"
-
-msgid "gefragt am"
-msgstr "gefragt am"
-
-msgid "offene Passkey-Frage"
-msgstr "offene Passkey-Frage"
-
-msgid "offene Passkey-Fragen"
-msgstr "offene Passkey-Fragen"
-
-msgid "Bitte melde dich neu an, um den Passkey zu entfernen."
-msgstr "Bitte melde dich neu an, um den Passkey zu entfernen."
-
-msgid "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
-msgstr "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
-
-msgid "Das Passwort wurde geändert. Bitte melde dich neu an."
-msgstr "Das Passwort wurde geändert. Bitte melde dich neu an."
-
-msgid "Das alte Passwort stimmt nicht."
-msgstr "Das alte Passwort stimmt nicht."
-
-msgid "Diese Inventur gibt es nicht mehr."
-msgstr "Diese Inventur gibt es nicht mehr."
-
 msgid "Diese Zählposition ist hier nicht (mehr) bekannt."
 msgstr "Diese Zählposition ist hier nicht (mehr) bekannt."
 
@@ -889,21 +832,65 @@ msgstr ""
 "oder gelöscht. Bitte wähle den Ort neu."
 
 msgid ""
-"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
-"jedem Behälter seine eigene Tara abgeht."
+"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
+"keinen geführten Hausartikel."
 msgstr ""
-"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
-"jedem Behälter seine eigene Tara abgeht."
+"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
+"keinen geführten Hausartikel."
 
-msgid "„%(name)s“ wird nicht gewogen."
-msgstr "„%(name)s“ wird nicht gewogen."
+msgid "„%(name)s“ ist bei dieser Inventur nicht dran."
+msgstr "„%(name)s“ ist bei dieser Inventur nicht dran."
 
 msgid ""
-"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
-"Artikel noch einem Haus zugeordnet."
+"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
+"%(nummer)s „%(ersatz)s“."
 msgstr ""
-"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
-"Artikel noch einem Haus zugeordnet."
+"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
+"%(nummer)s „%(ersatz)s“."
+
+msgid "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
+msgstr "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
+
+msgid "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
+msgstr "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
+
+msgid ""
+"„%(name)s“ ist eingestellt, und eine später eingestellte Zeile derselben "
+"Ware oder Nummer steht an seiner Stelle."
+msgstr ""
+"„%(name)s“ ist eingestellt, und eine später eingestellte Zeile derselben "
+"Ware oder Nummer steht an seiner Stelle."
+
+msgid "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
+msgstr "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
+
+msgid "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
+msgstr "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
+
+msgid ""
+"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
+"Führungskraft sie öffnet."
+msgstr ""
+"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
+"Führungskraft sie öffnet."
+
+msgid "Diese Inventur gibt es nicht mehr."
+msgstr "Diese Inventur gibt es nicht mehr."
+
+msgid "Prüfsumme"
+msgstr "Prüfsumme"
+
+msgid "gefragt am"
+msgstr "gefragt am"
+
+msgid "offene Passkey-Frage"
+msgstr "offene Passkey-Frage"
+
+msgid "offene Passkey-Fragen"
+msgstr "offene Passkey-Fragen"
+
+msgid "Das alte Passwort stimmt nicht."
+msgstr "Das alte Passwort stimmt nicht."
 
 msgid "Zu welcher Zählposition gehört die Wiegung?"
 msgstr "Zu welcher Zählposition gehört die Wiegung?"
@@ -965,11 +952,11 @@ msgstr ""
 "Erwartet wird „zaehlposition“. Alle Wiegungen aller Inventuren auf "
 "einmal gibt es nicht."
 
+msgid "Bitte melde dich neu an, um den Passkey zu entfernen."
+msgstr "Bitte melde dich neu an, um den Passkey zu entfernen."
+
 msgid "Ob das Soll zählt, entscheidet eine Führungskraft."
 msgstr "Ob das Soll zählt, entscheidet eine Führungskraft."
-
-msgid "Ohne Sollbestand gibt es nichts zu übernehmen."
-msgstr "Ohne Sollbestand gibt es nichts zu übernehmen."
 
 msgid "Inzwischen steht dort „%(wert)s“. Deine Eingabe wurde nicht übernommen."
 msgstr "Inzwischen steht dort „%(wert)s“. Deine Eingabe wurde nicht übernommen."
@@ -1346,15 +1333,15 @@ msgstr ""
 "oder eine Differenz von Hand geändert, etwa in der Zähl-App. Die Seite "
 "zeigt jetzt, was dort steht. Bitte prüfen und dann abschließen."
 
-msgid "Diese Inventur ist bereits abgeschlossen."
-msgstr "Diese Inventur ist bereits abgeschlossen."
-
 msgid ""
-"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
-"dort."
+"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
+"Bitte prüfen und dann abschließen."
 msgstr ""
-"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
-"dort."
+"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
+"Bitte prüfen und dann abschließen."
+
+msgid "„%(name)s“: %(hinderung)s"
+msgstr "„%(name)s“: %(hinderung)s"
 
 msgid "„%(artikel)s“ an %(ort)s: %(hinderung)s"
 msgstr "„%(artikel)s“ an %(ort)s: %(hinderung)s"
@@ -1743,6 +1730,16 @@ msgstr "Die Arten lassen sich nur in der Vorbereitung ändern."
 msgid "Eine Inventur zählt mindestens eine Inventurart."
 msgstr "Eine Inventur zählt mindestens eine Inventurart."
 
+msgid "Diese Inventur ist bereits abgeschlossen."
+msgstr "Diese Inventur ist bereits abgeschlossen."
+
+msgid ""
+"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
+"dort."
+msgstr ""
+"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
+"dort."
+
 msgid ""
 "„%(name)s“: %(menge)s sind mehr, als ein Ergebnis fasst. Bitte die "
 "Zählung prüfen."
@@ -1807,6 +1804,23 @@ msgstr "Offene Sollzeilen"
 
 msgid "Diese Nummer steht in dieser Inventur schon offen."
 msgstr "Diese Nummer steht in dieser Inventur schon offen."
+
+msgid ""
+"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
+"jedem Behälter seine eigene Tara abgeht."
+msgstr ""
+"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
+"jedem Behälter seine eigene Tara abgeht."
+
+msgid "„%(name)s“ wird nicht gewogen."
+msgstr "„%(name)s“ wird nicht gewogen."
+
+msgid ""
+"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
+"Artikel noch einem Haus zugeordnet."
+msgstr ""
+"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
+"Artikel noch einem Haus zugeordnet."
 
 msgid "Ort"
 msgstr "Ort"
@@ -1967,6 +1981,9 @@ msgstr "Diese Inventur ist abgeschlossen."
 msgid "Inzwischen hat jemand anderes diesen Eintrag geändert."
 msgstr "Inzwischen hat jemand anderes diesen Eintrag geändert."
 
+msgid "Ohne Sollbestand gibt es nichts zu übernehmen."
+msgstr "Ohne Sollbestand gibt es nichts zu übernehmen."
+
 msgid ""
 "Nicht gespeichert, weil inzwischen jemand anderes dort etwas eingetragen "
 "hat: %(namen)s. Neu laden zeigt, was jetzt dort steht."
@@ -2004,6 +2021,9 @@ msgstr ""
 
 msgid "Dieser Artikel gehört nicht zum Haus der Inventur."
 msgstr "Dieser Artikel gehört nicht zum Haus der Inventur."
+
+msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
+msgstr "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
 
 msgid "Ein Artikel gehört nicht zu diesem Haus."
 msgstr "Ein Artikel gehört nicht zu diesem Haus."
@@ -2201,25 +2221,18 @@ msgstr ""
 msgid "%(bezeichnung)s wurde gelöscht."
 msgstr "%(bezeichnung)s wurde gelöscht."
 
-msgid ""
-"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
-"Bitte prüfen und dann abschließen."
-msgstr ""
-"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
-"Bitte prüfen und dann abschließen."
-
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 
+msgid "Notizen gespeichert."
+msgstr "Notizen gespeichert."
+
 msgid ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. "
 "Die Notizen sind gespeichert, die eingetragenen Differenzen nicht."
 msgstr ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. "
 "Die Notizen sind gespeichert, die eingetragenen Differenzen nicht."
-
-msgid "Notizen gespeichert."
-msgstr "Notizen gespeichert."
 
 msgid "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."
 msgstr "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."
@@ -2578,6 +2591,34 @@ msgstr "Die Datei hat mehr als %(grenze)s Zeilen."
 
 msgid "Die Datei lässt sich ab Zeile %(zeile)s nicht als CSV lesen."
 msgstr "Die Datei lässt sich ab Zeile %(zeile)s nicht als CSV lesen."
+
+msgid "%(name)s: nicht unterstütztes Format. Erlaubt: %(erlaubt)s"
+msgstr "%(name)s: nicht unterstütztes Format. Erlaubt: %(erlaubt)s"
+
+msgid "%(name)s: keine Excel-Arbeitsmappe oder beschädigt."
+msgstr "%(name)s: keine Excel-Arbeitsmappe oder beschädigt."
+
+msgid "%(name)s: CSV-Datei nicht lesbar (%(grund)s)."
+msgstr "%(name)s: CSV-Datei nicht lesbar (%(grund)s)."
+
+msgid "%(name)s: weder %(kodierungen)s kodiert."
+msgstr "%(name)s: weder %(kodierungen)s kodiert."
+
+msgid ""
+"%(name)s: erwartet werden mindestens zwei Spalten (Artikelnummer und "
+"Bezeichnung)."
+msgstr ""
+"%(name)s: erwartet werden mindestens zwei Spalten (Artikelnummer und "
+"Bezeichnung)."
+
+msgid "%(name)s: enthält keine Zeilen."
+msgstr "%(name)s: enthält keine Zeilen."
+
+msgid "%(name)s: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll."
+msgstr "%(name)s: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll."
+
+msgid "Keine Datei übergeben."
+msgstr "Keine Datei übergeben."
 
 msgid "Die Arbeitsmappe ist zu umfangreich, um sie zu lesen."
 msgstr "Die Arbeitsmappe ist zu umfangreich, um sie zu lesen."
@@ -3562,76 +3603,6 @@ msgstr ""
 "%(haus)s führt schon %(artikelnummer2)s „%(blockiert)s“, mit derselben "
 "Nummer oder derselben Ware."
 
-msgid ""
-"In %(einheit)s wird abgezählt, nicht gewogen. Anteile in Prozent gibt es "
-"nur beim Wiegen."
-msgstr ""
-"In %(einheit)s wird abgezählt, nicht gewogen. Anteile in Prozent gibt es "
-"nur beim Wiegen."
-
-msgid "Stück(e) für abgezählte Portionen, g für alles, was auf die Waage kommt."
-msgstr "Stück(e) für abgezählte Portionen, g für alles, was auf die Waage kommt."
-
-msgid "Behälter, in denen dieser Artikel gewogen wird."
-msgstr "Behälter, in denen dieser Artikel gewogen wird."
-
-msgid "Anteile in Prozent"
-msgstr "Anteile in Prozent"
-
-msgid ""
-"Die Rezeptur nennt je Ware ihren Anteil am Gewicht in Prozent, zusammen "
-"100. Nur beim Wiegen."
-msgstr ""
-"Die Rezeptur nennt je Ware ihren Anteil am Gewicht in Prozent, zusammen "
-"100. Nur beim Wiegen."
-
-msgid "„%(name)s“ gibt es als Rezepturartikel bereits."
-msgstr "„%(name)s“ gibt es als Rezepturartikel bereits."
-
-msgid "Ein Rezepturartikel wird in %(einheiten)s geführt, sonst nirgends."
-msgstr "Ein Rezepturartikel wird in %(einheiten)s geführt, sonst nirgends."
-
-msgid ""
-"In %(einheit)s wird gezählt, nicht gewogen. Dann dürfen keine Behälter "
-"zugeordnet sein."
-msgstr ""
-"In %(einheit)s wird gezählt, nicht gewogen. Dann dürfen keine Behälter "
-"zugeordnet sein."
-
-msgid "Die Anteile ergeben %(summe)s %%, nicht 100 %%."
-msgstr "Die Anteile ergeben %(summe)s %%, nicht 100 %%."
-
-msgid ""
-"Je Einheit des Rezepturartikels, in der Basiseinheit der Ware, z. B. "
-"0,14 kg Nachos je Portion. Mit „Anteile in Prozent“ stattdessen der "
-"Anteil am Gewicht, z. B. 40."
-msgstr ""
-"Je Einheit des Rezepturartikels, in der Basiseinheit der Ware, z. B. "
-"0,14 kg Nachos je Portion. Mit „Anteile in Prozent“ stattdessen der "
-"Anteil am Gewicht, z. B. 40."
-
-msgid "Menge in Basiseinheit"
-msgstr "Menge in Basiseinheit"
-
-msgid "Rezepturkomponente"
-msgstr "Rezepturkomponente"
-
-msgid "Rezepturkomponenten"
-msgstr "Rezepturkomponenten"
-
-msgid "„%(name)s“ gehört zu „Nicht zählbar“ und damit in keine Rezeptur."
-msgstr "„%(name)s“ gehört zu „Nicht zählbar“ und damit in keine Rezeptur."
-
-msgid ""
-"„%(name)s“ wird in %(einheit)s geführt. Trag an der Ware ein, wie viel "
-"Gramm eine Einheit wiegt, sonst lässt sich der Anteil nicht umrechnen."
-msgstr ""
-"„%(name)s“ wird in %(einheit)s geführt. Trag an der Ware ein, wie viel "
-"Gramm eine Einheit wiegt, sonst lässt sich der Anteil nicht umrechnen."
-
-msgid "Ein Anteil liegt zwischen 0 und 100 Prozent."
-msgstr "Ein Anteil liegt zwischen 0 und 100 Prozent."
-
 msgid "Nur Ziffern erlaubt."
 msgstr "Nur Ziffern erlaubt."
 
@@ -3721,6 +3692,76 @@ msgstr ""
 
 msgid "Reihenfolge"
 msgstr "Reihenfolge"
+
+msgid ""
+"In %(einheit)s wird abgezählt, nicht gewogen. Anteile in Prozent gibt es "
+"nur beim Wiegen."
+msgstr ""
+"In %(einheit)s wird abgezählt, nicht gewogen. Anteile in Prozent gibt es "
+"nur beim Wiegen."
+
+msgid "Stück(e) für abgezählte Portionen, g für alles, was auf die Waage kommt."
+msgstr "Stück(e) für abgezählte Portionen, g für alles, was auf die Waage kommt."
+
+msgid "Behälter, in denen dieser Artikel gewogen wird."
+msgstr "Behälter, in denen dieser Artikel gewogen wird."
+
+msgid "Anteile in Prozent"
+msgstr "Anteile in Prozent"
+
+msgid ""
+"Die Rezeptur nennt je Ware ihren Anteil am Gewicht in Prozent, zusammen "
+"100. Nur beim Wiegen."
+msgstr ""
+"Die Rezeptur nennt je Ware ihren Anteil am Gewicht in Prozent, zusammen "
+"100. Nur beim Wiegen."
+
+msgid "„%(name)s“ gibt es als Rezepturartikel bereits."
+msgstr "„%(name)s“ gibt es als Rezepturartikel bereits."
+
+msgid "Ein Rezepturartikel wird in %(einheiten)s geführt, sonst nirgends."
+msgstr "Ein Rezepturartikel wird in %(einheiten)s geführt, sonst nirgends."
+
+msgid ""
+"In %(einheit)s wird gezählt, nicht gewogen. Dann dürfen keine Behälter "
+"zugeordnet sein."
+msgstr ""
+"In %(einheit)s wird gezählt, nicht gewogen. Dann dürfen keine Behälter "
+"zugeordnet sein."
+
+msgid "Die Anteile ergeben %(summe)s %%, nicht 100 %%."
+msgstr "Die Anteile ergeben %(summe)s %%, nicht 100 %%."
+
+msgid ""
+"Je Einheit des Rezepturartikels, in der Basiseinheit der Ware, z. B. "
+"0,14 kg Nachos je Portion. Mit „Anteile in Prozent“ stattdessen der "
+"Anteil am Gewicht, z. B. 40."
+msgstr ""
+"Je Einheit des Rezepturartikels, in der Basiseinheit der Ware, z. B. "
+"0,14 kg Nachos je Portion. Mit „Anteile in Prozent“ stattdessen der "
+"Anteil am Gewicht, z. B. 40."
+
+msgid "Menge in Basiseinheit"
+msgstr "Menge in Basiseinheit"
+
+msgid "Rezepturkomponente"
+msgstr "Rezepturkomponente"
+
+msgid "Rezepturkomponenten"
+msgstr "Rezepturkomponenten"
+
+msgid "„%(name)s“ gehört zu „Nicht zählbar“ und damit in keine Rezeptur."
+msgstr "„%(name)s“ gehört zu „Nicht zählbar“ und damit in keine Rezeptur."
+
+msgid ""
+"„%(name)s“ wird in %(einheit)s geführt. Trag an der Ware ein, wie viel "
+"Gramm eine Einheit wiegt, sonst lässt sich der Anteil nicht umrechnen."
+msgstr ""
+"„%(name)s“ wird in %(einheit)s geführt. Trag an der Ware ein, wie viel "
+"Gramm eine Einheit wiegt, sonst lässt sich der Anteil nicht umrechnen."
+
+msgid "Ein Anteil liegt zwischen 0 und 100 Prozent."
+msgstr "Ein Anteil liegt zwischen 0 und 100 Prozent."
 
 msgid "Stückzahl"
 msgstr "Stückzahl"
@@ -4136,6 +4177,68 @@ msgstr "„%(name)s“ ist als Name zu lang. Erlaubt sind %(laenge)s Zeichen."
 msgid "„%(name)s“ steht mehrfach in der Liste."
 msgstr "„%(name)s“ steht mehrfach in der Liste."
 
+msgid ""
+"Mengen der Ware in %(einheit)s lassen sich erst mit der Umrechnung "
+"vergleichen"
+msgstr ""
+"Mengen der Ware in %(einheit)s lassen sich erst mit der Umrechnung "
+"vergleichen"
+
+msgid ""
+"In der Datei steht „%(name)s = %(menge)s“. Diese Menge ist bei "
+"„%(ware)s“ nicht hinterlegt (%(bekannt)s)."
+msgstr ""
+"In der Datei steht „%(name)s = %(menge)s“. Diese Menge ist bei "
+"„%(ware)s“ nicht hinterlegt (%(bekannt)s)."
+
+msgid "keine Gebinde"
+msgstr "keine Gebinde"
+
+msgid ""
+"„%(name)s“ führt in %(einheit)s: %(gebinde)s. Diese Gebinde bleiben. "
+"Hier stehen Mengen in %(haus)s, sie kommen dazu."
+msgstr ""
+"„%(name)s“ führt in %(einheit)s: %(gebinde)s. Diese Gebinde bleiben. "
+"Hier stehen Mengen in %(haus)s, sie kommen dazu."
+
+msgid ""
+"„%(datei)s“ gibt es bei der Ware schon, aber inaktiv und mit einer "
+"anderen Menge. Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+msgstr ""
+"„%(datei)s“ gibt es bei der Ware schon, aber inaktiv und mit einer "
+"anderen Menge. Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+
+msgid ""
+"„%(datei)s“ gibt es bei der Ware schon mit einer anderen Menge. "
+"Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+msgstr ""
+"„%(datei)s“ gibt es bei der Ware schon mit einer anderen Menge. "
+"Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+
+msgid "„%(name)s = %(menge)s“ führt die Ware nur inaktiv."
+msgstr "„%(name)s = %(menge)s“ führt die Ware nur inaktiv."
+
+msgid "„%(datei)s = %(menge)s“ hat die Menge des inaktiven Gebindes „%(name)s“."
+msgstr "„%(datei)s = %(menge)s“ hat die Menge des inaktiven Gebindes „%(name)s“."
+
+msgid ""
+"Im Feld steht es als „%(name)s = %(menge)s“, und Übernehmen holt es "
+"zurück, in allen Häusern. Wer das nicht will, nimmt die Zeile aus dem "
+"Feld."
+msgstr ""
+"Im Feld steht es als „%(name)s = %(menge)s“, und Übernehmen holt es "
+"zurück, in allen Häusern. Wer das nicht will, nimmt die Zeile aus dem "
+"Feld."
+
+msgid ""
+"Es bleibt so und steht deshalb nicht im Feld. Wer es wieder braucht, "
+"trägt „%(name)s = %(menge)s“ ein. Beim Übernehmen ist es dann wieder "
+"aktiv, in allen Häusern."
+msgstr ""
+"Es bleibt so und steht deshalb nicht im Feld. Wer es wieder braucht, "
+"trägt „%(name)s = %(menge)s“ ein. Beim Übernehmen ist es dann wieder "
+"aktiv, in allen Häusern."
+
 msgid "%(nummer)s „%(name)s“: unbekannte Einheit „%(einheit)s“, übergangen."
 msgstr "%(nummer)s „%(name)s“: unbekannte Einheit „%(einheit)s“, übergangen."
 
@@ -4234,23 +4337,6 @@ msgstr ""
 msgid "%(feld)s bisher „%(bisher)s“, in der Datei „%(datei)s“."
 msgstr "%(feld)s bisher „%(bisher)s“, in der Datei „%(datei)s“."
 
-msgid ""
-"Mengen der Ware in %(einheit)s lassen sich erst mit der Umrechnung "
-"vergleichen"
-msgstr ""
-"Mengen der Ware in %(einheit)s lassen sich erst mit der Umrechnung "
-"vergleichen"
-
-msgid ""
-"In der Datei steht „%(name)s = %(menge)s“. Diese Menge ist bei "
-"„%(ware)s“ nicht hinterlegt (%(bekannt)s)."
-msgstr ""
-"In der Datei steht „%(name)s = %(menge)s“. Diese Menge ist bei "
-"„%(ware)s“ nicht hinterlegt (%(bekannt)s)."
-
-msgid "keine Gebinde"
-msgstr "keine Gebinde"
-
 msgid "Der vorhandene Satz ist inaktiv. „Ändern“ lässt ihn das auch."
 msgstr "Der vorhandene Satz ist inaktiv. „Ändern“ lässt ihn das auch."
 
@@ -4265,13 +4351,6 @@ msgid "Der vorhandene Satz ist inaktiv. „Umbenennen“ lässt ihn das auch."
 msgstr "Der vorhandene Satz ist inaktiv. „Umbenennen“ lässt ihn das auch."
 
 msgid ""
-"„%(name)s“ führt in %(einheit)s: %(gebinde)s. Diese Gebinde bleiben. "
-"Hier stehen Mengen in %(haus)s, sie kommen dazu."
-msgstr ""
-"„%(name)s“ führt in %(einheit)s: %(gebinde)s. Diese Gebinde bleiben. "
-"Hier stehen Mengen in %(haus)s, sie kommen dazu."
-
-msgid ""
 "Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. Bitte "
 "die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
 msgstr ""
@@ -4282,42 +4361,25 @@ msgid "Hinterlegt ist %(faktor)s."
 msgstr "Hinterlegt ist %(faktor)s."
 
 msgid ""
-"„%(datei)s“ gibt es bei der Ware schon, aber inaktiv und mit einer "
-"anderen Menge. Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+"%(nummer)s: Die Bezeichnung ist länger als %(laenge)s Zeichen, "
+"übergangen."
 msgstr ""
-"„%(datei)s“ gibt es bei der Ware schon, aber inaktiv und mit einer "
-"anderen Menge. Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+"%(nummer)s: Die Bezeichnung ist länger als %(laenge)s Zeichen, "
+"übergangen."
 
 msgid ""
-"„%(datei)s“ gibt es bei der Ware schon mit einer anderen Menge. "
-"Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
+"%(nummer)s „%(name)s“: Die Warengruppe ist länger als %(laenge)s "
+"Zeichen, übergangen."
 msgstr ""
-"„%(datei)s“ gibt es bei der Ware schon mit einer anderen Menge. "
-"Vorgeschlagen ist deshalb „%(name)s“ als eigenes Gebinde."
-
-msgid "„%(name)s = %(menge)s“ führt die Ware nur inaktiv."
-msgstr "„%(name)s = %(menge)s“ führt die Ware nur inaktiv."
-
-msgid "„%(datei)s = %(menge)s“ hat die Menge des inaktiven Gebindes „%(name)s“."
-msgstr "„%(datei)s = %(menge)s“ hat die Menge des inaktiven Gebindes „%(name)s“."
+"%(nummer)s „%(name)s“: Die Warengruppe ist länger als %(laenge)s "
+"Zeichen, übergangen."
 
 msgid ""
-"Im Feld steht es als „%(name)s = %(menge)s“, und Übernehmen holt es "
-"zurück, in allen Häusern. Wer das nicht will, nimmt die Zeile aus dem "
-"Feld."
+"%(nummer)s „%(name)s“: Der Name des Gebindes ist länger als %(laenge)s "
+"Zeichen, übergangen."
 msgstr ""
-"Im Feld steht es als „%(name)s = %(menge)s“, und Übernehmen holt es "
-"zurück, in allen Häusern. Wer das nicht will, nimmt die Zeile aus dem "
-"Feld."
-
-msgid ""
-"Es bleibt so und steht deshalb nicht im Feld. Wer es wieder braucht, "
-"trägt „%(name)s = %(menge)s“ ein. Beim Übernehmen ist es dann wieder "
-"aktiv, in allen Häusern."
-msgstr ""
-"Es bleibt so und steht deshalb nicht im Feld. Wer es wieder braucht, "
-"trägt „%(name)s = %(menge)s“ ein. Beim Übernehmen ist es dann wieder "
-"aktiv, in allen Häusern."
+"%(nummer)s „%(name)s“: Der Name des Gebindes ist länger als %(laenge)s "
+"Zeichen, übergangen."
 
 msgid "„%(wert)s“ ist keine Artikelnummer, wie %(format)s sie führt."
 msgstr "„%(wert)s“ ist keine Artikelnummer, wie %(format)s sie führt."
@@ -4328,27 +4390,6 @@ msgid ""
 msgstr ""
 "„%(nummer)s“: Die Artikelnummer ist länger als %(laenge)s Zeichen, "
 "übergangen."
-
-msgid ""
-"%(nummer)s: Die Bezeichnung ist länger als %(laenge)s Zeichen, "
-"übergangen."
-msgstr ""
-"%(nummer)s: Die Bezeichnung ist länger als %(laenge)s Zeichen, "
-"übergangen."
-
-msgid ""
-"%(nummer)s „%(name)s“: Die Warengruppe ist länger als %(laenge)s "
-"Zeichen, übergangen."
-msgstr ""
-"%(nummer)s „%(name)s“: Die Warengruppe ist länger als %(laenge)s "
-"Zeichen, übergangen."
-
-msgid ""
-"%(nummer)s „%(name)s“: Der Name des Gebindes ist länger als %(laenge)s "
-"Zeichen, übergangen."
-msgstr ""
-"%(nummer)s „%(name)s“: Der Name des Gebindes ist länger als %(laenge)s "
-"Zeichen, übergangen."
 
 msgid "ist aktiv. Wo ein Hausartikel nicht zurückkonnte, steht es darunter."
 msgstr "ist aktiv. Wo ein Hausartikel nicht zurückkonnte, steht es darunter."
@@ -5285,6 +5326,13 @@ msgstr "Diesen Bereich gibt es in dem Haus schon."
 msgid "Diesen Ort gibt es in dem Bereich schon."
 msgstr "Diesen Ort gibt es in dem Bereich schon."
 
+msgid ""
+"„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die "
+"ändern."
+msgstr ""
+"„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die "
+"ändern."
+
 msgid "Wie diese Fassung in der Liste heißt."
 msgstr "Wie diese Fassung in der Liste heißt."
 
@@ -5414,13 +5462,6 @@ msgstr "Erscheinungsbild und Betreiber"
 msgid "Es kann nur eine Fassung aktiv sein."
 msgstr "Es kann nur eine Fassung aktiv sein."
 
-msgid ""
-"„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die "
-"ändern."
-msgstr ""
-"„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die "
-"ändern."
-
 msgid "„Standard“ lässt sich nicht löschen."
 msgstr "„Standard“ lässt sich nicht löschen."
 
@@ -5491,34 +5532,6 @@ msgstr ""
 "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran} einer "
 "laufenden Inventur. Nach deren Abschluss geht es. Zusammenführen geht "
 "ebenfalls erst dann."
-
-msgid "%(name)s: nicht unterstütztes Format. Erlaubt: %(erlaubt)s"
-msgstr "%(name)s: nicht unterstütztes Format. Erlaubt: %(erlaubt)s"
-
-msgid "%(name)s: keine Excel-Arbeitsmappe oder beschädigt."
-msgstr "%(name)s: keine Excel-Arbeitsmappe oder beschädigt."
-
-msgid "%(name)s: CSV-Datei nicht lesbar (%(grund)s)."
-msgstr "%(name)s: CSV-Datei nicht lesbar (%(grund)s)."
-
-msgid "%(name)s: weder %(kodierungen)s kodiert."
-msgstr "%(name)s: weder %(kodierungen)s kodiert."
-
-msgid ""
-"%(name)s: erwartet werden mindestens zwei Spalten (Artikelnummer und "
-"Bezeichnung)."
-msgstr ""
-"%(name)s: erwartet werden mindestens zwei Spalten (Artikelnummer und "
-"Bezeichnung)."
-
-msgid "%(name)s: enthält keine Zeilen."
-msgstr "%(name)s: enthält keine Zeilen."
-
-msgid "%(name)s: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll."
-msgstr "%(name)s: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll."
-
-msgid "Keine Datei übergeben."
-msgstr "Keine Datei übergeben."
 
 msgid "Ungültige Anfrage"
 msgstr "Ungültige Anfrage"

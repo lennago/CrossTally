@@ -2,7 +2,7 @@
 
 The merge deletes the location that goes and locks it first
 ('katalog.ort_split_merge.zusammenfuehren'). A new row of the app locks its
-location before it is written ('serializers.ort_sperren'). A row that comes
+location before it is written ('api.locks.ort_sperren'). A row that comes
 first stops the merge at PROTECT, and the page names the inventory. One
 that comes later finds the location gone and hears 400 in the app's words.
 Until 10/2026 the row was written onto the location being deleted, and its

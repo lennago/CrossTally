@@ -32,8 +32,10 @@ from .evaluation import Warenzeile, warengruppen_einer_inventur
 from .models import Inventurnotiz, Sollbestand, Sollgrund, Sollzeile, Wiegung
 from .services import (
     Ergebniszeile,
+    auffaellig,
     betroffene_hausartikel,
     ergebniszeilen,
+    gerundete_klasse,
     inventuren_anlegen,
     notizen_speichern,
     sollbestand_einlesen,
@@ -256,6 +258,21 @@ class EinmalGerundet(Grundlagen):
     def setUp(self):
         self.inventur.zaehlung_starten()
 
+    def test_auffaellig_und_farbe_nach_der_gerundeten_differenz(self):
+        """One rule for the rows of the check list and of the evaluation."""
+        faelle = {
+            None: (False, ""),
+            Decimal("-0.4"): (False, "differenz-passt"),
+            Decimal("-0.5"): (True, "differenz-fehlt"),
+            Decimal("0.6"): (True, "differenz-mehr"),
+        }
+        for differenz, erwartet in faelle.items():
+            with self.subTest(differenz):
+                self.assertEqual(
+                    (auffaellig(differenz, self.stueck), gerundete_klasse(differenz, self.stueck)),
+                    erwartet,
+                )
+
     def portionen(self, anzahl: str, je_portion: str) -> None:
         """Counted over a recipe. That is where fractions of a piece come from."""
         portion = Rezepturartikel.objects.create(name="Portion R", basiseinheit=self.stueck)
@@ -366,7 +383,7 @@ class EinmalGerundet(Grundlagen):
             ("0.0005", "+0,001", True),
             ("-0.0005", "-0,001", True),
         )
-        for differenz, text, auffaellig in faelle:
+        for differenz, text, markiert in faelle:
             with self.subTest(differenz=differenz):
                 zeile = Ergebniszeile(
                     hausartikel=artikel,
@@ -374,9 +391,9 @@ class EinmalGerundet(Grundlagen):
                     sollbestand=None,
                     differenz=Decimal(differenz),
                 )
-                self.assertEqual((zeile.differenz_text, zeile.auffaellig), (text, auffaellig))
+                self.assertEqual((zeile.differenz_text, zeile.auffaellig), (text, markiert))
                 warenzeile = Warenzeile(ware=artikel.ware, differenz=Decimal(differenz))
-                self.assertEqual(warenzeile.auffaellig, auffaellig)
+                self.assertEqual(warenzeile.auffaellig, markiert)
 
 
 class LaufAnlegen(Grundlagen):

@@ -289,6 +289,31 @@ class ZaehlpositionInDerVerwaltung(TestCase):
         self.assertEqual((zeile.eingabemenge, zeile.aktiv), (Decimal("4"), True))
         self.assertGreater(zeile.zuletzt_geaendert, vorher)
 
+    def test_eine_gewogene_zeile_nimmt_keine_zahl(self):
+        """The scale fills it, as in the app ('Zaehlposition.clean')."""
+        ware = Ware.objects.create(
+            name="Artikel N",
+            basiseinheit=Basiseinheit.objects.get(name="Stück(e)"),
+            abwiegbar=True,
+        )
+        artikel = Hausartikel.objects.create(
+            haus=self.artikel.haus,
+            ware=ware,
+            warengruppe=self.artikel.warengruppe,
+            artikelnummer="101002",
+            name="Artikel N",
+        )
+        waage = self.inventur.zaehlpositionen.create(ort=self.ort, artikel=artikel)
+        daten = self.seite(waage)
+
+        antwort = self.client.post(
+            self.adresse(waage), {**daten, "eingabemenge": "3", "_save": "1"}
+        )
+
+        self.assertEqual(antwort.status_code, 200)
+        self.assertContains(antwort, "Diese Ware wird gewogen.")
+        self.assertIsNone(Zaehlposition.objects.get(pk=waage.pk).eingabemenge)
+
     def test_die_liste_schreibt_nur_den_haken_der_umgelegt_wurde(self):
         """The app removed the other row meanwhile. Until 10/2026 saving the list revived it."""
         liste = reverse("admin:inventur_zaehlposition_changelist")

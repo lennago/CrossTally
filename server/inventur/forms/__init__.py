@@ -10,6 +10,7 @@ import …': here stands everything views and tests need.
 from .counters import ZaehlendeForm
 from .filters import AuswertungForm, InventurFilterForm, PrueflisteFilterForm
 from .inventory import HausWahl, InventurAnlegenForm, InventurArtenForm, ohne_artikel_der_arten
+from .review_input import PrueflisteEingabe
 from .target_stock import Pflegefeld, SollbestandImportForm, SollPflegeForm
 
 __all__ = [
@@ -19,6 +20,7 @@ __all__ = [
     "InventurArtenForm",
     "InventurFilterForm",
     "Pflegefeld",
+    "PrueflisteEingabe",
     "PrueflisteFilterForm",
     "SollPflegeForm",
     "SollbestandImportForm",

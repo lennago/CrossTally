@@ -16,14 +16,17 @@ from django.utils.translation import ngettext
 from django.views import View
 from django.views.generic import TemplateView
 
+from django_project.locking import nach_nummer_sperren
 from django_project.mixin_bases import AnsichtBasis
 
 from ..closing import (
     Entscheidungen,
     NeueBemerkungen,
     NeueWerte,
+    OhneStand,
     abschliessen,
     klaeren,
+    ungesehen,
 )
 from ..evaluation import (
     familien_eines_laufs,
@@ -36,7 +39,7 @@ from ..models import (
     zeilen_der_inventuren_sperren,
 )
 from ..pdf import als_pdf
-from ..services import bemerkungsstand, bemerkungsstand_wie, zaehlstand
+from ..services import bemerkungsstand, zaehlstand
 from .base import melde_abschluss, mit_fortschritt
 
 
@@ -226,16 +229,23 @@ def lauf_fortsetzen(request, lauf: Lauf):
     """
     gesehen = _gesehen(request, lauf)
     offen = [inventur for inventur in lauf.inventuren if inventur.status == Inventurstatus.ZAEHLUNG]
-    if ohne := [inventur for inventur in offen if inventur.pk not in gesehen]:
+    # Asked early, for one message over all houses. Final is the same question
+    # under the lock of each house ('abschliessen').
+    warum = {
+        inventur.pk: ungesehen(inventur, *gesehen.get(inventur.pk, (None, None)))
+        for inventur in offen
+    }
+    if ohne := [inventur for inventur in offen if isinstance(warum[inventur.pk], OhneStand)]:
         return _ohne_stand(request, lauf, ohne)
     if veraltet := [
-        inventur for inventur in offen if gesehen[inventur.pk][0] != zaehlstand(inventur)
+        inventur
+        for inventur in offen
+        if isinstance(grund := warum[inventur.pk], NeueWerte)
+        and not isinstance(grund, (OhneStand, NeueBemerkungen))
     ]:
         return _neue_werte(request, lauf, veraltet)
     if geaendert := [
-        inventur
-        for inventur in offen
-        if gesehen[inventur.pk][1] != bemerkungsstand_wie(inventur, gesehen[inventur.pk][1])
+        inventur for inventur in offen if isinstance(warum[inventur.pk], NeueBemerkungen)
     ]:
         return _neue_werte(request, lauf, geaendert, bemerkungen=True)
     mit_fragen = []
@@ -398,17 +408,17 @@ class LaufDeleteView(LaufMixin, TemplateView):
         with transaction.atomic():
             # Read under the lock, not as the page loaded it: a house closed in
             # the meantime is no longer open and keeps its frozen results. The
-            # closing locks the same rows (until 10/2026 it went along). By
-            # number, because 'Meta.ordering' would lock the houses as well.
+            # closing locks the same rows (until 10/2026 it went along).
             # Without the key, as when deleting a single inventory
-            # ('InventurDeleteView.form_valid'): a merge of products would
-            # otherwise wait here for the check of its keys while the delete
-            # waits for its rows.
+            # ('Inventur.gesperrt_lesen').
+            nummern = nach_nummer_sperren(
+                Inventur.objects.filter(
+                    pk__in=[inventur.pk for inventur in lauf.inventuren]
+                ).exclude(status=Inventurstatus.ABGESCHLOSSEN),
+                ohne_schluessel=True,
+            )
             offene = list(
-                Inventur.objects.select_for_update(no_key=True)
-                .filter(pk__in=[inventur.pk for inventur in lauf.inventuren])
-                .exclude(status=Inventurstatus.ABGESCHLOSSEN)
-                .order_by("pk")
+                Inventur.objects.filter(pk__in=nummern).select_related("haus").order_by("pk")
             )
             # Then their rows, those of all of them in one query
             # ('zeilen_der_inventuren_sperren').
