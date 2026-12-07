@@ -14,13 +14,13 @@ describe("shared.js", () => {
     describe("seiteHolen", () => {
         it("asks as a script and returns the parsed page", async () => {
             const spy = serve(page('<p id="hier">Inhalt</p>'));
-            const { antwort, seite } = await window.seiteHolen("/liste/?q=1");
-            expect(antwort.status).toBe(200);
-            expect(seite.querySelector("#hier").textContent).toBe("Inhalt");
-            const [adresse, optionen] = spy.mock.calls[0];
-            expect(adresse).toBe("/liste/?q=1");
-            expect(optionen.headers["X-Requested-With"]).toBe("fetch");
-            expect(optionen.credentials).toBe("same-origin");
+            const { antwort: answer, seite: parsed } = await window.seiteHolen("/liste/?q=1");
+            expect(answer.status).toBe(200);
+            expect(parsed.querySelector("#hier").textContent).toBe("Inhalt");
+            const [address, options] = spy.mock.calls[0];
+            expect(address).toBe("/liste/?q=1");
+            expect(options.headers["X-Requested-With"]).toBe("fetch");
+            expect(options.credentials).toBe("same-origin");
         });
 
         it("throws with the status of every other answer", async () => {
@@ -34,56 +34,56 @@ describe("shared.js", () => {
             document.body.innerHTML = `
                 <span data-ersetzen="anzahl">2</span>
                 <span data-ersetzen="fehlt">bleibt</span>`;
-            const frisch = new DOMParser().parseFromString(
+            const fresh = new DOMParser().parseFromString(
                 '<span data-ersetzen="anzahl">3</span>',
                 "text/html",
             );
-            const gehoert = vi.fn();
-            document.addEventListener("liste:ersetzt", gehoert);
+            const heard = vi.fn();
+            document.addEventListener("liste:ersetzt", heard);
 
-            window.ersetzen(frisch);
+            window.ersetzen(fresh);
 
             expect(document.querySelector('[data-ersetzen="anzahl"]').textContent).toBe("3");
             expect(document.querySelector('[data-ersetzen="fehlt"]').textContent).toBe("bleibt");
-            expect(gehoert.mock.calls[0][0].detail).toBe(frisch);
+            expect(heard.mock.calls[0][0].detail).toBe(fresh);
         });
     });
 
     describe("schleier", () => {
         it("turns grey only after a while and goes with the last request", () => {
             vi.useFakeTimers();
-            const bereich = document.createElement("div");
-            const erstesAus = window.schleier(bereich);
+            const area = document.createElement("div");
+            const firstOff = window.schleier(area);
             vi.advanceTimersByTime(100);
-            expect(bereich.classList.contains("opacity-50")).toBe(false);
-            const zweitesAus = window.schleier(bereich);
+            expect(area.classList.contains("opacity-50")).toBe(false);
+            const secondOff = window.schleier(area);
             vi.advanceTimersByTime(100);
-            expect(bereich.classList.contains("opacity-50")).toBe(true);
+            expect(area.classList.contains("opacity-50")).toBe(true);
 
-            erstesAus();
-            erstesAus();
-            expect(bereich.classList.contains("opacity-50")).toBe(true);
-            zweitesAus();
-            expect(bereich.classList.contains("opacity-50")).toBe(false);
+            firstOff();
+            firstOff();
+            expect(area.classList.contains("opacity-50")).toBe(true);
+            secondOff();
+            expect(area.classList.contains("opacity-50")).toBe(false);
         });
 
         it("does not flicker on a quick answer", () => {
             vi.useFakeTimers();
-            const bereich = document.createElement("div");
-            window.schleier(bereich)();
+            const area = document.createElement("div");
+            window.schleier(area)();
             vi.advanceTimersByTime(500);
-            expect(bereich.classList.contains("opacity-50")).toBe(false);
+            expect(area.classList.contains("opacity-50")).toBe(false);
         });
     });
 
     describe("vorDemErsetzen", () => {
         it("asks every holder in turn and stops at the first that brings the list itself", async () => {
-            const gefragt = [];
-            window.vorDemErsetzen(() => gefragt.push("a") && true);
-            window.vorDemErsetzen(async () => gefragt.push("b") && false);
-            window.vorDemErsetzen(() => gefragt.push("c") && true);
+            const asked = [];
+            window.vorDemErsetzen(() => asked.push("a") && true);
+            window.vorDemErsetzen(async () => asked.push("b") && false);
+            window.vorDemErsetzen(() => asked.push("c") && true);
             expect(await window.ersetzenAbwarten()).toBe(false);
-            expect(gefragt).toEqual(["a", "b"]);
+            expect(asked).toEqual(["a", "b"]);
         });
 
         it("lets go without holders", async () => {
@@ -99,11 +99,11 @@ describe("shared.js", () => {
         });
 
         it("stays where a holder keeps the page, and every holder hears it", () => {
-            const zweiter = vi.fn(() => false);
+            const second = vi.fn(() => false);
             window.beiAbmeldung(() => true);
-            window.beiAbmeldung(zweiter);
+            window.beiAbmeldung(second);
             expect(window.abgemeldetGehen()).toBe(false);
-            expect(zweiter).toHaveBeenCalled();
+            expect(second).toHaveBeenCalled();
             // No mark: the page stays, and a later sign-in must not say it had expired.
             expect(window.abmeldungAbholen()).toBe(false);
         });
@@ -117,16 +117,16 @@ describe("shared.js", () => {
                     <div class="meldungen"><div class="alert"><span data-meldungstext></span></div></div>
                 </template>`;
             window.meldungZeigen("Gespeichert", "success");
-            let meldung = document.querySelector("[data-meldungen] .alert");
-            expect(meldung.textContent).toBe("Gespeichert");
-            expect(meldung.classList.contains("alert-success")).toBe(true);
-            expect(meldung.hasAttribute("data-vergaenglich")).toBe(true);
+            let message = document.querySelector("[data-meldungen] .alert");
+            expect(message.textContent).toBe("Gespeichert");
+            expect(message.classList.contains("alert-success")).toBe(true);
+            expect(message.hasAttribute("data-vergaenglich")).toBe(true);
 
             window.meldungZeigen("<b>Achtung</b>");
-            meldung = document.querySelector("[data-meldungen] .alert");
-            expect(meldung.textContent).toBe("<b>Achtung</b>");
-            expect(meldung.classList.contains("alert-warning")).toBe(true);
-            expect(meldung.hasAttribute("data-vergaenglich")).toBe(false);
+            message = document.querySelector("[data-meldungen] .alert");
+            expect(message.textContent).toBe("<b>Achtung</b>");
+            expect(message.classList.contains("alert-warning")).toBe(true);
+            expect(message.hasAttribute("data-vergaenglich")).toBe(false);
             expect(document.querySelectorAll("[data-meldungen] .alert")).toHaveLength(1);
         });
     });
