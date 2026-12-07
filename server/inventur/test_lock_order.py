@@ -22,7 +22,7 @@ from django.test import TestCase
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG
 from django_project.testing import gesehene_staende, inventur_anlegen, monatsinventur
-from inventur.closing import Entscheidungen, abschliessen
+from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as entscheidungen_modul
 from inventur.closing.questions import klaeren
 from inventur.models import Inventur, Inventurstatus, Sollgrund, Sollzeile, Zaehlposition
@@ -217,8 +217,23 @@ class AbschlussWaehrendDesZusammenfuehrens(MehrBestand, Nebeneinander):
         self.pruefe_beides()
 
     def test_der_abschluss_wartet_aufs_zusammenfuehren(self):
-        self.gleichzeitig(self.zusammenfuehren, self.schliessen, ZUSAMMENFUEHREN_HAELT)
+        """The closing waits, then sees the rows the merge touched and stops.
 
+        Its page was read before the merge. Had it not waited, it would have
+        compared against the old, equal state and frozen. A second try with
+        the state after the merge closes.
+        """
+        ergebnis = self.gleichzeitig(
+            self.zusammenfuehren,
+            self.schliessen,
+            ZUSAMMENFUEHREN_HAELT,
+            fehler_erlaubt=("danach",),
+        )
+
+        self.assertIsInstance(ergebnis.get("danach_fehler"), NeueWerte)
+        self.assertEqual(Inventur.objects.get(pk=self.inventur.pk).status, Inventurstatus.ZAEHLUNG)
+        self.pruefe_zusammengefuehrt()
+        self.schliessen()
         self.pruefe_beides()
 
 

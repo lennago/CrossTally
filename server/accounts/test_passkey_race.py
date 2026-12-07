@@ -26,8 +26,8 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts import account_update
 from accounts import passkey as website_passkey
-from accounts import views as konto_ansichten
 from accounts.models import CustomUser
 from accounts.passkey import user_handle
 from accounts.test_notification import formular
@@ -40,7 +40,7 @@ from django_project.testing import fuehrungskraft
 VOR_DER_SIGNATUR = (website_passkey, "verify_authentication_response")
 
 #: Where the deactivation holds the account: signed out everywhere, not yet committed.
-NACH_DEM_ABMELDEN = (konto_ansichten, "ueberall_abmelden")
+NACH_DEM_ABMELDEN = (account_update, "ueberall_abmelden")
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")

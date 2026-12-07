@@ -1,7 +1,7 @@
 """A password sign-in and a deactivation of the same account at the same moment, in both orders.
 
 The deactivation locks the account's row, writes the tick and signs the
-account out everywhere under the lock ('UserUpdateView', 'ueberall_abmelden').
+account out everywhere under the lock ('konto_speichern', 'ueberall_abmelden').
 The sign-in checks password and tick first ('authenticate()') and writes its
 token pair or session afterwards. Until 10/2026 it took no lock: written
 after the sign-out had read, the sign-in outlived it, refused while the
@@ -23,6 +23,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
+from accounts import account_update
 from accounts import views as konto_ansichten
 from accounts.models import CustomUser, Sitzung
 from accounts.test_notification import formular
@@ -75,7 +76,7 @@ class AnmeldenUndDeaktivierenGleichzeitig(Nebeneinander):
         ergebnis = self.gleichzeitig(
             self.deaktivieren,
             self.in_der_app,
-            (konto_ansichten, "ueberall_abmelden"),
+            (account_update, "ueberall_abmelden"),
             nach_dem_aufruf=True,
         )
 
@@ -99,7 +100,7 @@ class AnmeldenUndDeaktivierenGleichzeitig(Nebeneinander):
         ergebnis = self.gleichzeitig(
             self.deaktivieren,
             self.auf_der_website,
-            (konto_ansichten, "ueberall_abmelden"),
+            (account_update, "ueberall_abmelden"),
             nach_dem_aufruf=True,
         )
 

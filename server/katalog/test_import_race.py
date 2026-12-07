@@ -23,7 +23,7 @@ from django.db import connection, transaction
 from django.test import TestCase
 
 from django_project.testing import gesehene_staende, inventur_anlegen
-from inventur.closing import Entscheidungen, abschliessen
+from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.models import Inventurstatus
 from inventur.test_merge_race import Nebeneinander
 from organisation.models import Bereich, Haus, Ort
@@ -306,18 +306,30 @@ class NebenEinemAbschluss(Bestand, Nebeneinander):
         self.bestand_anlegen()
 
     def test_der_abschluss_wartet_bis_der_import_durch_ist(self):
+        """The closing waits, then sees the renamed rows and stops.
+
+        The new names reach the app through the rows ('renaming'), so the
+        count state changed while the closing waited. Had it not waited, it
+        would have frozen the old names. A second try with the new state closes.
+        """
         zeilen = self.umbenennen()
+
+        def schliessen():
+            return abschliessen(self.inventur, Entscheidungen(), **gesehene_staende(self.inventur))
 
         ergebnis = self.gleichzeitig(
             lambda: ausfuehren(zeilen, self.haus),
-            lambda: abschliessen(
-                self.inventur, Entscheidungen(), **gesehene_staende(self.inventur)
-            ),
+            schliessen,
             (Hausartikel, "save"),
             nach_dem_aufruf=True,
+            fehler_erlaubt=("danach",),
         )
 
         self.assertEqual(len(ergebnis["zuerst"].artikel_geaendert), 2)
         self.assertEqual(self.namen(), ["Artikel A neu", "Artikel B neu"])
+        self.assertIsInstance(ergebnis.get("danach_fehler"), NeueWerte)
+        self.inventur.refresh_from_db()
+        self.assertEqual(self.inventur.status, Inventurstatus.ZAEHLUNG)
+        schliessen()
         self.inventur.refresh_from_db()
         self.assertEqual(self.inventur.status, Inventurstatus.ABGESCHLOSSEN)
