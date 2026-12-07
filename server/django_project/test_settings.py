@@ -9,6 +9,7 @@ when a setting only looks as if it applied ('CONN_MAX_AGE' did that once).
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.mail.backends.smtp import EmailBackend as SmtpBackend
 from django.test import SimpleTestCase, override_settings
 from environs import Env, EnvError
+
+from django_project.validation import MAX_UPLOAD_MB
 
 EINSTELLUNGEN = Path(__file__).with_name("settings.py")
 
@@ -493,3 +496,40 @@ class Versionsskript(SimpleTestCase):
         for muster in ("**/*.sqlite3-*", "**/.env.*", "**/*.log"):
             with self.subTest(muster=muster):
                 self.assertIn(muster, ignoriert)
+
+
+CADDYFILE = EINSTELLUNGEN.parent.parent.parent / "Caddyfile"
+
+#: Caddy reads sizes as decimal ("MB") or binary ("MiB") units.
+EINHEITEN = {
+    "B": 1,
+    "KB": 1000,
+    "MB": 1000**2,
+    "GB": 1000**3,
+    "KIB": 1024,
+    "MIB": 1024**2,
+    "GIB": 1024**3,
+}
+
+
+class GrenzeImProxy(SimpleTestCase):
+    """The proxy's bound on a body sits above the largest upload Django accepts.
+
+    Below it, the proxy refused a file the page promises to take with a bare
+    413, and only in operation. A changed 'Caddyfile' also needs the proxy
+    container created anew, so it is better caught here.
+    """
+
+    def test_der_proxy_laesst_die_groesste_datei_samt_huelle_durch(self):
+        if not CADDYFILE.exists():
+            # In the image the repository root is not there.
+            self.skipTest("Caddyfile liegt hier nicht")
+        treffer = re.search(
+            r"request_body\s*\{\s*max_size\s+(\d+)\s*([KMG]?i?B)\b",
+            CADDYFILE.read_text(encoding="utf-8"),
+            re.IGNORECASE,
+        )
+        assert treffer, "max_size im request_body des Caddyfile nicht gefunden"
+        im_proxy = int(treffer[1]) * EINHEITEN[treffer[2].upper()]
+        # 'HoechstensGross' counts binary megabytes.
+        self.assertGreater(im_proxy, MAX_UPLOAD_MB * 1024 * 1024)
