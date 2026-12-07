@@ -168,6 +168,34 @@
     return braucht;
   };
 
+  // Where a page remembers its view (open groups, scroll height, query):
+  // per tab, except on the check list. There work goes on over days, and it
+  // says so with 'data-ansicht-dauerhaft' ('InventurPruefenView._ansicht').
+  // 'null' if the browser blocks the storage. One place for 'expand.js' and
+  // 'view_state.js', so a list never remembers its groups in one storage
+  // and its scroll height in the other.
+  window.ansichtsablage = () => {
+    try {
+      return document.querySelector("[data-ansicht-dauerhaft]")
+        ? window.localStorage
+        : window.sessionStorage;
+    } catch (fehler) {
+      return null;
+    }
+  };
+
+  // A row that migrates between two columns goes back to its old place
+  // ('data-reihe'), not to the end: the list is sorted, and whoever takes
+  // a row out again looks for it where it stood. Moved is the element
+  // itself, so the box in it stays the same and the form notices nothing.
+  window.einsortieren = (zeile, ziel) => {
+    const reihe = Number(zeile.dataset.reihe);
+    const nachbar = [...ziel.children].find(
+      (kind) => Number(kind.dataset.reihe) > reihe,
+    );
+    ziel.insertBefore(zeile, nachbar ?? null);
+  };
+
   // For the sign-in page: whether a script came here because the session
   // had expired. Asked once, the mark is gone.
   window.abmeldungAbholen = () => {

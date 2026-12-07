@@ -141,6 +141,28 @@ describe("shared.js", () => {
         });
     });
 
+    describe("ansichtsablage", () => {
+        it("keeps the view per tab, on the check list beyond it", () => {
+            expect(window.ansichtsablage()).toBe(window.sessionStorage);
+            document.body.innerHTML = "<div data-ansicht-dauerhaft></div>";
+            expect(window.ansichtsablage()).toBe(window.localStorage);
+        });
+    });
+
+    describe("einsortieren", () => {
+        it("puts a row back at its old place", () => {
+            document.body.innerHTML = `
+                <ul id="target"><li data-reihe="1"></li><li data-reihe="4"></li></ul>
+                <ul><li data-reihe="2" id="row"></li></ul>`;
+            const row = document.getElementById("row");
+            window.einsortieren(row, document.getElementById("target"));
+            const order = [...document.querySelectorAll("#target li")].map(
+                (item) => item.dataset.reihe,
+            );
+            expect(order).toEqual(["1", "2", "4"]);
+        });
+    });
+
     describe("meldungZeigen", () => {
         it("lets success go and keeps a warning", () => {
             document.body.innerHTML = `

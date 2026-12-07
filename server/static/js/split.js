@@ -1,26 +1,19 @@
 /*
  * Moves the rows between '[data-ortsliste="bleibt"]' and '="geht"'.
- * The word after the count ("Artikel", "Waren") stands as 'data-wert' on the script tag.
+ *
+ * The box in a row stays the same, the form notices nothing of the move.
+ * Inserted is at the old place, not at the end ('einsortieren' in
+ * 'shared.js'). That way each side keeps the order of the previous
+ * location, and exactly that is saved. The word after the count
+ * ("Artikel", "Waren") stands as 'data-wert' on the script tag.
  */
-// The rows migrate between the columns. The box in them stays the
-// same, the form notices nothing of the move. Inserted is at the old
-// place, not at the end. That way each side keeps the order of the
-// previous location, and exactly that is saved.
 (function () {
   const bleibt = document.querySelector('[data-ortsliste="bleibt"]');
   const geht = document.querySelector('[data-ortsliste="geht"]');
   if (!bleibt || !geht) return;
   const zeilen = [...bleibt.querySelectorAll("[data-reihe]")];
-  // The word after the count ("Artikel", "Waren") is passed in by the page on the script tag.
   const EINHEIT = document.currentScript.dataset.wert;
-
-  function einsortieren(zeile, ziel) {
-    const reihe = Number(zeile.dataset.reihe);
-    const nachbar = [...ziel.children].find(
-      (kind) => Number(kind.dataset.reihe) > reihe,
-    );
-    ziel.insertBefore(zeile, nachbar ?? null);
-  }
+  const einsortieren = window.einsortieren;
 
   function verteilen() {
     for (const zeile of zeilen) {

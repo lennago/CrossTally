@@ -35,18 +35,9 @@
     return zeilen.filter((zeile) => zeile.querySelector("input").checked);
   }
 
-  // Every row stands in the column it belongs to. Moved is the element
-  // itself. The box in it stays the same, the form notices nothing of
-  // the move.
-  function einsortieren(zeile, ziel) {
-    const reihe = Number(zeile.dataset.reihe);
-    // Back to the old place, not to the end: the list is sorted, and
-    // whoever takes a product out looks for it where it stood before.
-    const nachbar = [...ziel.children].find(
-      (kind) => Number(kind.dataset.reihe) > reihe,
-    );
-    ziel.insertBefore(zeile, nachbar ?? null);
-  }
+  // Every row stands in the column it belongs to, back at its old place
+  // ('shared.js').
+  const einsortieren = window.einsortieren;
 
   function verteilen() {
     for (const zeile of zeilen) {

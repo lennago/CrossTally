@@ -30,19 +30,8 @@
  */
 (function () {
   const SCHLUESSEL = "ansicht:";
-  // The check list remembers its state beyond the tab: there work goes on
-  // over days ('data-ansicht-dauerhaft', 'InventurPruefenView._ansicht').
-  const speicher = ablage();
-
-  function ablage() {
-    try {
-      return document.querySelector("[data-ansicht-dauerhaft]")
-        ? window.localStorage
-        : window.sessionStorage;
-    } catch (fehler) {
-      return null;
-    }
-  }
+  // The check list remembers its state beyond the tab ('shared.js').
+  const speicher = window.ansichtsablage();
 
   //: Only pages with a filter form remember their query. Elsewhere something
   //: else is in the address (say the origin 'von') that a breadcrumb link
@@ -50,9 +39,9 @@
   const filterbar = !!document.querySelector("form[data-filter]");
 
   // The breadcrumbs lead to ordinary lists. Their state lies per tab.
-  function lesen(pfad, ablage = window.sessionStorage) {
+  function lesen(pfad, speicherOrt = window.sessionStorage) {
     try {
-      return JSON.parse(ablage.getItem(SCHLUESSEL + pfad));
+      return JSON.parse(speicherOrt.getItem(SCHLUESSEL + pfad));
     } catch (fehler) {
       // Blocked storage or nonsense in it: then without memory.
       return null;

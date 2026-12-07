@@ -79,7 +79,7 @@ class GemeinsameHilfenZuerst(AngemeldeteSeiten):
     HILFE = re.compile(
         r"\b(?:imHintergrund|csrfMarke|seiteHolen|ersetzen|schleier|meldungZeigen"
         r"|vorDemErsetzen|ersetzenAbwarten|beiAbmeldung|abgemeldetGehen|abmeldungAbholen"
-        r"|umrechnungRichten)\b"
+        r"|umrechnungRichten|ansichtsablage|einsortieren)\b"
     )
 
     def nutzer(self) -> list[str]:
