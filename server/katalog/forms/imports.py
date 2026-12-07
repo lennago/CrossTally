@@ -37,6 +37,7 @@ from ..models import (
     braucht_faktor,
     einheit_gebunden,
     einheit_kurz,
+    faktor_fehlt,
 )
 
 
@@ -556,15 +557,7 @@ class ImportZeileForm(forms.Form):
         ):
             self.add_error(
                 "faktor_zur_ware",
-                _(
-                    "Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. Wie "
-                    "viele %(ware)s ein %(haus)s ist, weiß nur, wer die Ware kennt."
-                )
-                % {
-                    "name": ware.name,
-                    "ware": ware.basiseinheit.kurz,
-                    "haus": einheit_kurz(daten["einheit"]),
-                },
+                faktor_fehlt(ware.name, ware.basiseinheit.kurz, einheit_kurz(daten["einheit"])),
             )
 
     @property

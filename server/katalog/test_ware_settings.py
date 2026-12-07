@@ -252,7 +252,7 @@ class EinstellungenDerWare(AngemeldeteSeiten):
     def test_behaelter_ohne_wiegen_werden_abgewiesen(self):
         antwort = self.speichern(behaelter=[str(self.schale.pk)])
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "Behälter gehören zum Wiegen.")
+        self.assertContains(antwort, "Behälter gibt es nur beim Wiegen.")
         self.assertFalse(self.ware.behaelter.exists())
 
     # -- When the settings do not count --------------------------------------

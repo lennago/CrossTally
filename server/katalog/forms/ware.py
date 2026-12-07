@@ -13,6 +13,7 @@ from django_project.labels import Beschriftung
 
 from ..models import (
     ARTIKELNAME_LAENGE,
+    BEHAELTER_NUR_BEIM_WIEGEN,
     FAKTOR_MINDESTENS,
     FAKTOR_NACHKOMMASTELLEN,
     FAKTOR_STELLEN_GESAMT,
@@ -222,10 +223,7 @@ class WareForm(forms.ModelForm):
         einheit = self.einheit(daten)
 
         if not abwiegbar and daten.get("behaelter"):
-            self.add_error(
-                "behaelter",
-                _("Behälter gehören zum Wiegen. Ohne den Haken bleiben sie leer."),
-            )
+            self.add_error("behaelter", BEHAELTER_NUR_BEIM_WIEGEN)
 
         # The scale delivers grams. For anything but mass it needs to know
         # what a unit weighs, and the field for that is the one place to say it.

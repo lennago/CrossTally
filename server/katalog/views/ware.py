@@ -41,6 +41,7 @@ from ..forms import (
     WareZusammenfuehrenForm,
 )
 from ..models import (
+    BEHAELTER_NUR_BEIM_WIEGEN,
     FAKTOR_MINDESTENS,
     SICHTBAR,
     Artikelstatus,
@@ -639,11 +640,7 @@ class WareBehaelterView(Zeilenaktion):
     def ausfuehren(self, satz: Ware) -> None:
         request, ware = self.request, satz
         if not ware.abwiegbar:
-            messages.error(
-                request,
-                _("„%(ware)s“ wird nicht abgewogen. Behälter haben dort keinen Zweck.")
-                % {"ware": ware.name},
-            )
+            messages.error(request, BEHAELTER_NUR_BEIM_WIEGEN)
             return
 
         # 'getlist' delivers text from the form. Anything that is not a number

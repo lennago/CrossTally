@@ -33,6 +33,11 @@ ANTEILE_NUR_BEIM_WIEGEN = _(
     "In %(einheit)s wird abgezählt, nicht gewogen. Anteile in Prozent gibt es nur beim Wiegen."
 )
 
+#: The same for containers, from the model and from the form ('RezepturartikelRegeln').
+REZEPTUR_BEHAELTER_NUR_BEIM_WIEGEN = _(
+    "In %(einheit)s wird abgezählt, nicht gewogen. Behälter gibt es nur beim Wiegen."
+)
+
 
 class Rezepturartikel(Artikel):
     """Composite article that exists only for counting.
@@ -131,10 +136,7 @@ class Rezepturartikel(Artikel):
         if self.pk and not self.wird_gewogen and self.behaelter.exists():
             raise ValidationError(
                 {
-                    "basiseinheit": _(
-                        "In %(einheit)s wird gezählt, nicht gewogen. Dann dürfen keine "
-                        "Behälter zugeordnet sein."
-                    )
+                    "basiseinheit": REZEPTUR_BEHAELTER_NUR_BEIM_WIEGEN
                     % {"einheit": self.basiseinheit.kurz}
                 }
             )

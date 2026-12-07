@@ -28,6 +28,7 @@ from ..models import (
     Inventurart,
     Ware,
     Warengruppe,
+    faktor_fehlt,
     menge_kurz,
     neue_art_ans_ende,
 )
@@ -262,18 +263,7 @@ class HausartikelForm(forms.ModelForm):
             daten["faktor_zur_ware"] = None
         elif daten.get("faktor_zur_ware") is None and not self.has_error("faktor_zur_ware"):
             self.add_error(
-                "faktor_zur_ware",
-                _(
-                    "%(haus)s zählt in %(einheit)s, „%(ware)s“ wird in %(wareneinheit)s "
-                    "geführt. Wie viele %(wareneinheit)s eine Einheit in %(einheit)s ist, "
-                    "weiß nur, wer die Ware kennt."
-                )
-                % {
-                    "haus": self.haus,
-                    "einheit": einheit.kurz,
-                    "ware": ware.name,
-                    "wareneinheit": ware.basiseinheit.kurz,
-                },
+                "faktor_zur_ware", faktor_fehlt(ware.name, ware.basiseinheit.kurz, einheit.kurz)
             )
 
     def _eindeutigkeit_pruefen(self, daten: dict) -> None:

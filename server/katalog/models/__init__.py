@@ -7,12 +7,14 @@ a method, the import stands there, with a reason.
 """
 
 from .artikel import (
+    FAKTOR_KENNT_DIE_WARE,
     IN_LAUFENDER_INVENTUR,
     Artikel,
     Hausartikel,
     artikel_sperren,
     einheit_gebunden,
     ergebnisfaktor_zu_gross,
+    faktor_fehlt,
     nummer_sortierschluessel,
     zaehlpositionen_sperren,
 )
@@ -59,6 +61,7 @@ from .inventurart import (
 )
 from .rezeptur import (
     ANTEILE_NUR_BEIM_WIEGEN,
+    REZEPTUR_BEHAELTER_NUR_BEIM_WIEGEN,
     REZEPTUR_HOECHSTMENGE,
     REZEPTUR_STELLEN,
     Rezepturartikel,
@@ -94,6 +97,7 @@ from .units import (
     umrechnung,
 )
 from .ware import (
+    BEHAELTER_NUR_BEIM_WIEGEN,
     EINZELN,
     EINZELN_NAME,
     GEBINDE_HOECHSTMENGE,
@@ -116,6 +120,8 @@ from .warenfamilie import UNVERAENDERT, Warenfamilie
 from .warengruppe import WARENGRUPPENNAME_LAENGE, Warengruppe
 
 __all__ = [
+    "FAKTOR_KENNT_DIE_WARE",
+    "faktor_fehlt",
     "ARTIKELNAME_LAENGE",
     "ARTIKELNUMMER_LAENGE",
     "GANZE_WARE",
@@ -136,6 +142,8 @@ __all__ = [
     "braucht_faktor",
     "geltung_fehlt",
     "ANTEILE_NUR_BEIM_WIEGEN",
+    "BEHAELTER_NUR_BEIM_WIEGEN",
+    "REZEPTUR_BEHAELTER_NUR_BEIM_WIEGEN",
     "IN_LAUFENDER_INVENTUR",
     "AUSGESCHIEDEN",
     "Artikel",

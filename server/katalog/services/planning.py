@@ -32,6 +32,7 @@ from ..models import (
     Ware,
     braucht_faktor,
     einheit_kurz,
+    faktor_fehlt,
     menge_kurz,
 )
 from .base import (
@@ -645,15 +646,12 @@ def _umrechnung_anmerken(
         if haus is None or ware is None or not braucht_faktor(haus.dimension, ware.dimension):
             continue
         satz.hinweise.append(
-            _(
-                "Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. Bitte die "
-                "Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
+            faktor_fehlt(
+                register.namen[satz.ware_pk or 0],
+                ware.kurz,
+                haus.kurz,
+                _("Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"),
             )
-            % {
-                "name": register.namen[satz.ware_pk or 0],
-                "ware": ware.kurz,
-                "haus": haus.kurz,
-            }
         )
         if satz.faktor_zur_ware is not None:
             satz.hinweise[-1] += " " + _("Hinterlegt ist %(faktor)s.") % {

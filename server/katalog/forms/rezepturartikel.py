@@ -15,6 +15,7 @@ from django_project.mixin_bases import ModellformularBasis
 
 from ..models import (
     ANTEILE_NUR_BEIM_WIEGEN,
+    REZEPTUR_BEHAELTER_NUR_BEIM_WIEGEN,
     Behaelter,
     Dimension,
     Rezepturartikel,
@@ -52,8 +53,7 @@ class RezepturartikelRegeln(ModellformularBasis):
         if einheit and einheit.dimension != Dimension.MASSE and daten.get("behaelter"):
             self.add_error(
                 "behaelter",
-                _("In %(einheit)s wird abgezählt, nicht gewogen. Behälter bleiben hier leer.")
-                % {"einheit": einheit.kurz},
+                REZEPTUR_BEHAELTER_NUR_BEIM_WIEGEN % {"einheit": einheit.kurz},
             )
         # The model says the same. Here so the message stands at the box, not
         # at the top of the form.

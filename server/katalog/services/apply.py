@@ -33,6 +33,7 @@ from ..models import (
     artikel_sperren,
     braucht_faktor,
     einheit_kurz,
+    faktor_fehlt,
     faktor_gerundet,
     gebindemengen_umrechnen,
     neue_art_ans_ende,
@@ -182,15 +183,15 @@ def _einheit_der_zeile(
     faktor = umrechnung(einheit, wareneinheit, zeile.get("faktor_zur_ware"))
     if faktor is None:
         bericht.fehler.append(
-            _(
-                "%(nummer)s: Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. "
-                "Ohne die Umrechnung wurde die Zeile nicht übernommen."
-            )
+            _("%(nummer)s: %(meldung)s")
             % {
                 "nummer": zeile["artikelnummer"],
-                "name": ware.name,
-                "ware": wareneinheit.kurz,
-                "haus": einheit.kurz,
+                "meldung": faktor_fehlt(
+                    ware.name,
+                    wareneinheit.kurz,
+                    einheit.kurz,
+                    _("Ohne die Umrechnung wurde die Zeile nicht übernommen."),
+                ),
             }
         )
         return None, None
@@ -789,15 +790,15 @@ def _einheit_setzen(
     )
     if faktor is None:
         bericht.fehler.append(
-            _(
-                "%(nummer)s: Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s "
-                "geführt. Ohne die Umrechnung blieb der Satz, wie er war."
-            )
+            _("%(nummer)s: %(meldung)s")
             % {
                 "nummer": artikel.artikelnummer,
-                "name": ware.name,
-                "ware": ware.basiseinheit.kurz,
-                "haus": einheit_kurz(artikel.basiseinheit.kennung),
+                "meldung": faktor_fehlt(
+                    ware.name,
+                    ware.basiseinheit.kurz,
+                    einheit_kurz(artikel.basiseinheit.kennung),
+                    _("Ohne die Umrechnung blieb der Satz, wie er war."),
+                ),
             }
         )
         return False
