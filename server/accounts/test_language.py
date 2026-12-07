@@ -16,6 +16,10 @@ class SprachwahlAmKonto(TestCase):
         self.user = administrator()
         self.client.force_login(self.user)
 
+    def test_die_wahl_am_konto_sind_die_sprachen_der_anwendung(self):
+        """'LANGUAGES' is the one list. The choices repeat it only for the migration."""
+        self.assertEqual([(code, str(name)) for code, name in Sprache.choices], settings.LANGUAGES)
+
     def test_voreingestellt_ist_deutsch(self):
         self.assertEqual(self.user.sprache, Sprache.DEUTSCH)
 
