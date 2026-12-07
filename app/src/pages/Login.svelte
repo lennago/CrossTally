@@ -4,7 +4,7 @@
     import { t } from "../services/language.svelte.js";
     import { passkeysAvailable, wasCancelled } from "../services/passkey.js";
 
-    let { done, pending = 0 } = $props();
+    let { ondone, pending = 0 } = $props();
     let username = $state("");
     let password = $state("");
     let error = $state("");
@@ -29,7 +29,7 @@
             const who = withPasskey
                 ? await signInWithPasskey({ discard })
                 : await signIn(username, password, { discard });
-            done(who);
+            ondone(who);
             foreign = null;
         } catch (cause) {
             if (cause instanceof ForeignEntries) {

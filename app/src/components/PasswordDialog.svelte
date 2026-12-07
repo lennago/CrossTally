@@ -23,9 +23,9 @@
     let {
         username,
         //: The sign-in no longer applies: the frame leads to the login form.
-        //: Told upwards like 'close', so the dialog needs no shared state for it.
+        //: Told upwards like 'onclose', so the dialog needs no shared state for it.
         onsignedout,
-        close,
+        onclose,
     } = $props();
 
     let oldPassword = $state("");
@@ -68,7 +68,7 @@
             // The sign-in no longer applies. The login form is the way on,
             // and after it this dialog should not stand there again.
             onsignedout?.();
-            close();
+            onclose();
             return;
         }
         oldErrors = found.errors.altes_passwort;
@@ -80,7 +80,7 @@
 <Dialog
     label={t("password.title")}
     closeText={changed ? t("password.close") : t("password.cancel")}
-    {close}
+    {onclose}
 >
     {#if changed}
         <p class="done" role="status">{t("password.changed")}</p>

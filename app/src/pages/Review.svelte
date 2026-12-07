@@ -640,7 +640,7 @@
     <Dialog
         label={t("review.note_remove_sure", { name: row.name })}
         closeText={t("header.cancel")}
-        close={() => (removing = null)}
+        onclose={() => (removing = null)}
     >
         <div class="removal">
             <p class="quoted">{row.notiz}</p>

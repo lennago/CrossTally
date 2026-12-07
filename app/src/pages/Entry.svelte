@@ -69,7 +69,7 @@
     import { t } from "../services/language.svelte.js";
     import { packName, unitText } from "../services/units.js";
 
-    let { locationId, articleId, done, toNext } = $props();
+    let { locationId, articleId, ondone, onnext } = $props();
 
     let article = $derived(articleFromMasterData(articleId));
     let location = $derived(locationFromMasterData(locationId));
@@ -227,8 +227,8 @@
             }
             return;
         }
-        if (goal) toNext(goal.id);
-        else done();
+        if (goal) onnext(goal.id);
+        else ondone();
     }
 
     // The goal is fixed before saving: whoever removes all rows here

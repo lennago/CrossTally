@@ -52,12 +52,12 @@
     //: name and its links from there itself.
     let {
         me = null,
-        signOut,
+        onsignout,
         unsent = 0,
-        sync,
-        changePassword,
-        changeEmail,
-        managePasskeys,
+        onsync,
+        onchangepassword,
+        onchangeemail,
+        onmanagepasskeys,
         online = true,
         onclose,
     } = $props();
@@ -131,13 +131,13 @@
     async function signOutAsked() {
         await countWaiting();
         if (counted > 0 || unsaved > 0) asked = true;
-        else signOut();
+        else onsignout();
     }
 
     async function syncNow() {
         syncing = true;
         try {
-            await sync();
+            await onsync();
         } finally {
             await countWaiting();
             syncing = false;
@@ -152,7 +152,7 @@
      */
     async function switchLanguage(choice) {
         const me = await chooseLanguage(choice);
-        if (me && sync) await sync();
+        if (me && onsync) await onsync();
     }
 </script>
 
@@ -185,7 +185,7 @@
                     {syncing ? t("account.syncing") : t("account.sync_now")}
                 </button>
             {/if}
-            <button class="delete" onclick={signOut}>{t("account.sign_out_anyway")}</button>
+            <button class="delete" onclick={onsignout}>{t("account.sign_out_anyway")}</button>
         </div>
     {/if}
     <div class="choices" role="group" aria-label={t("appearance.title")}>
@@ -213,11 +213,11 @@
             </button>
         {/each}
     </div>
-    <button class="wide" onclick={changePassword}>{t("account.change_password")}</button>
-    <button class="wide" onclick={changeEmail}>{t("account.change_email")}</button>
+    <button class="wide" onclick={onchangepassword}>{t("account.change_password")}</button>
+    <button class="wide" onclick={onchangeemail}>{t("account.change_email")}</button>
     <!-- Only where the browser can: elsewhere the dialog could only say no. -->
-    {#if managePasskeys}
-        <button class="wide" onclick={managePasskeys}>{t("account.passkeys")}</button>
+    {#if onmanagepasskeys}
+        <button class="wide" onclick={onmanagepasskeys}>{t("account.passkeys")}</button>
     {/if}
     {#if feedbackHref}
         <a class="wide feedback" href={feedbackHref}>{t("account.feedback")}</a>

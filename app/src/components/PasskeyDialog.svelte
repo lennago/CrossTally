@@ -46,9 +46,9 @@
         //: Whether the account signs in with a password. Without one a passkey confirms.
         hasPassword = true,
         //: The sign-in no longer applies: the frame leads to the login form.
-        //: Told upwards like 'close', so the dialog needs no shared state for it.
+        //: Told upwards like 'onclose', so the dialog needs no shared state for it.
         onsignedout,
-        close,
+        onclose,
     } = $props();
 
     //: What the server wants where the device thought otherwise ('formErrors'):
@@ -205,7 +205,7 @@
         });
         if (found.signedOut) {
             onsignedout?.();
-            close();
+            onclose();
             return;
         }
         if (found.reveal.includes("passwort")) passwordWanted = true;
@@ -266,7 +266,7 @@
     {/if}
 {/snippet}
 
-<Dialog label={t("passkey.title")} closeText={t("passkey.close")} {close}>
+<Dialog label={t("passkey.title")} closeText={t("passkey.close")} {onclose}>
     <div class="body">
         <p class="small">{t("passkey.hint")}</p>
 

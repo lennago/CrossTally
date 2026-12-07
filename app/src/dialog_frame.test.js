@@ -67,7 +67,7 @@ const DIALOGS = [
     {
         name: "ArticleSearch",
         component: ArticleSearch,
-        props: { existing: [], all: [], choose: () => {} },
+        props: { existing: [], all: [], onchoose: () => {} },
         label: "Artikel suchen",
         // The header says what the window is for, the name what one does in it.
         title: "Artikel hinzufügen",
@@ -118,7 +118,7 @@ const signedOut = vi.fn();
 function open(entry, close = vi.fn()) {
     shown = mount(entry.component, {
         target,
-        props: { ...entry.props, onsignedout: signedOut, close },
+        props: { ...entry.props, onsignedout: signedOut, onclose: close },
     });
     flushSync();
     return close;

@@ -15,7 +15,7 @@
      */
     import { t } from "../services/language.svelte.js";
 
-    let { canGoBack = false, cancellable = false, back, cancel } = $props();
+    let { canGoBack = false, cancellable = false, onback, oncancel } = $props();
 
     let visible = $derived(canGoBack || cancellable);
     let height = $state(0);
@@ -34,13 +34,13 @@
 {#if visible}
     <nav class="nav" bind:clientHeight={height}>
         {#if canGoBack}
-            <button class="back" onclick={back}>
+            <button class="back" onclick={onback}>
                 <span aria-hidden="true">‹</span>
                 {t("header.back")}
             </button>
         {/if}
         {#if cancellable}
-            <button class="cancel" onclick={cancel}>{t("header.cancel")}</button>
+            <button class="cancel" onclick={oncancel}>{t("header.cancel")}</button>
         {/if}
     </nav>
 {/if}

@@ -354,7 +354,7 @@
 {:else if !signedIn}
     <Login
         pending={counting.pending}
-        done={(who) => {
+        ondone={(who) => {
             // Another account than the one whose sign-in expired: what stands in
             // memory is the previous one's. The sign-in cleared its storage, this
             // goes the same way, as on signing out. Until 10/2026 it showed until
@@ -371,24 +371,24 @@
         {subtitle}
         accountName={displayName(me) || t("header.account")}
         menuOpen={overlay === "menu"}
-        menu={() => show(overlay === "menu" ? null : "menu")}
-        sync={() => show("sync")}
-        refresh={() => refresh({ masterData: true, review: reviewing })}
+        onmenu={() => show(overlay === "menu" ? null : "menu")}
+        onsync={() => show("sync")}
+        onrefresh={() => refresh({ masterData: true, review: reviewing })}
     />
 
     <DemoBanner visible={me?.demo === true} />
 
-    <NavBar canGoBack={parts.length > 0} {cancellable} back={backFromHere} cancel={up} />
+    <NavBar canGoBack={parts.length > 0} {cancellable} onback={backFromHere} oncancel={up} />
 
     {#if overlay === "menu"}
         <AccountMenu
             {me}
-            signOut={signOutAndBack}
+            onsignout={signOutAndBack}
             unsent={counting.pending + counting.quantityConflicts}
-            sync={refresh}
-            changePassword={() => show("password")}
-            changeEmail={() => show("email")}
-            managePasskeys={passkeysAvailable() ? () => show("passkeys") : null}
+            onsync={refresh}
+            onchangepassword={() => show("password")}
+            onchangeemail={() => show("email")}
+            onmanagepasskeys={passkeysAvailable() ? () => show("passkeys") : null}
             online={counting.online}
             onclose={() => show()}
         />
@@ -442,7 +442,7 @@
             <!-- Per article a fresh form: draft, error message and the guard on
                  the way back belong to the article, not to the view. -->
             {#key articleId}
-                <Entry {locationId} {articleId} done={up} {toNext} />
+                <Entry {locationId} {articleId} ondone={up} onnext={toNext} />
             {/key}
         {:else if reviewing}
             <!-- Managers decide whether the difference is typed in by hand,
@@ -486,11 +486,11 @@
     {/if}
 
     {#if overlay === "sync"}
-        <SyncDialog close={() => show()} />
+        <SyncDialog onclose={() => show()} />
     {/if}
 
     {#if overlay === "password"}
-        <PasswordDialog username={me?.benutzername} onsignedout={toLogin} close={() => show()} />
+        <PasswordDialog username={me?.benutzername} onsignedout={toLogin} onclose={() => show()} />
     {/if}
 
     {#if overlay === "email"}
@@ -502,9 +502,9 @@
             email={me?.email}
             hasPassword={me?.hat_passwort !== false}
             confirms={me?.mail !== false}
-            changed={() => void refreshAccount()}
+            onchanged={() => void refreshAccount()}
             onsignedout={toLogin}
-            close={() => show()}
+            onclose={() => show()}
         />
     {/if}
 
@@ -515,7 +515,7 @@
             username={me?.benutzername}
             hasPassword={me?.hat_passwort !== false}
             onsignedout={toLogin}
-            close={() => show()}
+            onclose={() => show()}
         />
     {/if}
 
@@ -525,8 +525,8 @@
             all={counting.masterData?.artikel ?? []}
             types={counting.inventory?.inventurarten ?? []}
             allTypes={counting.masterData?.inventurarten ?? []}
-            choose={chooseArticle}
-            close={() => show()}
+            onchoose={chooseArticle}
+            onclose={() => show()}
         />
     {/if}
 {/if}

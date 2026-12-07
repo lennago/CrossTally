@@ -31,11 +31,11 @@
         hasPassword = true,
         //: Whether a mail server exists. Without one the address applies at once.
         confirms = true,
-        changed,
+        onchanged,
         //: The sign-in no longer applies: the frame leads to the login form.
-        //: Told upwards like 'close', so the dialog needs no shared state for it.
+        //: Told upwards like 'onclose', so the dialog needs no shared state for it.
         onsignedout,
-        close,
+        onclose,
     } = $props();
 
     //: What the server wants where the device thought otherwise ('formErrors'):
@@ -61,7 +61,7 @@
         try {
             const answer = await changeEmail(address.trim(), asksPassword ? password : undefined);
             done = { email: answer?.email ?? address.trim(), confirms: answer?.bestaetigung };
-            if (!done.confirms) changed?.();
+            if (!done.confirms) onchanged?.();
         } catch (cause) {
             explain(cause);
         } finally {
@@ -88,7 +88,7 @@
             // The sign-in no longer applies. The login form is the way on,
             // and after it this dialog should not stand there again.
             onsignedout?.();
-            close();
+            onclose();
             return;
         }
         if (found.reveal.includes("passwort")) passwordWanted = true;
@@ -103,7 +103,7 @@
     }
 </script>
 
-<Dialog label={t("email.title")} closeText={done ? t("email.close") : t("email.cancel")} {close}>
+<Dialog label={t("email.title")} closeText={done ? t("email.close") : t("email.cancel")} {onclose}>
     {#if done}
         <p class="done" role="status">
             {done.confirms
