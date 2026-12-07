@@ -26,6 +26,13 @@ ADMIN_URL_PLATZHALTER = "a-path-of-your-own/"
 #: visitors get a 404 there ('middleware.py').
 ADMIN_URL = env.str("ADMIN_URL")
 
+# The languages of the application, and the one list of them: the account's
+# choice ('accounts.models.Sprache'), the shipped mail texts and the checks
+# here read it. Exactly these two. Without the list Django would allow every
+# language it ships a catalog for, and an unknown code on the account would go
+# unnoticed.
+LANGUAGES = [("de", "Deutsch"), ("en", "English")]
+
 # Checked at start, like the key of the backups below. Empty, the admin took
 # over the start page. Without the closing slash its sign-in page was called
 # '/pathlogin/'. With a leading one it answered only at '//path/', without
@@ -51,7 +58,7 @@ _admin_pfad = "/" + ADMIN_URL
 if _frei := next(
     (
         praefix
-        for sprache in ("de", "en")
+        for sprache, _name in LANGUAGES
         for praefix in freie_praefixe(sprache)
         if _admin_pfad.startswith(praefix) or praefix.startswith(_admin_pfad)
     ),
@@ -296,10 +303,6 @@ AUTH_PASSWORD_VALIDATORS = [
 # behind the version, and without this the administration would read "Run"
 # instead of "Ausführen".
 LOCALE_PATHS = [BASE_DIR / "locale"]
-
-# Exactly these two. Without the list Django would allow every language it
-# ships a catalog for, and an unknown code on the account would go unnoticed.
-LANGUAGES = [("de", "Deutsch"), ("en", "English")]
 
 # The server's language. It applies where nobody is signed in (login form,
 # error pages), and it is the default for every new account

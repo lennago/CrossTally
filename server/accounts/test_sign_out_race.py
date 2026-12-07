@@ -31,7 +31,7 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts import passkey as website_passkey
-from accounts import sign_out
+from accounts import passkey_views, sign_out
 from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
 from accounts.test_passkey import Authenticator
@@ -428,7 +428,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
     def test_eine_anmeldung_auf_der_website_wird_beendet(self):
         """The same on the website: the session of the sign-in ends with the removal."""
         browser, anmelden = self.auf_der_website()
-        ergebnis = self.gleichzeitig(anmelden, self.entfernen, (website_passkey, "login"))
+        ergebnis = self.gleichzeitig(anmelden, self.entfernen, (passkey_views, "login"))
 
         # 400 where the removal ended the session before the middleware saved
         # it once more ('SessionInterrupted'). Which comes first is left open.

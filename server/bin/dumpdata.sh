@@ -14,12 +14,20 @@ cd "$(dirname "$0")/.."
 ziel="data/backups"
 mkdir -p "$ziel"
 
+# Into memory first, as bin/full-dumpdata.sh does. A dump that breaks off
+# stops the script here. Piped straight into 'backup store', its first half
+# got the final name, because the store cannot tell a whole dump from half a
+# one, and bin/loaddata.sh without an argument takes the last one by name.
+inhalt="$(
+    .venv/bin/python manage.py dumpdata katalog organisation \
+        --natural-foreign --natural-primary --indent 2
+)"
+
 # 'backup store' writes into a side file first and renames: a run that fails
 # must not destroy the previous backup or leave half a one behind. It prints
 # the name it wrote, with the ending that says which kind of file it is.
 stand="$(
-    .venv/bin/python manage.py dumpdata katalog organisation \
-        --natural-foreign --natural-primary --indent 2 |
+    printf '%s\n' "$inhalt" |
         .venv/bin/python manage.py backup store "$ziel/stand_$(date +%Y-%m-%d_%H-%M-%S)"
 )"
 

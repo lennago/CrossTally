@@ -1,3 +1,12 @@
+"""The pages of houses, areas and locations.
+
+The models of 'organisation' know nothing of the catalog, which builds on
+them. The pages do: a house shows its articles, the list of houses their
+numbers per status and type, a location what is expected there. So this
+module imports 'katalog' openly, and a change at 'Hausartikel', 'Erwartung'
+or 'SICHTBAR' shows up here in ruff and pyright.
+"""
+
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q, QuerySet
@@ -16,6 +25,7 @@ from django.views.generic.edit import FormMixin
 from django_project.columns import SpaltenMixin
 from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import HAEUSER, PfadMixin, Station
+from katalog.models import SICHTBAR, Artikelstatus, Erwartung, Hausartikel, Inventurart
 
 from .forms import BereichForm, HausForm, OrtForm
 from .models import Bereich, Haus, Ort, orte_der_bereiche_sperren
@@ -45,15 +55,7 @@ def mit_artikelzahlen(queryset: QuerySet[Haus]) -> QuerySet[Haus]:
     Inactive and discontinued stand on their own: the discontinued were always
     part of the total, one just could not tell how much of it is over, in one
     of the houses a quarter.
-
-    The catalog is only fetched here: 'organisation' does not depend on
-    'katalog', and for a display number that should not change.
     """
-    from katalog.models import (  # noqa: PLC0415
-        SICHTBAR,
-        Artikelstatus,
-    )
-
     aktiv = Q(hausartikel__aktiv=True)
 
     def mit_status(status):
@@ -77,8 +79,6 @@ def arten_zahlen(haeuser) -> None:
     houses. Not as an annotation: there are as many types as someone
     creates, and one column each would not fit into the list.
     """
-    from katalog.models import Hausartikel, Inventurart  # noqa: PLC0415
-
     haeuser = list(haeuser)
     arten = list(Inventurart.objects.all())
     zahlen = {
@@ -152,10 +152,6 @@ class HausDetailView(FormMixin, DetailView):
     VORSCHAU = 10
 
     def get_context_data(self, **kwargs):
-        # Imported late: 'organisation' does not depend on 'katalog', here it is
-        # only about displaying the articles of this house.
-        from katalog.models import SICHTBAR, Hausartikel  # noqa: PLC0415
-
         artikel = Hausartikel.objects.filter(haus=self.object, status__in=SICHTBAR)
         zahlen = {
             name: getattr(self.object, name)
@@ -322,8 +318,6 @@ def ort_mit_zaehlliste() -> QuerySet[Ort]:
     The descent to 'hausartikel'/'rezepturartikel' is loaded along, so
     'Artikel.konkret()' in the template triggers no query per row.
     """
-    from katalog.models import Erwartung  # noqa: PLC0415
-
     return Ort.objects.select_related("bereich__haus").prefetch_related(
         Prefetch(
             "erwartungen",

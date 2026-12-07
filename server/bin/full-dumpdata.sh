@@ -16,8 +16,9 @@ mkdir -p "$ziel"
 
 # Into memory first, as the button does: the readable state never lies on the
 # disk. A dump that breaks off stops the script here. Piped straight into
-# 'backup store', its first half got the final name (until 10/2026), because
-# the store cannot tell a whole dump from half a one.
+# 'backup store', its first half got the final name, because the store cannot
+# tell a whole dump from half a one. bin/dumpdata.sh does the same
+# ('django_project/test_dump_scripts.py').
 inhalt="$(
     .venv/bin/python manage.py dumpdata accounts.CustomUser accounts.Passkey \
         accounts.Anmeldeversuch katalog organisation inventur demo.Demokennzeichen \

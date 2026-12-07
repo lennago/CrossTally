@@ -52,7 +52,7 @@
   }
 
   // Marked as a script's request like every other ('shared.js'). Without a
-  // session the server answers 401 ('NurAngemeldet' in 'accounts/passkey.py')
+  // session the server answers 401 ('NurAngemeldet' in 'django_project/views.py')
   // and no longer knows the account's language: the page names what this
   // step says then ('abgemeldet').
   async function senden(adresse, daten, abgemeldet = TEXT.abgemeldet) {

@@ -1,16 +1,21 @@
-"""The administration writes what its page changed, under the locks every other path takes.
+"""A page writes what the person changed on it, not what it showed.
 
-Django's change page reads its row without a lock, compares the sent form
-with the row as it stands when the form comes back, and saves the row whole,
-its relations to many as the page showed them. Where the app or the website
-writes the same rows, that put back what they wrote while the page was open
-(until 10/2026: quantities of count positions, counters of an inventory).
-The administration deletes under the same rule ('deletion.VerwaltungSperrtZuerst').
+Django compares a sent form with the row as it stands when the form comes
+back, and saves the row whole, its relations to many as the page showed them.
+Where the app, the website or another page writes the same rows while the
+page is open, that put back what they wrote (until 10/2026: quantities of
+count positions, counters of an inventory, a deactivated account). With the
+shown value along ('show_hidden_initial') a change is what the person
+changed. The administration's pages use 'NurGeaendertesSchreiben', the
+account forms of both the site and the administration 'gezeigter_wert' and
+'beziehung_angleichen'. The administration deletes under the same rule
+('deletion.VerwaltungSperrtZuerst').
 """
 
 from django.contrib import messages
 from django.contrib.admin.options import csrf_protect_m
 from django.contrib.admin.utils import unquote
+from django.core.exceptions import ValidationError
 from django.db import router, transaction
 from django.http import HttpResponseRedirect
 
@@ -103,12 +108,12 @@ class NurGeaendertesSchreiben(ModelAdminBasis):
         beziehungen = {feld.name for feld in form.instance._meta.many_to_many}
         for name in form.changed_data:
             if name in beziehungen:
-                _beziehung_angleichen(form, name)
+                beziehung_angleichen(form, name)
         for formset in formsets:
             self.save_formset(request, form, formset, change=change)
 
 
-def _beziehung_angleichen(form, name: str) -> None:
+def beziehung_angleichen(form, name: str) -> None:
     """Adds what the person ticked and takes out what they unticked, against what the page showed.
 
     Django's 'save_m2m' sets the relation to the sent list, and an entry
@@ -128,3 +133,33 @@ def _beziehung_angleichen(form, name: str) -> None:
         beziehung.add(*neu)
     if weg := gezeigt - gewaehlt:
         beziehung.remove(*wahlmenge(form, name).filter(pk__in=weg))
+
+
+#: What 'gezeigter_wert' gives back for a shown value its field does not take.
+UNLESBAR = object()
+
+
+def gezeigt_gesendet(form) -> bool:
+    """Whether the sent form says what its page showed, beside what the person sent.
+
+    A page rendered with 'show_hidden_initial' sends it for every field. A
+    request without it (a script, an older page) is judged by the row as it
+    stands, as Django does without the shown value.
+    """
+    return form.is_bound and any(form[name].html_initial_name in form.data for name in form.fields)
+
+
+def gezeigter_wert(form, name: str):
+    """The value field 'name' showed on the page, cleaned as the field cleans what is sent.
+
+    'UNLESBAR' where the field does not take it. Django counts such a field as
+    changed, and so does whoever compares with this.
+    """
+    feld = form.fields[name]
+    roh = feld.hidden_widget().value_from_datadict(
+        form.data, form.files, form[name].html_initial_name
+    )
+    try:
+        return feld.clean(roh)
+    except ValidationError:
+        return UNLESBAR

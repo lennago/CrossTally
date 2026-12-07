@@ -1,17 +1,20 @@
 """What the views of all apps share.
 
 The return after an action, the frame of the row buttons, lists with a
-filter form and forms with inline formsets. The module lies in the project
+filter form, forms with inline formsets, and views a script calls
+('NurAngemeldet'). The module lies in the project
 package because catalog and inventory both build on it. The inventory should
 not reach into the catalog's views for that.
 """
 
+from http import HTTPStatus
 from typing import Any
 
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language
@@ -22,6 +25,7 @@ from django.views.generic.detail import SingleObjectMixin
 from organisation.models import Erscheinungsbild
 
 from .list_filters import ListenFilterForm
+from .middleware import im_hintergrund
 from .mixin_bases import AnsichtBasis, ModellformularAnsichtBasis
 from .textformat import als_html
 
@@ -69,6 +73,22 @@ def sicheres_ziel(request, ziel: str) -> str:
     ):
         return ziel
     return ""
+
+
+class NurAngemeldet(LoginRequiredMixin, AnsichtBasis):
+    """'LoginRequiredMixin', but a script hears 401 and not the sign-in page.
+
+    For every view under '/accounts/' that a script calls ('im_hintergrund').
+    'fetch' follows the redirect by itself, and the sign-in page answers 200:
+    the script would take that page for its answer. The text for the 401
+    stands in the page, in its language ('components/passkey_script.html'),
+    because without a session the server no longer knows the account's.
+    """
+
+    def handle_no_permission(self):
+        if im_hintergrund(self.request) and not self.request.user.is_authenticated:
+            return HttpResponse(status=HTTPStatus.UNAUTHORIZED)
+        return super().handle_no_permission()
 
 
 def fehler_melden(request, fehler: ValidationError) -> None:

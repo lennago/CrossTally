@@ -19,11 +19,11 @@ from django.db import connection
 from django.test import Client, TransactionTestCase
 from django.urls import reverse
 
+from accounts import passkey as website_passkey
 from accounts import views as konto_ansichten
 from accounts.admin import CustomUserAdmin
 from accounts.models import CustomUser, Passkey
 from accounts.test_notification import formular, verwaltungsformular
-from api import passkey as api_passkey
 from api.test_closing_race import _bis_jemand_wartet
 from api.test_passkey import in_der_app_entfernen
 from django_project.roles import administratoren
@@ -50,7 +50,7 @@ class ZweiLetztePasskeysGleichzeitig(TransactionTestCase):
     def test_einer_bleibt(self):
         anna = nur_mit_passkey("anna", "abc")
         bernd = nur_mit_passkey("bernd", "def")
-        echt = api_passkey.nimmt_den_letzten_weg
+        echt = website_passkey.nimmt_den_letzten_weg
         gehalten = threading.Event()
         fertig = threading.Event()
         ergebnis: dict = {}
@@ -74,7 +74,7 @@ class ZweiLetztePasskeysGleichzeitig(TransactionTestCase):
                     fertig.set()
                 connection.close()
 
-        with mock.patch.object(api_passkey, "nimmt_den_letzten_weg", side_effect=halten):
+        with mock.patch.object(website_passkey, "nimmt_den_letzten_weg", side_effect=halten):
             faeden = [
                 threading.Thread(target=laufen, args=("zuerst", anna)),
                 threading.Thread(target=laufen, args=("danach", bernd)),

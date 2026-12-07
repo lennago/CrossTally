@@ -422,6 +422,17 @@ class PasswortAendern(ApiGrundlagen):
         self.zaehler.refresh_from_db()
         self.assertTrue(self.zaehler.check_password("geheim"))
 
+    def test_das_alte_passwort_fragt_wie_jede_tuer(self):
+        """Through 'passwort_haelt', so whatever guards it there guards this door too."""
+        self.anmelden()
+
+        with mock.patch("api.serializers.account.passwort_haelt", return_value=False) as gefragt:
+            rsp = self.aendern()
+
+        self.assertEqual(rsp.status_code, 400)
+        self.assertEqual(list(rsp.data), ["altes_passwort"])
+        gefragt.assert_called_once()
+
     def test_das_neue_passwort_folgt_den_regeln_der_website(self):
         self.anmelden()
         for schwach in ("kurz", "12345678901", "zaehler"):

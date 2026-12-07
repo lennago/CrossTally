@@ -47,9 +47,10 @@ class Sprache(models.TextChoices):
     """Which language the application speaks with this account.
 
     The codes are Django's ('LANGUAGES'), so they can be passed on to
-    'translation.override' without conversion. Meant are only the texts of the
-    application. What comes from an inventory management system or was entered
-    by a manager stays as it is.
+    'translation.override' without conversion. The members repeat that list,
+    because the field's choices go into its migration. A test holds them equal.
+    Meant are only the texts of the application. What comes from an inventory
+    management system or was entered by a manager stays as it is.
     """
 
     DEUTSCH = "de", "Deutsch"

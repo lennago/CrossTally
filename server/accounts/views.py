@@ -25,12 +25,12 @@ from django_project.mail import mail_moeglich
 from django_project.middleware import sprache_merken
 from django_project.mixin_bases import EinzelansichtBasis
 from django_project.roles import (
-    bleibt_administrator,
     ist_administrator,
     letzter_administrator_geht,
 )
 from django_project.views import zurueck_zu
 
+from .account_update import Geschuetzt, KontoWeg, LetzterAdministratorBleibt, konto_speichern
 from .email_change import (
     BESTAETIGUNG_NICHT_GESENDET,
     BESTAETIGUNG_UNTERWEGS,
@@ -51,22 +51,19 @@ from .forms import (
 )
 from .invitation import (
     einladung_senden,
-    einladungen_entwerten,
     einladungs_token,
     gueltig_fuer_tage,
 )
 from .lockout import spuren_loeschen
-from .models import Adresswechsel, CustomUser, Differenzfarben, Passkey, Sprache
+from .models import CustomUser, Differenzfarben, Passkey, Sprache
 from .notification import (
-    Kontostand,
     aenderung_melden,
     loeschung_melden,
     passwort_melden,
     warnen_wenn_nicht_gesendet,
 )
-from .passkey import fehlende_bestaetigung
 from .password_forms import ErstesPasswortForm, PasswortAendernForm
-from .sign_out import gesperrtes_konto, ueberall_abmelden
+from .sign_out import gesperrtes_konto
 
 
 class AdminsSindGeschuetztMixin(EinzelansichtBasis):
@@ -291,8 +288,8 @@ class EmailAendernView(LoginRequiredMixin, FormView):
     can try again, unlike a change made on their account by someone else.
 
     An account without a usable password confirms with one of its passkeys
-    on this page first ('PasskeyBestaetigenView'). The form learns from here
-    whether that holds.
+    on this page first ('PasskeyBestaetigenView'). The form asks whether that
+    holds ('EmailAendernForm').
     """
 
     form_class = EmailAendernForm
@@ -302,14 +299,7 @@ class EmailAendernView(LoginRequiredMixin, FormView):
     def get_form_kwargs(self):
         konto = self.request.user
         assert isinstance(konto, CustomUser)
-        unbestaetigt = (
-            "" if konto.has_usable_password() else fehlende_bestaetigung(self.request, konto)
-        )
-        return super().get_form_kwargs() | {
-            "konto": konto,
-            "request": self.request,
-            "unbestaetigt": unbestaetigt,
-        }
+        return super().get_form_kwargs() | {"konto": konto, "request": self.request}
 
     def get_context_data(self, **kwargs):
         konto = self.request.user
@@ -497,71 +487,36 @@ class UserUpdateView(AdminsSindGeschuetztMixin, UpdateView):
         return super().get_form_kwargs() | {"bearbeiter": self.request.user}
 
     def form_valid(self, form):
-        """After saving, the person learns what changed and who changed it.
+        """Saved as in the administration ('konto_speichern'), then the person learns of it.
 
-        Written are the columns the form changed ('geaenderte_spalten'), the
-        houses as the form sets them. Saved whole, the row as the request
-        read it undid what came in between: a new password, a deactivation
-        (until 10/2026). Under the account's lock, after the administrators',
-        so an account deleted meanwhile is seen, and not brought back.
-
-        A new address does not land in the account yet where the person has
-        to confirm it first ('accounts/email_change.py'). The column stays as
-        it is, and the mail with the link goes out afterwards. The change mail
-        then says nothing about the address, because nothing about it changed
-        yet. An address written at once takes a waiting one back.
-
-        Whether the change takes the last administrator is asked once more
-        here, under the lock of the administrators and in the transaction
-        that saves ('letzter_administrator_geht'). The form asked before and
-        without a lock. So is whether a manager may change the account at
-        all ('geschuetzt'). The mails go out once the lock is let go.
-
-        Switched off, the account is signed out everywhere ('ueberall_abmelden').
-        Until 10/2026 its sessions and the app's refresh tokens only waited,
-        and switching it on again brought them back, a lost phone's too. An
-        account without a password loses its invitation links as well
-        ('einladungen_entwerten').
+        The houses as they were ticked and unticked on the page
+        ('beziehungen_angleichen'). Whether a manager may change the account
+        at all is asked under its lock ('geschuetzt'). The mails go out once
+        the lock is let go.
         """
         assert isinstance(form, CustomUserChangeForm)
         konto = form.save(commit=False)
         assert isinstance(konto, CustomUser)
         with transaction.atomic():
-            if not bleibt_administrator(konto) and letzter_administrator_geht(
-                CustomUser.objects.filter(pk=konto.pk)
-            ):
+            # A refusal comes before anything is written, and the answer
+            # leaves the transaction as it stands.
+            try:
+                ergebnis = konto_speichern(form, konto, geschuetzt=self.geschuetzt)
+            except LetzterAdministratorBleibt:
                 if not form.letzten_administrator_halten():
                     form.add_error(None, LETZTER_ADMINISTRATOR_BLEIBT)
                 return self.form_invalid(form)
-            gespeichert = form.gesperrt_gelesen()
-            if gespeichert is None:
+            except KontoWeg:
                 return self.konto_weg(form)
-            if self.geschuetzt(gespeichert):
+            except Geschuetzt:
                 return self.abweisen()
-            vorher = Kontostand.aus_der_datenbank(gespeichert)
-            spalten = form.geaenderte_spalten()
-            neu = konto.email
-            aufgeschoben = "email" in spalten and neu != vorher.email and not sofort(gespeichert)
-            if aufgeschoben:
-                spalten.remove("email")
-                konto.email = vorher.email
-            try:
-                with transaction.atomic():
-                    konto.save(update_fields=spalten)
-            except CustomUser.NotUpdated:
-                return self.konto_weg(form)
-            form.save_m2m()
-            if "email" in spalten:
-                Adresswechsel.zuruecknehmen(konto)
-            if vorher.is_active and "is_active" in spalten and not konto.is_active:
-                ueberall_abmelden(konto)
-                einladungen_entwerten(gespeichert)
-        if aufgeschoben:
+            form.beziehungen_angleichen()
+        if neu := ergebnis.neue_adresse:
             self.bestaetigung_melden(
                 neu, bestaetigung_senden(konto, neu, self.request, von=self.request.user)
             )
         warnen_wenn_nicht_gesendet(
-            self.request, konto, aenderung_melden(konto, vorher, self.request.user)
+            self.request, konto, aenderung_melden(konto, ergebnis.vorher, self.request.user)
         )
         self.object = konto
         return HttpResponseRedirect(self.get_success_url())

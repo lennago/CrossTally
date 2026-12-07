@@ -2,40 +2,32 @@
 
 A new password does that by itself. The session hash and the check value in
 the token ('CHECK_REVOKE_TOKEN') both come from the stored password. A
-removed passkey changes neither, and neither a session nor a token knows
-which key it was opened with. Until 10/2026 a lost phone therefore kept its
-sign-in after its passkey was removed, and with the refresh tokens rotating
-it kept it for as long as it was used.
+removed passkey or a deactivation changes neither, and neither a session nor
+a token knows which key it was opened with. A lost phone would keep its
+sign-in, and with the refresh tokens rotating for as long as it is used.
 
 So the account is signed out the way the app's "Sign out" does it, only on
 every device at once: every refresh token still valid goes on the blocklist,
 and the website sessions of the account end. The access token of a device
 runs out on its own within the hour ('ACCESS_TOKEN_LIFETIME'). The device
 that removes the key stays signed in: on the website its session is kept, in
-the app the refresh token it sends along ('api/passkey.py'). Until 10/2026
-the app got a fresh pair instead, for any access token, and so did a device
-that an earlier removal had signed out.
+the app the refresh token it sends along. It gets no fresh pair, because an
+access token alone never earns a lasting access.
 
 **Under the account's lock.** Renewing swaps the refresh token for a fresh
-one. A renewal that asked the blocklist just before the sign-out read the
-tokens and swapped just after it kept its fresh token, and the device its
-access (until 10/2026). So both lock the account's row first: the sign-out
-before it reads the tokens, the renewal before it asks the blocklist once
-more and swaps ('api.serializers.account.TokenErneuernSerializer'). Whichever comes
+one. A renewal that asked the blocklist just before the sign-out would keep
+its fresh token. So both lock the account's row first: the sign-out before
+it reads the tokens, the renewal before it asks the blocklist once more and
+swaps ('api.serializers.account.TokenErneuernSerializer'). Whichever comes
 second waits until the other one is written. A sign-out then sees the fresh
 token, a renewal finds its own one blocked. The lock leaves the key alone
 ('FOR NO KEY UPDATE'): a new token of the account, which only points to its
 row, does not wait for it.
 
-**Bounded.** Every sign-in and every pair from a website session issued one
-more token for two weeks, without any limit, and signing out loaded each one
-that still applied as a whole row, its text included, and blocked them in
-one list (until 10/2026). Measured with 100,000 tokens: 5.4 s and 225 MB
-under SQLite. A counter could make every removal of a passkey and every
-deactivation of their account run into the worker's timeout and roll back,
-while it held the administrators' rows. Now issuing blocks the oldest
-beyond 'HOECHSTENS_GUELTIG' ('paar_ausstellen'), an account gets at most
-'HOECHSTENS_JE_STUNDE' new ones within the hour, renewals included
+**Bounded.** Signing out runs while the administrators' rows are held, so it
+must not grow with the tokens an account has collected. Issuing blocks the
+oldest beyond 'HOECHSTENS_GUELTIG' ('paar_ausstellen'), an account gets at
+most 'HOECHSTENS_JE_STUNDE' new ones within the hour, renewals included
 ('neue_pruefen'), and blocking reads numbers in steps of 'STAPEL'.
 """
 
@@ -58,9 +50,14 @@ from django_project.roles import administratoren_sperren
 
 from .models import Adresswechsel, CustomUser, Sitzung
 
-#: Who the app lets in is gone or switched off by the time the pair would be issued.
+#: Who the app or a passkey lets in is gone or switched off by the time it would be let in.
 KONTO_WEG = _("Dieses Konto gibt es nicht mehr.")
 KONTO_DEAKTIVIERT = _("Dieses Konto ist deaktiviert.")
+
+#: A refresh token the server never issued, or not to this account.
+UNBEKANNTE_ANMELDUNG = _("Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an.")
+#: A refresh token issued under a password the account no longer has.
+PASSWORT_GEAENDERT = _("Das Passwort wurde geändert. Bitte melde dich neu an.")
 
 #: Valid refresh tokens an account holds at most. A device holds one at a time,
 #: the renewal swaps it. What piles up are sign-ins that never signed out: an
@@ -108,14 +105,27 @@ def _konten_sperren(konten: QuerySet[CustomUser]) -> None:
     list(konten.select_for_update(no_key=True).order_by("pk").values_list("pk", flat=True))
 
 
-def gesperrtes_konto(name: str | None) -> CustomUser | None:
-    """The account of this user name, locked until the transaction ends, and read only then.
+def konto_sperren(nummer: int | None = None, *, name: str | None = None) -> CustomUser | None:
+    """The account by number or user name, locked until the transaction ends, read only then.
 
-    For the renewal of a token, the other side of 'tokens_sperren'. Read
-    under the lock, the account carries the password as it stands after a
-    change that came first. Called inside 'transaction.atomic()'.
+    None for an account gone. Every writer of an account locks it this way,
+    without the key ('FOR NO KEY UPDATE'): a new token or session, which only
+    points to the row, does not wait for it. Read under the lock, the account
+    carries what a change that came first wrote, its password among it.
+    Called inside 'transaction.atomic()'.
     """
-    return CustomUser.objects.select_for_update(no_key=True).filter(username=name).first()
+    konten = CustomUser.objects.select_for_update(no_key=True)
+    return (konten.filter(username=name) if name is not None else konten.filter(pk=nummer)).first()
+
+
+def gesperrtes_konto(name: str | None) -> CustomUser | None:
+    """The account of this user name, locked and read ('konto_sperren').
+
+    For every way that lets an account in or reads its tokens: the renewal,
+    the other side of 'tokens_sperren', signing in with a password or a
+    passkey, and the app's removal of a passkey.
+    """
+    return konto_sperren(name=name or "")
 
 
 def paar_ausstellen(konto: CustomUser) -> RefreshToken:
@@ -137,7 +147,7 @@ def paar_ausstellen(konto: CustomUser) -> RefreshToken:
     meanwhile leaves the old check value in the pair, and the pair is refused.
     """
     with transaction.atomic():
-        gesperrt = CustomUser.objects.select_for_update(no_key=True).filter(pk=konto.pk).first()
+        gesperrt = konto_sperren(konto.pk)
         if gesperrt is None:
             raise AuthenticationFailed(KONTO_WEG, code="user_not_found")
         if not gesperrt.is_active:
@@ -204,15 +214,35 @@ def _sperren(tokens: QuerySet[OutstandingToken]) -> int:
         letzte = nummern[-1]
 
 
+def token_gilt(konto: CustomUser, erneuerung: RefreshToken) -> str:
+    """'' if this signed refresh token still holds for the account, otherwise why not.
+
+    The one rule for the renewal ('TokenErneuernSerializer') and for a device
+    that shows its own sign-in ('geltendes_token'). Known to the server for
+    this account: a token from a state that never saw it (a dump loaded with
+    psql) is unknown, and one renamed names whoever took the old name. And
+    issued under the account's present password, always compared: without
+    the check value in the token ('CHECK_REVOKE_TOKEN' off) no token holds,
+    rather than every one. Signature, expiry and blocklist the token checks
+    when it is read. Called under the account's lock ('gesperrtes_konto').
+    """
+    jti = erneuerung.get(api_settings.JTI_CLAIM)
+    if not OutstandingToken.objects.filter(jti=jti, user=konto).exists():
+        return str(UNBEKANNTE_ANMELDUNG)
+    pruefwert = erneuerung.get(api_settings.REVOKE_TOKEN_CLAIM)
+    if pruefwert != get_md5_hash_password(konto.password):
+        return str(PASSWORT_GEAENDERT)
+    return ""
+
+
 def geltendes_token(konto: CustomUser, gegeben) -> str | None:
     """The 'jti' of this refresh token, if it is a sign-in of the account that still holds.
 
     For a device that shows its own sign-in before it signs the account out
     everywhere else ('api/passkey.py'). An access token does not show that:
     nothing blocks it, it only runs out. A refresh token holds where the
-    renewal would take it ('TokenErneuernSerializer'): signed, not expired,
-    not on the blocklist, known to the server, issued to this account and
-    under its present password. Called under the account's lock
+    renewal would take it ('token_gilt'), and it names this account. Called
+    under the account's lock
     ('gesperrtes_konto'), so a sign-out at the same moment is seen.
     """
     if not gegeben:
@@ -221,16 +251,11 @@ def geltendes_token(konto: CustomUser, gegeben) -> str | None:
         erneuerung = RefreshToken(gegeben)
     except TokenError:
         return None
-    jti = erneuerung.get(api_settings.JTI_CLAIM)
     if erneuerung.get(api_settings.USER_ID_CLAIM) != konto.get_username():
         return None
-    if api_settings.CHECK_REVOKE_TOKEN and erneuerung.get(
-        api_settings.REVOKE_TOKEN_CLAIM
-    ) != get_md5_hash_password(konto.password):
+    if token_gilt(konto, erneuerung):
         return None
-    if not OutstandingToken.objects.filter(jti=jti, user=konto).exists():
-        return None
-    return jti
+    return erneuerung.get(api_settings.JTI_CLAIM)
 
 
 def tokens_sperren(konto: CustomUser, ausser_token: str | None = None) -> None:

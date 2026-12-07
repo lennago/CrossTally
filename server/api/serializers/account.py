@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -19,24 +18,27 @@ from rest_framework_simplejwt.serializers import (
 )
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
-from rest_framework_simplejwt.utils import get_md5_hash_password
 
-from accounts.email_change import adresse_vergeben
+from accounts.email_change import neue_adresse_pruefen
 from accounts.models import CustomUser
-from accounts.passkey import (
+from accounts.password_forms import passwort_speichern
+from accounts.proof import (
     BESTAETIGUNG_FEHLT,
-    PASSWORT_FALSCH,
     fehlende_bestaetigung_der_app,
+    fehlender_beweis,
     passwort_haelt,
 )
-from accounts.password_forms import passwort_speichern
-from accounts.sign_out import gesperrtes_konto, neue_pruefen, paar_ausstellen
+from accounts.sign_out import (
+    KONTO_WEG,
+    UNBEKANNTE_ANMELDUNG,
+    gesperrtes_konto,
+    neue_pruefen,
+    paar_ausstellen,
+    token_gilt,
+)
 from demo.state import ist_demobestand
 from django_project.mail import mail_moeglich
 from organisation.models import Erscheinungsbild
-
-#: The account a request was let in with is gone by the time it writes.
-KONTO_WEG = _("Dieses Konto gibt es nicht mehr.")
 
 
 class TokenHolenSerializer(TokenObtainPairSerializer):
@@ -86,7 +88,8 @@ class TokenErneuernSerializer(TokenRefreshSerializer):
 
     Checked **before** the swap: otherwise the old token would land on the
     blocklist and a new one in the list of issued tokens for a request that
-    fails.
+    fails. The rule is 'token_gilt', which the removal of a passkey in the app
+    asks as well.
 
     **And only a token the server knows.** Every refresh token it hands out
     is entered in the list of issued tokens: on signing in, on renewing
@@ -120,18 +123,13 @@ class TokenErneuernSerializer(TokenRefreshSerializer):
             # A missing account is the view's business ('TokenErneuernView').
             konto = gesperrtes_konto(name)
             erneuerung.check_blacklist()
-            ausgegeben = OutstandingToken.objects.filter(jti=erneuerung[api_settings.JTI_CLAIM])
-            if konto is not None:
-                ausgegeben = ausgegeben.filter(user=konto)
-            if not ausgegeben.exists():
-                raise InvalidToken(
-                    str(_("Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."))
-                )
-            if konto is not None and erneuerung.payload.get(
-                api_settings.REVOKE_TOKEN_CLAIM
-            ) != get_md5_hash_password(konto.password):
-                raise InvalidToken(str(_("Das Passwort wurde geändert. Bitte melde dich neu an.")))
-            if konto is not None:
+            if konto is None:
+                ausgegeben = OutstandingToken.objects.filter(jti=erneuerung[api_settings.JTI_CLAIM])
+                if not ausgegeben.exists():
+                    raise InvalidToken(str(UNBEKANNTE_ANMELDUNG))
+            else:
+                if grund := token_gilt(konto, erneuerung):
+                    raise InvalidToken(grund)
                 neue_pruefen(konto)
             return super().validate(attrs)
 
@@ -141,8 +139,8 @@ class PasswortAendernSerializer(serializers.Serializer):
 
     The old one is asked because a token does not say who holds the device. A
     phone left lying would otherwise suffice to take over the account. It is
-    checked through 'authenticate()' and not through 'check_password()': that
-    way the bolt of 'axes' counts here as at the sign-in. Otherwise this would
+    checked through 'passwort_haelt', like every password: that way the bolt
+    of 'axes' counts here as at the sign-in. Otherwise this would
     be the one door at which guessing costs nothing.
 
     The new one passes the same rules as on the website
@@ -159,8 +157,7 @@ class PasswortAendernSerializer(serializers.Serializer):
 
     def validate_altes_passwort(self, wert: str) -> str:
         konto = self.context["konto"]
-        gefunden = authenticate(self.context["request"], username=konto.username, password=wert)
-        if gefunden is None:
+        if not passwort_haelt(self.context["request"], konto, wert):
             raise serializers.ValidationError(_("Das alte Passwort stimmt nicht."))
         return wert
 
@@ -185,12 +182,9 @@ class PasswortOderPasskeySerializer(serializers.Serializer):
     """The password before a step that could take the account, or without one a passkey.
 
     A token does not say who holds the device. An account with a password
-    types it, checked through 'authenticate()', so the bolt of 'axes' counts.
-    An account without a usable password has nothing to type. It confirms
-    with one of its keys first ('passkey/bestaetigen/'), and the signed
-    confirmation comes along ('bestaetigung'). Until 10/2026 such an account
-    was asked nothing: a phone signed out by a removal added a key of its own
-    with its last access token, or pointed the address at another mailbox.
+    types it, an account without a usable password confirms with one of its
+    keys first ('passkey/bestaetigen/'), and the signed confirmation comes
+    along ('bestaetigung'). The rules are the website's ('accounts/proof.py').
     Shared by a new address, a new key and the removal of one ('api/passkey.py').
 
     The context carries the account ('konto') and **Django's** request, for
@@ -215,8 +209,8 @@ class PasswortOderPasskeySerializer(serializers.Serializer):
         self.fields.pop(ohne)
 
     def validate_passwort(self, wert: str) -> str:
-        if not passwort_haelt(self.context["request"], self.context["konto"], wert):
-            raise serializers.ValidationError(PASSWORT_FALSCH)
+        if grund := fehlender_beweis(self.context["request"], self.context["konto"], wert):
+            raise serializers.ValidationError(grund)
         return wert
 
     def validate_bestaetigung(self, wert: str | None) -> str | None:
@@ -236,14 +230,9 @@ class EmailAendernSerializer(PasswortOderPasskeySerializer):
     email = serializers.EmailField(max_length=254)
 
     def validate_email(self, wert: str) -> str:
-        konto = self.context["konto"]
         neu = wert.strip()
-        if neu.casefold() == konto.email.casefold():
-            raise serializers.ValidationError(_("Das ist schon deine Adresse."))
-        if adresse_vergeben(neu, konto):
-            raise serializers.ValidationError(
-                _("Diese Adresse gehört schon zu einem anderen Konto.")
-            )
+        if grund := neue_adresse_pruefen(self.context["konto"], neu):
+            raise serializers.ValidationError(grund)
         return neu
 
 

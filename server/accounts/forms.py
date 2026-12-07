@@ -1,16 +1,19 @@
 from django import forms
-from django.contrib.auth import authenticate
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
+from django.utils.html import format_html_join
 from django.utils.translation import gettext_lazy as _
 
+from django_project.admin_changes import beziehung_angleichen, gezeigt_gesendet, gezeigter_wert
 from django_project.mail import mail_moeglich
 from django_project.mixin_bases import ModellformularBasis
 from django_project.roles import ist_administrator, ist_letzter_administrator
 
-from .email_change import adresse_vergeben, sofort
+from .email_change import ADRESSE_VERGEBEN, adresse_vergeben, neue_adresse_pruefen, sofort
 from .invitation import gueltig_fuer_tage
 from .models import CustomUser
+from .proof import fehlender_beweis
+from .sign_out import konto_sperren
 
 HAUS_WIDGET = {"haeuser": forms.CheckboxSelectMultiple}
 
@@ -47,9 +50,6 @@ ADRESSE_NACH_BESTAETIGUNG = _(
 ADRESSE_NUR_SELBST = _(
     "Die Adresse ändert die Person selbst über das Kontomenü, oder ein Administrator."
 )
-
-#: An address in another spelling counts as the same.
-ADRESSE_VERGEBEN = _("Diese Adresse gehört schon zu einem anderen Konto.")
 
 #: An account deleted while its form was checked, on the site and in the administration.
 KONTO_GELOESCHT = _(
@@ -161,14 +161,26 @@ class RollenbeschriftungMixin(ModellformularBasis):
 
 
 class NurGeaendertesMixin(ModellformularBasis):
-    """An edit of the account writes the columns it changed. Nothing else of the row.
+    """An edit of the account writes what the person changed on the page. Nothing else of the row.
 
     Django's 'ModelForm.save' writes the whole row as the request read it when
     it began. What was saved in between went back: a new password, a
     deactivation, a sign-in, another language. An account deleted in between
     came back (until 10/2026). The step that saves writes these columns
-    ('update_fields') and the relations through 'save_m2m', as the form does.
+    ('update_fields') and the relations through 'beziehungen_angleichen'.
+
+    What counts as changed is measured against what the page showed: every
+    field sends that along ('show_hidden_initial'). Measured against the row
+    as the sent form found it, a page opened before someone else deactivated
+    or promoted the account switched it back on or demoted it again, though
+    the person had only changed a name.
     """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound or gezeigt_gesendet(self):
+            for feld in self.fields.values():
+                feld.show_hidden_initial = True
 
     def geaenderte_spalten(self) -> list[str]:
         """The columns of the row the form changes, by what was typed and by what 'clean' set.
@@ -176,8 +188,10 @@ class NurGeaendertesMixin(ModellformularBasis):
         Django's 'changed_data' names what was typed or ticked differently. A
         value 'clean' sets itself is not in it: ticking the administrator ticks
         the manager ('RollenbeschriftungMixin'). So the cleaned value counts as
-        well, against the start of the form as Django holds it, without the
-        microseconds a field does not show. A relation to many is no column.
+        well, against what the page showed or, where the form did not send
+        that, against the start of the form as Django holds it, without the
+        microseconds a field does not show. A disabled field changes nothing.
+        A relation to many is no column.
         """
         spalten = {feld.name for feld in self.instance._meta.concrete_fields}
         getippt = set(self.changed_data)
@@ -186,8 +200,49 @@ class NurGeaendertesMixin(ModellformularBasis):
             name
             for name, feld in self.fields.items()
             if name in spalten
-            and (name in getippt or daten.get(name) != self.get_initial_for_field(feld, name))
+            and not feld.disabled
+            and (name in getippt or daten.get(name) != self.vorher_gezeigt(name))
         ]
+
+    def vorher_gezeigt(self, name: str):
+        """What field 'name' stood at before the person changed it, as the page showed it."""
+        if self.fields[name].show_hidden_initial:
+            return gezeigter_wert(self, name)
+        return self.get_initial_for_field(self.fields[name], name)
+
+    @property
+    def gezeigt_versteckt(self) -> str:
+        """What the boxes and buttons showed, as hidden fields, for the page to put beside them.
+
+        Django puts the shown value beside every field it renders. crispy draws
+        boxes and radio buttons itself, one by one, and leaves it out. Without
+        it a house unticked on the page stayed, because the page seemed to
+        have shown none.
+        """
+        return format_html_join(
+            "",
+            "{}",
+            (
+                (self[name].as_hidden(only_initial=True),)
+                for name, feld in self.fields.items()
+                if feld.show_hidden_initial and isinstance(feld.widget, forms.RadioSelect)
+            ),
+        )
+
+    def beziehungen_angleichen(self) -> None:
+        """The relations to many as the person ticked and unticked them on the page.
+
+        Django's 'save_m2m' sets them to the sent list, and a house assigned
+        while the page was open went out again. Without the shown value
+        (a request that did not send it) the sent list is all there is.
+        """
+        if not any(feld.show_hidden_initial for feld in self.fields.values()):
+            self.save_m2m()
+            return
+        beziehungen = {feld.name for feld in self.instance._meta.many_to_many}
+        for name in self.changed_data:
+            if name in beziehungen:
+                beziehung_angleichen(self, name)
 
     @property
     def angezeigter_name(self) -> str:
@@ -203,7 +258,7 @@ class NurGeaendertesMixin(ModellformularBasis):
         is then what is stored, and a deletion waits until the change is
         written, houses included.
         """
-        return CustomUser.objects.select_for_update(no_key=True).filter(pk=self.instance.pk).first()
+        return konto_sperren(self.instance.pk)
 
 
 class CustomUserCreationForm(EindeutigeAdresseMixin, RollenbeschriftungMixin, UserCreationForm):
@@ -363,15 +418,9 @@ class EmailAendernForm(forms.Form):
     The password is asked because a session does not say who sits at the
     device. A browser left open would otherwise suffice to point the account
     at a stranger's mailbox, and "Forgot your password?" would do the rest.
-    Checked through 'authenticate()', so the lock of 'axes' counts here as at
-    the sign-in.
-
-    An account without a usable password has nothing to type. It confirms
-    with one of its passkeys first, on the same page, and until 10/2026 it
-    was asked nothing at all. The view says whether the confirmation holds
-    ('unbestaetigt', the sentence of 'accounts.passkey.fehlende_bestaetigung',
-    empty where it holds). The form cannot ask itself: that module imports
-    this one.
+    An account without a usable password confirms with one of its passkeys
+    first, on the same page. Both are the proof of 'proof.fehlender_beweis',
+    as before a new key.
     """
 
     email = forms.EmailField(label=_("Neue E-Mail-Adresse"), max_length=254)
@@ -382,30 +431,29 @@ class EmailAendernForm(forms.Form):
         help_text=_("Zur Sicherheit, damit niemand die Adresse ändert, der nur dein Gerät hat."),
     )
 
-    def __init__(self, *args, konto: CustomUser, request, unbestaetigt: str = "", **kwargs):
+    def __init__(self, *args, konto: CustomUser, request, **kwargs):
         super().__init__(*args, **kwargs)
         self.konto = konto
         self.request = request
-        self.unbestaetigt = unbestaetigt
         if not konto.has_usable_password():
             del self.fields["passwort"]
 
     def clean(self):
         super().clean()
-        if "passwort" not in self.fields and self.unbestaetigt:
-            raise ValidationError(self.unbestaetigt)
+        if "passwort" not in self.fields and (
+            grund := fehlender_beweis(self.request, self.konto, None)
+        ):
+            raise ValidationError(grund)
         return self.cleaned_data
 
     def clean_email(self) -> str:
         neu = self.cleaned_data["email"].strip()
-        if neu.casefold() == self.konto.email.casefold():
-            raise ValidationError(_("Das ist schon deine Adresse."))
-        if adresse_vergeben(neu, self.konto):
-            raise ValidationError(ADRESSE_VERGEBEN)
+        if grund := neue_adresse_pruefen(self.konto, neu):
+            raise ValidationError(grund)
         return neu
 
     def clean_passwort(self) -> str:
         wert = self.cleaned_data["passwort"]
-        if authenticate(self.request, username=self.konto.username, password=wert) is None:
-            raise ValidationError(_("Das Passwort stimmt nicht."))
+        if grund := fehlender_beweis(self.request, self.konto, wert):
+            raise ValidationError(grund)
         return wert

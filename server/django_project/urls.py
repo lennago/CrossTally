@@ -23,7 +23,7 @@ from django.views.decorators.http import require_safe
 from django.views.generic import RedirectView
 from django.views.static import serve
 
-from accounts.passkey import (
+from accounts.passkey_views import (
     PasskeyAnlegenOptionenView,
     PasskeyAnlegenView,
     PasskeyAnmeldenOptionenView,
