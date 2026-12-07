@@ -24,7 +24,7 @@ def sofort(arbeit):
 
 
 @override_settings(EMAIL_HOST="mail.example.org", DEFAULT_FROM_EMAIL="x@example.org")
-@mock.patch("accounts.password_reset.im_hintergrund", side_effect=sofort)
+@mock.patch("accounts.password_reset.im_eigenen_thread", side_effect=sofort)
 class PasswortVergessen(TestCase):
     @classmethod
     def setUpTestData(cls):

@@ -9,7 +9,7 @@ server the difference grows to hundreds of milliseconds.
 Here every request is noted ('Passwortanfrage'), address and sender are
 counted per hour, and above the limit the same "done" page comes back
 without a mail. The mail itself goes out in a thread of its own, so the
-response does not carry its duration. Tests set 'im_hintergrund' to run
+response does not carry its duration. Tests set 'im_eigenen_thread' to run
 inline.
 
 **Without a mail server there is no such page** ('NurMitMailserver'). The
@@ -48,7 +48,7 @@ GRENZE = 5
 FENSTER = timedelta(hours=1)
 
 
-def im_hintergrund(arbeit: Callable[[], None]) -> None:
+def im_eigenen_thread(arbeit: Callable[[], None]) -> None:
     """Runs the mail off the request. A daemon thread would die with the worker."""
 
     def laufen() -> None:
@@ -135,7 +135,7 @@ class GedrosseltePasswordResetView(NurMitMailserver, PasswordResetView):
                 "html_email_template_name": self.html_email_template_name,
                 "extra_email_context": self.extra_email_context,
             }
-            im_hintergrund(lambda: form.save(**opts))
+            im_eigenen_thread(lambda: form.save(**opts))
         return HttpResponseRedirect(self.get_success_url())
 
 
