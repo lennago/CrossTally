@@ -10,7 +10,7 @@ import { mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "./App.svelte";
-import { draftFrom } from "./services/draft.svelte.js";
+import { draftFrom } from "./services/draft.js";
 import { saveDraft, savedDraft } from "./services/draft_backup.js";
 import { db } from "./services/storage.js";
 import { go, route } from "./services/route.svelte.js";

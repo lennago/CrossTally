@@ -152,15 +152,20 @@ export async function markHolds(expected) {
 //: the website alone. One noted before 10/2026 is 'true'.
 export const SIGN_OUT_OWED = "sign_out_owed";
 
+//: The browser's keys under which a choice waits to go to the account
+//: ('accountSetting' in 'account_setting.svelte.js' names each of its own).
+//: 'clearAll' removes exactly these, and no key of anyone else under the
+//: same origin.
+export const PENDING_KEYS = new Set();
+
 /**
  * Clear everything away, on sign-out or on switching the account.
  *
  * Every table of the schema, not a list by hand: a table added later is
  * cleared without anyone thinking of it here. Including what still waits in
  * the browser to go to the account: a theme or language chosen without
- * network ('*_pending' in 'theme.svelte.js' and 'language.svelte.js'). The
- * next account on the device would otherwise inherit the choice, and its
- * own would never apply.
+ * network ('PENDING_KEYS'). The next account on the device would otherwise
+ * inherit the choice, and its own would never apply.
  *
  * The new mark is set before anything is awaited, and noted in the same
  * transaction as the clearing. What this window starts from now on belongs
@@ -187,9 +192,7 @@ export async function clearAll({ signOutOwed } = {}) {
         if (owed) await db.state.put({ key: SIGN_OUT_OWED, value: owed });
     });
     try {
-        for (const key of Object.keys(localStorage)) {
-            if (key.endsWith("_pending")) localStorage.removeItem(key);
-        }
+        for (const key of PENDING_KEYS) localStorage.removeItem(key);
     } catch {
         // In private windows the access itself can throw. Then there was nothing to clear.
     }

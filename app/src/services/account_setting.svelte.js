@@ -8,11 +8,14 @@
  * long as it waits, the state from the server does not overrule it. Until
  * 10/2026 both stores carried this logic twice.
  *
- * 'clearAll' in 'storage.js' removes the pending keys with the account.
+ * 'clearAll' in 'storage.js' removes the pending keys with the account,
+ * each named there as its setting arises ('PENDING_KEYS').
  */
 
+// The storage first: 'language.svelte.js' creates its setting while 'api.js'
+// still loads (it imports the language), and that reads 'PENDING_KEYS'.
+import { PENDING_KEYS, currentMark, remember } from "./storage.js";
 import { guarded, send } from "./api.js";
-import { currentMark, remember } from "./storage.js";
 
 function read(key) {
     // In private windows the access itself can throw.
@@ -41,6 +44,7 @@ function write(key, value) {
  */
 export function accountSetting({ key, field, fallback, isValid, applied }) {
     const pendingKey = `${key}_pending`;
+    PENDING_KEYS.add(pendingKey);
     const stored = read(key);
     const state = $state({ choice: isValid(stored) ? stored : fallback });
     // Applied once at the start, from what the browser remembers: before any

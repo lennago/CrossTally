@@ -1,7 +1,7 @@
 /**
  * The draft of a form, written along in the storage.
  *
- * Counted is only on leaving the form ('draft.svelte.js'). Until then
+ * Counted is only on leaving the form ('draft.js'). Until then
  * everything lay only in memory: if the app crashed, the phone went off or
  * the device closed the app in the background, what was typed was gone.
  * That is why a copy lies here, one per inventory, location and article.

@@ -43,7 +43,7 @@
         scaleRemoved,
         validate,
         weighingExpected,
-    } from "../services/draft.svelte.js";
+    } from "../services/draft.js";
     import { formatQuantity, sum } from "../services/numbers.js";
     import { articles as articlesAt, inTabs, next, previous } from "../services/progress.js";
     import { guardBack } from "../services/route.svelte.js";

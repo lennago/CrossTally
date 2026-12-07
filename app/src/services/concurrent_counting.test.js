@@ -15,7 +15,7 @@
 
 import { beforeEach, expect, it } from "vitest";
 
-import { draftFrom, addPack, applyDraft } from "./draft.svelte.js";
+import { draftFrom, addPack, applyDraft } from "./draft.js";
 import { db, remembered, remember } from "./storage.js";
 import {
     rejectedJobs,
