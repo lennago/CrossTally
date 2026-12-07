@@ -1014,7 +1014,7 @@ class Gebinde(Sortiert):
 
         Both are unique per product, so the row cannot become a second pack
         under either. The house article form takes the pack that is there
-        ('NeueGebindeMixin.gebinde_anlegen'), and before that it asks with the
+        ('pack_additions.gebinde_ergaenzen'), and before that it asks with the
         same lookup whether that pack is inactive ('NeuesGebindeForm'). The
         name comes first, as it always did.
         """

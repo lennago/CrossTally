@@ -27,7 +27,6 @@ from django_project.views import (
 from organisation.models import Bereich, Haus
 
 from ..forms import (
-    WIEDER_AKTIVIEREN,
     HausartikelFilterForm,
     HausartikelForm,
     NeueGebindeFormSet,
@@ -47,6 +46,13 @@ from ..models import (
     Ware,
     geltung_fehlt,
     menge_kurz,
+)
+from ..pack_additions import (
+    MENGE_BELEGT,
+    NAME_BELEGT,
+    REAKTIVIERT,
+    Gebindeereignis,
+    gebinde_ergaenzen,
 )
 
 
@@ -250,79 +256,55 @@ class NeueGebindeMixin(ModellformularAnsichtBasis):
     def gebinde_anlegen(
         self, ware: Ware, zeilen, entscheidungen: dict[int, str] | None = None
     ) -> tuple[dict[str, Gebinde], int]:
-        """Creates the new packs. Returned are every name with its pack and how many arose.
+        """Adds the typed packs ('gebinde_ergaenzen') and says what happened on the way.
 
-        An existing name stays as it is. Under another quantity that is
-        reported: until 10/2026 the new pack vanished silently, and its
-        locations hung on the old one. An already taken quantity is not
-        created a second time (that would be the same crate under a second
-        name) and is reported too. A location that named it gets the pack
-        that holds the quantity. Until 10/2026 it got none and stood in the
-        counting list without a row.
-
-        An inactive pack is switched on or left as it is, as its row answered
-        ('entscheidungen', per pack). Either way a message says so, once per
-        pack: two rows can lead to the same one, by name and by quantity.
+        Returned are every name with its pack and how many arose.
         """
-        gebinde = {satz.name: satz for satz in ware.gebinde.all()}
-        beantwortet: set[int] = set()
-        neu = 0
-        for name, faktor in zeilen:
-            vorhanden = Gebinde.vorhandenes(ware, name, faktor)
-            if vorhanden is None:
-                gebinde[name] = Gebinde.objects.create(
-                    ware=ware, name=name, faktor_in_basiseinheit=faktor
-                )
-                neu += 1
-                continue
-            if vorhanden.name != name:
-                messages.warning(
-                    self.request,
-                    _(
-                        "„%(belegt)s“ steht bei „%(ware)s“ schon für diese Menge. "
-                        "„%(name)s“ wurde nicht angelegt."
-                    )
-                    % {"belegt": vorhanden.name, "ware": ware.name, "name": name},
-                )
-            elif vorhanden.faktor_in_basiseinheit != faktor:
-                messages.warning(
-                    self.request,
-                    _(
-                        "„%(name)s“ steht bei „%(ware)s“ schon für %(menge)s %(einheit)s. "
-                        "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt."
-                    )
-                    % {
-                        "name": name,
-                        "ware": ware.name,
-                        "menge": menge_kurz(vorhanden.faktor_in_basiseinheit),
-                        "einheit": ware.basiseinheit.kurz,
-                    },
-                )
-            if not vorhanden.aktiv and vorhanden.pk not in beantwortet:
-                self._inaktives_beantworten(vorhanden, (entscheidungen or {}).get(vorhanden.pk))
-                beantwortet.add(vorhanden.pk)
-            gebinde[name] = vorhanden
-        return gebinde, neu
+        ergebnis = gebinde_ergaenzen(ware, zeilen, entscheidungen)
+        for ereignis in ergebnis.ereignisse:
+            self._ereignis_melden(ware, ereignis)
+        return ergebnis.gebinde, ergebnis.angelegt
 
-    def _inaktives_beantworten(self, gebinde: Gebinde, antwort: str | None) -> None:
-        """Brings the pack back the way the button on the product's page does, or says it stays.
-
-        Without an answer it stays. That is only the case if the pack went
-        inactive between the check and the saving. The note then says it too.
-        """
-        if antwort == WIEDER_AKTIVIEREN:
-            gebinde.aktiv_setzen(True)
+    def _ereignis_melden(self, ware: Ware, ereignis: Gebindeereignis) -> None:
+        gebinde = ereignis.gebinde
+        if ereignis.art == MENGE_BELEGT:
+            messages.warning(
+                self.request,
+                _(
+                    "„%(belegt)s“ steht bei „%(ware)s“ schon für diese Menge. "
+                    "„%(name)s“ wurde nicht angelegt."
+                )
+                % {"belegt": gebinde.name, "ware": ware.name, "name": ereignis.name},
+            )
+        elif ereignis.art == NAME_BELEGT:
+            messages.warning(
+                self.request,
+                _(
+                    "„%(name)s“ steht bei „%(ware)s“ schon für %(menge)s %(einheit)s. "
+                    "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt."
+                )
+                % {
+                    "name": ereignis.name,
+                    "ware": ware.name,
+                    "menge": menge_kurz(gebinde.faktor_in_basiseinheit),
+                    "einheit": ware.basiseinheit.kurz,
+                },
+            )
+        elif ereignis.art == REAKTIVIERT:
             messages.success(
                 self.request,
                 _("Gebinde „%(satz)s“ ist jetzt %(inaktiv)s.")
                 % {"satz": gebinde.anzeigename, "inaktiv": _("aktiv")},
             )
-            return
-        messages.warning(
-            self.request,
-            _("„%(gebinde)s“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es wieder aktiv ist.")
-            % {"gebinde": gebinde.anzeigename},
-        )
+        else:
+            messages.warning(
+                self.request,
+                _(
+                    "„%(gebinde)s“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es "
+                    "wieder aktiv ist."
+                )
+                % {"gebinde": gebinde.anzeigename},
+            )
 
 
 class HausartikelCreateView(NeueGebindeMixin, CreateView):
