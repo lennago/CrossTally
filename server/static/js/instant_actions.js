@@ -232,7 +232,11 @@
         );
         if (dort) stelle.innerHTML = dort.innerHTML;
       }
-      document.dispatchEvent(new CustomEvent("liste:ersetzt"));
+      // With the fresh page, as after the filter: whoever computes with the
+      // numbers ('refresh.js') measures them against the state it brought.
+      document.dispatchEvent(
+        new CustomEvent("liste:ersetzt", { detail: frisch }),
+      );
 
       fokusZurueck(alt, knopf);
     } catch (fehler) {
