@@ -316,7 +316,7 @@ class GliederungUndAufklapper(Sortiment):
         self.assertNotRegex(html, r"<details[^>]*\sopen")
         # The memory for it and the buttons for all at once.
         self.assertIn("js/expand.js", html)
-        self.assertIn("sessionStorage", skript("expand"))
+        self.assertIn("ansichtsablage", skript("expand"))
         self.assertIn('data-alle-gruppen="auf"', html)
 
     def test_dieselbe_gruppe_heisst_je_gliederung_anders(self):

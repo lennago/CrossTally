@@ -8,7 +8,6 @@
   const block = document.getElementById("div_id_umrechnung");
   if (!quelle || !block) return;
 
-  const feld = document.getElementById("id_umrechnung");
   const beschriftung = block.querySelector("label");
   const SEITE = document.currentScript.dataset;
 
@@ -19,19 +18,23 @@
 
   function richten() {
     const option = quelle.selectedOptions[0];
-    const braucht = Boolean(
-      option && option.value && option.dataset.dimension !== SEITE.dimension,
+    const gewaehlt = option && option.value ? option : null;
+    // The rule itself stands in 'shared.js'.
+    window.umrechnungRichten(
+      block,
+      SEITE.dimension,
+      gewaehlt?.dataset.dimension ?? null,
+      () => {
+        if (!beschriftung || !SEITE.vorlage) return;
+        // Whoever stays is the target: the label names them first.
+        const [ziel, aufgeloest] = bleibtDieser()
+          ? [SEITE.einheit, option.dataset.einheit]
+          : [option.dataset.einheit, SEITE.einheit];
+        beschriftung.textContent = SEITE.vorlage
+          .replace("{ziel}", ziel)
+          .replace("{quelle}", aufgeloest);
+      },
     );
-    block.hidden = !braucht;
-    if (!braucht && feld) feld.value = "";
-    if (!braucht || !beschriftung || !SEITE.wert) return;
-    // Whoever stays is the target: the label names them first.
-    const [ziel, aufgeloest] = bleibtDieser()
-      ? [SEITE.einheit, option.dataset.einheit]
-      : [option.dataset.einheit, SEITE.einheit];
-    beschriftung.textContent = SEITE.wert
-      .replace("{ziel}", ziel)
-      .replace("{quelle}", aufgeloest);
   }
 
   quelle.addEventListener("change", richten);

@@ -280,7 +280,7 @@ test("a row button that leads to another page leaves no notice behind", async ({
                 : route.continue(),
     );
 
-    await rows(page).first().getByRole("button", { name: "Nach unten", exact: true }).click();
+    await rows(page).first().getByTitle("Nach unten", { exact: true }).click();
     await expect(page).toHaveURL(/\/haeuser\/$/);
 
     // Until 10/2026 the next sign-in in this tab said the session had expired.

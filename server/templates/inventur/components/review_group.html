@@ -18,7 +18,7 @@
             {% if gruppe.wert %}
             <span class="d-block" title="{% translate 'Summe der Differenzen nach jetzigem Stand' %}">
                 {% translate "Differenz gesamt:" %}
-                <span class="font-monospace fw-semibold text-body" data-wert="{{ gruppe.wert }}"><span class="{{ gruppe.differenz_klasse }} differenz-leise">{{ gruppe.differenz|default:"—" }}</span></span>
+                <span class="font-monospace fw-semibold text-body" data-pruefwert="{{ gruppe.wert }}"><span class="{{ gruppe.differenz_klasse }} differenz-leise">{{ gruppe.differenz|default:"—" }}</span></span>
             </span>
             {% endif %}
         </span>

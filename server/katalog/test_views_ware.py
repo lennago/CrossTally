@@ -128,6 +128,14 @@ class GebindeSortierung(AngemeldeteSeiten):
         # A closed selection menu hands the focus back to its button.
         self.assertIn("umschalter?.focus(", skript("multi_select"))
 
+    def test_pfeile_nennen_ihr_gebinde(self):
+        """A screen reader heard "up arrow" a hundred times without learning for what."""
+        self.gebinde("Kasten", "Karton")
+        html = self.client.get(reverse("ware_detail", args=[self.sammel.pk])).content.decode()
+        self.assertIn('aria-label="„Kasten“ nach unten"', html)
+        self.assertIn('aria-label="„Karton“ nach oben"', html)
+        self.assertNotIn("&amp;uarr;", html)
+
     def test_pfeil_hat_vorrang_vor_der_mitgeschickten_reihenfolge(self):
         kasten, flasche = self.gebinde("Kasten", "Flasche(n)")
         self.client.post(

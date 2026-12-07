@@ -201,6 +201,16 @@
             </div>
             {% endif %}
         </div>
+        {# The same message for a script ('meldungZeigen' in 'shared.js'), which #}
+        {# sets the level and whether it goes by itself, as above.               #}
+        <template data-meldungsvorlage>
+            <div class="meldungen">
+                <div class="alert alert-dismissible fade show shadow-sm" role="alert">
+                    <span data-meldungstext></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% translate 'Schließen' %}"></button>
+                </div>
+            </div>
+        </template>
 
         {# What a form outside every list takes over after sending in the      #}
         {# background ('instant_actions.js').                                  #}

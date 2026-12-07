@@ -24,18 +24,20 @@
     const block = zeile.querySelector("[data-umrechnung]");
     if (!block) return;
     const ware = waren.get(wert(zeile, "ware"));
-    const braucht = Boolean(ware && ware.dimension !== block.dataset.dimension);
-    block.hidden = !braucht;
-    const feld = block.querySelector("input");
-    // Hidden does not mean disabled: a remainder from an earlier choice
-    // should not ride along.
-    if (!braucht && feld) feld.value = "";
-    const text = block.querySelector("[data-umrechnung-text]");
-    if (braucht && text && VORLAGE)
-      text.textContent = VORLAGE.replace("{ware}", ware.einheit).replace(
-        "{haus}",
-        block.dataset.einheit,
-      );
+    // The rule itself stands in 'shared.js'.
+    window.umrechnungRichten(
+      block,
+      ware ? ware.dimension : null,
+      block.dataset.dimension,
+      () => {
+        const text = block.querySelector("[data-umrechnung-text]");
+        if (text && VORLAGE)
+          text.textContent = VORLAGE.replace("{ware}", ware.einheit).replace(
+            "{haus}",
+            block.dataset.einheit,
+          );
+      },
+    );
   }
 
   // With a button row there is one field per choice. Asked for is the

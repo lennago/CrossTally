@@ -5,6 +5,7 @@ to the master data, and that freezing comes first and applying second.
 Otherwise the result would deviate from what was in the check list.
 """
 
+import re
 from decimal import Decimal
 from unittest import mock
 from urllib.parse import urlencode
@@ -34,6 +35,7 @@ from .closing import (
     DEM_ARTIKEL,
     DEM_HAUS,
     EINSTELLEN,
+    FELDER,
     INAKTIV_SETZEN,
     NEUE_WERTE,
     SOLL_EIGENER_WERT,
@@ -659,7 +661,8 @@ class GezaehltAusserhalb(Klaerung):
         adresse = reverse("inventur_abschluss", args=[self.inv.pk])
         self.assertContains(self.client.get(adresse), "in eine aufnehmen?")
         self.client.post(
-            adresse, gesehen(self.inv) | {f"in_art_{self.becher.pk}": monatsinventur().pk}
+            adresse,
+            gesehen(self.inv) | {f"{FELDER['in_art']}{self.becher.pk}": monatsinventur().pk},
         )
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, monatsinventur())
@@ -739,13 +742,33 @@ class Seiten(Klaerung):
             with self.subTest(text=text):
                 self.assertContains(antwort, text)
 
-    def test_abschliessen_ueber_die_seite(self):
+    def test_jede_antwort_der_seite_wird_gelesen(self):
+        """Every field the page renders is one closing reads back.
+
+        The page is no Django form: it builds its names from prefixes, and
+        'Entscheidungen.aus_formular' strips them off again. A prefix renamed
+        on one side only would leave a whole block unread without an error.
+        """
+        artikel, karton = self.nicht_aktiv("Artikel A", "301005")
+        self.unerwartet(artikel, karton)
+        seite = self.client.get(reverse("inventur_abschluss", args=[self.inv.pk])).content.decode()
+        # The form of the content, not the language and theme in the header.
+        formular = seite[seite.index('<form method="post">\n') :]
+        formular = formular[: formular.index("</form>")]
+        namen = set(re.findall(r'<(?:input|select)\b[^>]*\bname="([^"]+)"', formular))
+        einzeln = {"wiederaufnehmen", "aufnehmen", "herausnehmen"}
+        gelesen = einzeln | {"csrfmiddlewaretoken", "zaehlstand", "bemerkungsstand"}
+        mit_praefix = {name for name in namen if name not in gelesen}
+        self.assertTrue(mit_praefix, "Die Seite zeigt keine Antwort je Zeile.")
+        for name in mit_praefix:
+            with self.subTest(name=name):
+                self.assertTrue(any(name.startswith(praefix) for praefix in FELDER.values()), name)
         antwort = self.client.post(
             reverse("inventur_abschluss", args=[self.inv.pk]),
             gesehen(self.inv)
             | {
                 "herausnehmen": [self.kasten_vorgabe.pk],
-                f"ungezaehlt_{self.artikel.pk}": nach(jahresinventur()),
+                f"{FELDER['ungezaehlt']}{self.artikel.pk}": nach(jahresinventur()),
             },
         )
         self.assertRedirects(antwort, self.inv.get_absolute_url())
@@ -760,7 +783,7 @@ class Seiten(Klaerung):
             gesehen(self.inv)
             | {
                 "herausnehmen": [self.kasten_vorgabe.pk],
-                f"ungezaehlt_{self.artikel.pk}": f"{WECHSEL_PRAEFIX}0",
+                f"{FELDER['ungezaehlt']}{self.artikel.pk}": f"{WECHSEL_PRAEFIX}0",
             },
         )
         self.assertEqual(antwort.status_code, 200)
@@ -909,12 +932,15 @@ class GezaehltOhneSoll(Klaerung):
     def test_seite_zeigt_den_block_und_nimmt_die_antwort(self):
         antwort = self.client.get(self.adresse)
         self.assertContains(antwort, "Gezählt, aber ohne Soll")
-        self.assertContains(antwort, f'name="soll_{self.cola.pk}"')
+        self.assertContains(antwort, f'name="{FELDER["soll"]}{self.cola.pk}"')
 
         antwort = self.client.post(
             self.adresse,
             gesehen(self.inv)
-            | {f"soll_{self.cola.pk}": SOLL_EIGENER_WERT, f"sollwert_{self.cola.pk}": "10"},
+            | {
+                f"{FELDER['soll']}{self.cola.pk}": SOLL_EIGENER_WERT,
+                f"{FELDER['sollwert']}{self.cola.pk}": "10",
+            },
             follow=True,
         )
         self.assertContains(antwort, "1 Sollbestände von Hand gesetzt")
@@ -922,7 +948,7 @@ class GezaehltOhneSoll(Klaerung):
 
     def test_fehlerhafte_antwort_kommt_mit_der_wahl_zurueck(self):
         antwort = self.client.post(
-            self.adresse, gesehen(self.inv) | {f"soll_{self.cola.pk}": SOLL_EIGENER_WERT}
+            self.adresse, gesehen(self.inv) | {f"{FELDER['soll']}{self.cola.pk}": SOLL_EIGENER_WERT}
         )
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "Abgeschlossen wurde nichts")
@@ -1018,10 +1044,12 @@ class FremderBehaelter(Klaerung):
         adresse = reverse("inventur_abschluss", args=[self.inv.pk])
         seite = self.client.get(adresse)
         self.assertContains(seite, "In einem fremden Behälter gewogen")
-        self.assertContains(seite, f'name="behaelter_{self.schluessel()}"')
+        self.assertContains(seite, f'name="{FELDER["behaelter"]}{self.schluessel()}"')
 
         antwort = self.client.post(
-            adresse, gesehen(self.inv) | {f"behaelter_{self.schluessel()}": DEM_HAUS}, follow=True
+            adresse,
+            gesehen(self.inv) | {f"{FELDER['behaelter']}{self.schluessel()}": DEM_HAUS},
+            follow=True,
         )
         self.assertContains(antwort, "1 Behälter zugeordnet")
         self.assertIn(self.haus, self.wanne.haeuser.all())

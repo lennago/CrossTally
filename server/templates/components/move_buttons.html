@@ -1,0 +1,38 @@
+{% load i18n %}
+{# The arrows of a row that moves within its list.                            #}
+{#                                                                            #}
+{#   {% include "components/move_buttons.html" with wert=gebinde.pk bezeichnung=gebinde.anzeigename erste=forloop.first letzte=forloop.last %} #}
+{#                                                                            #}
+{#   wert:         the row the buttons act on ('hoch', 'runter' and the jumps  #}
+{#                 in 'katalog/views/sorting.py')                             #}
+{#   bezeichnung:  what the row is called. A screen reader names it with the   #}
+{#                 button, otherwise it hears "Move up" a hundred times        #}
+{#                 without learning for what.                                 #}
+{#   erste/letzte: the row stands at the edge, the way there is closed         #}
+{#   rand:         also the two buttons all the way up and down               #}
+{#                                                                            #}
+{# The arrows are characters, not catalogue entries: there is nothing to      #}
+{# translate about them. The title stays short, it shows on hover next to     #}
+{# the row and needs no name.                                                 #}
+<div class="btn-group btn-group-sm">
+    {% if rand %}
+    <button class="btn btn-outline-secondary" type="submit" name="ganz_hoch" value="{{ wert }}"
+        title="{% translate 'Ganz nach oben' %}"
+        aria-label="{% blocktranslate with name=bezeichnung %}„{{ name }}“ ganz nach oben{% endblocktranslate %}"
+        {% if erste %}disabled{% endif %}><span class="pfeil-bis-rand oben" aria-hidden="true">↑</span></button>
+    {% endif %}
+    <button class="btn btn-outline-secondary" type="submit" name="hoch" value="{{ wert }}"
+        title="{% translate 'Nach oben' %}"
+        aria-label="{% blocktranslate with name=bezeichnung %}„{{ name }}“ nach oben{% endblocktranslate %}"
+        {% if erste %}disabled{% endif %}><span aria-hidden="true">↑</span></button>
+    <button class="btn btn-outline-secondary" type="submit" name="runter" value="{{ wert }}"
+        title="{% translate 'Nach unten' %}"
+        aria-label="{% blocktranslate with name=bezeichnung %}„{{ name }}“ nach unten{% endblocktranslate %}"
+        {% if letzte %}disabled{% endif %}><span aria-hidden="true">↓</span></button>
+    {% if rand %}
+    <button class="btn btn-outline-secondary" type="submit" name="ganz_runter" value="{{ wert }}"
+        title="{% translate 'Ganz nach unten' %}"
+        aria-label="{% blocktranslate with name=bezeichnung %}„{{ name }}“ ganz nach unten{% endblocktranslate %}"
+        {% if letzte %}disabled{% endif %}><span class="pfeil-bis-rand unten" aria-hidden="true">↓</span></button>
+    {% endif %}
+</div>

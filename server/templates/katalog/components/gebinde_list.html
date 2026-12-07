@@ -39,14 +39,7 @@
 
             {# Arrows together, inactive button set apart, as in the counting list. #}
             <div class="d-flex flex-wrap gap-2">
-                <div class="btn-group btn-group-sm">
-                    <button class="btn btn-outline-secondary" type="submit"
-                        name="hoch" value="{{ gebinde.pk }}" title="{% translate 'Nach oben' %}"
-                        {% if forloop.first %}disabled{% endif %}>{% translate "&uarr;" %}</button>
-                    <button class="btn btn-outline-secondary" type="submit"
-                        name="runter" value="{{ gebinde.pk }}" title="{% translate 'Nach unten' %}"
-                        {% if forloop.last %}disabled{% endif %}>{% translate "&darr;" %}</button>
-                </div>
+                {% include "components/move_buttons.html" with wert=gebinde.pk bezeichnung=gebinde.anzeigename erste=forloop.first letzte=forloop.last %}
                 {# The button names the state it wants: a stale tab switches nothing back. #}
                 <button class="btn btn-sm {% if gebinde.aktiv %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
                     type="submit"

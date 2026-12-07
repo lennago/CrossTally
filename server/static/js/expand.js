@@ -22,19 +22,8 @@
  */
 (function () {
   const SCHLUESSEL = "aufgeklappt:" + window.location.pathname;
-  // The check list remembers its state beyond the tab: there work goes on
-  // over days ('data-ansicht-dauerhaft', see 'view_state.js').
-  const speicher = ablage();
-
-  function ablage() {
-    try {
-      return document.querySelector("[data-ansicht-dauerhaft]")
-        ? window.localStorage
-        : window.sessionStorage;
-    } catch (fehler) {
-      return null;
-    }
-  }
+  // The check list remembers its state beyond the tab ('shared.js').
+  const speicher = window.ansichtsablage();
 
   function lesen() {
     try {

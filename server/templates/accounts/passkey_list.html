@@ -10,7 +10,7 @@
 <div class="container py-4 max-breite-36">
 
     {% if user.is_staff %}
-    <nav aria-label="{% translate 'Navigationspfad' %}">
+    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{% url 'home' %}">{{ user.username }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{% translate "Passkeys" %}</li>

@@ -1,0 +1,7 @@
+{# The scripts of the filter card ('components/list_filter.html'), in their     #}
+{# order: the multiple selections before the live filter, which intercepts     #}
+{# the submit ('multi_select.js'). Every page with the filter card takes this  #}
+{# one, so a filter form that gains a multiple selection brings its script     #}
+{# along. Without one on the page 'multi_select.js' finds nothing to do.       #}
+{% include "components/script.html" with name="multi_select" %}
+{% include "components/script.html" with name="live_filter" %}

@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from django.contrib.messages import get_messages
 from django.urls import reverse
 
-from .closing import WECHSEL_PRAEFIX
+from .closing import FELDER, WECHSEL_PRAEFIX
 from .models import Inventur, Inventurstatus
 from .services import bemerkungsstand, zaehlstand
 from .test_closing import Klaerung
@@ -100,7 +100,7 @@ class DieFragen(Klaerung):
     def test_eine_abgelehnte_antwort_behaelt_beide(self):
         """The page comes back with both, and its form sends to its own address."""
         adresse = f"{self.fragen}?{urlencode(self.abfrage())}"
-        falsch = {f"ungezaehlt_{self.artikel.pk}": f"{WECHSEL_PRAEFIX}0"}
+        falsch = {f"{FELDER['ungezaehlt']}{self.artikel.pk}": f"{WECHSEL_PRAEFIX}0"}
 
         antwort = self.client.post(adresse, gesehen(self.inv) | falsch)
 

@@ -34,6 +34,7 @@ from katalog.models import (
 from organisation.models import Bereich, Ort
 
 from .closing import (
+    FELDER,
     GANZE_WARE,
     NUR_DIESER,
     WECHSEL_PRAEFIX,
@@ -467,7 +468,7 @@ class Abschluss(MitArten):
         self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
         antwort = self.client.get(reverse("inventur_abschluss", args=[inventur.pk]))
-        self.assertContains(antwort, f'name="geltung_{self.artikel.pk}"')
+        self.assertContains(antwort, f'name="{FELDER["geltung"]}{self.artikel.pk}"')
         self.assertContains(antwort, "auch den anderen Artikel der Ware")
 
     def test_die_frage_laesst_sich_verstecken(self):

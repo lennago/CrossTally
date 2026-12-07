@@ -6,7 +6,7 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav aria-label="{% translate 'Navigationspfad' %}">
+    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
             <li class="breadcrumb-item">
@@ -66,6 +66,5 @@
 {% endblock content %}
 
 {% block extra_scripts %}
-{% include "components/script.html" with name="multi_select" %}
-{% include "components/script.html" with name="live_filter" %}
+{% include "components/list_filter_script.html" %}
 {% endblock extra_scripts %}

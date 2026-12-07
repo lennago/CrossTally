@@ -1189,4 +1189,4 @@ class AbgelaufeneSitzung(TestCase):
         self.assertContains(antwort, "data-abgemeldet hidden")
         self.assertContains(antwort, "Die Anmeldung war abgelaufen")
         self.assertContains(antwort, "js/login_notice.js")
-        self.assertIn('sessionStorage.getItem("abgemeldet")', skript("login_notice"))
+        self.assertIn("abmeldungAbholen", skript("login_notice"))

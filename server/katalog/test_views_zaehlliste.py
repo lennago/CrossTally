@@ -1,5 +1,6 @@
 """The counting list of a location in its two tabs and the location choice on the recipe article."""
 
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -346,7 +347,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         """Rows removed elsewhere took their typed values with them, silently (until 10/2026)."""
         quelle = skript("soft_reload")
         self.assertIn("TEXT.weggefallen", quelle)
-        self.assertIn('sessionStorage.setItem("abgemeldet"', quelle)
+        self.assertIn("abgemeldetGehen", quelle)
         antwort = self.client.get(self.liste)
         self.assertContains(antwort, "data-weggefallen=")
         self.assertContains(antwort, "{anzahl} Zeilen sind inzwischen weg")
@@ -422,6 +423,17 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         )
         self.assertRedirects(antwort, self.liste)
         self.assertEqual(self.folge(), ["Artikel C 0,33", "Ware S", "Artikel F 0,33"])
+
+    def test_pfeile_nennen_ihre_zeile(self):
+        """In a long list "Move up" alone does not say which row moves."""
+        self.drei_erwartete()
+        html = self.client.get(self.liste).content.decode()
+        self.assertIn('aria-label="„Artikel C 0,33“ ganz nach unten"', html)
+        self.assertIn('aria-label="„Ware S“ nach oben"', html)
+        # The first row cannot go further up.
+        knopf = re.search(r'<button[^>]*„Artikel C 0,33“ ganz nach oben"[^>]*>', html)
+        self.assertIsNotNone(knopf)
+        self.assertIn("disabled", knopf.group(0) if knopf else "")
 
     def test_ganz_nach_oben_und_unten(self):
         cola, fassbrause, schokoriegel = self.drei_erwartete()
@@ -499,12 +511,12 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         html = self.client.get(self.liste).content.decode()
         for stueck in (
             "data-alle-menue",
-            'data-alle="gebinde" data-richtung="an"',
-            'data-alle="gebinde" data-richtung="ab"',
-            'data-alle="einzeln" data-richtung="an"',
-            'data-alle="einzeln" data-richtung="ab"',
-            'data-alle="wiegen" data-richtung="an"',
-            'data-alle="wiegen" data-richtung="ab"',
+            'data-alle-haken="gebinde" data-richtung="an"',
+            'data-alle-haken="gebinde" data-richtung="ab"',
+            'data-alle-haken="einzeln" data-richtung="an"',
+            'data-alle-haken="einzeln" data-richtung="ab"',
+            'data-alle-haken="wiegen" data-richtung="an"',
+            'data-alle-haken="wiegen" data-richtung="ab"',
             "Alle Gebinde anwählen",
             "Alle Gebinde abwählen",
             "Überall „Einzeln“ anwählen",
@@ -513,7 +525,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         ):
             with self.subTest(stueck=stueck):
                 self.assertIn(stueck, html)
-        for stueck in ("[data-alle]", "[data-einzeln]", "[data-wiegen]", "[data-alle-menue]"):
+        for stueck in ("[data-alle-haken]", "[data-einzeln]", "[data-wiegen]", "[data-alle-menue]"):
             with self.subTest(stueck=stueck):
                 self.assertIn(stueck, skript("zaehlliste"))
 
