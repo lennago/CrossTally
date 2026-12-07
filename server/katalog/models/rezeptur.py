@@ -19,7 +19,7 @@ from .artikel import Artikel, Hausartikel
 from .base import GEFUEHRT, Artikelstatus
 from .inventurart import Zaehlumfang
 from .units import Basiseinheit, Dimension, menge_kurz, netto_in_basiseinheit
-from .ware import Behaelter, Ware
+from .ware import Ware
 
 if TYPE_CHECKING:
     # Only for pyright, as explained in 'base.py'.
@@ -156,12 +156,6 @@ class Rezepturartikel(Artikel):
     def abwiegbare_ware(self) -> bool:
         """Never: what goes onto the scale here is the recipe article itself."""
         return False
-
-    def waehlbare_behaelter(self):
-        """The assigned containers plus "without container"."""
-        return Behaelter.objects.filter(
-            models.Q(rezepturartikel=self) | models.Q(immer_erlaubt=True)
-        ).distinct()
 
     def in_basiseinheit(self, eingabemenge: Decimal, behaelter=None) -> Decimal:
         """Converts a count input into the unit of this recipe article.

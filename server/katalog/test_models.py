@@ -312,10 +312,10 @@ class AbwiegenTests(TestCase):
         self.assertEqual(flasche.faktoren(), {Dimension.VOLUMEN: Decimal("300")})
         self.assertIsNone(flasche.gramm_je_einheit)
 
-    def test_waehlbare_behaelter_enthalten_immer_die_leere_waage(self):
+    def test_zur_wahl_stehen_immer_die_leere_waage(self):
         self.nachos_kg.behaelter.set([self.schale])
         self.assertCountEqual(
-            self.nachos_kg.waehlbare_behaelter(), [self.schale, Behaelter.ohne_behaelter()]
+            Behaelter.zur_wahl_fuer(self.nachos_kg), [self.schale, Behaelter.ohne_behaelter()]
         )
 
 
@@ -999,9 +999,9 @@ class GewogenerRezepturartikelTests(TestCase):
                     self.mischung.in_basiseinheit(Decimal("1300"), behaelter), Decimal(erwartet)
                 )
 
-    def test_waehlbare_behaelter_enthalten_die_leere_waage(self):
+    def test_zur_wahl_stehen_die_leere_waage(self):
         self.assertCountEqual(
-            self.mischung.waehlbare_behaelter(), [self.eimer, Behaelter.ohne_behaelter()]
+            Behaelter.zur_wahl_fuer(self.mischung), [self.eimer, Behaelter.ohne_behaelter()]
         )
 
     def test_ein_wiegen_landet_auf_beiden_waren(self):

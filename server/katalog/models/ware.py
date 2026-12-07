@@ -649,12 +649,6 @@ class Ware(AusHausartikeln):
         # The prefetched rows would otherwise still show the old state.
         self._prefetched_objects_cache = {}  # pyright: ignore[reportAttributeAccessIssue]
 
-    def waehlbare_behaelter(self):
-        """The assigned containers plus "without container"."""
-        return Behaelter.objects.filter(
-            models.Q(waren=self) | models.Q(immer_erlaubt=True)
-        ).distinct()
-
     def in_basiseinheit(self, brutto: Decimal, behaelter=None) -> Decimal:
         """Converts a gross weight in grams into the base unit of this product.
 
@@ -1130,7 +1124,7 @@ class Behaelter(models.Model):
         """The containers that can be assigned to a product.
 
         "Without container" is not among them: it is available at every weighing
-        anyway, because 'waehlbare_behaelter()' always adds it. Ticking it would
+        anyway, because 'zur_wahl_fuer()' always adds it. Ticking it would
         be a decision that does not exist, and an unticked box would suggest it
         was then not available.
         """

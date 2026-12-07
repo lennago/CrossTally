@@ -440,7 +440,7 @@ class GebinderegelnImFormular(AngemeldeteSeiten):
         schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         ware = Ware.objects.create(name="Artikel N lose", basiseinheit=self.gramm, abwiegbar=True)
         ware.behaelter.set([schale])
-        self.assertCountEqual(ware.waehlbare_behaelter(), [schale, Behaelter.ohne_behaelter()])
+        self.assertCountEqual(Behaelter.zur_wahl_fuer(ware), [schale, Behaelter.ohne_behaelter()])
 
     def test_verschiedene_mengen_gehen_durch(self):
         antwort = self.client.post(

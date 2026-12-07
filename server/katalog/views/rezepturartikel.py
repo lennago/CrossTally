@@ -25,6 +25,7 @@ from ..forms import (
 )
 from ..models import (
     Artikelstatus,
+    Behaelter,
     Erwartung,
     Rezepturartikel,
 )
@@ -96,7 +97,8 @@ class RezepturartikelDetailView(PfadMixin, DetailView):
         haeuser = [(haus, stufe(haus.pk)) for haus in Haus.objects.all()]
         return super().get_context_data(**kwargs) | {
             "haeuser": haeuser,
-            "behaelter": self.object.waehlbare_behaelter() if self.object.wird_gewogen else [],
+            # What the app offers when weighing, so the page says the same.
+            "behaelter": Behaelter.zur_wahl_fuer(self.object) if self.object.wird_gewogen else [],
             "ortswahl": self.ortswahl(haeuser),
         }
 
