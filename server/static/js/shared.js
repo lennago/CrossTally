@@ -46,4 +46,22 @@
       headers: { ...optionen.headers, "X-Requested-With": "fetch" },
       credentials: "same-origin",
     });
+
+  // A message from a script looks like one from the server: the markup
+  // comes from 'base.html' ('data-meldungsvorlage'), with a button to close
+  // it. Success and info go by themselves, warnings and errors stay until
+  // clicked away ('messages.js'). Until 12/2026 a script built its own, and
+  // the warning about lost inputs vanished after five seconds.
+  window.meldungZeigen = (text, stufe = "warning") => {
+    const bereich = document.querySelector("[data-meldungen]");
+    const vorlage = document.querySelector("template[data-meldungsvorlage]");
+    if (!bereich || !vorlage) return;
+    const huelle = vorlage.content.cloneNode(true);
+    const meldung = huelle.querySelector(".alert");
+    meldung.classList.add(`alert-${stufe}`);
+    if (stufe === "success" || stufe === "info")
+      meldung.dataset.vergaenglich = "";
+    huelle.querySelector("[data-meldungstext]").textContent = text;
+    bereich.replaceChildren(huelle);
+  };
 })();

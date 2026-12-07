@@ -17,7 +17,8 @@ import { join } from "node:path";
 
 import { afterEach, vi } from "vitest";
 
-const FOLDER = join(import.meta.dirname, "..", "..", "server", "static", "js");
+const SERVER = join(import.meta.dirname, "..", "..", "server");
+const FOLDER = join(SERVER, "static", "js");
 
 const listeners = [];
 for (const target of [document, window]) {
@@ -68,4 +69,15 @@ export function serve(...answers) {
     const spy = vi.fn(() => Promise.resolve(answers.length > 1 ? answers.shift() : answers[0]));
     globalThis.fetch = spy;
     return spy;
+}
+
+/**
+ * The template of a message as 'base.html' holds it for the scripts, unrendered.
+ *
+ * Taken from the template itself, so the case sees the markup the page has.
+ * Its '{% translate %}' stays as text, which does no harm here.
+ */
+export function messageTemplate() {
+    const base = readFileSync(join(SERVER, "templates", "base.html"), "utf-8");
+    return base.match(/<template data-meldungsvorlage>[\s\S]*?<\/template>/)?.[0] ?? "";
 }

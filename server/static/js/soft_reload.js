@@ -84,19 +84,9 @@
     return zeilen.size;
   }
 
-  function melden(text) {
-    const bereich = document.querySelector("[data-meldungen]");
-    if (!bereich) return;
-    const meldung = document.createElement("div");
-    meldung.className = "alert alert-warning fade show shadow-sm";
-    meldung.setAttribute("role", "alert");
-    meldung.dataset.vergaenglich = "";
-    meldung.textContent = text;
-    const huelle = document.createElement("div");
-    huelle.className = "meldungen";
-    huelle.append(meldung);
-    bereich.replaceChildren(huelle);
-  }
+  // A warning stays until clicked away ('shared.js'): whoever lost inputs
+  // should read it to the end.
+  const melden = (text) => window.meldungZeigen(text, "warning");
 
   async function auffrischen() {
     const gesendet = window.sofortGesendet?.();
