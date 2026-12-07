@@ -23,7 +23,7 @@ from django.http import HttpRequest
 from django.views.decorators.debug import sensitive_variables
 
 from .models import Adresswechsel, CustomUser
-from .passkey import passwort_haelt
+from .proof import passwort_haelt
 
 
 def passwort_speichern(konto: AbstractBaseUser, *weitere: str) -> AbstractBaseUser:

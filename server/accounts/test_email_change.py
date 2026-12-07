@@ -82,6 +82,15 @@ class SelbstAufDerWebsite(TestCase):
         self.assertContains(antwort, "Das Passwort stimmt nicht.")
         self.assertEqual(mail.outbox, [])
 
+    def test_das_passwort_fragt_wie_jede_tuer(self):
+        """Through 'passwort_haelt', so whatever guards it there guards this door too."""
+        with mock.patch("accounts.forms.passwort_haelt", return_value=False) as gefragt:
+            antwort = self.eintragen()
+
+        self.assertContains(antwort, "Das Passwort stimmt nicht.")
+        gefragt.assert_called_once()
+        self.assertEqual(mail.outbox, [])
+
     def test_die_eigene_adresse_noch_einmal_ist_keine_neue(self):
         antwort = self.eintragen(email="Nele@Example.com")
         self.assertContains(antwort, "Das ist schon deine Adresse.")

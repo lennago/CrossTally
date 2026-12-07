@@ -1,5 +1,4 @@
 from django import forms
-from django.contrib.auth import authenticate
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
 from django.utils.html import format_html_join
@@ -13,6 +12,7 @@ from django_project.roles import ist_administrator, ist_letzter_administrator
 from .email_change import adresse_vergeben, sofort
 from .invitation import gueltig_fuer_tage
 from .models import CustomUser
+from .proof import passwort_haelt
 
 HAUS_WIDGET = {"haeuser": forms.CheckboxSelectMultiple}
 
@@ -420,7 +420,7 @@ class EmailAendernForm(forms.Form):
     The password is asked because a session does not say who sits at the
     device. A browser left open would otherwise suffice to point the account
     at a stranger's mailbox, and "Forgot your password?" would do the rest.
-    Checked through 'authenticate()', so the lock of 'axes' counts here as at
+    Checked through 'passwort_haelt', so the lock of 'axes' counts here as at
     the sign-in.
 
     An account without a usable password has nothing to type. It confirms
@@ -463,6 +463,6 @@ class EmailAendernForm(forms.Form):
 
     def clean_passwort(self) -> str:
         wert = self.cleaned_data["passwort"]
-        if authenticate(self.request, username=self.konto.username, password=wert) is None:
+        if not passwort_haelt(self.request, self.konto, wert):
             raise ValidationError(_("Das Passwort stimmt nicht."))
         return wert

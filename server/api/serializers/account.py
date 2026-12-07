@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -27,9 +26,9 @@ from accounts.passkey import (
     BESTAETIGUNG_FEHLT,
     PASSWORT_FALSCH,
     fehlende_bestaetigung_der_app,
-    passwort_haelt,
 )
 from accounts.password_forms import passwort_speichern
+from accounts.proof import passwort_haelt
 from accounts.sign_out import gesperrtes_konto, neue_pruefen, paar_ausstellen
 from demo.state import ist_demobestand
 from django_project.mail import mail_moeglich
@@ -141,8 +140,8 @@ class PasswortAendernSerializer(serializers.Serializer):
 
     The old one is asked because a token does not say who holds the device. A
     phone left lying would otherwise suffice to take over the account. It is
-    checked through 'authenticate()' and not through 'check_password()': that
-    way the bolt of 'axes' counts here as at the sign-in. Otherwise this would
+    checked through 'passwort_haelt', like every password: that way the bolt
+    of 'axes' counts here as at the sign-in. Otherwise this would
     be the one door at which guessing costs nothing.
 
     The new one passes the same rules as on the website
@@ -159,8 +158,7 @@ class PasswortAendernSerializer(serializers.Serializer):
 
     def validate_altes_passwort(self, wert: str) -> str:
         konto = self.context["konto"]
-        gefunden = authenticate(self.context["request"], username=konto.username, password=wert)
-        if gefunden is None:
+        if not passwort_haelt(self.context["request"], konto, wert):
             raise serializers.ValidationError(_("Das alte Passwort stimmt nicht."))
         return wert
 

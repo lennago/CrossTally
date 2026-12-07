@@ -56,7 +56,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core import signing
 from django.db import IntegrityError, transaction
@@ -95,6 +95,7 @@ from organisation.models import Erscheinungsbild
 from .forms import LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY
 from .models import CustomUser, Passkey, Sitzung
 from .notification import passkey_melden
+from .proof import passwort_haelt
 from .sign_out import gesperrtes_konto, ueberall_abmelden
 
 # The refusals of signing in, shared with the decoy ('honeypot.py'). The same
@@ -359,17 +360,6 @@ def anlegeoptionen(request: HttpRequest, benutzer: CustomUser):
             for passkey in Passkey.objects.filter(benutzer=benutzer)
         ],
     )
-
-
-def passwort_haelt(request: HttpRequest, benutzer: CustomUser, passwort: str) -> bool:
-    """Whether the typed password is the account's, counted like a sign-in.
-
-    Through 'authenticate()' and not 'check_password()': that way the bolt of
-    'axes' counts a wrong one here as at the sign-in, and five of them lock
-    this door with the others. The request has to be Django's, also for the
-    API: 'axes' notes the lock on the one it gets ('TokenHolenView').
-    """
-    return authenticate(request, username=benutzer.get_username(), password=passwort) is not None
 
 
 def bestaetigung_merken(request: HttpRequest, benutzer: CustomUser) -> None:
