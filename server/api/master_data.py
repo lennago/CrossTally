@@ -112,6 +112,10 @@ def artikel_des_hauses(haus, umfang: Zaehlumfang) -> list[dict]:
     only option was to take some similar article. Whose number has been
     reassigned stays out: there the new row is available, and two entries for
     the same product could not be told apart. Ignored ones the app never offers.
+
+    A write checks the same rule one article at a time
+    ('api.checks.pruefe_nicht_aktiv'), and 'api/test_offer_rule.py' holds the
+    two side by side. Whoever changes one changes the other.
     """
     passt = umfang.hausartikel()
     hausartikel = (

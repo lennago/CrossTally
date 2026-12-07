@@ -792,69 +792,6 @@ msgstr "E-Mail"
 msgid "Letzte Anmeldung"
 msgstr "Letzte Anmeldung"
 
-msgid ""
-"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
-"keinen geführten Hausartikel."
-msgstr ""
-"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
-"keinen geführten Hausartikel."
-
-msgid "„%(name)s“ ist bei dieser Inventur nicht dran."
-msgstr "„%(name)s“ ist bei dieser Inventur nicht dran."
-
-msgid ""
-"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-"%(nummer)s „%(ersatz)s“."
-msgstr ""
-"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-"%(nummer)s „%(ersatz)s“."
-
-msgid "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
-msgstr "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
-
-msgid "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
-msgstr "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
-
-msgid "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
-msgstr "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
-
-msgid "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
-msgstr "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
-
-msgid ""
-"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
-"Führungskraft sie öffnet."
-msgstr ""
-"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
-"Führungskraft sie öffnet."
-
-msgid "Prüfsumme"
-msgstr "Prüfsumme"
-
-msgid "gefragt am"
-msgstr "gefragt am"
-
-msgid "offene Passkey-Frage"
-msgstr "offene Passkey-Frage"
-
-msgid "offene Passkey-Fragen"
-msgstr "offene Passkey-Fragen"
-
-msgid "Bitte melde dich neu an, um den Passkey zu entfernen."
-msgstr "Bitte melde dich neu an, um den Passkey zu entfernen."
-
-msgid "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
-msgstr "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
-
-msgid "Das Passwort wurde geändert. Bitte melde dich neu an."
-msgstr "Das Passwort wurde geändert. Bitte melde dich neu an."
-
-msgid "Das alte Passwort stimmt nicht."
-msgstr "Das alte Passwort stimmt nicht."
-
-msgid "Diese Inventur gibt es nicht mehr."
-msgstr "Diese Inventur gibt es nicht mehr."
-
 msgid "Diese Zählposition ist hier nicht (mehr) bekannt."
 msgstr "Diese Zählposition ist hier nicht (mehr) bekannt."
 
@@ -889,21 +826,74 @@ msgstr ""
 "oder gelöscht. Bitte wähle den Ort neu."
 
 msgid ""
-"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
-"jedem Behälter seine eigene Tara abgeht."
+"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
+"keinen geführten Hausartikel."
 msgstr ""
-"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
-"jedem Behälter seine eigene Tara abgeht."
+"„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat dort "
+"keinen geführten Hausartikel."
 
-msgid "„%(name)s“ wird nicht gewogen."
-msgstr "„%(name)s“ wird nicht gewogen."
+msgid "„%(name)s“ ist bei dieser Inventur nicht dran."
+msgstr "„%(name)s“ ist bei dieser Inventur nicht dran."
 
 msgid ""
-"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
-"Artikel noch einem Haus zugeordnet."
+"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
+"%(nummer)s „%(ersatz)s“."
 msgstr ""
-"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
-"Artikel noch einem Haus zugeordnet."
+"„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
+"%(nummer)s „%(ersatz)s“."
+
+msgid "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
+msgstr "„%(name)s“ ist %(status)s und wird nicht mehr gezählt."
+
+msgid "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
+msgstr "„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran."
+
+msgid ""
+"„%(name)s“ ist eingestellt, und eine später eingestellte Zeile derselben "
+"Ware oder Nummer steht an seiner Stelle."
+msgstr ""
+"„%(name)s“ ist eingestellt, und eine später eingestellte Zeile derselben "
+"Ware oder Nummer steht an seiner Stelle."
+
+msgid "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
+msgstr "„%(inventur)s“ steht auf %(status)s. Gezählt wird nur in der Zählung."
+
+msgid "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
+msgstr "Diese Inventur steht auf %(status)s. Gezählt wird nur in der Zählung."
+
+msgid ""
+"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
+"Führungskraft sie öffnet."
+msgstr ""
+"„%(inventur)s“ ist gesperrt. Gezählt wird erst wieder, wenn eine "
+"Führungskraft sie öffnet."
+
+msgid "Diese Inventur gibt es nicht mehr."
+msgstr "Diese Inventur gibt es nicht mehr."
+
+msgid "Prüfsumme"
+msgstr "Prüfsumme"
+
+msgid "gefragt am"
+msgstr "gefragt am"
+
+msgid "offene Passkey-Frage"
+msgstr "offene Passkey-Frage"
+
+msgid "offene Passkey-Fragen"
+msgstr "offene Passkey-Fragen"
+
+msgid "Bitte melde dich neu an, um den Passkey zu entfernen."
+msgstr "Bitte melde dich neu an, um den Passkey zu entfernen."
+
+msgid "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
+msgstr "Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."
+
+msgid "Das Passwort wurde geändert. Bitte melde dich neu an."
+msgstr "Das Passwort wurde geändert. Bitte melde dich neu an."
+
+msgid "Das alte Passwort stimmt nicht."
+msgstr "Das alte Passwort stimmt nicht."
 
 msgid "Zu welcher Zählposition gehört die Wiegung?"
 msgstr "Zu welcher Zählposition gehört die Wiegung?"
@@ -1815,6 +1805,23 @@ msgstr "Offene Sollzeilen"
 msgid "Diese Nummer steht in dieser Inventur schon offen."
 msgstr "Diese Nummer steht in dieser Inventur schon offen."
 
+msgid ""
+"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
+"jedem Behälter seine eigene Tara abgeht."
+msgstr ""
+"Diese Ware wird gewogen. Die Menge kommt über die Wiegungen, damit von "
+"jedem Behälter seine eigene Tara abgeht."
+
+msgid "„%(name)s“ wird nicht gewogen."
+msgstr "„%(name)s“ wird nicht gewogen."
+
+msgid ""
+"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
+"Artikel noch einem Haus zugeordnet."
+msgstr ""
+"„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist weder dem "
+"Artikel noch einem Haus zugeordnet."
+
 msgid "Ort"
 msgstr "Ort"
 
@@ -2217,15 +2224,15 @@ msgstr "%(bezeichnung)s wurde gelöscht."
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 
+msgid "Notizen gespeichert."
+msgstr "Notizen gespeichert."
+
 msgid ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. "
 "Die Notizen sind gespeichert, die eingetragenen Differenzen nicht."
 msgstr ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. "
 "Die Notizen sind gespeichert, die eingetragenen Differenzen nicht."
-
-msgid "Notizen gespeichert."
-msgstr "Notizen gespeichert."
 
 msgid "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."
 msgstr "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."

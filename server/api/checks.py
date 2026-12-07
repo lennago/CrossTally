@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from http import HTTPStatus
 
 from django.core.exceptions import ValidationError as ModellFehler
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
@@ -33,6 +34,8 @@ from katalog.models import (
     Hausartikel,
     Rezepturartikel,
 )
+
+from .master_data import _mit_freiem_platz
 
 #: What a weighing hears for a row that does not exist, and for one of an
 #: inventory the account does not count in ('pruefe_zugeordnet').
@@ -89,13 +92,22 @@ def pruefe_nicht_aktiv(artikel, inventur: Inventur) -> None:
     """A non-active article only if the app would offer it too.
 
     For the house article that means: an **inactive** one of a type this
-    inventory counts, or a **discontinued** one whose number and product are still free in the
-    house. What was delisted is sometimes still on the shelf. If the slot has
-    since been reassigned, the count belongs to the new row. Ignored was never
-    a product. The app does not offer that, and it must not come in through a
-    stale offline state either. A recipe article hangs on its ingredients: it
-    works as long as each is carried in the house. If one is only inactive, it
-    works like an inactive house article only if one ingredient is due.
+    inventory counts, or a **discontinued** one whose number and product are
+    still free in the house. What was delisted is sometimes still on the
+    shelf. If the slot has since been reassigned, the count belongs to the new
+    row. Of two free discontinued rows of one product or number only the one
+    discontinued last, as the app offers it. Ignored was never a product. The
+    app does not offer that, and it must not come in through a stale offline
+    state either. A recipe article hangs on its ingredients: it works as long
+    as each is carried in the house. If one is only inactive, it works like an
+    inactive house article only if one ingredient is due and every inactive
+    one is.
+
+    The offer is the same rule built from sets for all articles at once
+    ('api.master_data.artikel_des_hauses'). 'api/test_offer_rule.py' holds the
+    two side by side for every combination of status, type and recipe. Until
+    12/2026 the server let in an older discontinued row next to its younger
+    one, and a recipe article whose inactive ingredient was not due.
     """
     konkret = artikel.konkret()
     if isinstance(konkret, Rezepturartikel):
@@ -107,8 +119,9 @@ def pruefe_nicht_aktiv(artikel, inventur: Inventur) -> None:
                 )
                 % {"name": konkret.name, "haus": inventur.haus}
             )
-        if not konkret.verfuegbar_in(inventur.haus_id) and not konkret.umfang_passt(
-            inventur.zaehlumfang, inventur.haus_id
+        if not konkret.verfuegbar_in(inventur.haus_id) and not (
+            konkret.umfang_passt(inventur.zaehlumfang, inventur.haus_id)
+            and _zutaten_zur_hand(konkret, inventur)
         ):
             raise _artikel_abgewiesen(
                 _("„%(name)s“ ist bei dieser Inventur nicht dran.") % {"name": konkret.name}
@@ -139,6 +152,40 @@ def pruefe_nicht_aktiv(artikel, inventur: Inventur) -> None:
         raise _artikel_abgewiesen(
             _("„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran.") % werte
         )
+    if konkret.status == Artikelstatus.EINGESTELLT and not _zuletzt_eingestellt(konkret, inventur):
+        raise _artikel_abgewiesen(
+            _(
+                "„%(name)s“ ist eingestellt, und eine später eingestellte Zeile derselben "
+                "Ware oder Nummer steht an seiner Stelle."
+            )
+            % werte
+        )
+
+
+def _zutaten_zur_hand(rezeptur: Rezepturartikel, inventur: Inventur) -> bool:
+    """Whether every ingredient is carried active, or inactive and due, as the offer reads it.
+
+    An inactive ingredient of a type this inventory does not count has no
+    row here to take its share.
+    """
+    zutaten = set(rezeptur.komponenten.values_list("ware_id", flat=True))
+    zur_hand = Hausartikel.objects.filter(haus_id=inventur.haus_id, ware_id__in=zutaten).filter(
+        Q(status=Artikelstatus.AKTIV)
+        | (Q(status=Artikelstatus.INAKTIV) & inventur.zaehlumfang.hausartikel())
+    )
+    return zutaten <= set(zur_hand.values_list("ware_id", flat=True))
+
+
+def _zuletzt_eingestellt(artikel: Hausartikel, inventur: Inventur) -> bool:
+    """Whether the offer shows this discontinued row, by the offer's own rule ('_mit_freiem_platz').
+
+    A query over the house's discontinued rows, only for a discontinued
+    article, which comes rarely.
+    """
+    eingestellte = Hausartikel.objects.filter(
+        haus_id=inventur.haus_id, status=Artikelstatus.EINGESTELLT
+    ).filter(inventur.zaehlumfang.hausartikel())
+    return artikel in _mit_freiem_platz(inventur.haus_id, list(eingestellte))
 
 
 def _artikel_abgewiesen(text) -> serializers.ValidationError:
