@@ -341,13 +341,13 @@ class HausartikelForm(forms.ModelForm):
             )
 
     def status_danach(self, daten: dict) -> str:
-        """The status the article carries after saving (see '_status_angleichen')."""
+        """The status the article carries after saving, by the model's own rule.
+
+        Without a chosen product a new one arises, and a new one is countable.
+        """
         gewaehlt = daten.get("ware")
-        if gewaehlt is not None and gewaehlt.ist_nicht_zaehlbar:
-            return Artikelstatus.IGNORIERT
-        if self.instance.status == Artikelstatus.IGNORIERT:
-            return Artikelstatus.AKTIV
-        return self.instance.status
+        nicht_zaehlbar = gewaehlt is not None and gewaehlt.ist_nicht_zaehlbar
+        return self.instance.status_mit(nicht_zaehlbar=nicht_zaehlbar)[0]
 
     def _teilindizes_pruefen(self, daten: dict) -> None:
         """Mirrors the two partial indexes as form errors instead of an IntegrityError.

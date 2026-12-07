@@ -1125,17 +1125,9 @@ class Hausartikel(Artikel):
         longer active.
         """
         if self.ware_id is not None:
-            if self.ware.ist_nicht_zaehlbar:
-                if self.status != Artikelstatus.IGNORIERT:
-                    self.status_vorher = self.status
-                self.status = Artikelstatus.IGNORIERT
-            elif self.status == Artikelstatus.IGNORIERT:
-                if self.status_vorher:
-                    self.status, self.status_vorher = self.status_vorher, ""
-                else:
-                    self.status = (
-                        Artikelstatus.EINGESTELLT if self.zaehlt_als_id else Artikelstatus.AKTIV
-                    )
+            self.status, self.status_vorher = self.status_mit(
+                nicht_zaehlbar=self.ware.ist_nicht_zaehlbar
+            )
         if self.status == Artikelstatus.AKTIV:
             self.gueltig_bis = None
         elif self.gueltig_bis is None:
@@ -1144,6 +1136,24 @@ class Hausartikel(Artikel):
         # the mark: the way out of "Not countable" needs it.
         if self.status not in (Artikelstatus.EINGESTELLT, Artikelstatus.IGNORIERT):
             self.zaehlt_als = None
+
+    def status_mit(self, *, nicht_zaehlbar: bool) -> tuple[str, str]:
+        """Status and 'status_vorher' with a product in or out of "Not countable".
+
+        The rule of '_status_angleichen', without writing. The edit form asks it
+        before saving which slots the row will need: until 12/2026 it kept a
+        copy of its own, and a discontinued row on its way back was refused
+        because the copy assumed it would come back active.
+        """
+        if nicht_zaehlbar:
+            if self.status == Artikelstatus.IGNORIERT:
+                return self.status, self.status_vorher
+            return Artikelstatus.IGNORIERT, self.status
+        if self.status != Artikelstatus.IGNORIERT:
+            return self.status, self.status_vorher
+        if self.status_vorher:
+            return self.status_vorher, ""
+        return (Artikelstatus.EINGESTELLT if self.zaehlt_als_id else Artikelstatus.AKTIV), ""
 
     def pruefe_ignorierbar(self) -> None:
         """What is counted in a running inventory cannot be hidden.
