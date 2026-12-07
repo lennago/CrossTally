@@ -113,7 +113,7 @@ def ort_sperren(ort: Ort) -> Ort:
     'transaction.atomic()'.
 
     Back comes the location read after the lock, with its area: a new name
-    of either locks it first as well ('organisation.models.zeilen_der_orte_sperren').
+    of either locks it first as well ('organisation.models.haus.zeilen_der_orte_sperren').
     Until 10/2026 the row went out with the location as the request had
     loaded it, under the old name.
     """
