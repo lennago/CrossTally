@@ -474,7 +474,7 @@ def zusammenfuehren(
     ('zaehlpositionen_sperren'). So are those on a pack of the target that
     takes over the source's name. Until 10/2026 they kept their timestamp,
     and the app showed the old name. A row the app creates on such a pack
-    locks its article, one of the target's ('api.serializers.counting.gesperrter_artikel').
+    locks its article, one of the target's ('api.locks.gesperrter_artikel').
     Locked here before the rows, with the source's in one call by number,
     it waits and reads the new name, or it is among the rows locked. Until
     10/2026 a row created meanwhile kept the old name.

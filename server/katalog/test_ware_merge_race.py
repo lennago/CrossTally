@@ -2,7 +2,7 @@
 
 The rows on such a pack are locked first and touched at the end
 ('ware_merge.zusammenfuehren'). A new row of the app locks its article
-before it reads the pack ('api.serializers.counting.gesperrter_artikel'), one of the
+before it reads the pack ('api.locks.gesperrter_artikel'), one of the
 target's, and the merge locks those before its rows. A row that comes later
 waits and reads the new name, one that came first is touched with the
 others. Until 10/2026 the target's articles were not locked, and a row

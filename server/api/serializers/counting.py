@@ -14,283 +14,45 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import get_object_or_404
 
-from django_project.locking import nach_nummer_sperren
 from inventur.models import (
-    GEWOGEN,
-    NICHT_GEWOGEN,
-    NICHT_ZUR_WAHL,
     Inventur,
     Wiegung,
     Zaehlposition,
 )
 from katalog.models import (
     Artikel,
-    Behaelter,
-    ErwartungGebinde,
-    Gebinde,
     Hausartikel,
-    arten_je_artikel,
-    artikel_sperren,
 )
 from organisation.models import Ort
 
 from ..checks import (
-    NichtInDerZaehlung,
-    behaelter_erlaubt,
+    ARTIKEL_WEG,
+    GEBINDE_WEG,
+    NICHT_ZUGEORDNET,
+    ORT_WEG,
+    UNBEKANNTE_ZEILE,
+    ZEILE_ENTFERNT,
+    pruefe_behaelter,
+    pruefe_gewogen,
     pruefe_nicht_aktiv,
+    pruefe_ohne_anzahl,
     pruefe_zaehlbar,
     pruefe_zugeordnet,
     pruefen,
+    zugeordnet_zuerst,
+)
+from ..locks import (
+    aktuelles_gebinde,
+    behaelter_sperren,
+    gesperrte_zeile,
+    gesperrter_artikel,
+    ort_sperren,
     zaehlbar_unter_sperre,
 )
 from ..master_data import einheit_von, gebinde_im_haus, ware_name
+from ..rows import mitgeben
 from .inventory import GebindeSerializer, OrtSerializer
 from .numbers import Dezimalzahl, Modellserializer
-
-
-def aktuelle_inventur(position: Zaehlposition) -> Inventur:
-    """The inventory of a row as it stands in the database now, not as the request saw it.
-
-    After a closing the status has changed, and a row may even be gone. The
-    object in memory would still say "counting".
-    """
-    inventur = Inventur.objects.filter(pk=position.inventur_id).first()
-    if inventur is None:
-        raise NotFound(_("Diese Inventur gibt es nicht mehr."))
-    return inventur
-
-
-def positionen_geladen(queryset):
-    """Everything a complete row needs, without a query per position."""
-    return queryset.select_related(
-        "ort__bereich",
-        # The house's unit and the product's: the row converts from one into
-        # the other.
-        "artikel__hausartikel__basiseinheit",
-        "artikel__hausartikel__ware__basiseinheit",
-        "artikel__rezepturartikel__basiseinheit",
-        "gebinde",
-    ).prefetch_related("wiegungen__behaelter")
-
-
-def gesperrte_zeile(position: Zaehlposition) -> Zaehlposition:
-    """The row locked until the transaction ends, and read only after that, completely.
-
-    What the view loaded before the lock may be stale. Merging or splitting
-    a product hangs a row on another pack ('katalog.ware_merge',
-    'katalog.ware_split'), another device removes it, a closing clears it
-    away. Until 10/2026 a quantity or a weighing saved the row it had loaded
-    before, whole: after merging it wrote back a pack that no longer existed
-    (an error), after splitting the pack of the old product, which no longer
-    fit the row's article. Locked by number alone, then read with what a
-    complete row needs: PostgreSQL refuses to lock the nullable side of an
-    outer join, and the pack is nullable. The weighings are not fetched
-    along: they change in the same transaction, and a prefetch would go on
-    showing them as they were. Called inside 'transaction.atomic()'.
-
-    The state of the inventory is asked once more under the lock, and the
-    row carries the inventory read there. The check in 'validate' ran
-    before it. Locking the count locks every row first
-    ('Inventur.sperre_setzen'): a write that gets its row after that reads
-    the lock here and hears 409, as on a locked count, and one that held
-    its row was waited for. Until 10/2026 a quantity checked a moment
-    before the lock landed after it.
-    """
-    if not nach_nummer_sperren(Zaehlposition.objects.filter(pk=position.pk), ohne_schluessel=False):
-        # The closing committed between the check and the lock and cleared
-        # the rows away. It may also have held this row while it froze: it
-        # locks every row before it reads ('zum_abschluss_sperren'). The
-        # answer is the one the check would have given a moment later, not
-        # a server error.
-        raise NichtInDerZaehlung(aktuelle_inventur(position))
-    inventur = aktuelle_inventur(position)
-    pruefe_zaehlbar(inventur)
-    zeile = Zaehlposition.objects.filter(pk=position.pk)
-    gelesen = positionen_geladen(zeile).prefetch_related(None).get()
-    gelesen.inventur = inventur
-    return gelesen
-
-
-def ort_sperren(ort: Ort) -> Ort:
-    """Locks the location of a new row until the transaction ends, or says that it is gone.
-
-    Merging two locations deletes the one that goes, and it locks that one
-    first ('katalog.ort_split_merge.zusammenfuehren'). A row that comes first
-    is seen there: the merge stops at PROTECT and names the inventory on its
-    form. One that comes later finds the location gone and says so in the
-    app's words. Until 10/2026 such a row was written onto the location the
-    merge was deleting, and its commit ended in a server error. By number
-    ('django_project.locking.nach_nummer_sperren'). Called inside
-    'transaction.atomic()'.
-
-    Back comes the location read after the lock, with its area: a new name
-    of either locks it first as well ('organisation.models.zeilen_der_orte_sperren').
-    Until 10/2026 the row went out with the location as the request had
-    loaded it, under the old name.
-    """
-    if not nach_nummer_sperren(Ort.objects.filter(pk=ort.pk), ohne_schluessel=True):
-        raise serializers.ValidationError({"ort": [ORT_WEG]})
-    return Ort.objects.select_related("bereich").get(pk=ort.pk)
-
-
-def behaelter_sperren(behaelter: Behaelter) -> None:
-    """Locks the container of a weighing until the transaction ends, or says that it is gone.
-
-    Deleting a container locks it first, on the website and in the
-    administration ('django_project.deletion.zum_loeschen_sperren'). A
-    weighing that comes first is seen there and holds the container
-    (PROTECT). One that comes later finds it gone and says so in the app's
-    words. Until 10/2026 such a weighing was written onto a container being
-    deleted, and one of the two commits ended in a server error. After the
-    row, the last in the order every path locks in. Without the key, so the
-    foreign keys of other weighings go on checking against it meanwhile
-    ('django_project.locking.nach_nummer_sperren'). Called inside
-    'transaction.atomic()'.
-    """
-    if not nach_nummer_sperren(Behaelter.objects.filter(pk=behaelter.pk), ohne_schluessel=True):
-        raise serializers.ValidationError({"behaelter": [BEHAELTER_WEG]})
-
-
-def gesperrter_artikel(artikel: Artikel) -> Artikel:
-    """The article of a new row locked until the transaction ends, and read only after that.
-
-    What the request loaded before may be stale: merging a product hangs the
-    article on the product that stays and deletes the packs that merge,
-    splitting hangs it on the new product. Both lock the article first
-    ('katalog.models.artikel_sperren'). A row that comes first is re-hung
-    along with the others, one that comes later reads the article as it ends
-    up. The concrete form with its product, fresh. Called inside
-    'transaction.atomic()'.
-    """
-    if not artikel_sperren([artikel.pk]):
-        raise serializers.ValidationError({"artikel": [ARTIKEL_WEG]})
-    return (
-        Artikel.objects.select_related("hausartikel__ware", "rezepturartikel")
-        .get(pk=artikel.pk)
-        .konkret()
-    )
-
-
-#: What a weighing hears for a row that does not exist, and for one of an
-#: inventory the account does not count in ('checks.pruefe_zugeordnet').
-UNBEKANNTE_ZEILE = _("Diese Zählposition ist hier nicht (mehr) bekannt.")
-
-#: What a quantity hears for a row another device removed, before or while it was sent.
-ZEILE_ENTFERNT = _("Die Zeile wurde inzwischen entfernt.")
-
-#: The same for a new row: an inventory that does not exist and one the
-#: account does not count in get the same answer.
-NICHT_ZUGEORDNET = _("Für diese Inventur bist du nicht als zählend eingetragen.")
-
-#: What a new row hears for a pack that no longer exists: merged into
-#: another one when two products became one, deleted on the website, or set
-#: inactive. The app then fetches its master data anew, and the pack to
-#: choose is there.
-GEBINDE_WEG = _(
-    "Dieses Gebinde gibt es nicht mehr, denn die Ware wurde inzwischen geändert. "
-    "Bitte wähle das Gebinde neu."
-)
-
-#: The same for an article that was deleted on the website.
-ARTIKEL_WEG = _("Diesen Artikel gibt es nicht mehr.")
-
-#: What a weighing hears for a container deleted on the website or in the
-#: administration. The app then fetches its master data anew.
-BEHAELTER_WEG = _(
-    "Diesen Behälter gibt es nicht mehr, denn er wurde inzwischen gelöscht. "
-    "Bitte wähle den Behälter neu."
-)
-
-#: The same for a location: merged into another one, or deleted on the website.
-ORT_WEG = _(
-    "Diesen Ort gibt es nicht mehr, denn er wurde inzwischen zusammengeführt oder gelöscht. "
-    "Bitte wähle den Ort neu."
-)
-
-#: What a new row hears for a location or an article of another house: what
-#: a number that does not exist hears ('ZaehlpositionAnlegenSerializer._im_haus').
-#: Not its name, or a counter would read the locations and articles of every
-#: house over the numbers. Not a sentence of its own either: until 10/2026 one
-#: told which numbers exist in other houses.
-ORT_FREMD = ORT_WEG
-ARTIKEL_FREMD = ARTIKEL_WEG
-
-
-def pruefe_gewogen(position: Zaehlposition) -> None:
-    """A weighing needs a row the scale fills. Asked before the row's lock and once more under it.
-
-    Under the lock because the row may stop weighing in between: a merge
-    hangs its article on a product that is not weighed, the product goes off
-    the scale, a recipe article moves to pieces. A bowl on such a row adds
-    nothing ('menge_in_basiseinheit'). Until 10/2026 it was asked only
-    before the lock. As a list: DRF wraps the messages only from 'validate'.
-
-    The rule and its sentence are the model's ('Wiegung.clean'). Asked here
-    one by one and not over 'full_clean': what the row weighs is checked
-    once the weighing is written ('Zaehlposition.wiegung_pruefen').
-    """
-    if not position.wird_gewogen:
-        raise serializers.ValidationError(
-            {"zaehlposition": [NICHT_GEWOGEN % {"name": position.artikel.name}]}
-        )
-
-
-def pruefe_behaelter(position: Zaehlposition, behaelter: Behaelter) -> None:
-    """The container has to be one the app offers for the row, before the lock and under it.
-
-    By the same rule the model knows ('behaelter_erlaubt'): a wrong tare
-    goes unnoticed by everyone counting. Under the lock because the row's
-    product may have changed in between, or lost the container. Until
-    10/2026 the bowl landed in a container the row no longer offered.
-    """
-    if not behaelter_erlaubt(position, behaelter):
-        raise serializers.ValidationError(
-            {
-                "behaelter": [
-                    NICHT_ZUR_WAHL
-                    % {"behaelter": behaelter.anzeigename, "artikel": position.artikel.name}
-                ]
-            }
-        )
-
-
-def pruefe_ohne_anzahl(position: Zaehlposition) -> None:
-    """A row the scale fills takes no quantity, not even an empty one.
-
-    The rule for a number lies at the model ('Zaehlposition.clean'), and every
-    write asks it there ('pruefen'). Asked here for the early answer, and for a
-    quantity sent to such a row, before the lock and once more under it: a
-    recipe article moved from pieces to grams in between makes its row one the
-    scale fills. The app never sends one there.
-    """
-    if position.wird_gewogen:
-        raise serializers.ValidationError({"eingabemenge": [GEWOGEN]})
-
-
-def zugeordnet_zuerst(
-    serializer: serializers.Serializer, data, feld: str, unbekannt
-) -> Inventur | None:
-    """The field that leads to the inventory, checked alone and before every other field.
-
-    Field by field, a number that does not exist failed along with the other
-    fields, one of an inventory the account does not count in only after
-    them. With a second wrong field the two answers differed, and the
-    difference told a stranger which numbers exist (until 10/2026). Checked
-    first and alone, a stranger hears what a number that does not exist
-    hears, whatever else came along ('checks.pruefe_zugeordnet'). What is no
-    mapping at all is left to DRF's own answer. Back comes the inventory, the
-    caller may narrow the other fields to its house.
-    """
-    if not isinstance(data, Mapping):
-        return None
-    eingabe = serializer.fields[feld]
-    try:
-        wert = eingabe.run_validation(eingabe.get_value(data))
-    except serializers.ValidationError as fehler:
-        raise serializers.ValidationError({feld: fehler.detail}) from None
-    inventur = wert if isinstance(wert, Inventur) else wert.inventur
-    pruefe_zugeordnet(inventur, serializer.context["request"].user, {feld: [unbekannt]})
-    return inventur
 
 
 class WiegungSerializer(Modellserializer):
@@ -923,25 +685,6 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
         return vollstaendig(instance, self.context)
 
 
-def aktuelles_gebinde(gebinde: Gebinde | None) -> Gebinde | None:
-    """The pack of a new row as it stands now, read after its article was locked.
-
-    Merging deletes the packs that merge only after it locked the article
-    ('gesperrter_artikel'). Gone here means: merged or deleted, and no row
-    may point to it. 400 in the app's words, the app then fetches its master
-    data anew. An inactive pack counts as gone: the product is no longer
-    carried in it, no row arises on it when an inventory is created
-    ('Inventur.zaehlpositionen_anlegen'), and the app does not offer it
-    ('api/master_data.py'). Until 10/2026 a job from a dead spot created a
-    row on a pack set inactive meanwhile.
-    """
-    if gebinde is None:
-        return None
-    if (aktuell := Gebinde.objects.filter(pk=gebinde.pk, aktiv=True).first()) is None:
-        raise serializers.ValidationError({"gebinde": [GEBINDE_WEG]})
-    return aktuell
-
-
 def vorhandene_zeile(daten: Mapping[str, Any]) -> Zaehlposition | None:
     """The row that already exists for location, article and pack in the inventory."""
     return Zaehlposition.objects.filter(
@@ -969,71 +712,3 @@ def dublette(vorhanden: Zaehlposition) -> serializers.ValidationError:
 def vollstaendig(position: Zaehlposition, kontext: Mapping[str, Any]) -> dict:
     """A single row including suggested quantity and position in the counting list."""
     return ZaehlpositionSerializer(position, context={**kontext, **mitgeben([position])}).data
-
-
-def mitgeben(positionen) -> dict:
-    """What the serializer draws from the context instead of querying per row."""
-    return {
-        "erwartete_mengen": erwartete_mengen(positionen),
-        "reiter": reiter_je_inventur(positionen),
-    }
-
-
-def reiter_je_inventur(positionen) -> dict[tuple[int, int], int | None]:
-    """The tab of every row by inventory and article, each inventory with its own house and types.
-
-    The list of rows answers '?geaendert_seit=' without '?inventur=' for
-    every inventory the account counts in. Until 10/2026 all of them got
-    the tabs of the first one: a recipe article of another house was read
-    with the ingredients of the wrong house, and the same article shared one
-    tab in two inventories.
-    """
-    je_inventur: dict[int, list[Zaehlposition]] = {}
-    for position in positionen:
-        je_inventur.setdefault(position.inventur_id, []).append(position)
-    return {
-        (inventur_id, artikel_id): reiter
-        for inventur_id, zeilen in je_inventur.items()
-        for artikel_id, reiter in reiter_der_artikel(zeilen).items()
-    }
-
-
-def reiter_der_artikel(positionen) -> dict[int, int | None]:
-    """Per article of these rows, all of one inventory, the type whose tab it stands in.
-
-    The first type of the inventory among its own: a house article has one,
-    a recipe article those of its ingredients. Where the inventory counts
-    none of them, its own (the first by order). The app then shows the row
-    in its first tab and names the type. Three queries for all rows of an
-    inventory.
-    """
-    positionen = list(positionen)
-    if not positionen:
-        return {}
-    inventur = positionen[0].inventur
-    umfang = inventur.zaehlumfang
-    arten = arten_je_artikel(inventur.haus_id, {position.artikel_id for position in positionen})
-    return {
-        artikel_id: umfang.reiter(eigene) or (eigene[0] if eigene else None)
-        for artikel_id, eigene in arten.items()
-    }
-
-
-def erwartete_mengen(positionen) -> dict[tuple, object]:
-    """The suggested values for these rows, in one query.
-
-    Keyed like the count position itself (location, article, pack), so the
-    serializer only looks up.
-    """
-    orte = {position.ort_id for position in positionen}
-    if not orte:
-        return {}
-    vorgaben = ErwartungGebinde.objects.filter(
-        erwartung__ort_id__in=orte, standard_menge__isnull=False
-    ).select_related("erwartung")
-    return {
-        (vorgabe.erwartung.ort_id, vorgabe.erwartung.artikel_id, vorgabe.gebinde_id): (
-            vorgabe.standard_menge
-        )
-        for vorgabe in vorgaben
-    }

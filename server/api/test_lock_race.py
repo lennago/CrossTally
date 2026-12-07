@@ -4,7 +4,7 @@ Locking waits for what is being counted at that moment: it locks the
 inventory and then every row by number, as the closing does
 ('Inventur.sperre_setzen', 'zum_abschluss_sperren'). A quantity or a
 weighing locks only its row and asks the inventory's state once more under
-it ('serializers.counting.gesperrte_zeile'). Until 10/2026 the lock touched
+it ('api.locks.gesperrte_zeile'). Until 10/2026 the lock touched
 only the inventory, which those writes never lock: a count checked a moment
 before "Lock" landed after it, with 200 or 201.
 

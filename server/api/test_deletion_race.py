@@ -1,7 +1,7 @@
 """Deleting on the website what a new row of the app hangs on: a pack, an article, a location.
 
 A new row locks its location and its article before it reads them and its
-pack ('serializers.ort_sperren', 'gesperrter_artikel'). The website locks
+pack ('api.locks.ort_sperren', 'gesperrter_artikel'). The website locks
 the same before PROTECT looks: the product page the product's articles
 before it checks the packs ticked for deletion ('WareUpdateView.form_valid'),
 the pages that delete an article or a location that row

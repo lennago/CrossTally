@@ -1,6 +1,6 @@
 """Deleting a running inventory while the app weighs on one of its rows.
 
-A weighing locks only its row ('api.serializers.counting.gesperrte_zeile').
+A weighing locks only its row ('api.locks.gesperrte_zeile').
 Every delete of an inventory, on the website, for its run and in the
 administration, locks the inventory without the key and then every row by
 number before Django collects ('zeilen_der_inventuren_sperren'). A weighing

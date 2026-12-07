@@ -3,7 +3,7 @@
 'validate' looks before any lock. A product taken off the scale, a container
 taken from it, a recipe article moved between pieces and grams: whatever
 changes between that look and the row's lock is seen only under the lock
-('serializers.counting.gesperrte_zeile'). Until 10/2026 a bowl landed on a row
+('api.locks.gesperrte_zeile'). Until 10/2026 a bowl landed on a row
 that no longer weighed, in a container the row no longer offered, and a
 number on a row the scale fills. Each counted as counted and added nothing.
 The change is made here by hand after the check. Two connections force it

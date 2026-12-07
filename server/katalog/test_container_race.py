@@ -1,7 +1,7 @@
 """Deleting a container while the app weighs in it.
 
 A weighing locks its container after its row
-('api.serializers.counting.behaelter_sperren'). The website and the
+('api.locks.behaelter_sperren'). The website and the
 administration lock it before PROTECT looks for its weighings
 ('GeschuetztesLoeschen.zuerst_sperren', 'VerwaltungSperrtZuerst'). A weighing
 that comes first holds the container, and the page says so. One that comes
@@ -21,7 +21,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
-from api.serializers import counting
+from api.checks import BEHAELTER_WEG
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG, adresse
 from django_project.testing import inventur_anlegen
@@ -202,9 +202,7 @@ class Gleichzeitig(MitSchale, Nebeneinander, APITransactionTestCase):
         )
         antwort = ergebnis["app"]
         self.assertEqual(antwort.status_code, HTTPStatus.BAD_REQUEST)
-        self.assertEqual(
-            [str(text) for text in antwort.data["behaelter"]], [str(counting.BEHAELTER_WEG)]
-        )
+        self.assertEqual([str(text) for text in antwort.data["behaelter"]], [str(BEHAELTER_WEG)])
         self.assertFalse(Behaelter.objects.filter(pk=self.schale.pk).exists())
 
     def test_in_der_verwaltung_ebenso(self):

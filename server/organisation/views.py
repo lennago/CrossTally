@@ -303,7 +303,7 @@ class BereichDeleteView(GeschuetztesLoeschen, DeleteView):
     def form_valid(self, form):
         """Its locations locked before PROTECT looks, as the page of a location does.
 
-        A new row of the app locks its location ('api.serializers.counting.ort_sperren'),
+        A new row of the app locks its location ('api.locks.ort_sperren'),
         not the area. One created first is then seen and becomes the message,
         one that comes later waits and finds the location gone. Until 10/2026 a
         row created in the same moment landed on a location the area took

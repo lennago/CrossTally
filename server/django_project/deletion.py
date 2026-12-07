@@ -38,7 +38,7 @@ def zum_loeschen_sperren(modell: type[models.Model], nummern: Iterable[int]) -> 
     """Locks the rows about to be deleted until the transaction ends, before PROTECT looks.
 
     For what a new row of the counting app hangs on (location and article).
-    The app locks it before it writes ('api.serializers.counting.ort_sperren',
+    The app locks it before it writes ('api.locks.ort_sperren',
     'gesperrter_artikel'). A row created first is then seen and becomes the
     message. One that comes later waits and finds the row gone. Without the
     lock PROTECT missed a row that was not committed yet, and the delete

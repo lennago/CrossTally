@@ -487,7 +487,7 @@ def zeilen_der_inventuren_sperren(nummern: Iterable[int]) -> None:
 
     For deleting an inventory, once it is locked without the key. A quantity
     or a weighing of the app locks only its own row while it writes
-    ('api.serializers.counting.gesperrte_zeile'). One that holds a row now is
+    ('api.locks.gesperrte_zeile'). One that holds a row now is
     waited for, and Django then collects what it wrote. One that comes later
     finds its row gone. Until 10/2026 only the inventory was locked: a
     weighing written between Django's collecting and its delete ended the

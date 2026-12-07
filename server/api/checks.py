@@ -1,9 +1,12 @@
-"""What the server checks before the counting app may write.
+"""What the server checks before the counting app may write, and what it answers then.
 
 The same rules as when listing: counting happens only in a running
-inventory, and only for what the house still carries.
+inventory, and only for what the house still carries. The locks the writes
+take stand beside it ('api/locks.py'), the checks they ask once more under
+the lock stand here.
 """
 
+from collections.abc import Mapping
 from http import HTTPStatus
 
 from django.core.exceptions import ValidationError as ModellFehler
@@ -11,13 +14,64 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
 
-from inventur.models import Inventur, Inventurstatus, Zaehlposition
+from inventur.models import (
+    GEWOGEN,
+    NICHT_GEWOGEN,
+    NICHT_ZUR_WAHL,
+    Inventur,
+    Inventurstatus,
+    Zaehlposition,
+)
 from katalog.models import (
     Artikelstatus,
     Behaelter,
     Hausartikel,
     Rezepturartikel,
 )
+
+#: What a weighing hears for a row that does not exist, and for one of an
+#: inventory the account does not count in ('pruefe_zugeordnet').
+UNBEKANNTE_ZEILE = _("Diese Zählposition ist hier nicht (mehr) bekannt.")
+
+#: What a quantity hears for a row another device removed, before or while it was sent.
+ZEILE_ENTFERNT = _("Die Zeile wurde inzwischen entfernt.")
+
+#: The same for a new row: an inventory that does not exist and one the
+#: account does not count in get the same answer.
+NICHT_ZUGEORDNET = _("Für diese Inventur bist du nicht als zählend eingetragen.")
+
+#: What a new row hears for a pack that no longer exists: merged into
+#: another one when two products became one, deleted on the website, or set
+#: inactive. The app then fetches its master data anew, and the pack to
+#: choose is there.
+GEBINDE_WEG = _(
+    "Dieses Gebinde gibt es nicht mehr, denn die Ware wurde inzwischen geändert. "
+    "Bitte wähle das Gebinde neu."
+)
+
+#: The same for an article that was deleted on the website.
+ARTIKEL_WEG = _("Diesen Artikel gibt es nicht mehr.")
+
+#: What a weighing hears for a container deleted on the website or in the
+#: administration. The app then fetches its master data anew.
+BEHAELTER_WEG = _(
+    "Diesen Behälter gibt es nicht mehr, denn er wurde inzwischen gelöscht. "
+    "Bitte wähle den Behälter neu."
+)
+
+#: The same for a location: merged into another one, or deleted on the website.
+ORT_WEG = _(
+    "Diesen Ort gibt es nicht mehr, denn er wurde inzwischen zusammengeführt oder gelöscht. "
+    "Bitte wähle den Ort neu."
+)
+
+#: What a new row hears for a location or an article of another house: what
+#: a number that does not exist hears ('ZaehlpositionAnlegenSerializer._im_haus').
+#: Not its name, or a counter would read the locations and articles of every
+#: house over the numbers. Not a sentence of its own either: until 10/2026 one
+#: told which numbers exist in other houses.
+ORT_FREMD = ORT_WEG
+ARTIKEL_FREMD = ARTIKEL_WEG
 
 
 def pruefen(position: Zaehlposition) -> None:
@@ -201,29 +255,83 @@ def pruefe_zugeordnet(inventur: Inventur, benutzer, unbekannt: dict) -> None:
     raise serializers.ValidationError(unbekannt)
 
 
-def zaehlbar_unter_sperre(inventur: Inventur) -> Inventur:
-    """The inventory read fresh under a lock, and only then checked as countable.
-
-    For every write that creates, revives or removes a row. The check in
-    'validate' ran before any lock, and a closing may commit in between:
-    it locks the inventory's row and holds it until the frozen result is
-    written ('Inventur.abschliessen'). A write that arrives meanwhile waits
-    here and then sees the closed state, instead of landing in an inventory
-    whose rows are gone. Until 10/2026 a new row from the app got a 201
-    during the closing and was missing from the result. A quantity or a
-    weighing needs no such lock: it locks its row, and the closing locks
-    every row before it reads ('Inventur.zum_abschluss_sperren'). Called
-    inside 'transaction.atomic()'. The lock is a no-op under SQLite, as in
-    'vermerk_aendern'. Without the key ('Inventur.gesperrt_lesen'): under
-    'FOR UPDATE' a new row that waited for a merge's article
-    ('katalog.models.artikel_sperren') held the inventory against the
-    merge's check of its keys (until 10/2026, a server error in the app).
-    """
-    frisch = Inventur.gesperrt_lesen(inventur.pk)
-    pruefe_zaehlbar(frisch)
-    return frisch
-
-
 def behaelter_erlaubt(position: Zaehlposition, behaelter: Behaelter) -> bool:
     """Whether weighing in this container is allowed on this row, by the model's rule."""
     return position.behaelter_zur_wahl().filter(pk=behaelter.pk).exists()
+
+
+def pruefe_gewogen(position: Zaehlposition) -> None:
+    """A weighing needs a row the scale fills. Asked before the row's lock and once more under it.
+
+    Under the lock because the row may stop weighing in between: a merge
+    hangs its article on a product that is not weighed, the product goes off
+    the scale, a recipe article moves to pieces. A bowl on such a row adds
+    nothing ('menge_in_basiseinheit'). Until 10/2026 it was asked only
+    before the lock. As a list: DRF wraps the messages only from 'validate'.
+
+    The rule and its sentence are the model's ('Wiegung.clean'). Asked here
+    one by one and not over 'full_clean': what the row weighs is checked
+    once the weighing is written ('Zaehlposition.wiegung_pruefen').
+    """
+    if not position.wird_gewogen:
+        raise serializers.ValidationError(
+            {"zaehlposition": [NICHT_GEWOGEN % {"name": position.artikel.name}]}
+        )
+
+
+def pruefe_behaelter(position: Zaehlposition, behaelter: Behaelter) -> None:
+    """The container has to be one the app offers for the row, before the lock and under it.
+
+    By the same rule the model knows ('behaelter_erlaubt'): a wrong tare
+    goes unnoticed by everyone counting. Under the lock because the row's
+    product may have changed in between, or lost the container. Until
+    10/2026 the bowl landed in a container the row no longer offered.
+    """
+    if not behaelter_erlaubt(position, behaelter):
+        raise serializers.ValidationError(
+            {
+                "behaelter": [
+                    NICHT_ZUR_WAHL
+                    % {"behaelter": behaelter.anzeigename, "artikel": position.artikel.name}
+                ]
+            }
+        )
+
+
+def pruefe_ohne_anzahl(position: Zaehlposition) -> None:
+    """A row the scale fills takes no quantity, not even an empty one.
+
+    The rule for a number lies at the model ('Zaehlposition.clean'), and every
+    write asks it there ('pruefen'). Asked here for the early answer, and for a
+    quantity sent to such a row, before the lock and once more under it: a
+    recipe article moved from pieces to grams in between makes its row one the
+    scale fills. The app never sends one there.
+    """
+    if position.wird_gewogen:
+        raise serializers.ValidationError({"eingabemenge": [GEWOGEN]})
+
+
+def zugeordnet_zuerst(
+    serializer: serializers.Serializer, data, feld: str, unbekannt
+) -> Inventur | None:
+    """The field that leads to the inventory, checked alone and before every other field.
+
+    Field by field, a number that does not exist failed along with the other
+    fields, one of an inventory the account does not count in only after
+    them. With a second wrong field the two answers differed, and the
+    difference told a stranger which numbers exist (until 10/2026). Checked
+    first and alone, a stranger hears what a number that does not exist
+    hears, whatever else came along ('pruefe_zugeordnet'). What is no
+    mapping at all is left to DRF's own answer. Back comes the inventory, the
+    caller may narrow the other fields to its house.
+    """
+    if not isinstance(data, Mapping):
+        return None
+    eingabe = serializer.fields[feld]
+    try:
+        wert = eingabe.run_validation(eingabe.get_value(data))
+    except serializers.ValidationError as fehler:
+        raise serializers.ValidationError({feld: fehler.detail}) from None
+    inventur = wert if isinstance(wert, Inventur) else wert.inventur
+    pruefe_zugeordnet(inventur, serializer.context["request"].user, {feld: [unbekannt]})
+    return inventur

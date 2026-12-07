@@ -53,7 +53,7 @@ class BehaelterDeleteView(GeschuetztesLoeschen, DeleteView):
     model = Behaelter
     template_name = "katalog/behaelter_delete.html"
     success_url = reverse_lazy("behaelter_list")
-    # The app may be weighing in it just now ('api.serializers.counting.behaelter_sperren').
+    # The app may be weighing in it just now ('api.locks.behaelter_sperren').
     zuerst_sperren = True
 
     def form_valid(self, form):

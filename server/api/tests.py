@@ -28,6 +28,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser, Sitzung
+from api import locks as api_locks
 from api import serializers as api_serializers
 from api.checks import NichtInDerZaehlung
 from api.serializers import counting as counting_serializers
@@ -1925,12 +1926,12 @@ class FremdeHaeuserBeimAnlegen(ApiGrundlagen):
         self.anmelden()
         with (
             mock.patch.object(
-                counting_serializers, "ort_sperren", wraps=api_serializers.ort_sperren
+                counting_serializers, "ort_sperren", wraps=api_locks.ort_sperren
             ) as ort,
             mock.patch.object(
                 counting_serializers,
                 "gesperrter_artikel",
-                wraps=api_serializers.gesperrter_artikel,
+                wraps=api_locks.gesperrter_artikel,
             ) as artikel,
         ):
             self.anlegen(ort=self.kuehlraum.pk)

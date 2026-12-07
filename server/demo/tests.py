@@ -32,7 +32,8 @@ from accounts.models import CustomUser, Passkey
 from accounts.test_notification import formular
 from accounts.test_passkey import Authenticator
 from api.checks import pruefe_nicht_aktiv
-from api.serializers import IchSerializer, erwartete_mengen
+from api.rows import erwartete_mengen
+from api.serializers import IchSerializer
 from django_project import backup
 from django_project.testing import gesehene_staende, skript
 from inventur import closing, services

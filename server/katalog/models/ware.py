@@ -746,7 +746,7 @@ def _zeilen_der_artikel_sperren(ware: Ware):
     """For a new name of the product: its articles, then their rows ('zaehlpositionen_sperren').
 
     A new row of the app locks its article before it reads article and
-    product ('api.serializers.counting.gesperrter_artikel'). It then waits
+    product ('api.locks.gesperrter_artikel'). It then waits
     for the rename and reads the new name.
     """
     from .artikel import zaehlpositionen_sperren  # noqa: PLC0415  (artikel.py imports this module)
@@ -758,7 +758,7 @@ def _zeilen_des_gebindes_sperren(gebinde: Gebinde):
     """For a new name of the pack: the articles of its product, then the rows counted in it.
 
     The articles, because a new row of the app locks its article before it
-    reads its pack ('api.serializers.counting.aktuelles_gebinde'). Of the
+    reads its pack ('api.locks.aktuelles_gebinde'). Of the
     product as stored: merging moves a pack onto the product that stays and
     renames it in one save, and the articles of the one that goes are
     locked already. Those of the other one would come after the rows the

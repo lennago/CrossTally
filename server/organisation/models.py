@@ -215,7 +215,7 @@ def zeilen_der_orte_sperren(orte: Iterable[int]) -> models.QuerySet[Zaehlpositio
     """For a new name of these locations or of their area: the locations, then the rows at them.
 
     A new row of the app locks its location before it reads it
-    ('api.serializers.counting.ort_sperren'). It then waits for the rename
+    ('api.locks.ort_sperren'). It then waits for the rename
     and reads the new name. Without the key, as there: the locations stay.
     Each by number and without 'Meta.ordering', which would lock area and
     house along.
@@ -241,7 +241,7 @@ def orte_der_bereiche_sperren(bereiche: Iterable[int]) -> None:
     """To delete these areas: their locations, for the area's page and the administration.
 
     With an area its locations go, and a new row of the app locks its
-    location, not the area ('api.serializers.counting.ort_sperren').
+    location, not the area ('api.locks.ort_sperren').
     """
     zum_loeschen_sperren(
         Ort, Ort.objects.filter(bereich_id__in=list(bereiche)).values_list("pk", flat=True)

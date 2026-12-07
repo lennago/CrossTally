@@ -160,7 +160,7 @@ class NeueWerte(ValidationError):
     comparison and the freezing. A quantity or a weighing that still held
     its row was waited for and counts in the comparison. One that comes later
     waits until the result is frozen and hears 409. A new, revived or removed
-    row waits for the inventory's lock ('api.checks.zaehlbar_unter_sperre').
+    row waits for the inventory's lock ('api.locks.zaehlbar_unter_sperre').
     The views compare early as well, for the message, but only this
     comparison is final. Until 10/2026 only the inventory was locked, and a
     quantity could still land between the comparison and the reading.

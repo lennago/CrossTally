@@ -54,7 +54,7 @@ def orte_und_artikel_sperren(haus_ids: Collection[int]) -> None:
     One order for every path that creates or changes count positions or what
     they hang on: the inventory, then the locations, then the articles, then
     the rows. A new row of the app locks its inventory, location and article
-    in that order ('api.checks.zaehlbar_unter_sperre', 'api.serializers.counting.ort_sperren',
+    in that order ('api.locks.zaehlbar_unter_sperre', 'api.locks.ort_sperren',
     'gesperrter_artikel'), merging or splitting a product its articles before
     its rows ('katalog.models.zaehlpositionen_sperren'), merging locations
     both locations by number ('katalog.ort_split_merge.zusammenfuehren').
@@ -416,7 +416,7 @@ class Inventur(models.Model):
         ('zum_abschluss_sperren'). A quantity or a weighing locks only its
         row while it writes. One that holds it now is finished first, and
         one that comes later reads the lock under its row
-        ('api.serializers.counting.gesperrte_zeile') and waits on the phone.
+        ('api.locks.gesperrte_zeile') and waits on the phone.
         Until 10/2026 only the inventory was locked, which those writes never
         touch: a count checked a moment before the lock landed after it,
         while the check had begun. Opening locks only the inventory, because
@@ -660,7 +660,7 @@ class Inventur(models.Model):
         """The inventory and every one of its count positions, locked until the transaction ends.
 
         First the inventory: two closings take turns, and creating, reviving
-        or removing a row waits for it ('api.checks.zaehlbar_unter_sperre').
+        or removing a row waits for it ('api.locks.zaehlbar_unter_sperre').
         Then the rows: a quantity or a weighing from the app locks only its
         own row while it writes. One that holds a row now is waited for, so
         what it wrote is compared and frozen. One that comes later waits until

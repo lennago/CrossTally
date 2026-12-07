@@ -3,7 +3,7 @@
 The app shows the product's name on every row ('api.master_data.ware_name').
 Splitting locks the articles that stay along with those that migrate, then
 their rows, and touches them at the end ('ware_split.aufteilen'). A new row
-of the app locks its article first ('api.serializers.counting.gesperrter_artikel'):
+of the app locks its article first ('api.locks.gesperrter_artikel'):
 one that comes later waits and reads the new name, one that came first is
 touched with the others. Until 10/2026 neither happened, and the app kept
 the old name until the next full sync. Forced on PostgreSQL with two

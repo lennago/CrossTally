@@ -3,7 +3,7 @@
 Both mark the uncounted rows of running inventories as deleted
 ('hausartikel_status'). They lock the article and its rows first, by
 number, and decide only then. A quantity or a weighing from the app holds
-its row while it writes ('api.serializers.counting.gesperrte_zeile'). Until
+its row while it writes ('api.locks.gesperrte_zeile'). Until
 10/2026 the rows were marked in one update without a lock: on PostgreSQL a
 row the app had just counted ended marked as deleted with its count on it,
 and a count that landed between the check and the update stayed active on

@@ -186,7 +186,7 @@ def artikel_sperren(nummern: Iterable[int]) -> set[int]:
     Where a new row of the app meets merging or splitting a product. A row
     that does not exist yet cannot be locked, its article can: the app locks
     it before it reads article and pack and creates the row
-    ('api.serializers.counting.gesperrter_artikel'), merging and splitting lock every
+    ('api.locks.gesperrter_artikel'), merging and splitting lock every
     article whose product changes before anything else
     ('zaehlpositionen_sperren'). Whoever comes second waits and then reads
     what the first one left. A row created first is re-hung along, and a row
@@ -216,7 +216,7 @@ def zaehlpositionen_sperren(
     anything, by number, as the closing does ('Inventur.zum_abschluss_sperren').
     A write from the app that holds one of the rows has finished by then, and
     one that comes later waits and reads the row as it ends up
-    ('api.serializers.counting.gesperrte_zeile'). Whatever timestamp the rows get
+    ('api.locks.gesperrte_zeile'). Whatever timestamp the rows get
     afterwards is later than the app's, so its next sync fetches them. Until
     10/2026 nothing was locked: the app could write the old pack back, and a
     merge that took its timestamp before waiting for a row fell behind the app's.
