@@ -229,3 +229,16 @@ it("leads to the login when only the review list finds the sign-in expired", asy
     // Nothing counted is lost: the rows of both inventories stay.
     expect(await db.positions.count()).toBe(4);
 });
+
+/** 'close' forgets every field, also one added later, but not a run on its way. */
+it("forgets every field on closing, except the run on its way", () => {
+    close();
+    const fresh = JSON.parse(JSON.stringify(counting));
+    for (const key of Object.keys(counting)) counting[key] = "left over";
+    counting.loading = true;
+
+    close();
+
+    expect(JSON.parse(JSON.stringify(counting))).toEqual({ ...fresh, loading: true });
+    counting.loading = false;
+});

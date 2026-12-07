@@ -26,54 +26,59 @@ import {
 } from "./sync.js";
 import { t } from "./language.svelte.js";
 
-export const counting = $state({
-    inventoryId: null,
-    inventory: null,
-    //: What is pending: the list of the own inventories. It stands here and not
-    //: in the page so the background sync takes it along: whoever has the app
-    //: open while someone creates an inventory would otherwise never see it.
-    inventories: [],
-    //: How far each of them is, per number, for the start page.
-    progress: {},
-    positions: [],
-    masterData: null,
-    //: The review list of the open inventory as last fetched, or null.
-    review: null,
-    pending: 0,
-    //: Whether the last sync got through. That stands as an icon in the bar.
-    //: A notice banner would shift the content, and in storage offline is the
-    //: normal case, not worth a message.
-    online: true,
-    //: What the server rejected. That does not vanish by itself. It belongs
-    //: told to someone, otherwise a counted value is missing in the end.
-    rejected: 0,
-    //: Rows in which someone else had already counted. Here someone has to
-    //: decide what happens with the own number.
-    quantityConflicts: 0,
-    //: Typed but never adopted because the app died before. At the top stands
-    //: a notice that leads back to the form.
-    drafts: [],
-    //: When was last really synced, the information in the sync window.
-    lastSynced: null,
-    message: "",
-    //: The open inventory left the count while its entry form was open. The
-    //: form stays with a notice, so nothing typed is lost ('App.svelte').
-    //: Leaving it leads to the list.
-    outOfCount: false,
-    //: Why the list came up: the open inventory left the count ('markGone').
-    //: The key of its text and the inventory. Unlike 'message' it outlives
-    //: the next sync (until 10/2026 nobody ever read it). It goes once another
-    //: inventory opens or this one is counted again.
-    notice: null,
-    loading: false,
-    //: Whether a sync has run through since the start, however it ended. The
-    //: list says "nothing pending" only after that, not before the first answer.
-    synced: false,
-    //: Whether the state from the storage is there yet. The entry form builds
-    //: its draft from it. Before loading an empty one would arise, and on
-    //: confirming it would create new rows instead of changing the existing ones.
-    loaded: false,
-});
+/** The state before anything is loaded, at the start and after 'close'. */
+function initial() {
+    return {
+        inventoryId: null,
+        inventory: null,
+        //: What is pending: the list of the own inventories. It stands here and not
+        //: in the page so the background sync takes it along: whoever has the app
+        //: open while someone creates an inventory would otherwise never see it.
+        inventories: [],
+        //: How far each of them is, per number, for the start page.
+        progress: {},
+        positions: [],
+        masterData: null,
+        //: The review list of the open inventory as last fetched, or null.
+        review: null,
+        pending: 0,
+        //: Whether the last sync got through. That stands as an icon in the bar.
+        //: A notice banner would shift the content, and in storage offline is the
+        //: normal case, not worth a message.
+        online: true,
+        //: What the server rejected. That does not vanish by itself. It belongs
+        //: told to someone, otherwise a counted value is missing in the end.
+        rejected: 0,
+        //: Rows in which someone else had already counted. Here someone has to
+        //: decide what happens with the own number.
+        quantityConflicts: 0,
+        //: Typed but never adopted because the app died before. At the top stands
+        //: a notice that leads back to the form.
+        drafts: [],
+        //: When was last really synced, the information in the sync window.
+        lastSynced: null,
+        message: "",
+        //: The open inventory left the count while its entry form was open. The
+        //: form stays with a notice, so nothing typed is lost ('App.svelte').
+        //: Leaving it leads to the list.
+        outOfCount: false,
+        //: Why the list came up: the open inventory left the count ('markGone').
+        //: The key of its text and the inventory. Unlike 'message' it outlives
+        //: the next sync (until 10/2026 nobody ever read it). It goes once another
+        //: inventory opens or this one is counted again.
+        notice: null,
+        loading: false,
+        //: Whether a sync has run through since the start, however it ended. The
+        //: list says "nothing pending" only after that, not before the first answer.
+        synced: false,
+        //: Whether the state from the storage is there yet. The entry form builds
+        //: its draft from it. Before loading an empty one would arise, and on
+        //: confirming it would create new rows instead of changing the existing ones.
+        loaded: false,
+    };
+}
+
+export const counting = $state(initial());
 
 /**
  * Forget everything that belongs to the running inventory, on switch or sign-out.
@@ -84,24 +89,9 @@ export const counting = $state({
  * the previous account still waited, after its storage had been cleared.
  */
 export function close() {
-    counting.loaded = false;
-    counting.online = true;
-    counting.inventoryId = null;
-    counting.inventory = null;
-    counting.inventories = [];
-    counting.progress = {};
-    counting.drafts = [];
-    counting.positions = [];
-    counting.masterData = null;
-    counting.review = null;
-    counting.pending = 0;
-    counting.rejected = 0;
-    counting.quantityConflicts = 0;
-    counting.lastSynced = null;
-    counting.message = "";
-    counting.notice = null;
-    counting.outOfCount = false;
-    counting.synced = false;
+    // Every field, so none added later is forgotten here. Except a run on
+    // its way ('loading'): it ends by itself and does not count anew.
+    Object.assign(counting, { ...initial(), loading: counting.loading });
 }
 
 //: Who hears of the two events of a sync: the frame ('App.svelte'). They are
