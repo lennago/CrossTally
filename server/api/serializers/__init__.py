@@ -9,10 +9,10 @@ preparation.
 Spread over modules by subject: numbers as the app writes them
 ('numbers'), the master data and the inventory itself ('inventory'), the
 count positions with their weighings ('counting'), the check list
-('review') and the account ('account'). The views fetch them from here, and
-nothing changes there when one switches modules. A test patches a function
-in the module that calls it, not here: a name below is only a second one
-for the same object.
+('review'), the account ('account') and its passkeys ('passkey'). The
+views fetch them from here, and nothing changes there when one switches
+modules. A test patches a function in the module that calls it, not here: a
+name below is only a second one for the same object.
 """
 
 from .account import (
@@ -55,9 +55,11 @@ from .inventory import (
     OrtSerializer,
 )
 from .numbers import Dezimalzahl
+from .passkey import AnlegenSerializer, PasskeySerializer
 from .review import PrueflisteZeileSerializer, VermerkSerializer, zahl
 
 __all__ = [
+    "AnlegenSerializer",
     "ARTIKEL_FREMD",
     "ARTIKEL_WEG",
     "ArtikelSerializer",
@@ -74,6 +76,7 @@ __all__ = [
     "ORT_FREMD",
     "ORT_WEG",
     "OrtSerializer",
+    "PasskeySerializer",
     "PasswortAendernSerializer",
     "PasswortOderPasskeySerializer",
     "PrueflisteZeileSerializer",

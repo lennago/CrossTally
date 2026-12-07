@@ -15,8 +15,9 @@ Spread over modules by subject: what the views share ('base'), the
 inventories with their master data and check list ('inventory'), the writes
 of the check list and the switches of managers ('review'), the count
 positions and weighings ('counting') and the account ('account').
-'api/urls.py' fetches them from here. Nothing changes there when a view
-switches modules.
+'api/urls.py' fetches them from here, and nothing changes there when a
+view switches modules. The passkeys it fetches as their module ('passkey'),
+whose names ('liste', 'loeschen') say nothing on their own.
 """
 
 from .account import (

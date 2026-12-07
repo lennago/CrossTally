@@ -39,8 +39,8 @@ from accounts.test_passkey import (
     spaeter,
 )
 from accounts.test_token_bounds import ausgegeben
-from api import passkey as api_passkey
 from api.models import Passkeyfrage
+from api.views import passkey as passkey_ansichten
 
 from .passkey import SALZ
 from .tests import adresse
@@ -1118,7 +1118,7 @@ class EntfernenMitPasswort(APITestCase):
         folge = []
         echt_passwort, echt_sperre = (
             proof.passwort_haelt,
-            api_passkey.administratoren_sperren,
+            passkey_ansichten.administratoren_sperren,
         )
 
         def passwort(*args):
@@ -1131,7 +1131,7 @@ class EntfernenMitPasswort(APITestCase):
 
         with (
             mock.patch.object(proof, "passwort_haelt", side_effect=passwort),
-            mock.patch.object(api_passkey, "administratoren_sperren", side_effect=sperre),
+            mock.patch.object(passkey_ansichten, "administratoren_sperren", side_effect=sperre),
         ):
             self.assertEqual(self.entfernen(passwort="x").status_code, 204)
 
