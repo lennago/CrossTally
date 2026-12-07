@@ -9,6 +9,7 @@ Accounts are created through 'CustomUser.objects', not through
 """
 
 import re
+from html.parser import HTMLParser
 from http import HTTPStatus
 
 from django.conf import settings
@@ -107,6 +108,100 @@ def oeffnet_neuen_tab(antwort: HttpResponseBase, href: str) -> bool:
     """
     seite = getattr(antwort, "content", b"").decode()
     return re.search(rf'<a\s[^>]*href="{re.escape(href)}"[^>]*target="_blank"', seite) is not None
+
+
+class _Formular(HTMLParser):
+    """What a browser sends from one form of a page: every value of every name.
+
+    Hidden fields too, ticked boxes only, the chosen options of a selection or
+    its first one, the text of a text area. Nothing of what is disabled. No
+    buttons: the test names the one it presses. The form is the one with the
+    id 'kennung', without one the first that is sent by POST to the page
+    itself (no 'action'). The forms of the header name where they go.
+    """
+
+    def __init__(self, kennung: str | None):
+        super().__init__()
+        self.kennung = kennung
+        self.drin = False
+        self.gefunden = False
+        self.daten: dict[str, list[str]] = {}
+        # The open selection: its name, whether it takes several, its options.
+        self.auswahl: str | None = None
+        self.mehrere = False
+        self.optionen: list[tuple[str, bool]] = []
+        # The open text area and its text.
+        self.textfeld: str | None = None
+        self.text: list[str] = []
+
+    def dazu(self, name: str, wert: str) -> None:
+        self.daten.setdefault(name, []).append(wert)
+
+    def gemeint(self, werte: dict) -> bool:
+        """Whether the form with these attributes is the one asked for."""
+        if self.kennung is not None:
+            return werte.get("id") == self.kennung
+        return (werte.get("method") or "").lower() == "post" and not werte.get("action")
+
+    def handle_starttag(self, tag, attrs):
+        werte = dict(attrs)
+        if tag == "form":
+            self.drin = self.gemeint(werte) and not self.gefunden
+            self.gefunden = self.gefunden or self.drin
+            return
+        if not self.drin:
+            return
+        if tag == "option":
+            if self.auswahl and "disabled" not in werte:
+                self.optionen.append((werte.get("value") or "", "selected" in werte))
+            return
+        if not (name := werte.get("name")) or "disabled" in werte:
+            return
+        if tag == "select":
+            self.auswahl, self.mehrere, self.optionen = name, "multiple" in werte, []
+        elif tag == "textarea":
+            self.textfeld, self.text = name, []
+        elif tag == "input":
+            art = werte.get("type") or "text"
+            if art in ("checkbox", "radio"):
+                if "checked" in werte:
+                    self.dazu(name, werte.get("value") or "on")
+            elif art not in ("submit", "button", "reset", "image", "file"):
+                self.dazu(name, werte.get("value") or "")
+
+    def handle_data(self, data):
+        if self.textfeld is not None:
+            self.text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "select" and self.auswahl is not None:
+            gewaehlt = [wert for wert, ja in self.optionen if ja]
+            # A single selection without a chosen option sends its first one.
+            if not gewaehlt and not self.mehrere and self.optionen:
+                gewaehlt = [self.optionen[0][0]]
+            for wert in gewaehlt:
+                self.dazu(self.auswahl, wert)
+            self.auswahl = None
+        elif tag == "textarea" and self.textfeld is not None:
+            # The browser drops the line break right after the opening tag.
+            text = "".join(self.text)
+            text = text[2:] if text.startswith("\r\n") else text.removeprefix("\n")
+            self.dazu(self.textfeld, text)
+            self.textfeld = None
+        elif tag == "form":
+            self.drin = False
+
+
+def formular_der_seite(antwort: HttpResponseBase, kennung: str | None = None) -> dict:
+    """The fields of a form on this page, as the browser would send them.
+
+    A test that opens a page and sends it later, after something else was
+    saved, sends what the page showed and not what stands in the database by then.
+    """
+    leser = _Formular(kennung)
+    leser.feed(getattr(antwort, "content", b"").decode())
+    assert leser.daten, f"kein Formular {kennung or ''} auf der Seite"
+    return leser.daten
 
 
 class AngemeldeteSeiten(TestCase):

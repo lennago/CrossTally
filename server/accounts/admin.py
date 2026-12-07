@@ -286,8 +286,17 @@ class CustomUserAdmin(UserAdmin):
             )
 
     def save_related(self, request, form, formsets, change):
-        """Only once the sites are saved too does the mail see the whole change."""
-        super().save_related(request, form, formsets, change)
+        """Only once the houses are saved too does the mail see the whole change.
+
+        A change sets the relations as the person ticked and unticked them
+        ('beziehungen_angleichen'), not to the sent list, as on the site.
+        """
+        if change and isinstance(form, CustomUserAdminChangeForm):
+            form.beziehungen_angleichen()
+            for formset in formsets:
+                self.save_formset(request, form, formset, change=change)
+        else:
+            super().save_related(request, form, formsets, change)
         vorher = getattr(form, VORHER, None)
         if vorher is not None:
             konto = form.instance

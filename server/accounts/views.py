@@ -499,8 +499,9 @@ class UserUpdateView(AdminsSindGeschuetztMixin, UpdateView):
     def form_valid(self, form):
         """After saving, the person learns what changed and who changed it.
 
-        Written are the columns the form changed ('geaenderte_spalten'), the
-        houses as the form sets them. Saved whole, the row as the request
+        Written are the columns the person changed on the page
+        ('geaenderte_spalten'), the houses as they were ticked and unticked
+        ('beziehungen_angleichen'). Saved whole, the row as the request
         read it undid what came in between: a new password, a deactivation
         (until 10/2026). Under the account's lock, after the administrators',
         so an account deleted meanwhile is seen, and not brought back.
@@ -550,7 +551,7 @@ class UserUpdateView(AdminsSindGeschuetztMixin, UpdateView):
                     konto.save(update_fields=spalten)
             except CustomUser.NotUpdated:
                 return self.konto_weg(form)
-            form.save_m2m()
+            form.beziehungen_angleichen()
             if "email" in spalten:
                 Adresswechsel.zuruecknehmen(konto)
             if vorher.is_active and "is_active" in spalten and not konto.is_active:
