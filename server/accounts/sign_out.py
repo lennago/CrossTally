@@ -113,14 +113,27 @@ def _konten_sperren(konten: QuerySet[CustomUser]) -> None:
     list(konten.select_for_update(no_key=True).order_by("pk").values_list("pk", flat=True))
 
 
-def gesperrtes_konto(name: str | None) -> CustomUser | None:
-    """The account of this user name, locked until the transaction ends, and read only then.
+def konto_sperren(nummer: int | None = None, *, name: str | None = None) -> CustomUser | None:
+    """The account by number or user name, locked until the transaction ends, read only then.
 
-    For the renewal of a token, the other side of 'tokens_sperren'. Read
-    under the lock, the account carries the password as it stands after a
-    change that came first. Called inside 'transaction.atomic()'.
+    None for an account gone. Every writer of an account locks it this way,
+    without the key ('FOR NO KEY UPDATE'): a new token or session, which only
+    points to the row, does not wait for it. Read under the lock, the account
+    carries what a change that came first wrote, its password among it.
+    Called inside 'transaction.atomic()'.
     """
-    return CustomUser.objects.select_for_update(no_key=True).filter(username=name).first()
+    konten = CustomUser.objects.select_for_update(no_key=True)
+    return (konten.filter(username=name) if name is not None else konten.filter(pk=nummer)).first()
+
+
+def gesperrtes_konto(name: str | None) -> CustomUser | None:
+    """The account of this user name, locked and read ('konto_sperren').
+
+    For every way that lets an account in or reads its tokens: the renewal,
+    the other side of 'tokens_sperren', signing in with a password or a
+    passkey, and the app's removal of a passkey.
+    """
+    return konto_sperren(name=name or "")
 
 
 def paar_ausstellen(konto: CustomUser) -> RefreshToken:
@@ -142,7 +155,7 @@ def paar_ausstellen(konto: CustomUser) -> RefreshToken:
     meanwhile leaves the old check value in the pair, and the pair is refused.
     """
     with transaction.atomic():
-        gesperrt = CustomUser.objects.select_for_update(no_key=True).filter(pk=konto.pk).first()
+        gesperrt = konto_sperren(konto.pk)
         if gesperrt is None:
             raise AuthenticationFailed(KONTO_WEG, code="user_not_found")
         if not gesperrt.is_active:

@@ -13,6 +13,7 @@ from .email_change import ADRESSE_VERGEBEN, adresse_vergeben, neue_adresse_pruef
 from .invitation import gueltig_fuer_tage
 from .models import CustomUser
 from .proof import fehlender_beweis
+from .sign_out import konto_sperren
 
 HAUS_WIDGET = {"haeuser": forms.CheckboxSelectMultiple}
 
@@ -257,7 +258,7 @@ class NurGeaendertesMixin(ModellformularBasis):
         is then what is stored, and a deletion waits until the change is
         written, houses included.
         """
-        return CustomUser.objects.select_for_update(no_key=True).filter(pk=self.instance.pk).first()
+        return konto_sperren(self.instance.pk)
 
 
 class CustomUserCreationForm(EindeutigeAdresseMixin, RollenbeschriftungMixin, UserCreationForm):

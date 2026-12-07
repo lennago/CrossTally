@@ -45,6 +45,7 @@ from organisation.mail_texts import Mailart
 from .invitation import gueltig_fuer_tage
 from .models import Adresswechsel, CustomUser
 from .notification import Kontostand, aenderung_melden, senden, urheber
+from .sign_out import konto_sperren
 
 #: An address in another spelling counts as the same.
 ADRESSE_VERGEBEN = _("Diese Adresse gehört schon zu einem anderen Konto.")
@@ -135,7 +136,7 @@ def vormerken(konto: CustomUser, neu: str, von: object | None = None) -> Adressw
     """
     fremd = von is not None and getattr(von, "pk", None) != konto.pk
     with transaction.atomic():
-        gesperrt = CustomUser.objects.select_for_update(no_key=True).filter(pk=konto.pk).first()
+        gesperrt = konto_sperren(konto.pk)
         if gesperrt is None:
             return None
         Adresswechsel.zuruecknehmen(gesperrt)
@@ -264,9 +265,7 @@ def anwenden(wechsel: Adresswechsel) -> bool | None:
     sign-in of the account waited with it (until 10/2026).
     """
     with transaction.atomic():
-        konto = (
-            CustomUser.objects.select_for_update(no_key=True).filter(pk=wechsel.konto_id).first()
-        )
+        konto = konto_sperren(wechsel.konto_id)
         offen = Adresswechsel.objects.filter(pk=wechsel.pk).first()
         if konto is None or offen is None or not gilt(offen, konto):
             raise LinkVerbraucht
