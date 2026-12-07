@@ -38,6 +38,17 @@ GEWOGEN = _(
     "damit von jedem Behälter seine eigene Tara abgeht."
 )
 
+#: What a weighing hears on a row the scale does not fill ('Wiegung.clean').
+#: The app hears the same before and under the row's lock ('api' checks).
+NICHT_GEWOGEN = _("„%(name)s“ wird nicht gewogen.")
+
+#: What a weighing hears in a container the row does not offer
+#: ('Zaehlposition.behaelter_zur_wahl'), here and in the app.
+NICHT_ZUR_WAHL = _(
+    "„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist "
+    "weder dem Artikel noch einem Haus zugeordnet."
+)
+
 
 class Zaehlposition(models.Model):
     """An input row when counting: article, location and what is counted in.
@@ -443,19 +454,13 @@ class Wiegung(models.Model):
             return
         if not self.zaehlposition.wird_gewogen:
             raise ValidationError(
-                {
-                    "zaehlposition": _("„%(name)s“ wird nicht gewogen.")
-                    % {"name": self.zaehlposition.artikel.name}
-                }
+                {"zaehlposition": NICHT_GEWOGEN % {"name": self.zaehlposition.artikel.name}}
             )
         erlaubt = self.zaehlposition.behaelter_zur_wahl()
         if self.behaelter_id is not None and not erlaubt.filter(pk=self.behaelter_id).exists():
             raise ValidationError(
                 {
-                    "behaelter": _(
-                        "„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist "
-                        "weder dem Artikel noch einem Haus zugeordnet."
-                    )
+                    "behaelter": NICHT_ZUR_WAHL
                     % {
                         "behaelter": self.behaelter.anzeigename,
                         "artikel": self.zaehlposition.artikel.name,

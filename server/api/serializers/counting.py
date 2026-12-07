@@ -14,7 +14,14 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import get_object_or_404
 
-from inventur.models import GEWOGEN, Inventur, Wiegung, Zaehlposition
+from inventur.models import (
+    GEWOGEN,
+    NICHT_GEWOGEN,
+    NICHT_ZUR_WAHL,
+    Inventur,
+    Wiegung,
+    Zaehlposition,
+)
 from katalog.models import (
     Artikel,
     Behaelter,
@@ -229,14 +236,14 @@ def pruefe_gewogen(position: Zaehlposition) -> None:
     the scale, a recipe article moves to pieces. A bowl on such a row adds
     nothing ('menge_in_basiseinheit'). Until 10/2026 it was asked only
     before the lock. As a list: DRF wraps the messages only from 'validate'.
+
+    The rule and its sentence are the model's ('Wiegung.clean'). Asked here
+    one by one and not over 'full_clean': what the row weighs is checked
+    once the weighing is written ('Zaehlposition.wiegung_pruefen').
     """
     if not position.wird_gewogen:
         raise serializers.ValidationError(
-            {
-                "zaehlposition": [
-                    _("„%(name)s“ wird nicht gewogen.") % {"name": position.artikel.name}
-                ]
-            }
+            {"zaehlposition": [NICHT_GEWOGEN % {"name": position.artikel.name}]}
         )
 
 
@@ -252,10 +259,7 @@ def pruefe_behaelter(position: Zaehlposition, behaelter: Behaelter) -> None:
         raise serializers.ValidationError(
             {
                 "behaelter": [
-                    _(
-                        "„%(behaelter)s“ steht für „%(artikel)s“ nicht zur Wahl. Er ist "
-                        "weder dem Artikel noch einem Haus zugeordnet."
-                    )
+                    NICHT_ZUR_WAHL
                     % {"behaelter": behaelter.anzeigename, "artikel": position.artikel.name}
                 ]
             }
