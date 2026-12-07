@@ -112,10 +112,16 @@ class NotizenVeraltet(ValidationError):
     says why a row was refused, per article: its article takes no remark
     here any more ('_ohne_vermerk'), its note is too long. Raised after the
     save, so the other rows stay stored. Carries the house articles, the
-    messages name them.
+    messages name them, and the differences left out ('Gesichert.verworfen').
     """
 
-    def __init__(self, hausartikel_ids: list[int], abgewiesen: dict[int, str] | None = None):
+    def __init__(
+        self,
+        hausartikel_ids: list[int],
+        abgewiesen: dict[int, str] | None = None,
+        verworfen: list[int] | None = None,
+    ):
+        self.verworfen = verworfen or []
         abgewiesen = abgewiesen or {}
         meldungen = []
         if hausartikel_ids:
@@ -144,6 +150,10 @@ class Gesichert(NamedTuple):
     #: into. Otherwise the one it sent, and closing finds that outdated. None
     #: where the page sent none.
     bemerkungen: str | None
+    #: The articles whose typed difference was left out, because the
+    #: inventory no longer takes it by hand. Decided under the lock, the view
+    #: only says it.
+    verworfen: list[int]
 
 
 def bemerkungsstand(inventur: Inventur, *, mit_notizen: bool = True) -> str:
@@ -508,16 +518,18 @@ def notizen_speichern(
     carries that on. Otherwise someone else wrote in between, it keeps the
     one it had, and closing stops ('abschliessen').
 
-    Back come how many remarks the inventory carries in total afterwards and
-    the remarks' state for the page ('Gesichert').
+    Differences from a page built before someone switched the difference by
+    hand off are stale and left out, the rest of their rows is saved. Decided
+    under the lock ('_geaendertes_schreiben'): until 12/2026 it was decided on
+    the inventory as the page loaded it, and a switch in between threw the
+    whole save back, the notes of every row included.
+
+    Back come how many remarks the inventory carries in total afterwards, the
+    remarks' state for the page and the differences left out ('Gesichert').
     """
     uebernahmen = uebernahmen or set()
     vorher = vorher or {}
-    # Differences from a page built before someone switched the difference by
-    # hand off are stale. Taken along, the first of them would throw the
-    # whole save back, notes of the other rows included (the save is one
-    # transaction). The view says that they were left out.
-    differenzen = (differenzen or {}) if inventur.differenz_von_hand else {}
+    differenzen = differenzen or {}
     erlaubt = set(
         Hausartikel.objects.filter(
             haus_id=inventur.haus_id, pk__in=set(eingaben) | set(differenzen)
@@ -529,14 +541,41 @@ def notizen_speichern(
         if (zeile := _geaendert(hausartikel_id, eingaben, uebernahmen, vorher, differenzen))
     }
     zu_lang = _zu_lange_notizen(geaendert)
-    veraltet, ohne_vermerk, getragen = _geaendertes_schreiben(
+    geschrieben = _geaendertes_schreiben(
         inventur,
         {pk: zeile for pk, zeile in geaendert.items() if pk not in zu_lang},
         bemerkungen,
     )
-    if veraltet or zu_lang or ohne_vermerk:
-        raise NotizenVeraltet(veraltet, zu_lang | ohne_vermerk)
-    return Gesichert(Inventurnotiz.objects.filter(inventur=inventur).count(), getragen)
+    if geschrieben.veraltet or zu_lang or geschrieben.abgewiesen:
+        raise NotizenVeraltet(
+            geschrieben.veraltet, zu_lang | geschrieben.abgewiesen, geschrieben.verworfen
+        )
+    return Gesichert(
+        Inventurnotiz.objects.filter(inventur=inventur).count(),
+        geschrieben.bemerkungen,
+        geschrieben.verworfen,
+    )
+
+
+class _Geschrieben(NamedTuple):
+    """What '_geaendertes_schreiben' left, and why."""
+
+    #: Rows someone else wrote in since.
+    veraltet: list[int]
+    #: Rows refused, with the sentence that names them.
+    abgewiesen: dict[int, str]
+    #: The remarks' state the page carries on.
+    bemerkungen: str | None
+    #: Rows whose difference was left out, the rest of them written.
+    verworfen: list[int]
+
+
+def _ohne_differenz(zeile: Gesendet) -> Gesendet | None:
+    """The row without its difference. None where it changed nothing else."""
+    text, haken, _differenz, text_vorher, _vorher = zeile
+    if isinstance(text, _Unveraendert) and isinstance(haken, _Unveraendert):
+        return None
+    return text, haken, UNVERAENDERT, text_vorher, UNVERAENDERT
 
 
 def _geaendert(
@@ -575,7 +614,7 @@ def _geaendert(
 @transaction.atomic
 def _geaendertes_schreiben(
     inventur: Inventur, geaendert: dict[int, Gesendet], bemerkungen: str | None
-) -> tuple[list[int], dict[int, str], str | None]:
+) -> _Geschrieben:
     """Writes what the rows changed. Back come the rows it left, and why.
 
     Those someone else wrote in since, those whose article takes no remark
@@ -584,11 +623,23 @@ def _geaendertes_schreiben(
     writes for the whole page. Only where something changed, as before: a
     page that changed nothing does not wait for a closing and does not hear
     that it happened. With them comes the remarks' state the page carries
-    on ('Gesichert.bemerkungen'), compared and taken anew under the same lock.
+    on ('Gesichert.bemerkungen'), compared and taken anew under the same lock,
+    and the differences left out because the inventory no longer takes them
+    ('Gesichert.verworfen').
     """
     if not geaendert:
-        return [], {}, bemerkungen
+        return _Geschrieben([], {}, bemerkungen, [])
     gesperrt = _gesperrt(inventur)
+    verworfen: list[int] = []
+    if not gesperrt.differenz_von_hand:
+        for pk, zeile in list(geaendert.items()):
+            if isinstance(zeile[2], _Unveraendert):
+                continue
+            verworfen.append(pk)
+            if (ohne := _ohne_differenz(zeile)) is None:
+                del geaendert[pk]
+            else:
+                geaendert[pk] = ohne
     # After the inventory, in the order of every writer ('orte_und_artikel_sperren').
     artikel_sperren(geaendert)
     gesehen = bemerkungen is not None and bemerkungen == bemerkungsstand_wie(gesperrt, bemerkungen)
@@ -629,4 +680,4 @@ def _geaendertes_schreiben(
             "name": name,
             "grund": " ".join(ohne_soll[pk].messages),
         }
-    return veraltet, ohne_vermerk, bemerkungen
+    return _Geschrieben(veraltet, ohne_vermerk, bemerkungen, verworfen)

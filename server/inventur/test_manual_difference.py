@@ -393,6 +393,24 @@ class SollZaehlt(DifferenzVonHand):
         )
 
 
+class AusgeschaltetWaehrendDesSpeicherns(DifferenzVonHand):
+    """The page loaded the inventory with the switch on. It went off before the lock."""
+
+    def test_die_differenzen_bleiben_liegen_und_die_notizen_gespeichert(self):
+        geladen = self.inventur()
+        Inventur.objects.get(pk=geladen.pk).differenz_von_hand_setzen(False)
+
+        gesichert = notizen_speichern(
+            geladen,
+            {self.artikel.pk: "Regal hinten"},
+            differenzen={self.artikel.pk: (Decimal("-2"), None)},
+        )
+
+        self.assertEqual(list(gesichert.verworfen), [self.artikel.pk])
+        notiz = geladen.notizen.get()
+        self.assertEqual((notiz.text, notiz.differenz), ("Regal hinten", None))
+
+
 class DiePruefliste(DifferenzVonHand):
     def absenden(self, inventur, **felder):
         return self.client.post(reverse("inventur_pruefen", args=[inventur.pk]), felder)

@@ -268,15 +268,20 @@ class InventurPruefenView(DetailView):
         # The fields the save left as they were. None where nothing was
         # stored at all, the save being one transaction.
         liegen_geblieben: list[str] | None = None
+        # A page from before someone switched the difference by hand off: the
+        # notes are saved, its differences are not. The service decides it
+        # under the lock, the view only says it ('Gesichert.verworfen').
+        verworfen: list[int] = []
         try:
-            getragen = notizen_speichern(
+            gesichert = notizen_speichern(
                 self.object,
                 self._eingaben(request),
                 self._uebernahmen(request),
                 self._vorher(request),
                 differenzen,
                 bemerkungen=bemerkungen,
-            ).bemerkungen
+            )
+            getragen, verworfen = gesichert.bemerkungen, gesichert.verworfen
             liegen_geblieben = []
         except InventurAbgeschlossen:
             return self._abgeschlossen(request, nebenbei=nebenbei)
@@ -284,6 +289,7 @@ class InventurPruefenView(DetailView):
             # Raised once the other rows are written ('notizen_speichern'). A row
             # someone else wrote in stays whole, its tick goes with its note.
             fehler.extend(veraltet.messages)
+            verworfen = veraltet.verworfen
             liegen_geblieben = [
                 f"{feld}{pk}"
                 for pk in veraltet.hausartikel_ids
@@ -291,13 +297,6 @@ class InventurPruefenView(DetailView):
             ]
         except ValidationError as abgewiesen:
             fehler.extend(abgewiesen.messages)
-        # A page from before someone switched the difference by hand off: the
-        # notes are saved, its differences are not ('notizen_speichern').
-        verworfen = [
-            pk
-            for pk, (eingetragen, gezeigt) in differenzen.items()
-            if not self.object.differenz_von_hand and eingetragen != gezeigt
-        ]
         if verworfen:
             fehler.append(
                 str(
