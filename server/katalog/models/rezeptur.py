@@ -200,22 +200,14 @@ class Rezepturartikel(Artikel):
             )
 
     def _aufgeloest_in(self, haus_id: int, status: tuple[str, ...]) -> bool:
-        ware_ids = set(self.komponenten.values_list("ware_id", flat=True))
-        if not ware_ids:
-            return False
-        vorhanden = (
-            Hausartikel.objects.filter(haus_id=haus_id, status__in=status, ware_id__in=ware_ids)
-            .values_list("ware_id", flat=True)
-            .distinct()
-        )
-        return ware_ids == set(vorhanden)
+        return haus_id in self._haeuser_mit(status)
 
     @staticmethod
     def status_je_artikel() -> dict[int, str]:
         """How every recipe article stands, across all houses, for list and filter.
 
-        It has no status of its own (§ "Rezepturartikel-Verfügbarkeit"). It stands
-        like the house in which it is doing best:
+        It has no status of its own. It stands like the house in which it is
+        doing best:
 
         - **active** as soon as it is available somewhere (all ingredients active).
         - **inactive** if it is available nowhere but resolvable somewhere. An
@@ -244,9 +236,9 @@ class Rezepturartikel(Artikel):
                 aktiv.setdefault(haus_id, set()).add(ware_id)
 
         def steht(waren: set[int]) -> str:
-            if waren and any(waren <= vorrat for vorrat in aktiv.values()):
+            if any(_alle_zutaten(waren, vorrat) for vorrat in aktiv.values()):
                 return Artikelstatus.AKTIV
-            if waren and any(waren <= vorrat for vorrat in gefuehrt.values()):
+            if any(_alle_zutaten(waren, vorrat) for vorrat in gefuehrt.values()):
                 return Artikelstatus.INAKTIV
             return Artikelstatus.EINGESTELLT
 
@@ -280,7 +272,7 @@ class Rezepturartikel(Artikel):
             ware_id__in=ware_ids, status__in=status
         ).values_list("haus_id", "ware_id"):
             je_haus.setdefault(haus_id, set()).add(ware_id)
-        return {haus_id for haus_id, waren in je_haus.items() if waren == ware_ids}
+        return {haus_id for haus_id, waren in je_haus.items() if _alle_zutaten(ware_ids, waren)}
 
     def aufloesbar_in(self, haus_id: int) -> bool:
         """Whether every component has a **carried** house article in this house.
@@ -436,3 +428,13 @@ class Rezepturkomponente(models.Model):
             raise ValidationError(
                 {"menge_in_basiseinheit": _("Ein Anteil liegt zwischen 0 und 100 Prozent.")}
             )
+
+
+def _alle_zutaten(zutaten: set[int], vorrat: set[int]) -> bool:
+    """Whether a house carries every ingredient: the one question behind all availabilities.
+
+    For one article in one house, in every house, and for all articles at
+    once ('Rezepturartikel.status_je_artikel'). Without a recipe there is
+    nothing to resolve into.
+    """
+    return bool(zutaten) and zutaten <= vorrat
