@@ -29,13 +29,13 @@ class NotRenewed extends ApiError {
  * opens the app again the next morning should still not have to sign in anew.
  *
  * The attempt after refreshing belongs to the same storage as the first.
- * Until 10/2026 it took the storage of the moment, and a job of the account
- * of before went out with the token of the next one.
+ * With the storage of the moment a job of the account of before would go
+ * out with the token of the next one.
  *
  * A request that names the refresh token in its body passes 'options' as a
  * function of it. They are built anew for every attempt: the refresh swaps
- * the token and blocks the old one. Built once, the attempt after it named
- * the blocked one, and the new one stayed valid (until 10/2026).
+ * the token and blocks the old one. Built once, the attempt after it would
+ * name the blocked one, and the new one would stay valid.
  */
 export async function request(path, options = {}, taken = currentMark()) {
     try {
@@ -117,17 +117,15 @@ function refresh(taken) {
  * Only that refusal ends the sign-in. No network, a server that fails, a
  * proxy that restarts (502, 503), too many requests (429) or a request the
  * server did not take as sent (400) are no verdict on the token. It stays,
- * and the error counts as "again later" ('isTemporary'). Until 10/2026 every
- * answer but a success dropped the tokens, a 500 too, after a phone had once
- * stayed "offline" behind an error page of the refresh. The server answers
- * that case with 401 since ('TokenErneuernView'). Dropped on a passing error,
- * the requests after it went out without a token, and the website's session
- * answered them.
+ * and the error counts as "again later" ('isTemporary'). A refresh token
+ * the server does not know gets a 401 ('TokenErneuernView'). Dropped on a
+ * passing error, the requests after it would go out without a token, and
+ * the website's session would answer them.
  *
  * The new pair is written only into the storage the refresh belongs to.
- * Until 10/2026 a refresh in a second window that answered after a sign-out
- * here wrote the previous account's pair back, and the next start was
- * signed in as that account.
+ * Otherwise a refresh in a second window that answers after a sign-out here
+ * writes the previous account's pair back, and the next start is signed in
+ * as that account.
  */
 async function refreshOnce(taken) {
     const token = await rememberedAt(taken, "refresh_token");

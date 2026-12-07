@@ -41,9 +41,9 @@ const CONFIRMATION_HOLDS = 110_000;
  * want the password. An account without one confirms with one of its
  * passkeys instead, in the two steps of signing in: the server's question,
  * the device's signature. Back comes the server's confirmation ('token'),
- * and until when it holds ('until'). Until 10/2026 such an account was asked
- * nothing. Whoever found the app open could add a key of their own or move
- * the address to a mailbox of their own.
+ * and until when it holds ('until'). Asked nothing, whoever found the app
+ * open could add a key of their own or move the address to a mailbox of
+ * their own.
  */
 export async function confirmWithPasskey(taken = currentMark()) {
     try {
@@ -121,8 +121,7 @@ export async function createPasskey(name, { password, confirmation } = {}) {
  * out everywhere else ('accounts/sign_out.py' on the server), and whoever
  * only has the device in their hand should do neither. An account without
  * a password ('password' undefined) sends a passkey's confirmation instead,
- * from 'confirmWithPasskey' on a tap of its own. Until 10/2026 a signed-in
- * app sufficed.
+ * from 'confirmWithPasskey' on a tap of its own.
  *
  * The device names its own refresh token, the one of the moment
  * ('request'), and the server spares it and this session: the device keeps

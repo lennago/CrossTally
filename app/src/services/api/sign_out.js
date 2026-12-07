@@ -15,9 +15,9 @@ import { ApiError, SignedOutMeanwhile, call, guarded } from "./transport.js";
  *
  * Of two cookies of that name Django checks the last one, and so do the
  * website's scripts ('csrfMarke' in 'static/js/shared.js'). A second one can
- * come from a site on a parent domain. Until 10/2026 the app sent the first,
- * the server refused the takeover, and an app with its sign-in from the
- * website signed itself out.
+ * come from a site on a parent domain. With the first one the server refuses
+ * the takeover, and an app with its sign-in from the website signs itself
+ * out.
  */
 export function csrfValue() {
     const found = [...document.cookie.matchAll(/(?:^|;\s*)csrftoken=([^;]*)/g)].at(-1);
@@ -30,8 +30,7 @@ export function csrfValue() {
  * The storage goes first, before the server is asked, and 'cleared' runs
  * then: the interface lets go of the account too. Whoever takes the device
  * right after the tap finds nothing of it, however long a poor connection
- * keeps the request on its way. Until 10/2026 the interface and the storage
- * held the account until the server had answered.
+ * keeps the request on its way.
  *
  * If the session remained, the app would fetch a token again at once on
  * the next start via 'fromSession'. The sign-out would have no effect. So
@@ -41,8 +40,8 @@ export function csrfValue() {
  *
  * 'withSession' false follows a sign-out on the website ('fromSession'):
  * that session is gone, and the one there by now may be someone else's.
- * It is not touched. Only the token goes, by its id alone ('blockToken').
- * Until 10/2026 it was dropped without a word and held until it ran out.
+ * It is not touched. Only the token goes, by its id alone ('blockToken'),
+ * so it does not stay valid until it runs out.
  */
 export async function signOut(withSession = true, cleared = () => {}) {
     // What the server needs, read in the step that clears: no request of
@@ -111,8 +110,8 @@ function tokenId(token) {
  * fresh pair is never stored. The renewal blocks the refresh token the note
  * names, so the fresh one is owed from then on. A sign-in the server no
  * longer knows ends nothing with its token, and the server refuses the call
- * before it could end the session. Until 10/2026 the session survived that
- * too. Once more without the token: then the session alone signs out.
+ * before it could end the session. So once more without the token: then the
+ * session alone signs out.
  */
 async function signOutThere({ access, refresh, owed }, taken) {
     if (access) {
@@ -170,10 +169,9 @@ async function noteOwed(taken, note) {
  * Settles a sign-out the server did not hear ('signOut'). 'true' once nothing is owed any more.
  *
  * The token first, by its id at its own door ('blockToken'): the server
- * blocks it whoever's session there is, or none. Until 10/2026 the id went
- * through the session, and the server blocked it only for the session's
- * account. After someone else had signed in on the website, the token
- * stayed valid. Then the session ends, unless someone signed in since: then
+ * blocks it whoever's session there is, or none. Through the session it
+ * would block it only for the session's account, and after someone else
+ * signed in on the website the token would stay valid. Then the session ends, unless someone signed in since: then
  * it is theirs. Settled only once both are done. Without network, or with a
  * server that fails, it waits for the next start. A note from before
  * 10/2026 names no token, and without a cookie it waits for a session, as

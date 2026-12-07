@@ -33,8 +33,8 @@ export class ApiError extends Error {
      * A 403 is no such sign. A request that needs the sign-in carries its
      * token, and with one the server never asks the website's session. Its
      * 403 says that this account may not do this: only a manager decides
-     * whether the target counts. Until 10/2026 a request could go out without
-     * its token, and the session's "CSRF token missing" counted as a refusal.
+     * whether the target counts. ('call' sends nothing without its token, so
+     * the session's "CSRF token missing" never stands for a refusal.)
      */
     get isSignedOut() {
         return this.status === 401;
@@ -61,7 +61,7 @@ export class ApiError extends Error {
  * of before. Status 0 makes it "again later" everywhere ('isTemporary'): no
  * job counts as refused for it, and nothing is noted. Its sentence can show,
  * in the form a window still had open before it loads anew, so it comes in
- * the app's language (until 10/2026 always German).
+ * the app's language.
  */
 export class SignedOutMeanwhile extends ApiError {
     constructor() {
@@ -85,9 +85,8 @@ function signedOutMeanwhile(taken) {
  *
  * Every write that follows an answer goes this way, and every entry. The
  * check and the write are one step, so a sign-out in this window or another
- * comes before both or after both. Until 10/2026 one check after the answer
- * had to do for several writes, a refusal or a question was written without
- * any check, and the next account found the previous one's number and could
+ * comes before both or after both. A refusal or a question written without
+ * the check would let the next account find the previous one's number and
  * send it under its own name. 'change' only touches the storage: what it
  * awaits besides would end the transaction.
  */
@@ -128,10 +127,9 @@ async function parse(response) {
  *
  * Nothing goes out once that storage is cleared, and no answer comes back
  * from it, a refusal or a question no more than a success: it belongs to the
- * account of before ('SignedOutMeanwhile'). Until 10/2026 only a success was
- * held back. A 409 after signing out wrote its question into the cleared
- * storage, and the next account could answer it with the previous one's
- * number.
+ * account of before ('SignedOutMeanwhile'). A 409 after signing out would
+ * write its question into the cleared storage, and the next account could
+ * answer it with the previous one's number.
  */
 export async function call(path, options = {}, withToken = true, taken = currentMark()) {
     const headers = {
@@ -147,9 +145,9 @@ export async function call(path, options = {}, withToken = true, taken = current
     const access = await rememberedAt(taken, withToken ? "access_token" : null);
     // Meant to carry a token and none there: it stays here, as if the server
     // had refused the sign-in ('request' renews first where it can). Sent
-    // without one, the browser's cookies went along, and the server answered
-    // through the website's session, as whoever was signed in there, on a
-    // shared computer someone else (until 10/2026).
+    // without one, the browser's cookies go along, and the server answers
+    // through the website's session, as whoever is signed in there, on a
+    // shared computer someone else.
     if (withToken && !access) throw new ApiError(401, { detail: t("error.signed_out_meanwhile") });
     if (access) headers.Authorization = `Bearer ${access}`;
     let data;

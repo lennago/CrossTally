@@ -58,8 +58,8 @@ export async function signIn(username, password, { discard = false } = {}) {
     // Who signed in, asked with the new token in hand and not from the
     // storage: until the switch is decided, the storage holds the previous
     // account's state, and its unsent numbers must not go out under the new
-    // name. Until 10/2026 the new pair lay there during this answer, and a
-    // sync in another window sent them.
+    // name. A sync in another window would send them while the new pair
+    // lay there.
     const me = await call(
         "/ich/",
         { headers: { Authorization: `Bearer ${data.access}` } },
@@ -116,14 +116,14 @@ export async function signInWithPasskey({ discard = false } = {}) {
  * new one, and so is the mark.
  *
  * Decided before anything of the new sign-in is stored: its pair goes in
- * with 'me', in one step, after the clearing. Stored first, it lay next to
- * the previous account's numbers until the decision (until 10/2026).
+ * with 'me', in one step, after the clearing. Stored first, it would lie
+ * next to the previous account's numbers until the decision.
  *
  * Whose the storage is, is read in the guarded step that decides, and the
  * pair of the same account goes in with it. Read before the sign-in's
  * requests, a second window could sign in another account meanwhile and
- * count. Until 10/2026 the decision then saw nobody, and the pair went in
- * next to that account's numbers.
+ * count, the decision would see nobody, and the pair would go in next to
+ * that account's numbers.
  */
 async function adopt(data, me, discard, taken) {
     const switching = await guarded(taken, async () => {
@@ -163,20 +163,20 @@ async function adopt(data, me, discard, taken) {
  *
  * A form the app left behind unsaved keeps nobody signed in. It holds no
  * number yet, no sync ever empties it, and it goes with the storage it
- * belongs to. Until 10/2026 it kept the previous account signed in, the
- * website's sign-out too: on a shared tablet the next person worked as that
- * account, saw its inventories and counted under its name.
+ * belongs to. Otherwise it would keep the previous account signed in, past
+ * the website's sign-out too, and on a shared tablet the next person would
+ * work as that account.
  */
 export async function fromSession() {
     const csrf = csrfValue();
     const taken = currentMark();
     // A sign-out here that never reached the server left the website's
     // session behind ('signOut'), and its refresh token valid. Taken over,
-    // the session signed the same account in again without anyone asking,
-    // on a shared phone as the next person's (until 10/2026). So the token
-    // goes and the session ends first, and this start takes nothing over.
-    // Whoever signed in on the website since keeps their session: Django
-    // swaps the CSRF value with every sign-in. Until 10/2026 it ended too.
+    // the session would sign the same account in again without anyone
+    // asking, on a shared phone as the next person's. So the token goes and
+    // the session ends first, and this start takes nothing over. Whoever
+    // signed in on the website since keeps their session: Django swaps the
+    // CSRF value with every sign-in.
     const owed = owedSignOut(await remembered(SIGN_OUT_OWED));
     if (owed) {
         const signedInSince = Boolean(csrf) && owed.csrf !== null && owed.csrf !== csrf;
