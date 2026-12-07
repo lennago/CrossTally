@@ -222,8 +222,11 @@ def zeilen_der_orte_sperren(orte: Iterable[int]) -> models.QuerySet[Zaehlpositio
     and reads the new name. Without the key, as there: the locations stay.
     Each by number and without 'Meta.ordering', which would lock area and
     house along.
+
+    This is the one place where the models reach up to the inventory: 'Ort.save'
+    needs it. Imported late, because 'inventur.models' imports this module.
     """
-    from inventur.models import Zaehlposition  # noqa: PLC0415  (the inventory lies above)
+    from inventur.models import Zaehlposition  # noqa: PLC0415  (imports this module)
 
     gesperrt = list(
         Ort.objects.select_for_update(no_key=True)
