@@ -12,36 +12,33 @@
   const block = document.getElementById("div_id_faktor_zur_ware");
   if (!einheit || !ware || !block) return;
 
-  const feld = document.getElementById("id_faktor_zur_ware");
   const beschriftung = block.querySelector("label");
   const VORLAGE = document.currentScript.dataset.wert || "";
 
+  // The dimension of the chosen option, 'null' without a choice. An empty
+  // unit ("– bitte wählen –") means the product's own. Its placeholder
+  // option has no dimension and would otherwise always differ.
   function gewaehlt(auswahl) {
-    return auswahl.selectedOptions[0] || null;
+    const option = auswahl.selectedOptions[0];
+    return option && option.value ? option : null;
   }
 
   function richten() {
     const haus = gewaehlt(einheit);
     const gewaehlteWare = gewaehlt(ware);
-    // An empty unit ("– bitte wählen –") means the product's own. Its
-    // placeholder option has no dimension and would otherwise always differ.
-    const braucht = Boolean(
-      haus &&
-      haus.value &&
-      gewaehlteWare &&
-      gewaehlteWare.value &&
-      haus.dataset.dimension !== gewaehlteWare.dataset.dimension,
+    // The rule itself stands in 'shared.js'.
+    window.umrechnungRichten(
+      block,
+      haus?.dataset.dimension ?? null,
+      gewaehlteWare?.dataset.dimension ?? null,
+      () => {
+        if (beschriftung && VORLAGE)
+          beschriftung.textContent = VORLAGE.replace(
+            "{ware}",
+            gewaehlteWare.dataset.einheit,
+          ).replace("{haus}", haus.textContent.trim());
+      },
     );
-    block.hidden = !braucht;
-    // Hidden does not mean disabled: the browser sends the value along
-    // anyway. A remainder from an earlier choice should not ride along.
-    if (!braucht && feld) feld.value = "";
-    if (braucht && beschriftung && VORLAGE) {
-      beschriftung.textContent = VORLAGE.replace(
-        "{ware}",
-        gewaehlteWare.dataset.einheit,
-      ).replace("{haus}", haus.textContent.trim());
-    }
   }
 
   einheit.addEventListener("change", richten);

@@ -54,7 +54,9 @@ describe("soft_reload.js", () => {
         serve(page("", { status: 500 }));
         document.querySelector("[data-neu-laden]").click();
         await vi.waitFor(() =>
-            expect(document.querySelector("[data-meldungen]").textContent).toContain(TEXTS.fehlgeschlagen),
+            expect(document.querySelector("[data-meldungen]").textContent).toContain(
+                TEXTS.fehlgeschlagen,
+            ),
         );
     });
 });

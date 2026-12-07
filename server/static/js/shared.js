@@ -152,6 +152,22 @@
     return true;
   };
 
+  // A conversion between two products, or between the house's unit and its
+  // product, exists only where the two lie in different dimensions: pieces
+  // against litres, not g against kg. One rule for the house unit, the import
+  // plan and merging ('house_unit.js', 'import_plan.js', 'ware_merge.js'),
+  // which only say where their dimensions come from. 'null' means nothing is
+  // chosen yet. Hidden does not mean disabled: the browser sends the value
+  // along anyway, so a remainder from an earlier choice is cleared.
+  window.umrechnungRichten = (block, eigene, fremde, beschriften) => {
+    const braucht = eigene != null && fremde != null && eigene !== fremde;
+    block.hidden = !braucht;
+    const feld = block.querySelector("input");
+    if (!braucht && feld) feld.value = "";
+    if (braucht) beschriften();
+    return braucht;
+  };
+
   // For the sign-in page: whether a script came here because the session
   // had expired. Asked once, the mark is gone.
   window.abmeldungAbholen = () => {

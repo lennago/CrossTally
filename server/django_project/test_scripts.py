@@ -78,7 +78,8 @@ class GemeinsameHilfenZuerst(AngemeldeteSeiten):
     #: What a script that uses the helpers calls.
     HILFE = re.compile(
         r"\b(?:imHintergrund|csrfMarke|seiteHolen|ersetzen|schleier|meldungZeigen"
-        r"|vorDemErsetzen|ersetzenAbwarten|beiAbmeldung|abgemeldetGehen|abmeldungAbholen)\b"
+        r"|vorDemErsetzen|ersetzenAbwarten|beiAbmeldung|abgemeldetGehen|abmeldungAbholen"
+        r"|umrechnungRichten)\b"
     )
 
     def nutzer(self) -> list[str]:

@@ -109,6 +109,38 @@ describe("shared.js", () => {
         });
     });
 
+    describe("umrechnungRichten", () => {
+        function block() {
+            const element = document.createElement("div");
+            element.innerHTML = '<label>alt</label><input value="12">';
+            return element;
+        }
+
+        it("shows and labels the conversion between two dimensions", () => {
+            const element = block();
+            const label = vi.fn();
+            expect(window.umrechnungRichten(element, "stueck", "volumen", label)).toBe(true);
+            expect(element.hidden).toBe(false);
+            expect(element.querySelector("input").value).toBe("12");
+            expect(label).toHaveBeenCalled();
+        });
+
+        it("hides and clears it within one dimension or without a choice", () => {
+            for (const [own, other] of [
+                ["masse", "masse"],
+                [null, "masse"],
+                ["masse", null],
+            ]) {
+                const element = block();
+                const label = vi.fn();
+                expect(window.umrechnungRichten(element, own, other, label)).toBe(false);
+                expect(element.hidden).toBe(true);
+                expect(element.querySelector("input").value).toBe("");
+                expect(label).not.toHaveBeenCalled();
+            }
+        });
+    });
+
     describe("meldungZeigen", () => {
         it("lets success go and keeps a warning", () => {
             document.body.innerHTML = `
