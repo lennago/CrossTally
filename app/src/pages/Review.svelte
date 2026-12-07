@@ -164,6 +164,7 @@
      */
     function asOfText(stand) {
         const when = new Date(stand);
+        /** @type {Intl.DateTimeFormatOptions} */
         const time = { hour: "2-digit", minute: "2-digit" };
         if (when.toDateString() === new Date().toDateString()) {
             return when.toLocaleTimeString(locale(), time);

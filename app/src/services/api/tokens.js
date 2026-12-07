@@ -73,6 +73,9 @@ export function remove(path, taken = currentMark()) {
  * one held then still applies. A sign-in names who signed in ('me') and
  * whether the pair came from the website's session ('fromSession'). A pair
  * that comes with another answer of the same account leaves both as they are.
+ *
+ * @param {{ access: string, refresh?: string }} data
+ * @param {{ me?: object, fromSession?: boolean }} [about]
  */
 export async function storePair(data, { me, fromSession } = {}) {
     await remember("access_token", data.access);

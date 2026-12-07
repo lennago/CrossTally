@@ -16,7 +16,13 @@ import Dexie from "dexie";
 
 import { uuid } from "./ids.js";
 
-export const db = new Dexie("crosstally");
+/**
+ * The tables by name, for the type check: Dexie adds them at runtime ('stores').
+ *
+ * @typedef {"state" | "inventories" | "positions" | "masterData" | "queue" | "reviews"} TableName
+ * @type {Dexie & Record<TableName, import("dexie").Table>}
+ */
+export const db = /** @type {any} */ (new Dexie("crosstally"));
 
 //: The marks per inventory up to when the sync has fetched ('sync/positions.js').
 export const SYNC_PREFIX = "synced:";
@@ -109,6 +115,7 @@ const AT_LOAD = Symbol("at load");
 //: The clearing this window works on. Its state came from that storage, and
 //: what it sends or writes belongs to that account. Only this window's own
 //: clearing changes it ('clearAll'). Another window's leaves it behind.
+/** @type {symbol | string} */
 let mark = AT_LOAD;
 
 //: What the storage noted when this window loaded. Read right away, before
@@ -178,6 +185,8 @@ export const PENDING_KEYS = new Set();
  * Left out, the note stays as it was. A function builds the note from the
  * storage that goes, in the same step: nothing of another window comes in
  * between what it reads and the clearing.
+ *
+ * @param {{ signOutOwed?: any }} [options]
  */
 export async function clearAll({ signOutOwed } = {}) {
     mark = uuid();

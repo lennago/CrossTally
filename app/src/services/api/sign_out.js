@@ -46,24 +46,27 @@ export function csrfValue() {
 export async function signOut(withSession = true, cleared = () => {}) {
     // What the server needs, read in the step that clears: no request of
     // another account comes in between.
-    const pair = {};
-    let owed = false;
+    /** @type {{ access?: string, refresh?: string, owed?: false | OwedNote }} */
+    const held = {};
     await clearAll({
         signOutOwed: async () => {
-            pair.access = await remembered("access_token");
-            pair.refresh = await remembered("refresh_token");
-            owed = owedNote(pair.refresh, withSession);
-            return owed;
+            held.access = await remembered("access_token");
+            held.refresh = await remembered("refresh_token");
+            held.owed = owedNote(held.refresh, withSession);
+            return held.owed;
         },
     });
     cleared();
+    const owed = held.owed;
     if (!owed) return;
     const taken = currentMark();
     const heard = withSession
-        ? await signOutThere({ ...pair, owed }, taken)
+        ? await signOutThere({ ...held, owed }, taken)
         : await blockToken(taken, owed.jti);
     if (heard) await settleSignOut(taken);
 }
+
+/** @typedef {{ jti: string | null, csrf: string }} OwedNote */
 
 /**
  * What the next start needs to settle a sign-out the server did not hear ('fromSession').
@@ -75,6 +78,8 @@ export async function signOut(withSession = true, cleared = () => {}) {
  * session, or none this sign-out may touch ('withSession'), and no start
  * ends one for it. 'false' where nothing is owed: without the session there
  * is only the token to name.
+ *
+ * @returns {false | OwedNote}
  */
 function owedNote(refreshToken, withSession) {
     const jti = tokenId(refreshToken);
@@ -113,6 +118,7 @@ function tokenId(token) {
  * before it could end the session. So once more without the token: then the
  * session alone signs out.
  */
+/** @param {{ access?: string, refresh?: string, owed: object }} pair */
 async function signOutThere({ access, refresh, owed }, taken) {
     if (access) {
         const told = await tellSignOut(access, refresh, taken);

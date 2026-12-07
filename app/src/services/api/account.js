@@ -67,8 +67,16 @@ export function confirmationHolds(confirmation) {
 }
 
 /**
+ * What proves the person: the password, or a passkey's confirmation.
+ *
+ * @typedef {{ password?: string, confirmation?: { token: string, until: number } | null }} Proof
+ */
+
+/**
  * The password, or for an account without one ('password' undefined) the
  * passkey's confirmation the form holds already.
+ *
+ * @param {Proof} proof
  */
 function proofOf({ password, confirmation }) {
     if (password !== undefined) return { passwort: password };
@@ -92,15 +100,12 @@ async function freshProof(password, taken) {
  * 'confirmWithPasskey' on a tap of its own. On the same tap as the new key,
  * the device would be asked twice, and Safari on the iPhone may refuse the
  * second question.
+ *
+ * @param {Proof} [proof]
  */
-export async function createPasskey(name, { password, confirmation } = {}) {
+export async function createPasskey(name, proof = {}) {
     const taken = currentMark();
-    const step = await send(
-        "/passkey/anlegen/optionen/",
-        proofOf({ password, confirmation }),
-        "POST",
-        taken,
-    );
+    const step = await send("/passkey/anlegen/optionen/", proofOf(proof), "POST", taken);
     const credential = await createCredential(step.options);
     return await send(
         "/passkey/anlegen/",
@@ -132,15 +137,17 @@ export async function createPasskey(name, { password, confirmation } = {}) {
  * A server from before 10/2026 ignores the token and the password, signs
  * this device out too and sends it a fresh pair instead, as after a new
  * password. Stored, the device stays signed in there as well.
+ *
+ * @param {Proof} [proof]
  */
-export async function removePasskey(id, { password, confirmation } = {}) {
+export async function removePasskey(id, proof = {}) {
     const taken = currentMark();
-    const proof = proofOf({ password, confirmation });
+    const sent = proofOf(proof);
     const data = await request(
         `/passkey/${id}/`,
         (refreshToken) => ({
             method: "DELETE",
-            body: JSON.stringify({ refresh: refreshToken, ...proof }),
+            body: JSON.stringify({ refresh: refreshToken, ...sent }),
         }),
         taken,
     );
