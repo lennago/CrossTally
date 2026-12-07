@@ -8,7 +8,8 @@
 import { ApiError, guarded } from "../api.js";
 import { currentMark, db, remember } from "../storage.js";
 import { inventoryOf, markMasterDataOutdated } from "./inventories.js";
-import { fail, holdReason, reasonText, recordQuantityConflict } from "./jobs.js";
+import { reasonText } from "../form_errors.js";
+import { fail, holdReason, recordQuantityConflict } from "./jobs.js";
 import {
     ROW_KINDS,
     discardOrphans,
@@ -157,9 +158,11 @@ function isAlreadyGone(job, error) {
 //: not know comes from a newer version of the app, when a device loads an
 //: older one again. The server refuses it, and the sync window names it.
 //: Held back here, it would stop the queue, which sends strictly in order.
-//: The modules of the subjects import 'submit' from here in turn. That
-//: holds because the table names only functions declared with 'function':
-//: they exist as soon as the modules are linked, before any of them runs.
+//: The modules of the subjects do not import this one: whoever changes
+//: something calls 'submit'. Among themselves they still import one another
+//: in a circle (positions and jobs, positions and weighings). That holds
+//: because what one reads of another on loading is declared with 'function':
+//: it exists as soon as the modules are linked, before any of them runs.
 const EXECUTE = new Map([
     ["position", sendPosition],
     ["position_removed", sendPositionRemoval],

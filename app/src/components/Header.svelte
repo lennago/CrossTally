@@ -14,7 +14,15 @@
     import RefreshButton from "./RefreshButton.svelte";
     import SyncState from "./SyncState.svelte";
 
-    let { title, subtitle = "", accountName, menuOpen = false, menu, sync, refresh } = $props();
+    let {
+        title,
+        subtitle = "",
+        accountName,
+        menuOpen = false,
+        onmenu,
+        onsync,
+        onrefresh,
+    } = $props();
 </script>
 
 <header class="header">
@@ -25,14 +33,14 @@
     <span class="right">
         <!-- 'data-account-toggle': a press here is no press outside the
              menu, which would close it and open it again at once. -->
-        <button class="account" data-account-toggle aria-expanded={menuOpen} onclick={menu}>
+        <button class="account" data-account-toggle aria-expanded={menuOpen} onclick={onmenu}>
             {accountName}
         </button>
         <!-- Green means: the state is out. Yellow means: it waits.
              Counting goes on, that is the normal case in storage. -->
         <button
             class="sync-state"
-            onclick={sync}
+            onclick={onsync}
             title={counting.online
                 ? t("sync_state.online")
                 : counting.pending
@@ -46,7 +54,7 @@
                 conflicts={counting.rejected + counting.quantityConflicts}
             />
         </button>
-        <RefreshButton onclick={refresh} running={counting.loading} />
+        <RefreshButton onclick={onrefresh} running={counting.loading} />
     </span>
 </header>
 

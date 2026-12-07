@@ -7,16 +7,29 @@
 
 import { get, guarded } from "../api.js";
 import { forgetDrafts, savedDrafts } from "../draft_backup.js";
-import { currentMark, db, forget } from "../storage.js";
-import { SYNC_MARK } from "./positions.js";
+import { SYNC_MARK, currentMark, db, forget } from "../storage.js";
 
 export async function fetchInventories(taken = currentMark()) {
     const inventories = await get("/inventuren/", taken);
     await guarded(taken, async () => {
-        await db.inventories.bulkPut(inventories);
+        for (const inventory of inventories) await storeInventory(inventory);
         await cleanUp(inventories.map((inventory) => inventory.id));
     });
     return inventories;
+}
+
+/**
+ * An inventory as the server sends it, in the list or with its rows
+ * ('fetchPositions'). Inside a guarded step.
+ *
+ * Both answers go through here: every field the server names, without the
+ * rows, normalised in one place. Written out field by field in one of them,
+ * a field the server adds would stand there after the list and be gone
+ * after the rows, until the next round.
+ */
+export async function storeInventory(row) {
+    const { zaehlpositionen: _rows, ...inventory } = row;
+    await db.inventories.put({ ...inventory, gesperrt: inventory.gesperrt === true });
 }
 
 /**

@@ -26,6 +26,8 @@ import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
 
+import { HEADING, ROW, fillWebsiteLogin, inventories, rowTitled } from "../e2e/paths.js";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, "..");
 const TARGET = resolve(HERE, "../../docs/screenshots");
@@ -194,11 +196,6 @@ function down(bottom) {
     return { x: 0, y: 0, width: PHONE.width, height: Math.ceil(bottom) };
 }
 
-/** The row with exactly this title, as the app's list shows it. */
-function rowTitled(page, title) {
-    return page.locator("button.row").filter({ has: page.getByText(title, { exact: true }) });
-}
-
 /**
  * Open a row and wait for the next level.
  *
@@ -206,23 +203,20 @@ function rowTitled(page, title) {
  * old list. The header, by contrast, changes with every step.
  */
 async function descend(page, row) {
-    const heading = page.locator("header.header strong");
+    const heading = page.locator(HEADING);
     const before = await heading.innerText();
     await row.click();
     await page.waitForFunction(
-        (text) => document.querySelector("header.header strong")?.innerText !== text,
-        before,
+        ([selector, text]) => document.querySelector(selector)?.innerText !== text,
+        [HEADING, before],
     );
-    await page.locator("button.row").first().waitFor();
+    await page.locator(ROW).first().waitFor();
 }
 
 /** The running inventory of a house, found the way the app finds it. */
 async function runningInventory(request, house) {
-    const token = await request.post("/api/v1/token/", { data: COUNTER });
-    if (!token.ok()) throw new Error(`Anmeldung an der API gescheitert: ${token.status()}`);
-    const headers = { Authorization: `Bearer ${(await token.json()).access}` };
-    const inventories = await (await request.get("/api/v1/inventuren/", { headers })).json();
-    const inventory = inventories.find((entry) => entry.haus === house && entry.zaehlbar);
+    const listed = await inventories(request, COUNTER);
+    const inventory = listed.find((entry) => entry.haus === house && entry.zaehlbar);
     if (!inventory) throw new Error(`Keine laufende Inventur in „${house}“.`);
     return inventory.id;
 }
@@ -238,13 +232,10 @@ async function reviewList(browser, names) {
     const context = await browser.newContext({ ...contextFor(names), viewport: DESKTOP });
     const inventory = await runningInventory(context.request, names.house);
     const page = await context.newPage();
-    await page.goto("/accounts/login/");
-    await page.locator("input[name=username]").fill(MANAGER.username);
-    const password = page.locator("input[name=password]");
-    await password.fill(MANAGER.password);
+    await fillWebsiteLogin(page, MANAGER);
     await Promise.all([
         page.waitForURL((address) => !address.pathname.startsWith("/accounts/")),
-        password.press("Enter"),
+        page.locator("input[name=password]").press("Enter"),
     ]);
     await page.goto(names.review(inventory));
     await settle(page);
@@ -281,23 +272,23 @@ async function countingApp(browser, names, language) {
     const password = page.locator("input[autocomplete=current-password]");
     await password.fill(COUNTER.password);
     await password.press("Enter");
-    await page.locator("button.row").first().waitFor();
+    await page.locator(ROW).first().waitFor();
     // Before signing in the app speaks German, afterwards the account's language.
     await page.waitForFunction((wanted) => document.documentElement.lang === wanted, language);
-    const run = page.locator("button.row").filter({ hasText: names.house });
+    const run = page.locator(ROW).filter({ hasText: names.house });
     await descend(page, run.filter({ hasText: names.types }));
     await descend(page, rowTitled(page, names.area).first());
     await descend(page, rowTitled(page, names.location).first());
     await page.getByRole("tab").first().waitFor();
     await settle(page);
     // The tabs, the open cola and the first three counted after it.
-    const fourth = await page.locator("button.row").nth(3).boundingBox();
+    const fourth = await page.locator(ROW).nth(3).boundingBox();
     const list = await page.screenshot({
         clip: down(fourth.y + fourth.height),
         animations: "disabled",
     });
 
-    await page.locator("button.row").first().click();
+    await page.locator(ROW).first().click();
     const crates = page.locator(".count-row input").first();
     await crates.click();
     await crates.pressSequentially("9");

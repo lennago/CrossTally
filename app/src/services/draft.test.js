@@ -14,7 +14,7 @@ import {
     restoreDraft,
     validate,
     weighingExpected,
-} from "./draft.svelte.js";
+} from "./draft.js";
 
 it("never preselects a vessel, not even the only one", () => {
     // A preselected vessel one accepted without looking. The tare would be guessed.

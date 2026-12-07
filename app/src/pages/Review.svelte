@@ -47,10 +47,13 @@
 
     import {
         counting,
+        inReview,
         loadFromStorage,
         refresh,
+        reportSignedOut,
         watchRemarks,
     } from "../services/counting.svelte.js";
+    import { detailText } from "../services/form_errors.js";
     import {
         enterDifference,
         enterNote,
@@ -58,14 +61,11 @@
         switchLock,
         switchManualDifference,
     } from "../services/sync.js";
-    import {
-        asNumberText,
-        formatQuantity,
-        hasTooManyDecimals,
-        isTooLarge,
-    } from "../services/numbers.js";
+    import { asNumberText, formatQuantity, numberProblem } from "../services/numbers.js";
     import { unitText } from "../services/units.js";
     import { locale, t } from "../services/language.svelte.js";
+
+    import Dialog from "../components/Dialog.svelte";
 
     let { manager = false } = $props();
 
@@ -88,6 +88,8 @@
     let switching = $state(false);
     let locking = $state(false);
     let message = $state("");
+    //: The row whose note is to go, while the question about it stands.
+    let removing = $state(null);
 
     //: The article whose difference field holds the cursor. A remark of
     //: another device does not come in there ('watchRemarks').
@@ -162,6 +164,7 @@
      */
     function asOfText(stand) {
         const when = new Date(stand);
+        /** @type {Intl.DateTimeFormatOptions} */
         const time = { hour: "2-digit", minute: "2-digit" };
         if (when.toDateString() === new Date().toDateString()) {
             return when.toLocaleTimeString(locale(), time);
@@ -236,8 +239,8 @@
     }
 
     async function switchTarget(row) {
-        await enterTargetCounts(counting.inventoryId, row.hausartikel, !row.soll_statt_ist);
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterTargetCounts(id, row.hausartikel, !row.soll_statt_ist));
     }
 
     function openNote(row) {
@@ -253,8 +256,8 @@
         const text = draft.trim();
         editing = null;
         if (text === (row.notiz ?? "")) return;
-        await enterNote(counting.inventoryId, row.hausartikel, text);
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterNote(id, row.hausartikel, text));
     }
 
     /**
@@ -288,25 +291,27 @@
         next.select();
     }
 
+    /**
+     * The × asks first, in the app's own frame and language. The browser's
+     * question came in the browser's language, in the system's style, and
+     * held the page while the sync went on behind it.
+     */
+    function askRemoveNote(row) {
+        removing = row;
+    }
+
     async function removeNote(row) {
-        if (!window.confirm(t("review.note_remove_sure", { name: row.name }))) return;
+        removing = null;
         if (editing === row.hausartikel) editing = null;
-        await enterNote(counting.inventoryId, row.hausartikel, "");
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterNote(id, row.hausartikel, ""));
     }
 
     async function saveDifference(row, field) {
         typed.delete(row.hausartikel);
         const text = asNumberText(field.value);
         // What the server would refuse stays out, as in the entry form.
-        const problem =
-            text === undefined
-                ? "error.numbers_only"
-                : hasTooManyDecimals(text)
-                  ? "error.decimals"
-                  : isTooLarge(text)
-                    ? "error.too_large"
-                    : null;
+        const problem = numberProblem(field.value);
         if (problem) {
             invalid = row.hausartikel;
             message = t(problem);
@@ -320,8 +325,8 @@
         const same =
             text === null ? before === null : before !== null && Number(text) === Number(before);
         if (same) return;
-        await enterDifference(counting.inventoryId, row.hausartikel, text);
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterDifference(id, row.hausartikel, text));
     }
 
     /**
@@ -350,16 +355,27 @@
         try {
             await switchLock(counting.inventoryId, !locked);
         } catch (error) {
-            message =
-                error?.status === 0
-                    ? t("review.manual_offline")
-                    : [error?.data?.detail ?? t("error.failed", { reason: t("error.server") })]
-                          .flat()
-                          .join(" ");
+            failed(error);
         } finally {
             locking = false;
             await loadFromStorage();
         }
+    }
+
+    /**
+     * What a switch that goes straight to the server met: no network, the
+     * server's reason, or a sign-in that no longer applies. That one leads
+     * to the login, as in the dialogs, instead of showing the server's words.
+     */
+    function failed(error) {
+        if (error?.isSignedOut) {
+            reportSignedOut();
+            return;
+        }
+        message =
+            error?.status === 0
+                ? t("review.manual_offline")
+                : detailText(error) || t("error.failed", { reason: t("error.server") });
     }
 
     async function switchManual(field) {
@@ -372,13 +388,7 @@
         } catch (error) {
             // The box says what applies, not what was tapped.
             field.checked = manual;
-            // The server names the reason as a list ('detail').
-            message =
-                error?.status === 0
-                    ? t("review.manual_offline")
-                    : [error?.data?.detail ?? t("error.failed", { reason: t("error.server") })]
-                          .flat()
-                          .join(" ");
+            failed(error);
         } finally {
             switching = false;
             await loadFromStorage();
@@ -583,7 +593,7 @@
                         <button
                             class="icon remove"
                             aria-label={t("review.note_remove", { name: row.name })}
-                            onclick={() => removeNote(row)}
+                            onclick={() => askRemoveNote(row)}
                         >
                             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                                 <path
@@ -624,6 +634,22 @@
             <li class="hint">{rows.length ? t("search.no_match") : t("review.empty")}</li>
         {/each}
     </ul>
+{/if}
+
+{#if removing}
+    {@const row = removing}
+    <Dialog
+        label={t("review.note_remove_sure", { name: row.name })}
+        closeText={t("header.cancel")}
+        onclose={() => (removing = null)}
+    >
+        <div class="removal">
+            <p class="quoted">{row.notiz}</p>
+            <button class="delete" onclick={() => removeNote(row)}>
+                {t("review.note_remove_confirm")}
+            </button>
+        </div>
+    </Dialog>
 {/if}
 
 <style>
@@ -917,5 +943,27 @@
     .hint {
         padding: 1rem;
         color: var(--muted);
+    }
+
+    .removal {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+    }
+
+    /* The note as it stands, so nobody deletes the wrong one. */
+    .quoted {
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        border-left: 3px solid var(--border);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .removal .delete {
+        min-height: 2.75rem;
+        color: var(--open);
+        border-color: var(--open);
     }
 </style>

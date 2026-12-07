@@ -10,11 +10,11 @@ import { mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "../App.svelte";
-import { refresh, loadFromStorage, open, close, counting } from "./counting.svelte.js";
+import { refresh, loadFromStorage, open, close, counting, onGone } from "./counting.svelte.js";
 import { db, remember } from "./storage.js";
 import { forgetDraft, saveDraft } from "./draft_backup.js";
 import { enterQuantity, rejectedJobs } from "./sync.js";
-import { clearStorage, respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 
 const header = (id, haus) => ({
     id,
@@ -30,19 +30,14 @@ const header = (id, haus) => ({
     anzahl_gezaehlt: 1,
 });
 
-const row = (id, inventoryId, eingabemenge = null) => ({
-    id,
-    inventur_id: inventoryId,
-    ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel C",
-    gebinde: { id: id, name: `Gebinde ${id}` },
-    wird_gewogen: false,
-    wiegungen: [],
-    eingabemenge,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00Z",
-});
+const row = (id, inventoryId, eingabemenge = null) =>
+    apiRow(id, {
+        inventur_id: inventoryId,
+        ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
+        artikel: "Artikel C",
+        gebinde: { id, name: `Gebinde ${id}` },
+        eingabemenge,
+    });
 
 /**
  * Two running inventories, two rows each. 'gone' answers with 404 in the detail.
@@ -97,7 +92,13 @@ function mockServer({ gone = [] } = {}) {
 
 let target;
 
+//: Told when the open inventory left the count ('onGone').
+let gone;
+let stopGone;
+
 beforeEach(async () => {
+    gone = vi.fn();
+    stopGone = onGone(gone);
     await clearStorage();
     await remember("access_token", "a");
     await remember("refresh_token", "r");
@@ -106,6 +107,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    stopGone();
     target.remove();
     window.location.hash = "";
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz im Test"));
@@ -264,7 +266,7 @@ it("lets one count without network in a house nobody opened before", async () =>
     expect(counting.loaded).toBe(true);
     expect(counting.masterData).toBeTruthy();
     expect(counting.positions.map((position) => position.id)).toEqual([201, 202]);
-    expect(counting.gone).toBe(false);
+    expect(gone).not.toHaveBeenCalled();
 });
 
 it("reports a server error without discarding anything", async () => {
@@ -294,7 +296,7 @@ it("quietly clears away what was closed between list and fetch, and leaves the o
 
     await open(1);
 
-    expect(counting.gone).toBe(false);
+    expect(gone).not.toHaveBeenCalled();
     expect(counting.message).toBe("");
     expect(await db.inventories.get(2)).toBeUndefined();
     expect(counting.positions).toHaveLength(2);
@@ -306,7 +308,7 @@ it("counts on the start page what was counted here and not sent yet", async () =
     expect(counting.progress[2]).toMatchObject({ total: 2, counted: 0, state: "empty" });
 
     server.network = false;
-    await enterQuantity(await db.positions.get(201), "4", false);
+    await enterQuantity(await db.positions.get(201), "4");
     await loadFromStorage();
 
     expect(counting.progress[2]).toMatchObject({ total: 2, counted: 1, state: "partial" });

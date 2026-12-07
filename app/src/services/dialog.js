@@ -6,9 +6,9 @@
  * them. Whoever counts with a keyboard or a screen reader did not notice
  * that a dialog was open at all.
  *
- * A Svelte action: 'use:modal={close}' on the dialog's element. On mount
+ * A Svelte action: 'use:modal={onclose}' on the dialog's element. On mount
  * the first field (or else the first button) inside gets the focus, Escape
- * calls 'close', Tab stays inside, and on destroy the focus returns to
+ * calls 'onclose', Tab stays inside, and on destroy the focus returns to
  * where it was.
  */
 

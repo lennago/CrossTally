@@ -10,7 +10,7 @@
 
 import { tick } from "svelte";
 
-import { belowTare } from "./draft.svelte.js";
+import { belowTare } from "./draft.js";
 
 /**
  * Where the focus wanders in turn: the fields and the **empty** vessel

@@ -123,3 +123,26 @@ export function isBelowZero(value) {
     const text = asNumberText(value);
     return text !== null && text !== undefined && Number(text) < 0;
 }
+
+//: What the server would refuse about a typed number, as text keys, in the
+//: order a form names them: whoever typed a letter learns that first.
+const NUMBER_PROBLEMS = ["error.numbers_only", "error.decimals", "error.too_large"];
+
+/**
+ * The text key of what the server would refuse about this typed number, or null.
+ *
+ * The entry form and the review list check the same way. A limit that comes
+ * later then reaches both.
+ */
+export function numberProblem(value) {
+    if (asNumberText(value) === undefined) return "error.numbers_only";
+    if (hasTooManyDecimals(value)) return "error.decimals";
+    if (isTooLarge(value)) return "error.too_large";
+    return null;
+}
+
+/** The first problem of several numbers, in the order 'NUMBER_PROBLEMS' names, or null. */
+export function firstNumberProblem(values) {
+    const found = new Set(values.map(numberProblem));
+    return NUMBER_PROBLEMS.find((key) => found.has(key)) ?? null;
+}

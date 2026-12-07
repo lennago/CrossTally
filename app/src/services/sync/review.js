@@ -8,7 +8,6 @@
 
 import { SignedOutMeanwhile, get, guarded, send } from "../api.js";
 import { asPlainData, currentMark, db } from "../storage.js";
-import { submit } from "./queue.js";
 
 //: The jobs that change a row of the review list: its note, its difference by
 //: hand, or whether its target counts.
@@ -162,14 +161,8 @@ async function seenValue(inventoryId, articleId, kind) {
  * on the device. Empty removes it. The server takes one field at a time, so
  * a note never carries an outdated difference along.
  */
-export async function enterNote(
-    inventoryId,
-    articleId,
-    text,
-    immediately = true,
-    taken = currentMark(),
-) {
-    await changeReview(inventoryId, articleId, "note", { notiz: text }, immediately, taken);
+export async function enterNote(inventoryId, articleId, text, { taken = currentMark() } = {}) {
+    await changeReview(inventoryId, articleId, "note", { notiz: text }, taken);
 }
 
 /**
@@ -183,11 +176,9 @@ export async function enterDifference(
     inventoryId,
     articleId,
     value,
-    immediately = true,
-    taken = currentMark(),
+    { taken = currentMark() } = {},
 ) {
-    const payload = { differenz: value };
-    await changeReview(inventoryId, articleId, "difference", payload, immediately, taken);
+    await changeReview(inventoryId, articleId, "difference", { differenz: value }, taken);
 }
 
 /**
@@ -201,14 +192,13 @@ export async function enterTargetCounts(
     inventoryId,
     articleId,
     on,
-    immediately = true,
-    taken = currentMark(),
+    { taken = currentMark() } = {},
 ) {
-    const payload = { soll_statt_ist: on };
-    await changeReview(inventoryId, articleId, "target", payload, immediately, taken);
+    await changeReview(inventoryId, articleId, "target", { soll_statt_ist: on }, taken);
 }
 
-async function changeReview(inventoryId, articleId, kind, payload, immediately, taken) {
+/** Into the row and into the queue. Sending is the caller's ('submit'), as with a count. */
+async function changeReview(inventoryId, articleId, kind, payload, taken) {
     await guarded(taken, async () => {
         // Read before the row changes: afterwards it shows the own entry.
         const seen = await seenValue(inventoryId, articleId, kind);
@@ -228,7 +218,6 @@ async function changeReview(inventoryId, articleId, kind, payload, immediately, 
             payload: { ...payload, ...seen },
         });
     });
-    if (immediately) await submit(taken);
 }
 
 /**

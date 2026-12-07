@@ -344,6 +344,7 @@ npm run test:coverage                  # Vitest mit Abdeckung, unter den Schwell
 npx playwright install chromium        # einmalig, unter Linux mit --with-deps
 npm run test:e2e                       # Playwright, einmal durch die App in Chromium
 npm run format:check                   # Prettier, auch über server/static/js
+npm run check                          # svelte-check: Props, Typen, Warnungen des Compilers
 ```
 
 `npm run test:e2e` baut die App, startet ein Django mit dem Demo-Bestand auf

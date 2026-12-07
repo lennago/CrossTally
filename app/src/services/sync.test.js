@@ -30,33 +30,32 @@ import {
 } from "./sync.js";
 import { saveDraft, savedDrafts } from "./draft_backup.js";
 import { db, remembered, remember } from "./storage.js";
-import { respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 import { apply } from "./language.svelte.js";
 
-const row = (id, extra = {}) => ({
-    id,
-    inventur_id: 1,
-    ort: { id: 7, name: "Theke", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel N",
-    gebinde: null,
-    wird_gewogen: true,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00+01:00",
-    ...extra,
-});
+const row = (id, extra = {}) => apiRow(id, { wird_gewogen: true, ...extra });
 
 beforeEach(async () => {
-    await Promise.all([
-        db.state.clear(),
-        db.inventories.clear(),
-        db.positions.clear(),
-        db.queue.clear(),
-    ]);
+    await clearStorage();
     await remember("access_token", "a");
     await remember("refresh_token", "r");
+});
+
+/**
+ * The list and the detail store an inventory the same way: a field the
+ * server names in both stays after the rows came, and the lock is a yes or no.
+ */
+it("keeps every field of an inventory whether it came with the list or with its rows", async () => {
+    const inventory = { id: 1, haus: "Kino Ost", stichtag: "2026-01-31", neu: "ja" };
+    globalThis.fetch = (url) =>
+        url === "/api/v1/inventuren/"
+            ? respond([inventory])
+            : respond({ ...inventory, zaehlpositionen: [row(55)] });
+
+    await fetchInventories();
+    expect(await db.inventories.get(1)).toEqual({ ...inventory, gesperrt: false });
+    await fetchPositions(1);
+    expect(await db.inventories.get(1)).toEqual({ ...inventory, gesperrt: false });
 });
 
 it("does not send a weighing again when only the refetch fails on the network", async () => {
@@ -89,7 +88,7 @@ it("gives every weighing a key", async () => {
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz"));
     await db.positions.put({ ...row(55), server_id: 55, location_id: 7 });
 
-    await createWeighing({ ...row(55), server_id: 55 }, "900", 3, false);
+    await createWeighing({ ...row(55), server_id: 55 }, "900", 3);
 
     const [job] = await db.queue.toArray();
     expect(job.payload.kennung).toMatch(/^[0-9a-f-]{20,}$/);
@@ -289,10 +288,12 @@ it("takes the server's row back after a refused quantity, and the next one sees 
     };
 
     await enterQuantity(await db.positions.get(55), "60000000");
+    await submit();
 
     expect((await db.positions.get(55)).eingabemenge).toBe("2.000");
     expect(await rejectedJobs()).toHaveLength(1);
     await enterQuantity(await db.positions.get(55), "3");
+    await submit();
     expect(sent.at(-1)).toEqual({ eingabemenge: "3", eingabemenge_vorher: "2.000" });
 });
 
@@ -304,6 +305,7 @@ it("takes a refused bowl off the row again", async () => {
             : respond(row(55));
 
     await createWeighing(await db.positions.get(55), "900", 3);
+    await submit();
 
     expect((await db.positions.get(55)).wiegungen).toEqual([]);
     expect(await rejectedJobs()).toHaveLength(1);
@@ -329,7 +331,9 @@ it("names the server's sentence for a refused bowl and a refused number", async 
     };
 
     await createWeighing(await db.positions.get(55), "400000250", 3);
+    await submit();
     await enterQuantity(await db.positions.get(56), "10000000");
+    await submit();
 
     const rejected = await rejectedJobs();
     expect(rejected.map((entry) => [entry.kind, entry.value, entry.reason])).toEqual([
@@ -469,6 +473,7 @@ it("strikes a never sent row with its jobs without asking the server", async () 
     };
 
     await removePosition(own);
+    await submit();
 
     expect(await db.positions.get(-1)).toBeUndefined();
     expect(await db.queue.count()).toBe(0);
@@ -488,6 +493,7 @@ it("reports a removed row the server knows, even after a dead spot", async () =>
     };
 
     await removePosition(known);
+    await submit();
     // Gone here at once, the waiting quantity void. The job for removing waits.
     expect(await db.positions.get(55)).toBeUndefined();
     expect((await db.queue.toArray()).map((a) => a.kind)).toEqual(["position_removed"]);
@@ -505,8 +511,8 @@ it("keeps both bowls weighed in one go without network", async () => {
     await db.positions.put(scale);
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz"));
 
-    await createWeighing(scale, "900", 3, false);
-    await createWeighing(scale, "700", 3, false);
+    await createWeighing(scale, "900", 3);
+    await createWeighing(scale, "700", 3);
 
     const stored = await db.positions.get(55);
     expect(stored.wiegungen.map((w) => w.brutto_gramm)).toEqual(["900", "700"]);
@@ -523,12 +529,12 @@ it("no longer sends a weighing that was removed again before sending", async () 
         sent.push(`${options.method ?? "GET"} ${url}`);
         return respond(row(55));
     };
-    await createWeighing(scale, "900", 3, false);
-    await createWeighing(scale, "700", 3, false);
+    await createWeighing(scale, "900", 3);
+    await createWeighing(scale, "700", 3);
 
     // This is how the draft sees it when the row is opened again without network.
     const [first] = (await db.positions.get(55)).wiegungen;
-    await removeWeighing(scale, first, false);
+    await removeWeighing(scale, first);
 
     expect((await db.positions.get(55)).wiegungen.map((w) => w.brutto_gramm)).toEqual(["700"]);
     network = true;
@@ -552,12 +558,12 @@ it("corrects an unsent bowl by its key and sends the corrected weight", async ()
             return respond({ id: 9, brutto_gramm: body.brutto_gramm }, 201);
         return respond(row(55));
     };
-    await createWeighing(scale, "900", 3, false);
-    await createWeighing(scale, "700", 3, false);
+    await createWeighing(scale, "900", 3);
+    await createWeighing(scale, "700", 3);
 
     // Opened again without network, the first bowl stands there as an existing weighing.
     const [first] = (await db.positions.get(55)).wiegungen;
-    await changeWeighing(scale, first, "950", 3, false);
+    await changeWeighing(scale, first, "950", 3);
 
     expect((await db.positions.get(55)).wiegungen.map((w) => w.brutto_gramm)).toEqual([
         "950",
@@ -597,7 +603,7 @@ it("changes a stored weighing and refetches the row", async () => {
         );
     };
 
-    await changeWeighing(scale, scale.wiegungen[0], "1520", 1, false);
+    await changeWeighing(scale, scale.wiegungen[0], "1520", 1);
 
     const stored = (await db.positions.get(55)).wiegungen[0];
     expect([stored.brutto_gramm, stored.behaelter]).toEqual(["1520", 1]);
@@ -632,6 +638,7 @@ it("corrects a bowl whose job went out but whose number never arrived", async ()
     };
 
     await changeWeighing(scale, { id: null, kennung: "k-9" }, "950", 3);
+    await submit();
 
     expect(sent).toContain("PATCH /api/v1/wiegungen/9/ 950");
     expect(sent.some((entry) => entry.includes("/wiegungen/null/"))).toBe(false);
@@ -699,6 +706,7 @@ it("keeps a bowl whose job hangs on a server error, and weighs it once", async (
     };
 
     await createWeighing(scale, "900", 3);
+    await submit();
     await fetchPositions(1);
 
     const [waiting] = (await db.positions.get(55)).wiegungen;
@@ -724,6 +732,7 @@ it("keeps a quantity typed without network when the row comes anew", async () =>
             : Promise.reject(new TypeError("kein Netz"));
 
     await enterQuantity(crate, "5");
+    await submit();
     await fetchPositions(1);
 
     expect((await db.positions.get(55)).eingabemenge).toBe("5");
@@ -738,6 +747,7 @@ it("does not bring back a row removed here before the removal went out", async (
             : Promise.reject(new TypeError("kein Netz"));
 
     await removePosition(position);
+    await submit();
     await fetchPositions(1);
 
     expect((await db.positions.toArray()).map((entry) => entry.id)).toEqual([56]);
@@ -1024,7 +1034,7 @@ async function reviewWithQueuedQuantity() {
         position: 55,
         payload: { eingabemenge: "3", eingabemenge_vorher: null },
     });
-    await enterNote(1, 11, "Kasten im Keller", false);
+    await enterNote(1, 11, "Kasten im Keller");
 }
 
 it("a lock holds the counting, not the check list", async () => {
@@ -1102,6 +1112,7 @@ it("keeps the sum in step with a quantity typed without network", async () => {
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz"));
 
     await enterQuantity(await db.positions.get(55), "3");
+    await submit();
 
     expect((await db.positions.get(55)).menge_basiseinheit).toBe("60.000");
 });
@@ -1123,6 +1134,7 @@ it("sums in the house's unit, also for a row stored with the product's factor", 
 
     try {
         await enterQuantity(await db.positions.get(55), "2");
+        await submit();
         expect((await db.positions.get(55)).menge_basiseinheit).toBe("16000.000");
     } finally {
         await db.masterData.clear();
@@ -1145,8 +1157,8 @@ it("sends what the device saw with a note, and a second edit keeps the first see
     };
 
     // Two edits in a dead spot: only the last goes out, with the first's seen value.
-    await enterNote(1, 11, "erster Versuch", false);
-    await enterNote(1, 11, "zweiter Versuch", false);
+    await enterNote(1, 11, "erster Versuch");
+    await enterNote(1, 11, "zweiter Versuch");
     const [job] = await db.queue.toArray();
     expect(job.payload).toEqual({ notiz: "zweiter Versuch", notiz_vorher: "vom Server" });
     // The row shows the own entry, not the seen value.
@@ -1183,6 +1195,7 @@ it("does not overwrite a note someone else changed in between", async () => {
         );
 
     await enterNote(1, 11, "aus dem Funkloch");
+    await submit();
 
     // The server's row stands, the own note is listed with the reason, the queue is clear.
     const review = await db.reviews.get(1);
@@ -1211,6 +1224,7 @@ it("takes the server's version of a difference, not its own job's", async () => 
             : respond({});
 
     await enterDifference(1, 11, "5.0");
+    await submit();
 
     const review = await db.reviews.get(1);
     expect(review.zeilen[0].differenz).toBe("5.000");
@@ -1249,6 +1263,7 @@ it("gives a row of the review list back as the server has it after a refusal", a
     };
 
     await enterDifference(1, 11, "5");
+    await submit();
 
     const review = await db.reviews.get(1);
     expect(review.zeilen[0].differenz).toBe("-2");
@@ -1263,6 +1278,7 @@ it("gives a row of the review list back as the server has it after a refusal", a
         return respond({ zeile: server({ differenz: "4.000" }) });
     };
     await enterDifference(1, 11, "4");
+    await submit();
     expect(sent.at(-1)).toEqual({ differenz: "4", differenz_vorher: "-2" });
 });
 
@@ -1281,6 +1297,7 @@ it("leaves a refused row of the review list as it is without network", async () 
             : Promise.reject(new TypeError("Funkloch"));
 
     await enterTargetCounts(1, 11, true);
+    await submit();
 
     expect(await db.queue.count()).toBe(0);
     expect((await db.reviews.get(1)).zeilen[0].soll_statt_ist).toBe(true);

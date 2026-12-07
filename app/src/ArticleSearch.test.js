@@ -31,8 +31,8 @@ function open(overrides = {}) {
         props: {
             existing: [],
             all: ALL,
-            choose: () => {},
-            close: () => {},
+            onchoose: () => {},
+            onclose: () => {},
             ...overrides,
         },
     });
@@ -75,7 +75,7 @@ it("takes the focus into its field, also from the button that opened it", async 
 
 it("passes the chosen article on", () => {
     const choose = vi.fn();
-    const dialog = open({ choose });
+    const dialog = open({ onchoose: choose });
     target.querySelectorAll(".hit")[2].click();
     flushSync();
     expect(choose).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));

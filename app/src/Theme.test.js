@@ -8,13 +8,13 @@
 
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { db, remembered, remember } from "./services/storage.js";
+import { remembered, remember } from "./services/storage.js";
 import { apply, appearance, submitPending, fromAccount, choose } from "./services/theme.svelte.js";
-import { responds } from "./test_support.js";
+import { clearStorage, responds } from "./test_support.js";
 
 beforeEach(async () => {
     localStorage.clear();
-    await db.state.clear();
+    await clearStorage();
     await remember("access_token", "a");
     delete document.documentElement.dataset.theme;
 });

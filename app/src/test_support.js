@@ -28,6 +28,26 @@ export function responds(data, status = 200) {
 export const findButton = (root, text) =>
     [...root.querySelectorAll("button")].find((entry) => entry.textContent.includes(text));
 
+/**
+ * A counting row as the API sends it ('/api/v1/zaehlpositionen/'). The files
+ * pass only what their case needs to differ, so a new field of the server
+ * comes in once.
+ */
+export const apiRow = (id, extra = {}) => ({
+    id,
+    inventur_id: 1,
+    ort: { id: 7, name: "Theke", bereich: "Theke" },
+    artikel_id: 11,
+    artikel: "Artikel N",
+    gebinde: null,
+    wird_gewogen: false,
+    wiegungen: [],
+    eingabemenge: null,
+    aktiv: true,
+    zuletzt_geaendert: "2026-01-31T10:00:00+01:00",
+    ...extra,
+});
+
 /** Every table empty and the counting store closed, as before a case. */
 export async function clearStorage() {
     await Promise.all(db.tables.map((table) => table.clear()));

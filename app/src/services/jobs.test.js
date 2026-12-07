@@ -77,8 +77,9 @@ it("sends one decision when a question is decided twice", async () => {
         },
     ]);
 
-    await resolveQuantityConflict("q-1", "add");
-    await resolveQuantityConflict("q-1", "add");
+    // The second tap finds the question gone and queues nothing more.
+    expect(await resolveQuantityConflict("q-1", "add")).toBe(true);
+    expect(await resolveQuantityConflict("q-1", "add")).toBe(false);
 
     expect(await quantityConflicts()).toEqual([]);
     const jobs = await db.queue.toArray();

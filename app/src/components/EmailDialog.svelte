@@ -20,8 +20,7 @@
      */
     import Dialog from "./Dialog.svelte";
     import { NotConfirmed, changeEmail } from "../services/api.js";
-    import { counting } from "../services/counting.svelte.js";
-    import { formErrors } from "../services/form_errors.js";
+    import { detailText, formErrors } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
     import { wasCancelled } from "../services/passkey.js";
 
@@ -32,8 +31,11 @@
         hasPassword = true,
         //: Whether a mail server exists. Without one the address applies at once.
         confirms = true,
-        changed,
-        close,
+        onchanged,
+        //: The sign-in no longer applies: the frame leads to the login form.
+        //: Told upwards like 'onclose', so the dialog needs no shared state for it.
+        onsignedout,
+        onclose,
     } = $props();
 
     //: What the server wants where the device thought otherwise ('formErrors'):
@@ -59,7 +61,7 @@
         try {
             const answer = await changeEmail(address.trim(), asksPassword ? password : undefined);
             done = { email: answer?.email ?? address.trim(), confirms: answer?.bestaetigung };
-            if (!done.confirms) changed?.();
+            if (!done.confirms) onchanged?.();
         } catch (cause) {
             explain(cause);
         } finally {
@@ -80,13 +82,13 @@
                 429: t("error.locked"),
                 503: t("email.not_sent"),
             },
-            otherwise: (confirming && cause?.data?.detail) || t("email.failed"),
+            otherwise: (confirming && detailText(cause)) || t("email.failed"),
         });
         if (found.signedOut) {
             // The sign-in no longer applies. The login form is the way on,
             // and after it this dialog should not stand there again.
-            counting.signedOut = true;
-            close();
+            onsignedout?.();
+            onclose();
             return;
         }
         if (found.reveal.includes("passwort")) passwordWanted = true;
@@ -101,7 +103,7 @@
     }
 </script>
 
-<Dialog label={t("email.title")} closeText={done ? t("email.close") : t("email.cancel")} {close}>
+<Dialog label={t("email.title")} closeText={done ? t("email.close") : t("email.cancel")} {onclose}>
     {#if done}
         <p class="done" role="status">
             {done.confirms

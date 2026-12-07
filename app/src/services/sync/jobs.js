@@ -6,6 +6,8 @@
  */
 
 import { guarded } from "../api.js";
+import { reasonText } from "../form_errors.js";
+import { uuid } from "../ids.js";
 import { addQuantities } from "../numbers.js";
 import { packName } from "../units.js";
 import { currentMark, db, forget, remember, remembered } from "../storage.js";
@@ -13,7 +15,6 @@ import { t } from "../language.svelte.js";
 import { inventoryOf } from "./inventories.js";
 import { adopt, enterQuantity } from "./positions.js";
 import { REVIEW_KINDS, reviewArticleName } from "./review.js";
-import { uuid } from "./weighings.js";
 
 //: Per job kind its text key. Translated when displaying, not when storing:
 //: an entry in the storage survives a language switch.
@@ -73,9 +74,15 @@ async function describe(job) {
     if (REVIEW_KINDS.has(job.kind)) return await reviewArticleName(job);
     const row = job.position == null ? null : await db.positions.get(job.position);
     if (!row) return "";
-    // The loose single unit by the app's own word, as in the form ('packName').
-    const parts = [row.artikel, packName(row.gebinde), row.ort?.name];
-    return parts.filter(Boolean).join(" · ");
+    return rowLabel(row);
+}
+
+/**
+ * A row as someone recognises it: article, pack and location. The loose
+ * single unit by the app's own word, as in the form ('packName').
+ */
+function rowLabel(row) {
+    return [row.artikel, packName(row.gebinde), row.ort?.name].filter(Boolean).join(" · ");
 }
 
 /**
@@ -127,13 +134,10 @@ export async function quantityConflicts() {
  * Whoever decides here has seen the foreign number. It therefore goes out
  * along as 'seen', and the server accepts the decision. If someone else
  * has counted in the meantime, the next conflict comes, with the new number.
+ *
+ * Returns whether a number waits to go out ('submit'): not after "discard".
  */
-export async function resolveQuantityConflict(
-    id,
-    choice,
-    immediately = true,
-    taken = currentMark(),
-) {
+export async function resolveQuantityConflict(id, choice, { taken = currentMark() } = {}) {
     const settled = await guarded(taken, async () => {
         const all = await quantityConflicts();
         const conflict = all.find((entry) => entry.id === id);
@@ -146,11 +150,12 @@ export async function resolveQuantityConflict(
         const position = (await db.positions.get(conflict.position)) ?? { id: conflict.position };
         return { conflict, position };
     });
-    if (!settled) return;
+    if (!settled) return false;
     const { conflict, position } = settled;
     const quantity =
         choice === "add" ? addQuantities(conflict.theirs, conflict.mine) : conflict.mine;
-    await enterQuantity(position, quantity, immediately, conflict.theirs, taken);
+    await enterQuantity(position, quantity, { seen: conflict.theirs, taken });
+    return true;
 }
 
 /**
@@ -180,9 +185,7 @@ export async function recordQuantityConflict(job, data) {
         id: uuid(),
         position: current.id,
         inventoryId: current.inventur_id,
-        label: [current.artikel, packName(current.gebinde), current.ort?.name]
-            .filter(Boolean)
-            .join(" · "),
+        label: rowLabel(current),
         mine,
         theirs: current.eingabemenge ?? null,
         // Named next to both numbers: the question is decided under pressure.
@@ -216,22 +219,4 @@ export async function fail(job, error) {
             ...valueOf(job),
         },
     ]);
-}
-
-/**
- * Turn the server's response into a sentence someone can read.
- *
- * Where it names its reason ('detail'), that is the sentence. The rest of
- * such an answer is meant for the app: "status ZAEHLUNG true" stood before
- * the reason until 10/2026.
- */
-export function reasonText(error) {
-    const data = error?.data;
-    if (!data) return String(error?.message ?? error);
-    if (typeof data === "string") return data;
-    const said = data.detail ?? Object.values(data);
-    return [said]
-        .flat(2)
-        .map((entry) => String(entry))
-        .join(" ");
 }
