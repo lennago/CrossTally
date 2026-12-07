@@ -2,40 +2,32 @@
 
 A new password does that by itself. The session hash and the check value in
 the token ('CHECK_REVOKE_TOKEN') both come from the stored password. A
-removed passkey changes neither, and neither a session nor a token knows
-which key it was opened with. Until 10/2026 a lost phone therefore kept its
-sign-in after its passkey was removed, and with the refresh tokens rotating
-it kept it for as long as it was used.
+removed passkey or a deactivation changes neither, and neither a session nor
+a token knows which key it was opened with. A lost phone would keep its
+sign-in, and with the refresh tokens rotating for as long as it is used.
 
 So the account is signed out the way the app's "Sign out" does it, only on
 every device at once: every refresh token still valid goes on the blocklist,
 and the website sessions of the account end. The access token of a device
 runs out on its own within the hour ('ACCESS_TOKEN_LIFETIME'). The device
 that removes the key stays signed in: on the website its session is kept, in
-the app the refresh token it sends along ('api/passkey.py'). Until 10/2026
-the app got a fresh pair instead, for any access token, and so did a device
-that an earlier removal had signed out.
+the app the refresh token it sends along. It gets no fresh pair, because an
+access token alone never earns a lasting access.
 
 **Under the account's lock.** Renewing swaps the refresh token for a fresh
-one. A renewal that asked the blocklist just before the sign-out read the
-tokens and swapped just after it kept its fresh token, and the device its
-access (until 10/2026). So both lock the account's row first: the sign-out
-before it reads the tokens, the renewal before it asks the blocklist once
-more and swaps ('api.serializers.account.TokenErneuernSerializer'). Whichever comes
+one. A renewal that asked the blocklist just before the sign-out would keep
+its fresh token. So both lock the account's row first: the sign-out before
+it reads the tokens, the renewal before it asks the blocklist once more and
+swaps ('api.serializers.account.TokenErneuernSerializer'). Whichever comes
 second waits until the other one is written. A sign-out then sees the fresh
 token, a renewal finds its own one blocked. The lock leaves the key alone
 ('FOR NO KEY UPDATE'): a new token of the account, which only points to its
 row, does not wait for it.
 
-**Bounded.** Every sign-in and every pair from a website session issued one
-more token for two weeks, without any limit, and signing out loaded each one
-that still applied as a whole row, its text included, and blocked them in
-one list (until 10/2026). Measured with 100,000 tokens: 5.4 s and 225 MB
-under SQLite. A counter could make every removal of a passkey and every
-deactivation of their account run into the worker's timeout and roll back,
-while it held the administrators' rows. Now issuing blocks the oldest
-beyond 'HOECHSTENS_GUELTIG' ('paar_ausstellen'), an account gets at most
-'HOECHSTENS_JE_STUNDE' new ones within the hour, renewals included
+**Bounded.** Signing out runs while the administrators' rows are held, so it
+must not grow with the tokens an account has collected. Issuing blocks the
+oldest beyond 'HOECHSTENS_GUELTIG' ('paar_ausstellen'), an account gets at
+most 'HOECHSTENS_JE_STUNDE' new ones within the hour, renewals included
 ('neue_pruefen'), and blocking reads numbers in steps of 'STAPEL'.
 """
 

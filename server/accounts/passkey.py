@@ -405,29 +405,24 @@ def anmelden[T](
     on the website, a token pair in the app ('einlassen').
 
     **Under the account's lock**, as a renewal ('sign_out.py'). Removing the
-    key signs the account out everywhere. A sign-in that read the key just
-    before still let the account in afterwards, and its session or pair
-    outlived the removal (until 10/2026). So the key is asked once more under
-    the lock, and only then is the account let in.
+    key signs the account out everywhere, so the key is asked once more under
+    the lock. A sign-in that read it just before would otherwise outlive the
+    removal with its session or pair.
 
-    **The account as it stands under the lock**, read there and let in as
-    such. A deactivation signs the account out everywhere as well. Until
-    10/2026 the account read before the lock was let in, active or not: a
-    deactivation that came in between had signed out what was there, the
-    session or pair came afterwards, and it held again once the account was
-    switched on. One switched off meanwhile hears 'DEAKTIVIERT'. One deleted
-    or renamed meanwhile hears 'UNBEKANNTER_SCHLUESSEL', as a key never
-    stored does. A new password in between goes into the session's check
-    value, not the old one.
+    **The account as it stands under the lock** is let in, read there. A
+    deactivation in between signed out what was there, and a session let in
+    afterwards would hold again once the account is switched on. One switched
+    off meanwhile hears 'DEAKTIVIERT'. One deleted or renamed meanwhile hears
+    'UNBEKANNTER_SCHLUESSEL', as a key never stored does. A new password in
+    between goes into the session's check value, not the old one.
 
     The counter is written before the lock and on its own, so call this
     outside 'transaction.atomic()'. Under the lock, its row would wait for a
     removal that deleted the key and waits for the account. Held in a
     transaction while waiting for the account, it would stop an
     administrator's removal, which holds the account before it deletes the
-    key. Both ended in "deadlock detected" under PostgreSQL. A key gone by
-    the time the counter is written is refused like one never stored. Until
-    10/2026 that was a server error.
+    key. Both end in "deadlock detected" under PostgreSQL. A key gone by the
+    time the counter is written is refused like one never stored.
 
     With 'angemeldet' the same ceremony confirms an account that is signed in
     already ('bestaetigen'), and 'einlassen' notes the confirmation.
