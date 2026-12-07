@@ -11,16 +11,17 @@ the two do not drift apart. A test in 'demo/tests.py' pins that down.
 """
 
 import csv
+import os
 from decimal import Decimal
 from pathlib import Path
 
 import openpyxl
+from django.conf import settings
 
-from .files import GRUNDSPRACHE, datei, ordner
+from .files import datei, ordner
 
 #: Which target file gets its count sheet.
 ZAEHLBLAETTER = {"sollbestand_kino_west.csv": "sollbestand_kino_west.xlsx"}
-SPRACHEN = (GRUNDSPRACHE, "en")
 
 #: The header row as WinTICKET repeats it per page. "Artikel" spans number
 #: and designation, the actual stock is therefore the second entry.
@@ -72,11 +73,21 @@ def schreiben(csv_pfad: Path, xlsx_pfad: Path) -> None:
     mappe.save(xlsx_pfad)
 
 
+def sprachen() -> tuple[str, ...]:
+    """Every language of the site has its own exports, so each gets its count sheet.
+
+    Read from the settings when called, not at import: run as a module
+    ('python -m demo.count_sheet'), the settings are only named in '__main__'.
+    """
+    return tuple(kuerzel for kuerzel, _name in settings.LANGUAGES)
+
+
 def alle_schreiben() -> None:
-    for sprache in SPRACHEN:
+    for sprache in sprachen():
         for csv_name, xlsx_name in ZAEHLBLAETTER.items():
             schreiben(datei(csv_name, sprache), ordner(sprache) / xlsx_name)
 
 
 if __name__ == "__main__":
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "django_project.settings")
     alle_schreiben()
