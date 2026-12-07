@@ -197,7 +197,7 @@ it("asks back when someone else counted online while the form was empty", async 
     expect(await db.queue.count()).toBe(0);
     expect(await rejectedJobs()).toEqual([]);
 
-    await resolveQuantityConflict(conflict.id, "add");
+    if (await resolveQuantityConflict(conflict.id, "add")) await submit();
 
     expect(server.quantity(crate.id)).toBe("8.000");
     expect(server.patches.at(-1)).toEqual({ eingabemenge: "8", eingabemenge_vorher: "5.000" });
@@ -246,7 +246,7 @@ it("asks back when both created the same unexpected row offline", async () => {
     expect((await here(BOTTLE.id)).map((row) => row.id)).toEqual([bottle.id]);
     expect(await rejectedJobs()).toEqual([]);
 
-    await resolveQuantityConflict(conflict.id, "discard");
+    if (await resolveQuantityConflict(conflict.id, "discard")) await submit();
 
     expect(server.quantity(bottle.id)).toBe("5.000");
     expect(server.patches).toHaveLength(1);
@@ -270,7 +270,7 @@ it("merges several own numbers of the same row from a dead spot into one questio
     // The second own number did not run against the foreign one once more.
     expect(server.patches).toHaveLength(1);
 
-    await resolveQuantityConflict(conflicts[0].id, "overwrite");
+    if (await resolveQuantityConflict(conflicts[0].id, "overwrite")) await submit();
     expect(server.quantity(crate.id)).toBe("4.000");
 });
 

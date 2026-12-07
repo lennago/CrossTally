@@ -36,7 +36,8 @@ export {
     removeInventory,
 } from "./sync/inventories.js";
 export { createPosition, enterQuantity, fetchPositions, removePosition } from "./sync/positions.js";
-export { changeWeighing, createWeighing, removeWeighing, uuid } from "./sync/weighings.js";
+export { changeWeighing, createWeighing, removeWeighing } from "./sync/weighings.js";
+export { uuid } from "./ids.js";
 export {
     enterDifference,
     enterNote,

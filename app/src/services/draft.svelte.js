@@ -311,7 +311,7 @@ export function validate(draft, containers = []) {
 export async function applyDraft(draft, { inventoryId, location, article }) {
     const taken = currentMark();
     for (const entry of draft.removed ?? []) {
-        await removePosition(entry.row, false, taken);
+        await removePosition(entry.row, { taken });
     }
     for (const entry of draft.packs) {
         const quantity = asNumberText(entry.quantity);
@@ -319,15 +319,11 @@ export async function applyDraft(draft, { inventoryId, location, article }) {
         if (quantity === null && !entry.row) continue;
         const row =
             entry.row ??
-            (await createPosition(
-                { inventoryId, location, article, pack: entry.pack },
-                false,
-                taken,
-            ));
+            (await createPosition({ inventoryId, location, article, pack: entry.pack }, { taken }));
         // The person saw the row as it stood when opening the form. The draft
         // holds it that way, a background sync changes nothing about that. A
         // new row was empty.
-        await enterQuantity(row, quantity, false, entry.row?.eingabemenge ?? null, taken);
+        await enterQuantity(row, quantity, { seen: entry.row?.eingabemenge ?? null, taken });
     }
 
     if (draft.pieceCount !== formatQuantity(draft.piece?.eingabemenge)) {
@@ -335,21 +331,17 @@ export async function applyDraft(draft, { inventoryId, location, article }) {
         if (quantity !== null || draft.piece) {
             const row =
                 draft.piece ??
-                (await createPosition(
-                    { inventoryId, location, article, pack: null },
-                    false,
-                    taken,
-                ));
-            await enterQuantity(row, quantity, false, draft.piece?.eingabemenge ?? null, taken);
+                (await createPosition({ inventoryId, location, article, pack: null }, { taken }));
+            await enterQuantity(row, quantity, { seen: draft.piece?.eingabemenge ?? null, taken });
         }
     }
 
     let scale = draft.scale;
     // The row goes, and its weighings with it.
-    if (scaleRemoved(draft)) await removePosition(scale, false, taken);
+    if (scaleRemoved(draft)) await removePosition(scale, { taken });
     for (const entry of scaleRemoved(draft) ? [] : draft.weighings) {
         if (entry.removed && entry.weighing) {
-            await removeWeighing(scale, entry.weighing, false, taken);
+            await removeWeighing(scale, entry.weighing, { taken });
             continue;
         }
         if (!entry.isNew && weighingChanged(entry)) {
@@ -358,16 +350,15 @@ export async function applyDraft(draft, { inventoryId, location, article }) {
                 entry.weighing,
                 asNumberText(entry.gross),
                 entry.container,
-                false,
-                taken,
+                { taken },
             );
             continue;
         }
         if (!entry.isNew || entry.removed || emptyAndNew(entry)) continue;
         scale =
             scale ??
-            (await createPosition({ inventoryId, location, article, pack: null }, false, taken));
-        await createWeighing(scale, asNumberText(entry.gross), entry.container, false, taken);
+            (await createPosition({ inventoryId, location, article, pack: null }, { taken }));
+        await createWeighing(scale, asNumberText(entry.gross), entry.container, { taken });
     }
 
     await submit(taken);

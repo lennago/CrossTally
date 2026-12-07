@@ -14,10 +14,15 @@
 
 import Dexie from "dexie";
 
+import { uuid } from "./ids.js";
+
 export const db = new Dexie("crosstally");
 
 //: The marks per inventory up to when the sync has fetched ('sync/positions.js').
 export const SYNC_PREFIX = "synced:";
+
+/** The key of an inventory's mark ('SYNC_PREFIX'). */
+export const SYNC_MARK = (inventoryId) => `${SYNC_PREFIX}${inventoryId}`;
 
 //: The copies of the forms the app left behind unsaved ('draft_backup.js').
 export const DRAFT_PREFIX = "draft:";
@@ -139,10 +144,6 @@ export async function markHolds(expected) {
     return noted === null || noted === expected;
 }
 
-function freshMark() {
-    return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
-}
-
 //: A sign-out the server did not hear ('signOut' in 'api.js'). The website's
 //: session it should have ended may still be there, and the refresh token
 //: still holds. The next start settles both before it takes anything over
@@ -174,7 +175,7 @@ export const SIGN_OUT_OWED = "sign_out_owed";
  * between what it reads and the clearing.
  */
 export async function clearAll({ signOutOwed } = {}) {
-    mark = freshMark();
+    mark = uuid();
     const noted = mark;
     await db.transaction("rw", db.tables, async () => {
         const owed =

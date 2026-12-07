@@ -7,8 +7,7 @@
 
 import { get, guarded } from "../api.js";
 import { forgetDrafts, savedDrafts } from "../draft_backup.js";
-import { currentMark, db, forget } from "../storage.js";
-import { SYNC_MARK } from "./positions.js";
+import { SYNC_MARK, currentMark, db, forget } from "../storage.js";
 
 export async function fetchInventories(taken = currentMark()) {
     const inventories = await get("/inventuren/", taken);

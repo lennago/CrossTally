@@ -55,6 +55,7 @@
         enterDifference,
         enterNote,
         enterTargetCounts,
+        submit,
         switchLock,
         switchManualDifference,
     } from "../services/sync.js";
@@ -241,6 +242,7 @@
 
     async function switchTarget(row) {
         await enterTargetCounts(counting.inventoryId, row.hausartikel, !row.soll_statt_ist);
+        await submit();
         await loadFromStorage();
     }
 
@@ -258,6 +260,7 @@
         editing = null;
         if (text === (row.notiz ?? "")) return;
         await enterNote(counting.inventoryId, row.hausartikel, text);
+        await submit();
         await loadFromStorage();
     }
 
@@ -305,6 +308,7 @@
         removing = null;
         if (editing === row.hausartikel) editing = null;
         await enterNote(counting.inventoryId, row.hausartikel, "");
+        await submit();
         await loadFromStorage();
     }
 
@@ -334,6 +338,7 @@
             text === null ? before === null : before !== null && Number(text) === Number(before);
         if (same) return;
         await enterDifference(counting.inventoryId, row.hausartikel, text);
+        await submit();
         await loadFromStorage();
     }
 

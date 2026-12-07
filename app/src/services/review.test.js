@@ -69,6 +69,7 @@ it("shows a note at once and sends it once there is network", async () => {
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
 
     await enterNote(INVENTORY, 11, "zwei Kästen hinten");
+    await submit();
 
     expect((await db.reviews.get(INVENTORY)).zeilen[0].notiz).toBe("zwei Kästen hinten");
     expect(await db.queue.count()).toBe(1);
@@ -95,6 +96,7 @@ it("lays what still waits over a list that comes anew", async () => {
     await db.reviews.put({ inventory_id: INVENTORY, ...list([row(11)]) });
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
     await enterNote(INVENTORY, 11, "noch nicht gesendet");
+    await submit();
 
     // The list comes, the note is still in the queue: it must not vanish.
     globalThis.fetch = (url) =>
@@ -113,7 +115,9 @@ it("drops the server's verdict where a typed difference waits, and keeps it for 
     await db.reviews.put({ inventory_id: INVENTORY, ...list(rows, manual) });
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
     await enterDifference(INVENTORY, 11, "-4");
+    await submit();
     await enterNote(INVENTORY, 12, "Bruch");
+    await submit();
 
     let stored = (await db.reviews.get(INVENTORY)).zeilen;
     expect(stored[0]).not.toHaveProperty("auffaellig");
@@ -140,8 +144,11 @@ it("sends only the last state of a field", async () => {
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
 
     await enterDifference(INVENTORY, 11, "-2");
+    await submit();
     await enterDifference(INVENTORY, 11, "-3");
+    await submit();
     await enterNote(INVENTORY, 11, "Bruch");
+    await submit();
 
     const jobs = await db.queue.toArray();
     expect(jobs.map((job) => [job.kind, job.payload])).toEqual([
@@ -159,7 +166,9 @@ it("takes the row as the server answers it, and drops one that left the list", a
         respond({ zeile: url.includes("/11/") ? row(11, { ist: "60", notiz: "neu" }) : null });
 
     await enterNote(INVENTORY, 11, "neu");
+    await submit();
     await enterNote(INVENTORY, 12, "");
+    await submit();
 
     const rows = (await db.reviews.get(INVENTORY)).zeilen;
     expect(rows.map((entry) => [entry.hausartikel, entry.ist, entry.notiz])).toEqual([
@@ -172,6 +181,7 @@ it("names the waiting job by its article", async () => {
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
 
     await enterNote(INVENTORY, 11, "später");
+    await submit();
 
     const [job] = await pendingJobs();
     expect(job.label).toBe("Artikel C 0,33");
@@ -183,8 +193,10 @@ it("marks that the target counts, here at once and in the queue like a note", as
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
 
     await enterTargetCounts(INVENTORY, 11, true);
-    await enterTargetCounts(INVENTORY, 11, false);
+    await submit();
+    await enterTargetCounts(INVENTORY, 11);
     await enterTargetCounts(INVENTORY, 11, true);
+    await submit();
 
     expect((await db.reviews.get(INVENTORY)).zeilen[0].soll_statt_ist).toBe(true);
     const jobs = await db.queue.toArray();
@@ -214,6 +226,7 @@ it("waits while the inventory is back in preparation", async () => {
         respond({ konflikt: "status", status: "VORBEREITUNG", vorlaeufig: true, detail: "…" }, 409);
 
     await enterNote(INVENTORY, 11, "später");
+    await submit();
 
     expect(await db.queue.count()).toBe(1);
 });
@@ -254,6 +267,7 @@ it("takes a row from the answer that the stored list does not have", async () =>
     globalThis.fetch = () => respond({ zeile: row(12, { name: "Ware N", notiz: "neu" }) });
 
     await enterNote(INVENTORY, 12, "neu");
+    await submit();
 
     const rows = (await db.reviews.get(INVENTORY)).zeilen;
     expect(rows.map((entry) => [entry.hausartikel, entry.notiz])).toEqual([
@@ -271,7 +285,7 @@ it("fetches the review list once for every refused entry of a run", async () => 
     const rows = [11, 12, 13, 14].map((id) => row(id));
     await db.reviews.put({ inventory_id: INVENTORY, ...list(rows, { differenz_von_hand: true }) });
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
-    for (const entry of rows) await enterDifference(INVENTORY, entry.hausartikel, "3", false);
+    for (const entry of rows) await enterDifference(INVENTORY, entry.hausartikel, "3");
 
     const asked = [];
     globalThis.fetch = (url, options = {}) => {
@@ -303,9 +317,9 @@ it("fetches the review list anew after an entry of the run went through", async 
         ...list([row(11), row(12)], { differenz_von_hand: true }),
     });
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
-    await enterDifference(INVENTORY, 11, "3", false);
-    await enterNote(INVENTORY, 12, "hinten", false);
-    await enterDifference(INVENTORY, 12, "4", false);
+    await enterDifference(INVENTORY, 11, "3");
+    await enterNote(INVENTORY, 12, "hinten");
+    await enterDifference(INVENTORY, 12, "4");
 
     let note = "";
     const seen = [];
@@ -370,6 +384,7 @@ it("leaves the rows someone types in, and what waits stays on top", async () => 
     });
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
     await enterDifference(INVENTORY, 12, "7");
+    await submit();
     globalThis.fetch = () =>
         respond({
             inventur: INVENTORY,

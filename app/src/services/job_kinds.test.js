@@ -293,6 +293,7 @@ it("puts the removal of a stored bowl into the queue, and sends it", async () =>
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz"));
 
     await removeWeighing(await db.positions.get(55), BOWL);
+    await submit();
 
     expect((await db.positions.get(55)).wiegungen).toEqual([]);
     const jobs = await db.queue.toArray();

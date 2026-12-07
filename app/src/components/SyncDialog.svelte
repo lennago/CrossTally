@@ -18,6 +18,7 @@
         quantityConflicts,
         rejectedJobs,
         resolveQuantityConflict,
+        submit,
     } from "../services/sync.js";
     import { counting, loadFromStorage, refresh } from "../services/counting.svelte.js";
     import { addQuantities, formatQuantity } from "../services/numbers.js";
@@ -39,7 +40,7 @@
     }
 
     async function resolve(conflict, choice) {
-        await resolveQuantityConflict(conflict.id, choice);
+        if (await resolveQuantityConflict(conflict.id, choice)) await submit();
         await loadFromStorage();
         await load();
     }

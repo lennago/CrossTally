@@ -306,7 +306,7 @@ it("counts on the start page what was counted here and not sent yet", async () =
     expect(counting.progress[2]).toMatchObject({ total: 2, counted: 0, state: "empty" });
 
     server.network = false;
-    await enterQuantity(await db.positions.get(201), "4", false);
+    await enterQuantity(await db.positions.get(201), "4");
     await loadFromStorage();
 
     expect(counting.progress[2]).toMatchObject({ total: 2, counted: 1, state: "partial" });

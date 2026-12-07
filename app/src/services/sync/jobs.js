@@ -6,6 +6,7 @@
  */
 
 import { guarded } from "../api.js";
+import { uuid } from "../ids.js";
 import { addQuantities } from "../numbers.js";
 import { packName } from "../units.js";
 import { currentMark, db, forget, remember, remembered } from "../storage.js";
@@ -13,7 +14,6 @@ import { t } from "../language.svelte.js";
 import { inventoryOf } from "./inventories.js";
 import { adopt, enterQuantity } from "./positions.js";
 import { REVIEW_KINDS, reviewArticleName } from "./review.js";
-import { uuid } from "./weighings.js";
 
 //: Per job kind its text key. Translated when displaying, not when storing:
 //: an entry in the storage survives a language switch.
@@ -127,13 +127,10 @@ export async function quantityConflicts() {
  * Whoever decides here has seen the foreign number. It therefore goes out
  * along as 'seen', and the server accepts the decision. If someone else
  * has counted in the meantime, the next conflict comes, with the new number.
+ *
+ * Returns whether a number waits to go out ('submit'): not after "discard".
  */
-export async function resolveQuantityConflict(
-    id,
-    choice,
-    immediately = true,
-    taken = currentMark(),
-) {
+export async function resolveQuantityConflict(id, choice, { taken = currentMark() } = {}) {
     const settled = await guarded(taken, async () => {
         const all = await quantityConflicts();
         const conflict = all.find((entry) => entry.id === id);
@@ -146,11 +143,12 @@ export async function resolveQuantityConflict(
         const position = (await db.positions.get(conflict.position)) ?? { id: conflict.position };
         return { conflict, position };
     });
-    if (!settled) return;
+    if (!settled) return false;
     const { conflict, position } = settled;
     const quantity =
         choice === "add" ? addQuantities(conflict.theirs, conflict.mine) : conflict.mine;
-    await enterQuantity(position, quantity, immediately, conflict.theirs, taken);
+    await enterQuantity(position, quantity, { seen: conflict.theirs, taken });
+    return true;
 }
 
 /**

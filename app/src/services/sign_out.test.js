@@ -452,7 +452,7 @@ it("decides a switch on the account the storage holds when the sign-in comes bac
     const signingIn = signIn("zara", "geheim").catch((error) => error);
     await vi.waitFor(() => expect(asked).toBe(true));
     await other.api.signIn("zoe", "geheim");
-    await other.sync.enterQuantity({ id: 100, inventur_id: 1, eingabemenge: null }, "3", false);
+    await other.sync.enterQuantity({ id: 100, inventur_id: 1, eingabemenge: null }, "3");
     held.open();
 
     const error = await signingIn;
