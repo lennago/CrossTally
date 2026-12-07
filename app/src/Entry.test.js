@@ -121,16 +121,17 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+    // If a case ends with "Next ›", saving is still running. Once done, it
+    // jumps to the next address, and that would hit the form of the following
+    // case. So wait until the form is no longer working (its buttons are
+    // disabled meanwhile) and the jump has happened, then tear down.
+    await vi.waitFor(() => expect(target.querySelector("button.next[disabled]")).toBeNull());
+    await new Promise((done) => setTimeout(done, 0));
     // Taken down here and not at the end of the case: a case that fails on
     // the way would otherwise leave its app running, and that app would
     // answer the address of the next case too.
     if (app) unmount(app);
     app = null;
-    // If a case ends with "Next ›", saving is still running when it tears down
-    // the app. Once done, it jumps to the next address, and that would
-    // otherwise hit the form of the following case, which then occasionally
-    // failed. So let it finish first, then reset the address.
-    await new Promise((done) => setTimeout(done, 100));
     target.remove();
     window.location.hash = "";
 });
@@ -159,6 +160,15 @@ async function open(articleId) {
     app = mount(App, { target: target });
     go("inventory", INVENTORY, "area", "Theke", "location", LOCATION.id, "article", articleId);
     await vi.waitFor(() => expect(target.querySelector("header h1")).toBeTruthy());
+}
+
+/** Out of the form and back at the list of the location, rendered. */
+async function backAtTheList() {
+    await vi.waitFor(() => {
+        expect(window.location.hash).toBe("#/inventory/1/area/Theke/location/7");
+        expect(target.querySelector(".count-row")).toBeNull();
+        expect(target.querySelector("button.row")).toBeTruthy();
+    });
 }
 
 /** "Next ›" at the bottom: it adopts the draft, like every leaving of the form except "Cancel". */
@@ -615,7 +625,9 @@ it("discards the draft when nobody confirms", async () => {
     // Cancel instead of confirm: the note goes into the bin.
     [...target.querySelectorAll("button")].find((b) => b.textContent.includes("Abbrechen")).click();
 
-    await new Promise((done) => setTimeout(done, 300));
+    // A save would come before the way out ('leaveFor'). Once the list is
+    // there, nothing is on its way any more.
+    await backAtTheList();
     expect((await db.positions.get(104)).eingabemenge).toBeNull();
     expect(await db.queue.count()).toBe(0);
 });
@@ -1390,7 +1402,7 @@ it("leaves a draft nobody has decided about yet", async () => {
     await vi.waitFor(() => expect(target.textContent).toContain("nicht gespeichert wurde"));
 
     [...target.querySelectorAll("button")].find((b) => b.textContent.includes("Abbrechen")).click();
-    await new Promise((done) => setTimeout(done, 100));
+    await backAtTheList();
 
     expect((await savedDraft(TARGET))?.draft.packs[0].quantity).toBe("4");
 });
