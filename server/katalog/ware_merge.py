@@ -55,6 +55,7 @@ from django.utils import timezone
 from django_project.labels import Beschriftung
 from organisation.models import Haus
 
+from .hausartikel_status import plaetze_vereinen
 from .models import (
     GEFUEHRT,
     Artikelstatus,
@@ -70,7 +71,6 @@ from .models import (
     gebindemenge_gerundet,
     menge_kurz,
     neue_art_ans_ende,
-    plaetze_vereinen,
     umrechnung,
     zaehlpositionen_sperren,
 )

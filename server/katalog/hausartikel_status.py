@@ -5,7 +5,9 @@ retired article leaves the counting lists, and an ignored one the running
 inventories as well. The way back brings its places along, and a new
 product takes the packs of the old one away. All of it reaches into the
 tables of the counting list and of the inventory. Kept apart from the
-model, that knowledge stands in one place.
+model, that knowledge stands in one place. So does the format of the
+memory of places ('erwartungen_vorher'): it is written, read and
+renumbered only here.
 """
 
 from decimal import Decimal
@@ -143,6 +145,67 @@ def plaetze_wiederherstellen(artikel: Hausartikel, status_vorher: str | None) ->
             _an_die_stelle(erwartung, stelle)
     artikel.erwartungen_vorher = []
     Hausartikel.objects.filter(pk=artikel.pk).update(erwartungen_vorher=[])
+
+
+def plaetze_abbilden(
+    plaetze: list[dict], orte: dict[int, int], gebinde: dict[int, int]
+) -> list[dict]:
+    """A memory of places ('erwartungen_vorher') with locations and packs renumbered.
+
+    Places that land on one location become one. The place that kept its
+    location wins, the other adds only the packs it lacks and the scale, as
+    when the locations merge. A place that moves onto another location
+    forgets its position and comes back at the end, as the merge appends
+    what it brings. A pack named twice adds up its defaults, as
+    two duplicates do when their products merge ('ware_merge._vorgaben_addieren').
+    """
+    zusammen: dict[int, dict] = {}
+    for platz in sorted(plaetze, key=lambda platz: platz["ort"] in orte):
+        bisheriger: int = platz["ort"]
+        ort = orte.get(bisheriger, bisheriger)
+        vorgaben = _vorgaben_abbilden(platz["gebinde"], gebinde)
+        if (bisher := zusammen.get(ort)) is None:
+            eintrag = {**platz, "ort": ort, "gebinde": vorgaben}
+            if ort != bisheriger:
+                # Its position in the vanished list means nothing in this one.
+                eintrag["stelle"] = None
+            zusammen[ort] = eintrag
+            continue
+        vorhanden = {vorgabe["gebinde"] for vorgabe in bisher["gebinde"]}
+        bisher["gebinde"] += [v for v in vorgaben if v["gebinde"] not in vorhanden]
+        bisher["wiegen"] = bool(bisher["wiegen"] or platz["wiegen"])
+    return list(zusammen.values())
+
+
+def plaetze_vereinen(eigene: list[dict], dazu: list[dict]) -> list[dict]:
+    """Two memories of places as one, as two duplicates merge their expectations.
+
+    The own place at a location wins with its position. The other adds its
+    packs there, a pack named in both adds up its defaults, and the scale
+    counts if either expected it ('ware_merge._vorgaben_addieren'). A place
+    at a location of its own comes along whole.
+    """
+    je_ort: dict[int, dict] = {platz["ort"]: dict(platz) for platz in eigene}
+    for platz in dazu:
+        if (bisher := je_ort.get(platz["ort"])) is None:
+            je_ort[platz["ort"]] = dict(platz)
+            continue
+        bisher["gebinde"] = _vorgaben_abbilden([*bisher["gebinde"], *platz["gebinde"]], {})
+        bisher["wiegen"] = bool(bisher["wiegen"] or platz["wiegen"])
+    return list(je_ort.values())
+
+
+def _vorgaben_abbilden(vorgaben: list[dict], gebinde: dict[int, int]) -> list[dict]:
+    je_gebinde: dict[int, dict] = {}
+    for vorgabe in vorgaben:
+        bisherige: int = vorgabe["gebinde"]
+        nummer = gebinde.get(bisherige, bisherige)
+        if (bisher := je_gebinde.get(nummer)) is None:
+            je_gebinde[nummer] = {**vorgabe, "gebinde": nummer}
+        elif vorgabe["standardmenge"] is not None:
+            summe = Decimal(bisher["standardmenge"] or "0") + Decimal(vorgabe["standardmenge"])
+            bisher["standardmenge"] = str(summe)
+    return list(je_gebinde.values())
 
 
 def _an_die_stelle(erwartung: Erwartung, stelle: int) -> None:

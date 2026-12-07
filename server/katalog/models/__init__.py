@@ -14,7 +14,6 @@ from .artikel import (
     einheit_gebunden,
     ergebnisfaktor_zu_gross,
     nummer_sortierschluessel,
-    plaetze_vereinen,
     zaehlpositionen_sperren,
 )
 from .base import (
@@ -209,5 +208,4 @@ __all__ = [
     "neue_art_ans_ende",
     "zaehlpositionen_sperren",
     "artikel_sperren",
-    "plaetze_vereinen",
 ]
