@@ -236,19 +236,19 @@
                             </td>
                             <td class="breite-38">
                                 <div class="d-flex flex-wrap gap-3 small text-nowrap">
-                                    {% with name="ungezaehlt_"|add:eintrag.schluessel %}
+                                    {% with name=FELDER.ungezaehlt|add:eintrag.schluessel %}
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value=""
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-ungezaehlt value=""
                                             {% if not eintrag.antwort %}checked{% endif %}>
                                         {% translate "nichts ändern" %}
                                     </label>
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value="{{ INAKTIV_SETZEN }}"
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-ungezaehlt value="{{ INAKTIV_SETZEN }}"
                                             {% if eintrag.antwort == INAKTIV_SETZEN %}checked{% endif %}>
                                         {% translate "inaktiv setzen" %}
                                     </label>
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value="{{ EINSTELLEN }}"
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-ungezaehlt value="{{ EINSTELLEN }}"
                                             {% if eintrag.antwort == EINSTELLEN %}checked{% endif %}>
                                         {% translate "einstellen" %}
                                     </label>
@@ -257,7 +257,7 @@
                                     {# number and give up.                      #}
                                     {% with nummer=art.pk|stringformat:"s" %}{% with wert=WECHSEL_PRAEFIX|add:nummer %}
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value="{{ wert }}"
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-ungezaehlt value="{{ wert }}"
                                             data-wechsel {% if eintrag.antwort == wert %}checked{% endif %}>
                                         {% blocktranslate with art=art.name %}nach „{{ art }}“{% endblocktranslate %}
                                     </label>
@@ -308,26 +308,26 @@
 </td>
                             <td class="breite-34">
                                 <div class="d-flex flex-wrap align-items-center gap-3 small text-nowrap">
-                                    {% with name="soll_"|add:eintrag.schluessel %}
+                                    {% with name=FELDER.soll|add:eintrag.schluessel %}
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value=""
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-soll="{{ eintrag.schluessel }}" value=""
                                             {% if not eintrag.antwort %}checked{% endif %}>
                                         {% translate "ohne Soll" %}
                                     </label>
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value="{{ SOLL_NULL }}"
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-soll="{{ eintrag.schluessel }}" value="{{ SOLL_NULL }}"
                                             {% if eintrag.antwort == SOLL_NULL %}checked{% endif %}>
                                         {% translate "Soll 0" %}
                                     </label>
                                     <label class="form-check mb-0">
-                                        <input class="form-check-input" type="radio" name="{{ name }}" value="{{ SOLL_EIGENER_WERT }}"
+                                        <input class="form-check-input" type="radio" name="{{ name }}" data-soll="{{ eintrag.schluessel }}" value="{{ SOLL_EIGENER_WERT }}"
                                             {% if eintrag.antwort == SOLL_EIGENER_WERT %}checked{% endif %}>
                                         {% translate "eigener Wert" %}
                                     </label>
                                     {% endwith %}
                                     <span class="input-group input-group-sm breite-11">
                                         <input type="text" inputmode="decimal" class="form-control"
-                                            name="sollwert_{{ eintrag.schluessel }}" value="{{ eintrag.wert }}"
+                                            name="{{ FELDER.sollwert }}{{ eintrag.schluessel }}" value="{{ eintrag.wert }}"
                                             aria-label="{% blocktranslate with name=eintrag.hausartikel.name %}Eigener Sollbestand für {{ name }}{% endblocktranslate %}"
                                             data-sollwert="{{ eintrag.schluessel }}">
                                         <span class="input-group-text">{{ einheit }}</span>
@@ -372,7 +372,7 @@
                                 <label class="visually-hidden" for="in-art-{{ eintrag.schluessel }}">
                                     {% blocktranslate with name=eintrag.hausartikel.name %}Inventurart für {{ name }}{% endblocktranslate %}
                                 </label>
-                                <select class="form-select form-select-sm w-auto" name="in_art_{{ eintrag.schluessel }}"
+                                <select class="form-select form-select-sm w-auto" name="{{ FELDER.in_art }}{{ eintrag.schluessel }}"
                                     id="in-art-{{ eintrag.schluessel }}" data-wechsel>
                                     <option value="">{% translate "nicht aufnehmen" %}</option>
                                     {% for art in eintrag.ziele %}
@@ -416,7 +416,7 @@
                             </td>
                             <td>
                                 <div class="d-flex flex-wrap gap-3 small text-nowrap">
-                                    {% with name="behaelter_"|add:eintrag.schluessel %}
+                                    {% with name=FELDER.behaelter|add:eintrag.schluessel %}
                                     <label class="form-check mb-0">
                                         <input class="form-check-input" type="radio" name="{{ name }}" value=""
                                             {% if not eintrag.antwort %}checked{% endif %}>

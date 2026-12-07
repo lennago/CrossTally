@@ -13,6 +13,10 @@ document.addEventListener("change", (ereignis) => {
   }
 });
 
+// The answers are found by their data attributes, not by the names of the
+// fields: those the server makes from its own prefixes
+// ('inventur/closing/decisions.py', 'FELDER').
+//
 // In the fourth block one answer for all: nothing, inactive or
 // discontinue. A switch of the type stays per row, because it asks for
 // whom it applies.
@@ -20,7 +24,7 @@ document.addEventListener("click", (ereignis) => {
   const knopf = ereignis.target.closest("[data-setze]");
   if (!knopf) return;
   for (const auswahl of document.querySelectorAll(
-    'input[type="radio"][name^="ungezaehlt_"]:not(:disabled)',
+    "input[data-ungezaehlt]:not(:disabled)",
   )) {
     if (auswahl.value === knopf.dataset.setze) auswahl.checked = true;
   }
@@ -31,9 +35,7 @@ document.addEventListener("click", (ereignis) => {
 document.addEventListener("click", (ereignis) => {
   const knopf = ereignis.target.closest("[data-setze-soll]");
   if (!knopf) return;
-  for (const auswahl of document.querySelectorAll(
-    'input[type="radio"][name^="soll_"]',
-  )) {
+  for (const auswahl of document.querySelectorAll("input[data-soll]")) {
     if (auswahl.value === knopf.dataset.setzeSoll) auswahl.checked = true;
   }
 });
@@ -41,7 +43,7 @@ document.addEventListener("input", (ereignis) => {
   const schluessel = ereignis.target.dataset?.sollwert;
   if (!schluessel || !ereignis.target.value.trim()) return;
   const eigener = document.querySelector(
-    `input[name="soll_${schluessel}"][value="${EIGENER_WERT}"]`,
+    `input[data-soll="${CSS.escape(schluessel)}"][value="${EIGENER_WERT}"]`,
   );
   if (eigener) eigener.checked = true;
 });

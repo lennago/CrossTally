@@ -42,6 +42,7 @@ from katalog.templatetags.mengen import teile_zusammenhalten
 from organisation.models import Bereich, Haus, Ort
 
 from .closing import (
+    FELDER,
     GANZE_WARE,
     NUR_DIESER,
     WECHSEL_PRAEFIX,
@@ -938,7 +939,9 @@ class ArtImLauf(LaufSeiten):
         antwort = self.client.get(reverse("inventur_abschluss", args=[sued.pk]))
         self.assertContains(antwort, "Im Lauf entschieden: Kino Ost")
         seite = antwort.content.decode()
-        kennung = seite.index(f'name="geltung_{self.sued_artikel.pk}" value="{GANZE_WARE}"')
+        kennung = seite.index(
+            f'name="{FELDER["geltung"]}{self.sued_artikel.pk}" value="{GANZE_WARE}"'
+        )
         knopf = seite[seite.rindex("<input", 0, kennung) : seite.index(">", kennung)]
         self.assertIn("disabled", knopf)
 
@@ -967,11 +970,12 @@ class ArtImLauf(LaufSeiten):
         Zaehlposition.objects.create(inventur=sued, ort=self.sued_ort, artikel=andere)
 
         self.alle_abschliessen()
+        nach_jahresinventur = f"{WECHSEL_PRAEFIX}{jahresinventur().pk}"
         antwort = self.client.post(
             self.zwischenseite(ost),
             {
-                f"ungezaehlt_{self.artikel.pk}": f"{WECHSEL_PRAEFIX}{jahresinventur().pk}",
-                f"geltung_{self.artikel.pk}": GANZE_WARE,
+                f"{FELDER['ungezaehlt']}{self.artikel.pk}": nach_jahresinventur,
+                f"{FELDER['geltung']}{self.artikel.pk}": GANZE_WARE,
                 **self.zwischenformular(ost),
             },
         )

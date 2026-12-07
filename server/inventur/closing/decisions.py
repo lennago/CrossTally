@@ -45,6 +45,19 @@ INAKTIV_SETZEN = "inaktiv"
 EINSTELLEN = "einstellen"
 WECHSEL_PRAEFIX = "art_"
 
+#: The names of the answers per row: a prefix and the key of the row. The page
+#: writes them from here ('inventur_closing.html'), and reading strips them off
+#: again ('aus_formular'). A prefix renamed on one side only would leave every
+#: answer of its block unread, and closing cannot be undone.
+FELDER = {
+    "ungezaehlt": "ungezaehlt_",
+    "in_art": "in_art_",
+    "geltung": "geltung_",
+    "soll": "soll_",
+    "sollwert": "sollwert_",
+    "behaelter": "behaelter_",
+}
+
 #: The answers in the fifth block. Empty means: it stays with the missing target.
 SOLL_NULL = "null"
 SOLL_EIGENER_WERT = "wert"
@@ -63,7 +76,7 @@ _SOLLFELD = Dezimalfeld(max_digits=12, decimal_places=3, localize=True)
 def _mit_praefix(daten, praefix: str, *, strip: bool = False) -> dict[str, str]:
     """The answers of one block: field name without the prefix -> value, empty ones dropped.
 
-    Typed values ('sollwert_') are trimmed, because a stray space is no value.
+    Typed values (the own target) are trimmed, because a stray space is no value.
     """
     gefunden = {}
     for name, wert in daten.items():
@@ -101,12 +114,12 @@ class Entscheidungen:
             wiederaufnehmen=set(daten.getlist("wiederaufnehmen")),
             aufnehmen=set(daten.getlist("aufnehmen")),
             herausnehmen=set(daten.getlist("herausnehmen")),
-            ungezaehlt=_mit_praefix(daten, "ungezaehlt_"),
-            in_art=_mit_praefix(daten, "in_art_"),
-            geltung=_mit_praefix(daten, "geltung_"),
-            soll=_mit_praefix(daten, "soll_"),
-            sollwerte=_mit_praefix(daten, "sollwert_", strip=True),
-            behaelter=_mit_praefix(daten, "behaelter_"),
+            ungezaehlt=_mit_praefix(daten, FELDER["ungezaehlt"]),
+            in_art=_mit_praefix(daten, FELDER["in_art"]),
+            geltung=_mit_praefix(daten, FELDER["geltung"]),
+            soll=_mit_praefix(daten, FELDER["soll"]),
+            sollwerte=_mit_praefix(daten, FELDER["sollwert"], strip=True),
+            behaelter=_mit_praefix(daten, FELDER["behaelter"]),
         )
 
     def sollmenge(self, schluessel: str) -> Decimal | None:
