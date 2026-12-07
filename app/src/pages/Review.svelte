@@ -47,6 +47,7 @@
 
     import {
         counting,
+        inReview,
         loadFromStorage,
         refresh,
         watchRemarks,
@@ -55,7 +56,6 @@
         enterDifference,
         enterNote,
         enterTargetCounts,
-        submit,
         switchLock,
         switchManualDifference,
     } from "../services/sync.js";
@@ -241,9 +241,8 @@
     }
 
     async function switchTarget(row) {
-        await enterTargetCounts(counting.inventoryId, row.hausartikel, !row.soll_statt_ist);
-        await submit();
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterTargetCounts(id, row.hausartikel, !row.soll_statt_ist));
     }
 
     function openNote(row) {
@@ -259,9 +258,8 @@
         const text = draft.trim();
         editing = null;
         if (text === (row.notiz ?? "")) return;
-        await enterNote(counting.inventoryId, row.hausartikel, text);
-        await submit();
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterNote(id, row.hausartikel, text));
     }
 
     /**
@@ -307,9 +305,8 @@
     async function removeNote(row) {
         removing = null;
         if (editing === row.hausartikel) editing = null;
-        await enterNote(counting.inventoryId, row.hausartikel, "");
-        await submit();
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterNote(id, row.hausartikel, ""));
     }
 
     async function saveDifference(row, field) {
@@ -337,9 +334,8 @@
         const same =
             text === null ? before === null : before !== null && Number(text) === Number(before);
         if (same) return;
-        await enterDifference(counting.inventoryId, row.hausartikel, text);
-        await submit();
-        await loadFromStorage();
+        const id = counting.inventoryId;
+        await inReview(() => enterDifference(id, row.hausartikel, text));
     }
 
     /**

@@ -128,13 +128,16 @@ export async function open(inventoryId) {
     await refresh();
 }
 
-/** What is in the storage works without reception too. */
+/**
+ * What is in the storage works without reception too.
+ *
+ * Everything at once: every inventory with all its rows, for the progress
+ * of the start page. Right after a sync and a saved form. A change of the
+ * review list reloads only its part ('inReview'), or every note would read
+ * a thousand rows to show one.
+ */
 export async function loadFromStorage() {
-    counting.pending = await db.queue.count();
-    counting.rejected = (await rejectedJobs()).length;
-    counting.quantityConflicts = (await quantityConflicts()).length;
-    counting.drafts = await savedDrafts();
-    counting.lastSynced = await remembered("last_synced");
+    await loadCounts();
     counting.inventories = await db.inventories.toArray();
     const progress = {};
     for (const inventory of counting.inventories) {
@@ -150,6 +153,31 @@ export async function loadFromStorage() {
     counting.masterData = (await db.masterData.get(id)) ?? null;
     counting.review = (await db.reviews.get(id)) ?? null;
     counting.loaded = true;
+}
+
+/** What waits, what was refused, the questions, the drafts and the last sync. */
+async function loadCounts() {
+    counting.pending = await db.queue.count();
+    counting.rejected = (await rejectedJobs()).length;
+    counting.quantityConflicts = (await quantityConflicts()).length;
+    counting.drafts = await savedDrafts();
+    counting.lastSynced = await remembered("last_synced");
+}
+
+/**
+ * An entry in the review list: stored and queued by 'change', sent at once,
+ * and its list shown anew with the counts of what waits.
+ *
+ * In one place, so no entry of the list forgets to show itself. Until
+ * 12/2026 the page reloaded the whole storage after every note.
+ */
+export async function inReview(change) {
+    await change();
+    await submit();
+    await loadCounts();
+    const id = counting.inventoryId;
+    if (id === null) return;
+    counting.review = (await db.reviews.get(id)) ?? null;
 }
 
 //: Whose review list was asked for and has not come yet ('refresh'): an

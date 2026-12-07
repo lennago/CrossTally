@@ -6,7 +6,9 @@
  * same way. Switching the difference by hand goes straight to the server.
  */
 
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import { counting, inReview } from "./counting.svelte.js";
 
 import {
     enterDifference,
@@ -52,6 +54,26 @@ beforeEach(async () => {
     await clearStorage();
     await remember("access_token", "a");
     await remember("refresh_token", "r");
+});
+
+/**
+ * An entry shows itself in the open list and in the count of what waits,
+ * without reading every row of every inventory for the progress of the
+ * start page.
+ */
+it("shows an entry in the open list and in what waits, without reading the rows", async () => {
+    await db.inventories.put({ id: INVENTORY, haus: "Kino Ost" });
+    await db.reviews.put({ inventory_id: INVENTORY, ...list([row(11)]) });
+    counting.inventoryId = INVENTORY;
+    globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
+    const rows = vi.spyOn(db.positions, "where");
+
+    await inReview(() => enterNote(INVENTORY, 11, "lag hinten"));
+
+    expect(counting.review.zeilen[0].notiz).toBe("lag hinten");
+    expect(counting.pending).toBe(1);
+    expect(rows).not.toHaveBeenCalled();
+    rows.mockRestore();
 });
 
 it("keeps the fetched list for the dead spot", async () => {
