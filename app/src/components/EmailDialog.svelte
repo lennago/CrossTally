@@ -20,7 +20,6 @@
      */
     import Dialog from "./Dialog.svelte";
     import { NotConfirmed, changeEmail } from "../services/api.js";
-    import { counting } from "../services/counting.svelte.js";
     import { formErrors } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
     import { wasCancelled } from "../services/passkey.js";
@@ -33,6 +32,9 @@
         //: Whether a mail server exists. Without one the address applies at once.
         confirms = true,
         changed,
+        //: The sign-in no longer applies: the frame leads to the login form.
+        //: Told upwards like 'close', so the dialog needs no shared state for it.
+        onsignedout,
         close,
     } = $props();
 
@@ -85,7 +87,7 @@
         if (found.signedOut) {
             // The sign-in no longer applies. The login form is the way on,
             // and after it this dialog should not stand there again.
-            counting.signedOut = true;
+            onsignedout?.();
             close();
             return;
         }

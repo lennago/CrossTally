@@ -12,7 +12,7 @@ import { mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "../App.svelte";
-import { close, counting, open, refresh } from "./counting.svelte.js";
+import { close, counting, onSignedOut, open, refresh } from "./counting.svelte.js";
 import { db, remember, remembered } from "./storage.js";
 import { t } from "./language.svelte.js";
 import { clearStorage, respond } from "../test_support.js";
@@ -215,15 +215,17 @@ it("leads to the login when only the review list finds the sign-in expired", asy
     await remember("last_synced", before);
     server.review = () => respond({ detail: "Token is invalid or expired" }, 401);
     server.calls = [];
+    const signedOut = vi.fn();
+    const stop = onSignedOut(signedOut);
 
     await refresh({ review: true });
     await new Promise((done) => setTimeout(done, 200));
+    stop();
 
-    expect(counting.signedOut).toBe(true);
+    expect(signedOut).toHaveBeenCalledOnce();
     expect(counting.message).toBe("");
     expect(await remembered("last_synced")).toBe(before);
     expect(server.calls.filter((path) => path === "/inventuren/1/pruefliste/")).toHaveLength(1);
     // Nothing counted is lost: the rows of both inventories stay.
     expect(await db.positions.count()).toBe(4);
-    counting.signedOut = false;
 });

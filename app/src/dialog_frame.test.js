@@ -16,7 +16,6 @@ import EmailDialog from "./components/EmailDialog.svelte";
 import PasskeyDialog from "./components/PasskeyDialog.svelte";
 import PasswordDialog from "./components/PasswordDialog.svelte";
 import SyncDialog from "./components/SyncDialog.svelte";
-import { counting } from "./services/counting.svelte.js";
 import { apply, t } from "./services/language.svelte.js";
 import { db } from "./services/storage.js";
 import { clearStorage, findButton, respond } from "./test_support.js";
@@ -93,7 +92,7 @@ beforeEach(async () => {
         { key: "refresh_token", value: "r" },
     ]);
     apply("de");
-    counting.signedOut = false;
+    signedOut.mockClear();
     // The passkey dialog lists the keys as it opens.
     globalThis.fetch = (url) => (String(url).endsWith("/passkey/") ? respond([]) : offline());
     credentials = navigator.credentials;
@@ -111,11 +110,16 @@ afterEach(() => {
     target.remove();
     opener.remove();
     navigator.credentials = credentials;
-    counting.signedOut = false;
 });
 
+//: The dialogs tell the frame that the sign-in no longer applies ('onsignedout').
+const signedOut = vi.fn();
+
 function open(entry, close = vi.fn()) {
-    shown = mount(entry.component, { target, props: { ...entry.props, close } });
+    shown = mount(entry.component, {
+        target,
+        props: { ...entry.props, onsignedout: signedOut, close },
+    });
     flushSync();
     return close;
 }
@@ -348,7 +352,7 @@ describe.each(FORMS)("$name sorts a refusal", (form) => {
     it("closes and leads to the login form when the sign-in no longer applies", async () => {
         const close = await refused(401, { detail: "abgelaufen" });
         await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
-        expect(counting.signedOut).toBe(true);
+        expect(signedOut).toHaveBeenCalledOnce();
     });
 
     for (const field of Object.keys(form.fields)) {
@@ -645,7 +649,7 @@ describe.each(WITHOUT_PASSWORD)("$name sorts what the confirmation meets", (form
             answers: { "/passkey/bestaetigen/optionen/": answer(401, { detail: "abgelaufen" }) },
         });
         await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
-        expect(counting.signedOut).toBe(true);
+        expect(signedOut).toHaveBeenCalledOnce();
     });
 
     it("puts what the form's answer says about the confirmation in the line", async () => {

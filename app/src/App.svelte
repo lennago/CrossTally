@@ -32,6 +32,8 @@
         counting,
         loadFromStorage,
         locationFromMasterData,
+        onGone,
+        onSignedOut,
         open,
         refresh,
     } from "./services/counting.svelte.js";
@@ -120,7 +122,7 @@
             // No network, then on the next start. A sign-in that no longer
             // applies, by contrast, leads to the login form right away instead
             // of waiting for the next sync.
-            if (error?.isSignedOut) counting.signedOut = true;
+            if (error?.isSignedOut) toLogin();
         }
     }
 
@@ -244,14 +246,14 @@
     // back into this inventory, so to the list. An open entry form stays with
     // a notice: leaving it would discard what was typed (until 10/2026 it
     // did, the draft too). The way to the list follows once it is left.
-    $effect(() => {
-        if (!counting.gone) return;
-        counting.gone = false;
-        if (articleId !== null) {
-            stayedOpen = `${locationId}/${articleId}`;
-            counting.outOfCount = true;
-        } else toList();
-    });
+    $effect(() =>
+        onGone(() => {
+            if (articleId !== null) {
+                stayedOpen = `${locationId}/${articleId}`;
+                counting.outOfCount = true;
+            } else toList();
+        }),
+    );
 
     // The form is left, another one is asked for, or nothing was typed and
     // the storage let the inventory go along with its articles.
@@ -275,14 +277,15 @@
         go();
     }
 
-    // The sign-in has expired: to the login form, but **without** clearing
-    // the storage. What waits here goes out after signing in, provided it is
-    // the same account. Another one is cleared by 'signIn' itself.
-    $effect(() => {
-        if (!counting.signedOut) return;
-        counting.signedOut = false;
+    /**
+     * The sign-in has expired: to the login form, but **without** clearing
+     * the storage. What waits here goes out after signing in, provided it is
+     * the same account. Another one is cleared by 'signIn' itself.
+     */
+    function toLogin() {
         signedIn = false;
-    });
+    }
+    $effect(() => onSignedOut(toLogin));
 
     // Sync in the background: what lies here goes out as soon as there is
     // network again, without anyone having to think of it.
@@ -499,7 +502,11 @@
     {/if}
 
     {#if passwordOpen}
-        <PasswordDialog username={me?.benutzername} close={() => (passwordOpen = false)} />
+        <PasswordDialog
+            username={me?.benutzername}
+            onsignedout={toLogin}
+            close={() => (passwordOpen = false)}
+        />
     {/if}
 
     {#if emailOpen}
@@ -512,6 +519,7 @@
             hasPassword={me?.hat_passwort !== false}
             confirms={me?.mail !== false}
             changed={() => void refreshAccount()}
+            onsignedout={toLogin}
             close={() => (emailOpen = false)}
         />
     {/if}
@@ -522,6 +530,7 @@
         <PasskeyDialog
             username={me?.benutzername}
             hasPassword={me?.hat_passwort !== false}
+            onsignedout={toLogin}
             close={() => (passkeysOpen = false)}
         />
     {/if}

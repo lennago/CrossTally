@@ -12,12 +12,17 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App.svelte";
 import { cleanUp, jobKind, pendingJobs, removeInventory, fetchPositions } from "./services/sync.js";
 import { db } from "./services/storage.js";
-import { open, close, counting } from "./services/counting.svelte.js";
+import { open, close, counting, onGone } from "./services/counting.svelte.js";
 import { clearStorage, findButton } from "./test_support.js";
 
 let target;
+//: Told when the open inventory left the count ('onGone').
+let gone;
+let stopGone;
 
 beforeEach(async () => {
+    gone = vi.fn();
+    stopGone = onGone(gone);
     await clearStorage();
     // Signed in, as the sync needs it: a request without its token does not go out.
     await db.state.bulkPut([
@@ -29,6 +34,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    stopGone();
     target.remove();
     window.location.hash = "";
 });
@@ -108,7 +114,7 @@ it("clears away an inventory the server no longer names", async () => {
     globalThis.fetch = server([]);
 
     await open(1);
-    expect(counting.gone).toBe(true);
+    expect(gone).toHaveBeenCalledOnce();
     expect(await db.inventories.get(1)).toBeUndefined();
     expect(counting.notice).toEqual({ key: "error.gone", inventoryId: 1 });
 
@@ -140,7 +146,7 @@ it("keeps an inventory the server no longer names while numbers wait for it", as
     };
 
     await open(1);
-    expect(counting.gone).toBe(true);
+    expect(gone).toHaveBeenCalledOnce();
     expect(counting.notice).toEqual({ key: "error.on_hold", inventoryId: 1 });
     // Its stored status still says "counting": the list says it waits.
     expect((await db.inventories.get(1)).held).toBe(true);
@@ -156,7 +162,7 @@ it("clears it away too when it was closed between list and fetch", async () => {
     globalThis.fetch = server([{ id: 1, haus: "Kino Ost", stichtag: "2026-01-31" }]);
 
     await open(1);
-    expect(counting.gone).toBe(true);
+    expect(gone).toHaveBeenCalledOnce();
     expect(await db.inventories.get(1)).toBeUndefined();
 
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz im Test"));

@@ -10,7 +10,7 @@ import { mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "../App.svelte";
-import { refresh, loadFromStorage, open, close, counting } from "./counting.svelte.js";
+import { refresh, loadFromStorage, open, close, counting, onGone } from "./counting.svelte.js";
 import { db, remember } from "./storage.js";
 import { forgetDraft, saveDraft } from "./draft_backup.js";
 import { enterQuantity, rejectedJobs } from "./sync.js";
@@ -97,7 +97,13 @@ function mockServer({ gone = [] } = {}) {
 
 let target;
 
+//: Told when the open inventory left the count ('onGone').
+let gone;
+let stopGone;
+
 beforeEach(async () => {
+    gone = vi.fn();
+    stopGone = onGone(gone);
     await clearStorage();
     await remember("access_token", "a");
     await remember("refresh_token", "r");
@@ -106,6 +112,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    stopGone();
     target.remove();
     window.location.hash = "";
     globalThis.fetch = () => Promise.reject(new TypeError("kein Netz im Test"));
@@ -264,7 +271,7 @@ it("lets one count without network in a house nobody opened before", async () =>
     expect(counting.loaded).toBe(true);
     expect(counting.masterData).toBeTruthy();
     expect(counting.positions.map((position) => position.id)).toEqual([201, 202]);
-    expect(counting.gone).toBe(false);
+    expect(gone).not.toHaveBeenCalled();
 });
 
 it("reports a server error without discarding anything", async () => {
@@ -294,7 +301,7 @@ it("quietly clears away what was closed between list and fetch, and leaves the o
 
     await open(1);
 
-    expect(counting.gone).toBe(false);
+    expect(gone).not.toHaveBeenCalled();
     expect(counting.message).toBe("");
     expect(await db.inventories.get(2)).toBeUndefined();
     expect(counting.positions).toHaveLength(2);

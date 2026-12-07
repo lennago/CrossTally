@@ -55,14 +55,6 @@ export const counting = $state({
     drafts: [],
     //: When was last really synced, the information in the sync window.
     lastSynced: null,
-    //: If the inventory left the count on the way (closed, deleted or taken
-    //: back into preparation): there is nothing more to do here, and the app
-    //: goes back to the list. An open entry form stays first ('outOfCount').
-    gone: false,
-    //: The server no longer knows the sign-in: token expired or blocked. The
-    //: queue waits. The app leads to the login, and nothing that was counted
-    //: is lost in the process.
-    signedOut: false,
     message: "",
     //: The open inventory left the count while its entry form was open. The
     //: form stays with a notice, so nothing typed is lost ('App.svelte').
@@ -94,7 +86,6 @@ export const counting = $state({
 export function close() {
     counting.loaded = false;
     counting.online = true;
-    counting.gone = false;
     counting.inventoryId = null;
     counting.inventory = null;
     counting.inventories = [];
@@ -111,6 +102,44 @@ export function close() {
     counting.notice = null;
     counting.outOfCount = false;
     counting.synced = false;
+}
+
+//: Who hears of the two events of a sync: the frame ('App.svelte'). They are
+//: no state: each happens once and is answered once. Kept as a field that an
+//: effect read and reset, two of them before its run became one, and a page
+//: mounted without the frame never saw the field reset.
+const listeners = { signedOut: new Set(), gone: new Set() };
+
+function listen(kind, callback) {
+    listeners[kind].add(callback);
+    return () => listeners[kind].delete(callback);
+}
+
+function tell(kind) {
+    for (const callback of [...listeners[kind]]) callback();
+}
+
+/**
+ * The server no longer knows the sign-in: token expired or blocked. The
+ * queue waits. The app leads to the login, and nothing that was counted is
+ * lost in the process. Returned is the way to stop listening.
+ */
+export function onSignedOut(callback) {
+    return listen("signedOut", callback);
+}
+
+/** Says that the sign-in no longer applies, to whoever listens ('onSignedOut'). */
+export function reportSignedOut() {
+    tell("signedOut");
+}
+
+/**
+ * The open inventory left the count on the way (closed, deleted or taken
+ * back into preparation): there is nothing more to do here, and the app
+ * goes back to the list. An open entry form stays first ('outOfCount').
+ */
+export function onGone(callback) {
+    return listen("gone", callback);
 }
 
 export async function open(inventoryId) {
@@ -345,8 +374,8 @@ export async function refresh({ masterData = false, review = false, background =
         if (error.isSignedOut) {
             // Do not show as a fault: only the sign-in is missing, and whoever
             // reads the message fetches it.
-            counting.signedOut = true;
             counting.message = "";
+            reportSignedOut();
             return;
         }
         counting.online = false;
@@ -394,8 +423,8 @@ async function markGone(id, taken) {
     const waiting = await hasPendingJobs(id);
     if (!(await inUse(id))) await removeInventory(id, taken);
     counting.online = true;
-    counting.gone = true;
     counting.notice = { key: waiting ? "error.on_hold" : "error.gone", inventoryId: id };
+    tell("gone");
 }
 
 /** The rows of an article at a location. */

@@ -37,7 +37,6 @@
         passkeys,
         removePasskey,
     } from "../services/api.js";
-    import { counting } from "../services/counting.svelte.js";
     import { formErrors } from "../services/form_errors.js";
     import { locale, t } from "../services/language.svelte.js";
     import { alreadyExists, wasCancelled } from "../services/passkey.js";
@@ -46,6 +45,9 @@
         username,
         //: Whether the account signs in with a password. Without one a passkey confirms.
         hasPassword = true,
+        //: The sign-in no longer applies: the frame leads to the login form.
+        //: Told upwards like 'close', so the dialog needs no shared state for it.
+        onsignedout,
         close,
     } = $props();
 
@@ -215,7 +217,7 @@
             otherwise: cause?.data?.detail || t("passkey.failed"),
         });
         if (found.signedOut) {
-            counting.signedOut = true;
+            onsignedout?.();
             close();
             return;
         }
