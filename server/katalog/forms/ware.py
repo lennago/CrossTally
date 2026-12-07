@@ -12,6 +12,7 @@ from django_project.form_fields import Dezimalfeld, auswahl, modellwahl
 from django_project.labels import Beschriftung
 
 from ..models import (
+    ARTIKELNAME_LAENGE,
     FAKTOR_MINDESTENS,
     FAKTOR_NACHKOMMASTELLEN,
     FAKTOR_STELLEN_GESAMT,
@@ -205,11 +206,11 @@ class WareForm(forms.ModelForm):
         return daten.get("basiseinheit")
 
     def clean(self):
-        """Four rules in one order: unit change, factors, containers, mass for the scale.
+        """Five rules in one order: unit change, factors, containers, mass, recipe shares.
 
         The unit change comes first because the factors are read in the new
         unit. Containers belong to weighing only. The scale needs grams, so a
-        product in another dimension needs its mass factor, and a recipe with
+        product in another dimension needs its mass factor. A recipe with
         shares in percent keeps that factor as long as the product stands in
         it. 'has_error' keeps a field from carrying two messages for one gap.
         """
@@ -625,8 +626,8 @@ class WareAufteilenForm(AufteilenForm):
     """
 
     satz: Ware
-    name = forms.CharField(max_length=200, label=_("Name der bisherigen Ware"))
-    neuer_name = forms.CharField(max_length=200, label=_("Name der neuen Ware"))
+    name = forms.CharField(max_length=ARTIKELNAME_LAENGE, label=_("Name der bisherigen Ware"))
+    neuer_name = forms.CharField(max_length=ARTIKELNAME_LAENGE, label=_("Name der neuen Ware"))
     wandern = forms.ModelMultipleChoiceField(
         queryset=Hausartikel.objects.none(),
         required=False,

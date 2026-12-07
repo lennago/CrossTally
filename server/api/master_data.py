@@ -4,8 +4,6 @@ No serializers: the article list arises from a few queries as finished
 dictionaries. A serializer per article would query per row.
 """
 
-from decimal import ROUND_HALF_UP, Decimal
-
 from django.db.models import Q
 
 from katalog.models import (
@@ -16,10 +14,8 @@ from katalog.models import (
     Inventurart,
     Rezepturartikel,
     Zaehlumfang,
+    gebindemenge_gerundet,
 )
-
-#: Three places, like every quantity of the API ('serializers.zahl').
-GEBINDE_STELLEN = Decimal("0.001")
 
 
 def ware_name(artikel) -> tuple[str, str]:
@@ -261,16 +257,17 @@ def gebinde_im_haus(artikel, gebinde) -> dict:
     stand next to the house's unit. The quantity is on the pack in the
     product's unit. If the house counts differently, the app would see "Box
     of 16 g" next to a product in kg.
-    Three places, as every quantity of the API, not the unit's: a house in
-    pieces with a box of 19.2 pieces read "Box of 19" until 10/2026. The
+    Three places, as the pack's column and every quantity of the API, not
+    the unit's: a house in pieces with a box of 19.2 pieces read "Box of 19"
+    until 10/2026. The
     app only shows the number, the server computes with the exact one.
     """
     return {
         "id": gebinde.pk,
         "name": gebinde.name,
         "ist_einzeln": gebinde.ist_einzeln,
-        "faktor_in_basiseinheit": artikel.in_hauseinheit(gebinde.faktor_in_basiseinheit).quantize(
-            GEBINDE_STELLEN, rounding=ROUND_HALF_UP
+        "faktor_in_basiseinheit": gebindemenge_gerundet(
+            artikel.in_hauseinheit(gebinde.faktor_in_basiseinheit)
         ),
         "sortierung": gebinde.sortierung,
     }

@@ -3,7 +3,7 @@
 import re
 from collections.abc import Container
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 from django.utils.translation import gettext as _
@@ -14,8 +14,10 @@ from django_project.labels import Beschriftung
 
 from ..models import (
     GEBINDE_HOECHSTMENGE,
+    GEBINDE_STELLEN,
     GEBINDENAME_LAENGE,
     Artikelstatus,
+    gebindemenge_gerundet,
     menge_kurz,
 )
 
@@ -154,10 +156,6 @@ STATUS_JE_VORGEHEN = {
 FUEHREND = (AKTIV, INAKTIV)
 
 
-#: The precision of a pack quantity. Below it, it would be lost when saving.
-GEBINDE_STELLEN = Decimal("0.001")
-
-
 @dataclass
 class Planzeile:
     """An article from the file and what would happen with it.
@@ -174,7 +172,7 @@ class Planzeile:
     einheit: str
     #: The pack field: pack name -> quantity per pack, in the row's unit. The
     #: packs of the product first, then what only the file brings
-    #: ('_gebinde_vorbelegen'). What the file brought alone is 'gebinde_datei'.
+    #: ('pack_field.gebinde_vorbelegen'). What the file brought alone is 'gebinde_datei'.
     gebinde: dict[str, Decimal] = field(default_factory=dict)
     vorgehen: str = AKTIV
     #: How the row relates to the house's stock: NEU, EINGESTELLT, KONFLIKT, UMBENANNT or FEHLT.
@@ -223,6 +221,22 @@ class Planzeile:
 def gebinde_text(gebinde: dict[str, Decimal]) -> str:
     """Packs as text, one line per pack, as 'gebinde_lesen' reads them back."""
     return "\n".join(f"{name} = {menge_text(menge)}" for name, menge in gebinde.items())
+
+
+def warenschluessel(ware_pk: int | None, name: str) -> str:
+    """Which product a row occupies, as one key for plan and form.
+
+    A chosen product counts by its primary key, a new one by its name: two
+    rows with the same new name mean the same product. The plan and the
+    formset both ask whether a house would carry one product twice, and
+    with two spellings of the key they could disagree.
+    """
+    return f"pk:{ware_pk}" if ware_pk is not None else f"name:{name.lower()}"
+
+
+def ware_im_schluessel(schluessel: str) -> int | None:
+    """The primary key in a 'warenschluessel', or 'None' for a new product."""
+    return int(schluessel[3:]) if schluessel.startswith("pk:") else None
 
 
 def freier_gebindename(name: str, menge: Decimal, vergeben: Container[str]) -> str:
@@ -297,7 +311,7 @@ def _faktor(rohwert) -> Decimal | None:
         return None
     if wert >= GEBINDE_HOECHSTMENGE:
         return min(wert, GEBINDE_ANZEIGEGRENZE)
-    gerundet = wert.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    gerundet = gebindemenge_gerundet(wert)
     return gerundet if gerundet > 0 else None
 
 
@@ -345,7 +359,7 @@ def gebinde_lesen(text: str) -> tuple[dict[str, Decimal], list[Beschriftung]]:
                 % {
                     "zeile": zeile,
                     "wert": rohwert.strip(),
-                    "grenze": menge_kurz(GEBINDE_HOECHSTMENGE - Decimal("0.001")),
+                    "grenze": menge_kurz(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN),
                 }
             )
         elif len(name) > GEBINDENAME_LAENGE:

@@ -1,7 +1,7 @@
 """Import of house articles from the article master of an inventory management system, per house.
 
-Reading, transforming and merging files is done by 'scripts.loader'. Here
-stands only what the catalog makes of the finished table.
+Reading the file is done by its format ('katalog.formats'). Here stands
+only what the catalog makes of the finished table.
 
 The import writes **nothing** before someone has looked. 'planen' reads the
 table and says per article what would happen, including the hints that stand
@@ -20,7 +20,8 @@ houses, duplicates inevitably arise. They are united afterwards through
 'WareZusammenfuehrenView'.
 
 The two steps lie in 'planning.py' and 'apply.py', what both need in
-'base.py'. To the outside everything stays with 'katalog.services'.
+'base.py'. The pack field of a plan row has a module of its own
+('pack_field.py'). To the outside everything stays with 'katalog.services'.
 """
 
 from .apply import (
@@ -65,13 +66,15 @@ from .base import (
     gebinde_lesen,
     gebinde_text,
     menge_text,
+    ware_im_schluessel,
+    warenschluessel,
 )
+from .pack_field import gebindefeld_fuer
 from .planning import (
     FEHLENDE_WARNSCHWELLE,
     Namensregister,
     als_daten,
     einordnen,
-    gebindefeld_fuer,
     planen,
     saetze_je_nummer,
 )
@@ -116,6 +119,8 @@ __all__ = [
     "gebinde_text",
     "gebindefeld_fuer",
     "menge_text",
+    "ware_im_schluessel",
+    "warenschluessel",
     "planen",
     "saetze_je_nummer",
     "schreibt_gebinde",

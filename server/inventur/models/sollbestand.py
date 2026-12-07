@@ -8,6 +8,8 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
 from katalog.models import (
+    ARTIKELNAME_LAENGE,
+    ARTIKELNUMMER_LAENGE,
     Hausartikel,
 )
 
@@ -59,7 +61,7 @@ class Sollbestand(models.Model):
         verbose_name=_("Herkunft"),
     )
     name_in_datei = models.CharField(
-        max_length=200,
+        max_length=ARTIKELNAME_LAENGE,
         blank=True,
         default="",
         verbose_name=_("Bezeichnung in der Datei"),
@@ -124,9 +126,11 @@ class Sollzeile(models.Model):
     inventur = models.ForeignKey(
         Inventur, on_delete=models.CASCADE, related_name="sollzeilen", verbose_name=_("Inventur")
     )
-    artikelnummer = models.CharField(max_length=20, verbose_name=_("Artikelnummer"))
+    artikelnummer = models.CharField(
+        max_length=ARTIKELNUMMER_LAENGE, verbose_name=_("Artikelnummer")
+    )
     name = models.CharField(
-        max_length=200,
+        max_length=ARTIKELNAME_LAENGE,
         blank=True,
         default="",
         verbose_name=_("Bezeichnung in der Datei"),

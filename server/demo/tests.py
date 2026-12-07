@@ -50,6 +50,7 @@ from inventur.pdf import pdf_html
 from inventur.views import Lauf
 from katalog.family_tree import flach
 from katalog.formats.winticket import WinTicket
+from katalog.formats.winticket.loader import artikel_lesen
 from katalog.forms import (
     WIEDER_AKTIVIEREN,
     BaseZaehllisteFormSet,
@@ -92,8 +93,6 @@ from katalog.ware_unit_change import einheit_wechseln
 from organisation.forms import MailtextForm
 from organisation.mail_texts import Mailart
 from organisation.models import STANDARDNAME, Erscheinungsbild, Haus, Mailtext, Ort
-from scripts.loader import get_artikel_und_warengruppen
-from scripts.normalize import STUECK
 
 from . import branding, builder, catalog, count_sheet, houses, inventories, names_en, users
 from .files import BESCHREIBUNGEN, datei
@@ -1350,8 +1349,7 @@ class DemoBestand(TestCase):
     # -- The bundled exports ------------------------------------------------
 
     def tabelle(self, hausname: str, dateiname: str):
-        artikel, _ = get_artikel_und_warengruppen({hausname: str(datei(dateiname))})
-        return artikel
+        return artikel_lesen({hausname: str(datei(dateiname))})
 
     def test_alle_dateien_liegen_da(self):
         for name in BESCHREIBUNGEN:
@@ -1431,7 +1429,7 @@ class DemoBestand(TestCase):
         self.assertIn("Kanister", gebinde)
         self.assertNotIn("Kiste(n)", gebinde)
         # "Becher" is no unit. What cannot be recognised is counted.
-        self.assertEqual(set(tabelle["einheit"]) - {STUECK}, {"GRAMM", "KILOGRAMM", "LITER"})
+        self.assertEqual(set(tabelle["einheit"]) - {"STUECK"}, {"GRAMM", "KILOGRAMM", "LITER"})
 
     def test_stueckware_bekommt_das_lose_einzelstueck(self):
         haus = Haus.objects.get(name=WEST)

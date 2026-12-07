@@ -13,9 +13,10 @@ from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
-from .artikel import Artikel, Hausartikel, Rezepturartikel, Rezepturkomponente
+from .artikel import Artikel, Hausartikel
 from .base import GEFUEHRT, Sortiert
 from .inventurart import Inventurart, arten_je_artikel
+from .rezeptur import Rezepturartikel, Rezepturkomponente
 
 if TYPE_CHECKING:
     # Only for pyright, as explained in 'base.py'.

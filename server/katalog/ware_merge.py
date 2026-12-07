@@ -46,7 +46,7 @@ packs and expected quantities are added up.
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Prefetch
@@ -55,6 +55,7 @@ from django.utils import timezone
 from django_project.labels import Beschriftung
 from organisation.models import Haus
 
+from .hausartikel_status import plaetze_vereinen
 from .models import (
     GEFUEHRT,
     Artikelstatus,
@@ -66,19 +67,14 @@ from .models import (
     Rezepturkomponente,
     Ware,
     artikel_sperren,
+    faktor_nach_wechsel,
+    gebindemenge_gerundet,
     menge_kurz,
     neue_art_ans_ende,
-    plaetze_vereinen,
     umrechnung,
     zaehlpositionen_sperren,
 )
-from .ware_unit_change import (
-    FAKTOR_STELLEN,
-    GEBINDE_STELLEN,
-    _gebinde_umrechnen,
-    _rezepturen_umrechnen,
-    haeuser_pruefen,
-)
+from .ware_unit_change import gebinde_umrechnen, haeuser_pruefen, rezepturen_umrechnen
 
 #: Both entries equal: the same pack, nothing to decide.
 GLEICH = "gleich"
@@ -124,7 +120,7 @@ class Gebindepaar:
     #: The source's quantity in the target's unit. With the same unit the same.
     menge: Decimal = Decimal("0")
     #: The loose single unit of a piece good, absorbed into a product that is
-    #: not counted in pieces: there it is an ordinary pack ('_gebinde_umrechnen').
+    #: not counted in pieces: there it is an ordinary pack ('gebinde_umrechnen').
     wird_gebinde: bool = False
 
     @property
@@ -150,9 +146,7 @@ def gebindepaare(quelle: Ware, ziel: Ware, faktor: Decimal = Decimal("1")) -> li
 
     paare = []
     for gebinde in quelle.gebinde.all().order_by("sortierung"):
-        menge = (gebinde.faktor_in_basiseinheit * faktor).quantize(
-            GEBINDE_STELLEN, rounding=ROUND_HALF_UP
-        )
+        menge = gebindemenge_gerundet(gebinde.faktor_in_basiseinheit * faktor)
         gleicher_name = nach_name.get(gebinde.name.casefold())
         gleiche_menge = nach_menge.get(menge)
         wird_gebinde = gebinde.ist_einzeln and not stueck
@@ -190,10 +184,11 @@ def _hausartikel_umhaengen(quelle: Ware, ziel: Ware, faktor: Decimal) -> int:
     haeuser_pruefen(artikel_der_quelle, quelle.basiseinheit, ziel.basiseinheit, faktor)
     for artikel in artikel_der_quelle:
         bisher = umrechnung(artikel.basiseinheit, quelle.basiseinheit, artikel.faktor_zur_ware)
-        if artikel.basiseinheit.dimension == ziel.basiseinheit.dimension or bisher is None:
-            neu = None
-        else:
-            neu = (bisher * faktor).quantize(FAKTOR_STELLEN, rounding=ROUND_HALF_UP)
+        neu = (
+            None
+            if bisher is None
+            else faktor_nach_wechsel(artikel.basiseinheit, ziel.basiseinheit, bisher, faktor)
+        )
         anzahl += Hausartikel.objects.filter(pk=artikel.pk).update(
             ware=ziel,
             faktor_zur_ware=neu,
@@ -508,8 +503,8 @@ def zusammenfuehren(
         # With a factor of one across dimensions (a piece is a litre) the
         # quantities stay, but the loose single unit still has to become a
         # pack: litres know none.
-        _gebinde_umrechnen(quelle, faktor, ziel.basiseinheit)
-        _rezepturen_umrechnen(quelle, faktor, ziel.basiseinheit)
+        gebinde_umrechnen(quelle, faktor, ziel.basiseinheit)
+        rezepturen_umrechnen(quelle, faktor, ziel.basiseinheit)
     # Past the form: the status of the re-attached rows follows the target.
     ziel.hausartikel_angleichen()
     bericht.rezepturzeilen = Rezepturkomponente.objects.filter(ware=quelle).update(ware=ziel)

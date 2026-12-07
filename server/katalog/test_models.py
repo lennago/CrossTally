@@ -21,11 +21,8 @@ from django.utils import timezone, translation
 
 from django_project.testing import bereich, inventur_anlegen, jahresinventur, monatsinventur
 from organisation.models import Haus, Ort
-from scripts import normalize
 
 from .models import (
-    EINZELN_NAME,
-    NUR_FUER_FAMILIEN,
     OHNE_WARENGRUPPE,
     Artikel,
     Artikelstatus,
@@ -315,10 +312,10 @@ class AbwiegenTests(TestCase):
         self.assertEqual(flasche.faktoren(), {Dimension.VOLUMEN: Decimal("300")})
         self.assertIsNone(flasche.gramm_je_einheit)
 
-    def test_waehlbare_behaelter_enthalten_immer_die_leere_waage(self):
+    def test_zur_wahl_stehen_immer_die_leere_waage(self):
         self.nachos_kg.behaelter.set([self.schale])
         self.assertCountEqual(
-            self.nachos_kg.waehlbare_behaelter(), [self.schale, Behaelter.ohne_behaelter()]
+            Behaelter.zur_wahl_fuer(self.nachos_kg), [self.schale, Behaelter.ohne_behaelter()]
         )
 
 
@@ -1002,9 +999,9 @@ class GewogenerRezepturartikelTests(TestCase):
                     self.mischung.in_basiseinheit(Decimal("1300"), behaelter), Decimal(erwartet)
                 )
 
-    def test_waehlbare_behaelter_enthalten_die_leere_waage(self):
+    def test_zur_wahl_stehen_die_leere_waage(self):
         self.assertCountEqual(
-            self.mischung.waehlbare_behaelter(), [self.eimer, Behaelter.ohne_behaelter()]
+            Behaelter.zur_wahl_fuer(self.mischung), [self.eimer, Behaelter.ohne_behaelter()]
         )
 
     def test_ein_wiegen_landet_auf_beiden_waren(self):
@@ -1355,27 +1352,6 @@ class StammdatenSprechenDieSpracheDesKontosTests(TestCase):
             )
 
 
-class NormalisierungPasstZumKatalogTests(SimpleTestCase):
-    """'scripts.normalize' gets by without Django and carries the names a second time.
-
-    The transformation run ('python -m scripts.transform') starts without
-    'django.setup()'. The ids and the name of the single unit therefore stand
-    there once more. They must not drift apart.
-    """
-
-    def test_dieselben_kennungen(self):
-        """Without the units only a family carries: an export never brings a portion."""
-        aus_katalog = {kennung.value for kennung in Einheitenkennung} - set(NUR_FUER_FAMILIEN)
-        aus_normalisierung = set(normalize.EINHEITEN.values())
-        self.assertEqual(aus_normalisierung, aus_katalog)
-
-    def test_derselbe_name_fuer_das_einzelstueck(self):
-        self.assertEqual(normalize.EINZELN, EINZELN_NAME)
-
-    def test_der_rueckfall_ist_stueck(self):
-        self.assertEqual(normalize.RUECKFALL, Einheitenkennung.STUECK.value)
-
-
 class EinzelstueckTests(TestCase):
     """The loose single unit carries a switch instead of a name."""
 
@@ -1422,6 +1398,17 @@ class EinzelstueckTests(TestCase):
         with self.assertRaises(ValidationError) as fehler:
             flasche.full_clean()
         self.assertIn("ist_einzeln", fehler.exception.message_dict)
+
+    def test_die_kernregel_kennt_nur_stueck_und_genau_eines(self):
+        stueck, liter = self.cola.basiseinheit, self.sirup.basiseinheit
+        for menge, einheit, erwartet in (
+            (Decimal("1"), stueck, True),
+            (Decimal("1.000"), stueck, True),
+            (Decimal("6"), stueck, False),
+            (Decimal("1"), liter, False),
+        ):
+            with self.subTest(menge=menge, einheit=einheit.name):
+                self.assertEqual(Gebinde.kann_einzeln_sein(menge, einheit), erwartet)
 
 
 class GebindemengeEindeutigTests(TestCase):

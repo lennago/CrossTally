@@ -1,34 +1,33 @@
-"""Tests for 'scripts.loader'.
+"""Reading the article stock list of WinTICKET ('formats.winticket.loader').
 
 The test data are deliberately tiny Compeso excerpts built in code: the real
 exports under 'data/' are not part of the test fixtures and should not
 become so.
 """
 
-import argparse
 import io
-import os
-import tempfile
 
 import pandas as pd
 from django.test import SimpleTestCase
 
-from django_project.decimals import dezimal_normalisieren
-
-from . import normalize
-from .cli_handlers import quellen_je_haus
-from .cli_parser import get_parser, haus_und_datei
-from .loader import (
-    COLUMNS,
-    MAX_ZEILEN,
-    LoaderError,
+from .formats import Lesefehler
+from .formats.base import SPALTEN
+from .formats.winticket import normalize
+from .formats.winticket.loader import (
+    artikel_lesen,
     drop_leere_gebinde,
-    get_artikel_und_warengruppen,
     is_transformed,
     read_dataframe,
     rename_rohspalten,
     source_name,
 )
+from .formats.workbook import MAX_ZEILEN
+from .models import EINZELN_NAME, NUR_FUER_FAMILIEN, Einheitenkennung
+
+STUECK = Einheitenkennung.STUECK.value
+GRAMM = Einheitenkennung.GRAMM.value
+KILOGRAMM = Einheitenkennung.KILOGRAMM.value
+LITER = Einheitenkennung.LITER.value
 
 # This is what a Compeso export looks like: product groups as an interim
 # row, then per article a row with number and designation and a 'gekauft in' info row.
@@ -100,7 +99,7 @@ class ReadDataframeTests(SimpleTestCase):
     def test_unbekanntes_format(self):
         datei = io.BytesIO(b"egal")
         datei.name = "artikel.txt"
-        with self.assertRaisesMessage(LoaderError, "nicht unterstütztes Format"):
+        with self.assertRaisesMessage(Lesefehler, "nicht unterstütztes Format"):
             read_dataframe(datei)
 
 
@@ -121,14 +120,8 @@ class ZeilenTests(SimpleTestCase):
         self.assertEqual(len(read_dataframe(self.csv(MAX_ZEILEN - 1))), MAX_ZEILEN - 1)
 
     def test_eine_zeile_mehr(self):
-        with self.assertRaisesMessage(LoaderError, "Die Datei hat mehr als 50000 Zeilen."):
+        with self.assertRaisesMessage(Lesefehler, "Die Datei hat mehr als 50000 Zeilen."):
             read_dataframe(self.csv(MAX_ZEILEN))
-
-    def test_die_grenze_ist_die_der_arbeitsmappe(self):
-        """The loader runs without Django, so the number stands there once more."""
-        from katalog.formats.workbook import MAX_ZEILEN as ARBEITSMAPPE  # noqa: PLC0415
-
-        self.assertEqual(MAX_ZEILEN, ARBEITSMAPPE)
 
 
 class RenameRohspaltenTests(SimpleTestCase):
@@ -141,49 +134,47 @@ class RenameRohspaltenTests(SimpleTestCase):
         self.assertEqual(list(rename_rohspalten(vorher).columns), ["artikelnummer", "name"])
 
     def test_eine_spalte_ist_zu_wenig(self):
-        with self.assertRaises(LoaderError):
+        with self.assertRaises(Lesefehler):
             rename_rohspalten(pd.DataFrame({"nur_eine": ["x"]}), "kaputt.csv")
 
 
 class IsTransformedTests(SimpleTestCase):
     def test_erkennt_zielspalten(self):
-        self.assertTrue(is_transformed(pd.DataFrame(columns=COLUMNS)))
+        self.assertTrue(is_transformed(pd.DataFrame(columns=SPALTEN)))
 
     def test_rohexport_ist_nicht_transformiert(self):
         self.assertFalse(is_transformed(pd.DataFrame(columns=COMPESO_HEADER)))
 
 
-class GetArtikelUndWarengruppenTests(SimpleTestCase):
+class ArtikelLesenTests(SimpleTestCase):
     """The sources come as {house name: source}. The key becomes the house column."""
 
     def test_rohe_csv(self):
-        artikel, warengruppen = get_artikel_und_warengruppen({"Kino Süd": compeso_csv()})
-        self.assertEqual(list(artikel.columns), COLUMNS)
+        artikel = artikel_lesen({"Kino Süd": compeso_csv()})
+        self.assertEqual(list(artikel.columns), SPALTEN)
         self.assertEqual(artikel["artikelnummer"].tolist(), ["910001", "910002", "910003"])
         # Count 1 on piece goods is no pack but the single piece.
         # 'Kiste(n)' is called 'Kasten' in the house.
         self.assertEqual(artikel["gebinde"].tolist(), ["Karton", "Einzeln", "Kasten"])
         self.assertEqual(artikel["anzahl"].tolist(), [24.0, 1.0, 20.0])
-        self.assertEqual(artikel["einheit"].tolist(), [normalize.STUECK] * 3)
+        self.assertEqual(artikel["einheit"].tolist(), [STUECK] * 3)
         self.assertEqual(artikel["haus"].tolist(), ["Kino Süd"] * 3)
-        self.assertEqual(warengruppen["warengruppe"].tolist(), ["01 Beispielwarengruppe A"])
+        self.assertEqual(set(artikel["warengruppe"]), {"01 Beispielwarengruppe A"})
 
     def test_eine_nummer_mit_zusatz_ist_ein_artikel_und_keine_warengruppe(self):
         """WinTICKET carries "101014-1". The product group row has no designation."""
-        zeilen = [
-            ["01 Beispielwarengruppe A", "", "", "", ""],
-            ["101014-1", "Beispielartikel V", "Lieferant A", " ", "2,00"],
-            ["", "gekauft in Karton zu 6 Stück(e)", "Bestand: 0,00 Stück(e) zu", "1,00 =", "0,00"],
-            ["Summe: Beispielwarengruppe A", "0,00", "", "", ""],
-        ]
-        datei = io.BytesIO(
-            "\n".join(";".join(spalten) for spalten in [COMPESO_HEADER, *zeilen]).encode("utf-8")
+        artikel = artikel_lesen(
+            {
+                "Kino Süd": self.export(
+                    ["01 Beispielwarengruppe A", "", "", "", ""],
+                    ["101014-1", "Beispielartikel V", "Lieferant A", " ", "2,00"],
+                    self.info("gekauft in Karton zu 6 Stück(e)"),
+                    ["Summe: Beispielwarengruppe A", "0,00", "", "", ""],
+                )
+            }
         )
-        datei.name = "Artikel_Test.csv"
-        artikel, warengruppen = get_artikel_und_warengruppen({"Kino Süd": datei})
         self.assertEqual(artikel["artikelnummer"].tolist(), ["101014-1"])
         self.assertEqual(artikel["warengruppe"].tolist(), ["01 Beispielwarengruppe A"])
-        self.assertEqual(warengruppen["warengruppe"].tolist(), ["01 Beispielwarengruppe A"])
 
     @staticmethod
     def export(*zeilen: list[str]) -> io.BytesIO:
@@ -202,7 +193,7 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
         return [nummer, name, "Lieferant A", " ", "2,00"]
 
     def gebinde(self, *zeilen: list[str]) -> list[tuple]:
-        artikel, _ = get_artikel_und_warengruppen({"Kino Süd": self.export(*zeilen)})
+        artikel = artikel_lesen({"Kino Süd": self.export(*zeilen)})
         return [
             (nummer, None if pd.isna(gebinde) else gebinde, None if pd.isna(anzahl) else anzahl, e)
             for nummer, gebinde, anzahl, e in zip(
@@ -232,10 +223,10 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
                 self.info("gekauft in Flasche(n) zu 1 Liter"),
             ),
             [
-                ("910001", "Karton", 24.0, normalize.STUECK),
-                ("910002", "", None, normalize.STUECK),
-                ("910003", "Kasten", 20.0, normalize.STUECK),
-                ("910004", "Flasche", 1.0, normalize.LITER),
+                ("910001", "Karton", 24.0, STUECK),
+                ("910002", "", None, STUECK),
+                ("910003", "Kasten", 20.0, STUECK),
+                ("910004", "Flasche", 1.0, LITER),
             ],
         )
 
@@ -252,8 +243,8 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
                 self.info("gekauft in Karton zu 6 Stück(e)"),
             ),
             [
-                ("910001", "Karton", 24.0, normalize.STUECK),
-                ("910002", "Karton", 6.0, normalize.STUECK),
+                ("910001", "Karton", 24.0, STUECK),
+                ("910002", "Karton", 6.0, STUECK),
             ],
         )
 
@@ -273,8 +264,8 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
                 self.info(f"gekauft in {'K' * 150} zu 6 Stück(e)"),
             ),
             [
-                ("910001", "", None, normalize.STUECK),
-                ("910002", "K" * 150, 6.0, normalize.STUECK),
+                ("910001", "", None, STUECK),
+                ("910002", "K" * 150, 6.0, STUECK),
             ],
         )
 
@@ -293,8 +284,8 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
                 self.info("gekauft in  zu 0"),
             ),
             [
-                ("910001", "", 0.0, normalize.STUECK),
-                ("910002", "", 0.0, normalize.STUECK),
+                ("910001", "", 0.0, STUECK),
+                ("910002", "", 0.0, STUECK),
             ],
         )
 
@@ -309,8 +300,8 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
                 self.info("gekauft in Karton zu 2,5 kg"),
             ),
             [
-                ("910001", "Karton", 1000.0, normalize.GRAMM),
-                ("910002", "Karton", 2.5, normalize.KILOGRAMM),
+                ("910001", "Karton", 1000.0, GRAMM),
+                ("910002", "Karton", 2.5, KILOGRAMM),
             ],
         )
 
@@ -319,8 +310,11 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
         datei = self.export(
             self.artikel("910001", "Beispielartikel A"), self.info("gekauft in Karton zu 1.2.3 g")
         )
-        with self.assertRaises(LoaderError) as fang, self.assertLogs("scripts.loader") as protokoll:
-            get_artikel_und_warengruppen({"Kino Süd": datei})
+        with (
+            self.assertRaises(Lesefehler) as fang,
+            self.assertLogs("katalog.formats.winticket.loader") as protokoll,
+        ):
+            artikel_lesen({"Kino Süd": datei})
         self.assertEqual(
             str(fang.exception),
             "Artikel_Test.csv: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll.",
@@ -328,22 +322,20 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
         self.assertIn("1.2.3", protokoll.output[0])
 
     def test_rohes_xlsx_ergibt_dasselbe(self):
-        aus_csv, _ = get_artikel_und_warengruppen({"Kino Süd": compeso_csv()})
-        aus_xlsx, _ = get_artikel_und_warengruppen({"Kino Süd": compeso_xlsx()})
+        aus_csv = artikel_lesen({"Kino Süd": compeso_csv()})
+        aus_xlsx = artikel_lesen({"Kino Süd": compeso_xlsx()})
         self.assertTrue(aus_csv.astype(str).equals(aus_xlsx.astype(str)))
 
     def test_bereits_transformierte_datei_bleibt_unveraendert(self):
-        artikel, warengruppen = get_artikel_und_warengruppen({"Kino Süd": transformierte_csv()})
-        self.assertEqual(artikel.shape, (2, len(COLUMNS)))
+        artikel = artikel_lesen({"Kino Süd": transformierte_csv()})
+        self.assertEqual(artikel.shape, (2, len(SPALTEN)))
         self.assertFalse(artikel["warengruppe"].isna().any())
         self.assertEqual(artikel.loc[0, "gebinde"], "Karton")
-        self.assertEqual(len(warengruppen), 2)
+        self.assertEqual(artikel["einheit"].tolist(), [STUECK] * 2)
 
     def test_mehrere_haeuser_werden_zusammengefuehrt(self):
         """The same product in two houses stays twice. The houses separate them."""
-        artikel, _ = get_artikel_und_warengruppen(
-            {"Kino Süd": compeso_csv(), "Kino Nord": compeso_xlsx()}
-        )
+        artikel = artikel_lesen({"Kino Süd": compeso_csv(), "Kino Nord": compeso_xlsx()})
         self.assertEqual(
             artikel["artikelnummer"].tolist(),
             ["910001", "910002", "910003", "910001", "910002", "910003"],
@@ -351,22 +343,14 @@ class GetArtikelUndWarengruppenTests(SimpleTestCase):
         self.assertEqual(set(artikel["haus"]), {"Kino Süd", "Kino Nord"})
 
     def test_ohne_dateien(self):
-        with self.assertRaises(LoaderError):
-            get_artikel_und_warengruppen({})
+        with self.assertRaises(Lesefehler):
+            artikel_lesen({})
 
     def test_leere_datei(self):
         datei = io.BytesIO(b"Artikel;Lieferant\n")
         datei.name = "leer.csv"
-        with self.assertRaisesMessage(LoaderError, "enthält keine Zeilen"):
-            get_artikel_und_warengruppen({"Kino Süd": datei})
-
-    def test_dest_legt_die_ergebnisse_ab(self):
-        with tempfile.TemporaryDirectory() as ordner:
-            get_artikel_und_warengruppen({"Kino Süd": compeso_csv()}, dest=ordner)
-            self.assertTrue(os.path.isfile(os.path.join(ordner, "artikel_combined.csv")))
-            self.assertTrue(os.path.isfile(os.path.join(ordner, "warengruppe.csv")))
-            wieder = pd.read_csv(os.path.join(ordner, "artikel_combined.csv"), sep=";", dtype=str)
-            self.assertEqual(wieder["artikelnummer"].tolist(), ["910001", "910002", "910003"])
+        with self.assertRaisesMessage(Lesefehler, "enthält keine Zeilen"):
+            artikel_lesen({"Kino Süd": datei})
 
 
 def zeile(
@@ -375,10 +359,10 @@ def zeile(
     gebinde,
     anzahl,
     gruppe="01 Beispielwarengruppe A",
-    einheit=normalize.STUECK,
+    einheit=STUECK,
     haus="Kino Süd",
 ):
-    """A row of the finished article table, as 'COLUMNS' describes it.
+    """A row of the finished article table, as 'SPALTEN' describes it.
 
     'einheit' carries the id, 'einheit_roh' the word from the file. Both are
     on the same value here where the test does not distinguish them.
@@ -457,7 +441,7 @@ class DropLeereGebindeTests(SimpleTestCase):
     def test_was_stehen_bleibt(self):
         for fall, (zeilen, erwartet) in self.FAELLE.items():
             with self.subTest(fall):
-                gefiltert = drop_leere_gebinde(pd.DataFrame(zeilen, columns=COLUMNS))
+                gefiltert = drop_leere_gebinde(pd.DataFrame(zeilen, columns=SPALTEN))
                 uebrig = sorted(zip(gefiltert["name"], gefiltert["gebinde"], gefiltert["anzahl"]))
                 self.assertEqual(uebrig, sorted(erwartet))
 
@@ -474,152 +458,58 @@ class DropLeereGebindeTests(SimpleTestCase):
         )
         ohne_anzahl = io.BytesIO(inhalt.encode())
         ohne_anzahl.name = "haus_a.csv"
-        artikel, _ = get_artikel_und_warengruppen(
-            {"Kino Nord": ohne_anzahl, "Kino Süd": transformierte_csv()}
-        )
+        artikel = artikel_lesen({"Kino Nord": ohne_anzahl, "Kino Süd": transformierte_csv()})
         artikel_a = artikel[artikel["artikelnummer"] == "910001"]
         self.assertEqual(artikel_a["anzahl"].tolist(), ["24.0"])
-
-
-class CliQuellenTests(SimpleTestCase):
-    """The house name hangs on the file, not in a second list next to it."""
-
-    def parse(self, *argumente):
-        return get_parser().parse_args(["artikel", *argumente])
-
-    def test_haus_und_datei_werden_getrennt(self):
-        args = self.parse("Kino Nord=nord.xlsx", "Kino Ost=ost.csv")
-        self.assertEqual(args.quellen, [("Kino Nord", "nord.xlsx"), ("Kino Ost", "ost.csv")])
-
-    def test_leerzeichen_um_den_trenner_stoeren_nicht(self):
-        self.assertEqual(self.parse(" Kino Süd = sued.xlsx ").quellen, [("Kino Süd", "sued.xlsx")])
-
-    def test_gleichheitszeichen_im_pfad_bleibt_beim_pfad(self):
-        """Split at the first '='. House names contain none."""
-        self.assertEqual(
-            haus_und_datei("Kino West=/tmp/export=2026.csv"), ("Kino West", "/tmp/export=2026.csv")
-        )
-
-    def test_ohne_hausname_wird_abgewiesen(self):
-        for wert in ("nord.xlsx", "=nord.xlsx", "Kino Nord="):
-            with self.subTest(wert=wert), self.assertRaises(argparse.ArgumentTypeError):
-                haus_und_datei(wert)
-
-    def test_argparse_meldet_den_fehler_statt_abzustuerzen(self):
-        with self.assertRaises(SystemExit):
-            self.parse("nord.xlsx")
-
-    def test_quellen_werden_zum_dict_fuer_den_loader(self):
-        self.assertEqual(
-            quellen_je_haus([("Kino Nord", "a.xlsx"), ("Kino Süd", "e.xlsx")]),
-            {"Kino Nord": "a.xlsx", "Kino Süd": "e.xlsx"},
-        )
-
-    def test_dasselbe_haus_zweimal_ist_ein_vertipper(self):
-        """Without the check the dict would silently keep only the second file."""
-        with self.assertRaises(SystemExit):
-            quellen_je_haus([("Kino Nord", "a.xlsx"), ("Kino Nord", "b.xlsx")])
-
-
-class CliArtikelTests(SimpleTestCase):
-    """The run from the command line to the written file."""
-
-    def lauf(self, *argumente):
-        args = get_parser().parse_args(["artikel", *argumente])
-        args.func(args)
-
-    def test_zwei_haeuser_landen_beide_in_der_tabelle(self):
-        with tempfile.TemporaryDirectory() as ordner:
-            for haus in ("Kino Nord", "Kino Süd"):
-                with open(os.path.join(ordner, f"{haus}.csv"), "wb") as datei:
-                    datei.write(compeso_csv().getvalue())
-            ziel = os.path.join(ordner, "ausgabe")
-
-            self.lauf(
-                "-s",
-                ziel,
-                f"Kino Nord={os.path.join(ordner, 'Kino Nord.csv')}",
-                f"Kino Süd={os.path.join(ordner, 'Kino Süd.csv')}",
-            )
-            geschrieben = pd.read_csv(
-                os.path.join(ziel, "artikel_combined.csv"), sep=";", dtype=str
-            )
-
-        self.assertEqual(sorted(set(geschrieben["haus"])), ["Kino Nord", "Kino Süd"])
-
-    def test_unlesbare_datei_endet_mit_klartext(self):
-        with self.assertRaises(SystemExit) as fehler:
-            self.lauf("Kino Nord=gibtsnicht.xlsx")
-        self.assertIn("gibtsnicht.xlsx", str(fehler.exception))
-
-
-class ZahlenTests(SimpleTestCase):
-    """The scripts run without Django and carry the decimal rule a second time."""
-
-    def test_wie_dezimal_normalisieren(self):
-        for text in (
-            "1.234,5",
-            "1,234.5",
-            "1,5",
-            "1.5",
-            "1.000",
-            "1.000,00",
-            " 12 ",
-            "1 234,5",
-            "1\u00a0234,5",
-            "",
-            "1.2.3",
-        ):
-            with self.subTest(text=text):
-                self.assertEqual(normalize.zahl_normalisieren(text), dezimal_normalisieren(text))
 
 
 class NormalisierenTests(SimpleTestCase):
     """Compeso's words become the house's terms."""
 
+    def test_jede_einheit_des_katalogs_wird_erkannt(self):
+        """Without the units only a family carries: an export never brings a portion."""
+        aus_katalog = {kennung.value for kennung in Einheitenkennung} - set(NUR_FUER_FAMILIEN)
+        self.assertEqual(set(normalize.EINHEITEN.values()), aus_katalog)
+
     def test_jede_schreibweise_trifft_dieselbe_kennung(self):
         for wort in ("Gramm", "gramm", "GRAMM", " g ", "Gram"):
             with self.subTest(wort=wort):
-                self.assertEqual(normalize.einheitenkennung(wort), (normalize.GRAMM, False))
+                self.assertEqual(normalize.einheitenkennung(wort), (GRAMM, False))
 
     def test_was_keine_einheit_ist_wird_gezaehlt(self):
         """The unit column often holds a packaging. That is counted."""
         for wort in ("Becher", "Eimer", "Glas", "", None):
             with self.subTest(wort=wort):
                 kennung, geraten = normalize.einheitenkennung(wort)
-                self.assertEqual(kennung, normalize.STUECK)
+                self.assertEqual(kennung, STUECK)
                 self.assertTrue(geraten)
 
     def test_eine_erkannte_einheit_gilt_als_gelesen(self):
-        self.assertEqual(normalize.einheitenkennung("Liter"), (normalize.LITER, False))
+        self.assertEqual(normalize.einheitenkennung("Liter"), (LITER, False))
 
     def test_eine_kennung_bleibt_ihre_kennung(self):
         """An already normalised file can be read in again."""
-        self.assertEqual(
-            normalize.einheitenkennung(normalize.KILOGRAMM), (normalize.KILOGRAMM, False)
-        )
+        for kennung in (STUECK, GRAMM, KILOGRAMM, LITER, Einheitenkennung.MILLILITER.value):
+            with self.subTest(kennung=kennung):
+                self.assertEqual(normalize.einheitenkennung(kennung), (kennung, False))
 
     def test_ein_stueck_ist_kein_gebinde_sondern_das_einzelne(self):
         for bezeichnung in ("Kiste(n)", "Karton", "Stück(e)", "Sack(Säcke)"):
             with self.subTest(bezeichnung=bezeichnung):
-                self.assertEqual(
-                    normalize.gebindename(bezeichnung, "1", normalize.STUECK), normalize.EINZELN
-                )
+                self.assertEqual(normalize.gebindename(bezeichnung, "1", STUECK), EINZELN_NAME)
 
     def test_ein_liter_in_der_flasche_bleibt_ein_gebinde(self):
-        self.assertEqual(normalize.gebindename("Flasche(n)", "1", normalize.LITER), "Flasche")
+        self.assertEqual(normalize.gebindename("Flasche(n)", "1", LITER), "Flasche")
 
     def test_die_bezeichnung_wird_zum_hausbegriff(self):
         faelle = (("Kiste(n)", "Kasten"), ("POM", "BiB"), ("Karnister", "Kanister"))
         for bezeichnung, erwartet in faelle:
             with self.subTest(bezeichnung=bezeichnung):
-                self.assertEqual(
-                    normalize.gebindename(bezeichnung, "24", normalize.STUECK), erwartet
-                )
+                self.assertEqual(normalize.gebindename(bezeichnung, "24", STUECK), erwartet)
 
     def test_unbekanntes_bleibt_stehen(self):
         """Better an unfamiliar name than a wrong one. It can be changed in the plan."""
-        self.assertEqual(normalize.gebindename("Bündel", "12", normalize.STUECK), "Bündel")
+        self.assertEqual(normalize.gebindename("Bündel", "12", STUECK), "Bündel")
 
     def test_eine_unlesbare_anzahl_macht_kein_einzelstueck(self):
-        self.assertEqual(normalize.gebindename("Karton", "viele", normalize.STUECK), "Karton")
+        self.assertEqual(normalize.gebindename("Karton", "viele", STUECK), "Karton")

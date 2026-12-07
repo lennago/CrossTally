@@ -295,9 +295,9 @@ def in_datei(feld: str) -> str:
     """A field of an import file in English. Unknown stays as it is.
 
     The skeleton of the row stays German: "gekauft in Kiste(n) zu 24 Stück(e)"
-    is the format of the inventory management system, and 'scripts/transform.py'
-    reads it by the German word "zu". Only the designations next to it become
-    English.
+    is the format of the inventory management system, and
+    'katalog/formats/winticket/transform.py' reads it by the German word "zu".
+    Only the designations next to it become English.
     """
     gestrafft = feld.strip()
     # "Summe: 201 VK - Getränke - Zentral" closes a product group. The

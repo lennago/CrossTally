@@ -1,8 +1,8 @@
 """Import from the finished loader table.
 
-The table comes as 'scripts.loader' delivers it: seven columns, the count
-as float (the raw export brings "24,000", transform.py makes 24.0 of it),
-missing entries as NaN.
+The table comes as the format's loader delivers it ('formats.base.SPALTEN'),
+the count as float (the raw export brings "24,000", the transformation makes
+24.0 of it), missing entries as NaN.
 """
 
 from decimal import Decimal
@@ -16,13 +16,13 @@ from django.test.utils import CaptureQueriesContext
 
 from django_project.testing import jahresinventur
 from organisation.models import Bereich, Haus, Ort
-from scripts import normalize
 
 from .formats.winticket import WinTicket
 from .models import (
     Artikelstatus,
     Basiseinheit,
     Dimension,
+    Einheitenkennung,
     Erwartung,
     Gebinde,
     Hausartikel,
@@ -57,8 +57,8 @@ from .services import (
 )
 
 #: The ids as they stand in the table after normalisation.
-STUECK = normalize.STUECK
-LITER = normalize.LITER
+STUECK = Einheitenkennung.STUECK.value
+LITER = Einheitenkennung.LITER.value
 
 SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
 

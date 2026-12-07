@@ -1,7 +1,7 @@
 """Step 2 of the import: execute what is in the form."""
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -15,12 +15,15 @@ from ..models import (
     FAKTOR_HOECHSTENS,
     FAKTOR_MINDESTENS,
     GEBINDE_HOECHSTMENGE,
+    GEBINDE_STELLEN,
     GEFUEHRT,
+    MENGE_DOPPELT,
+    MENGE_ZU_GROSS,
+    MENGE_ZU_KLEIN,
     OHNE_WARENGRUPPE,
     Artikelstatus,
     Basiseinheit,
     Dimension,
-    Einheitenkennung,
     Gebinde,
     Hausartikel,
     Inventurart,
@@ -30,6 +33,8 @@ from ..models import (
     artikel_sperren,
     braucht_faktor,
     einheit_kurz,
+    faktor_gerundet,
+    gebindemengen_umrechnen,
     neue_art_ans_ende,
     umrechnung,
 )
@@ -43,7 +48,6 @@ from .base import (
     FEHLT,
     FUEHREND,
     GEBINDE,
-    GEBINDE_STELLEN,
     IGNORIEREN,
     INAKTIV,
     KONFLIKT,
@@ -204,7 +208,7 @@ def _gebinde_uebernehmen(
     The field is in the row's unit, the product carries its quantities in its
     own. If the house counts in a different dimension, only **additions** are
     made: the plan may then not have been able to show the product's packs
-    ('_gebinde_vorbelegen'), and what it did not show the field must not
+    ('pack_field.gebinde_vorbelegen'), and what it did not show the field must not
     retire.
 
     The same holds for a product the field was not filled for ('gebinde_von'):
@@ -250,21 +254,18 @@ def _gebinde_in_ware(
     """The pack field in the product's unit. What the column does not hold is reported and left out.
 
     The field checks its quantities in the row's unit. In the product's they
-    can grow past the column ("Sack = 20000" in kg is 20,000,000 g) or two of
-    them can round to the same quantity. Until 10/2026 the first ended under
-    PostgreSQL in a numeric overflow and the second at the unique index, both
-    on the error page, and the whole import was rolled back.
+    can still outgrow the column or fall together ('gebindemengen_umrechnen').
+    Until 10/2026 that ended on the error page, and the whole import was rolled back.
     """
     gebinde: dict[str, Decimal] = {}
-    for name, menge in zeile["gebinde"].items():
-        in_ware = (menge * faktor).quantize(GEBINDE_STELLEN, rounding=ROUND_HALF_UP)
+    for umgerechnet in gebindemengen_umrechnen(zeile["gebinde"], faktor):
         werte = {
             "nummer": zeile["artikelnummer"],
-            "name": name,
+            "name": umgerechnet.gebinde,
             "ware": wareneinheit.kurz,
-            "menge": menge_text(in_ware),
+            "menge": menge_text(umgerechnet.menge),
         }
-        if in_ware < GEBINDE_STELLEN:
+        if umgerechnet.grund == MENGE_ZU_KLEIN:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s weniger als %(menge)s. So klein "
@@ -272,7 +273,7 @@ def _gebinde_in_ware(
                 )
                 % (werte | {"menge": menge_text(GEBINDE_STELLEN)})
             )
-        elif in_ware >= GEBINDE_HOECHSTMENGE:
+        elif umgerechnet.grund == MENGE_ZU_GROSS:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s %(menge)s. Ein Gebinde fasst "
@@ -280,16 +281,16 @@ def _gebinde_in_ware(
                 )
                 % (werte | {"grenze": menge_text(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN)})
             )
-        elif (gleich := next((n for n, m in gebinde.items() if m == in_ware), None)) is not None:
+        elif umgerechnet.grund == MENGE_DOPPELT:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s dasselbe wie „%(gleich)s“ "
                     "(%(menge)s). Das Gebinde wurde übergangen."
                 )
-                % (werte | {"gleich": gleich})
+                % (werte | {"gleich": umgerechnet.wie})
             )
         else:
-            gebinde[name] = in_ware
+            gebinde[umgerechnet.gebinde] = umgerechnet.menge
     return gebinde
 
 
@@ -834,7 +835,7 @@ def faktor_behalten(
     if getippt and datei is not None and datei.dimension == eigene.dimension:
         kandidaten.append(getippt * eigene.faktor_zur_referenz / datei.faktor_zur_referenz)
     for faktor in kandidaten:
-        gerundet = faktor.quantize(FAKTOR_MINDESTENS, rounding=ROUND_HALF_UP)
+        gerundet = faktor_gerundet(faktor)
         # What the column holds: six places before the point, twelve after.
         if FAKTOR_MINDESTENS <= gerundet < FAKTOR_HOECHSTENS:
             return gerundet
@@ -859,10 +860,10 @@ def _gebinde_sichern(
     positions hang on a pack, and an inventory from the year before last
     should stay readable. An inactive one comes back as soon as its quantity
     is in the field again: the plan puts it there under its own name when
-    the file carries it, with a hint ('_gebindefeld'), and the report counts it.
+    the file carries it, with a hint ('pack_field._gebindefeld'), and the report counts it.
 
     Packs hang on the product and apply across all houses. The field
-    therefore shows everything the product carries ('_gebinde_vorbelegen').
+    therefore shows everything the product carries ('pack_field.gebinde_vorbelegen').
     Whoever takes something away here takes it away from all houses. The
     quantities here are already in the product's unit. With 'nur_ergaenzen'
     nothing is retired. With 'fremd' the field was not filled for this
@@ -935,7 +936,7 @@ def _gebinde_anlegen(
 ) -> None:
     """A quantity the product does not carry yet becomes a pack, under a name that is free.
 
-    The plan proposes a free name itself ('_gebindefeld'). Here it is needed
+    The plan proposes a free name itself ('pack_field._gebindefeld'). Here it is needed
     where the plan could not show the product's packs, or where someone
     typed a taken one. Until 10/2026 the pack was skipped if the name with
     its quantity was taken as well, and the quantity from the file was lost.
@@ -961,10 +962,8 @@ def _gebinde_anlegen(
 def _ist_einzeln(ware: Ware, name: str, menge: Decimal) -> bool:
     """Whether this pack is the loose single unit.
 
-    There is one only for piece goods and only for exactly one. A one-litre
-    bottle rightly carries its name. The import assigns the name itself
-    ('scripts.normalize'), whoever enters it by hand means the same.
+    Beside the core rule ('Gebinde.kann_einzeln_sein') only the name counts
+    here. The import assigns it itself ('formats.winticket.normalize'),
+    whoever enters it by hand means the same.
     """
-    return (
-        name == EINZELN_NAME and menge == 1 and ware.basiseinheit.kennung == Einheitenkennung.STUECK
-    )
+    return name == EINZELN_NAME and Gebinde.kann_einzeln_sein(menge, ware.basiseinheit)

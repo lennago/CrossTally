@@ -20,6 +20,7 @@ from organisation.models import Haus
 from .. import formats, services
 from ..formats import formatwahl
 from ..models import (
+    ARTIKELNAME_LAENGE,
     DIMENSION_JE_KENNUNG,
     FAKTOR_MINDESTENS,
     FAKTOR_NACHKOMMASTELLEN,
@@ -254,7 +255,9 @@ class ImportZeileForm(forms.Form):
     )
 
     artikelnummer = forms.CharField(widget=forms.HiddenInput)
-    name = forms.CharField(max_length=200, label=_("Bezeichnung"), widget=forms.HiddenInput)
+    name = forms.CharField(
+        max_length=ARTIKELNAME_LAENGE, label=_("Bezeichnung"), widget=forms.HiddenInput
+    )
     warengruppe = forms.CharField(required=False, widget=forms.HiddenInput)
     einheit = forms.CharField(required=False, widget=forms.HiddenInput)
     art = forms.ChoiceField(
@@ -290,7 +293,7 @@ class ImportZeileForm(forms.Form):
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
     neuer_ware = forms.CharField(
-        max_length=200,
+        max_length=ARTIKELNAME_LAENGE,
         required=False,
         label=_("Name des neuen"),
         widget=forms.TextInput(
@@ -381,8 +384,8 @@ class ImportZeileForm(forms.Form):
             feld = feld_als(self, "ware", GeteilteWarenwahl)
             feld.vorrat = warenvorrat
             # The names come from the formset, built once for all rows. Built
-            # here, a plan of 600 rows named 860 products 600 times over: twelve
-            # seconds for the preview (measured 2026-10-09).
+            # here, a plan of some hundred rows named every product once per
+            # row: several seconds for the preview (measured 2026-10-09).
             if warennamen is None:
                 warennamen = {pk: str(ware) for pk, ware in warenvorrat.items()}
             feld.widget = NurGewaehlteOption(
@@ -566,22 +569,18 @@ class ImportZeileForm(forms.Form):
 
     @property
     def warenschluessel(self) -> str | None:
-        """The product this row occupies, as a key for the comparison.
-
-        A chosen product counts by its primary key, a new one by its name: two
-        rows with the same new name mean the same product.
-        """
+        """The product this row occupies, as a key ('services.warenschluessel')."""
         daten = getattr(self, "cleaned_data", {})
         # Whoever comes back or is missing from the file brings their product
         # from the stock. The row's selection then does not count.
         if self.satz is not None and (
             daten.get("vorgehen") == services.ZURUECKHOLEN or daten.get("art") == services.FEHLT
         ):
-            return f"pk:{self.satz.ware_id}"
+            return services.warenschluessel(self.satz.ware_id, "")
         if gewaehlt := daten.get("ware"):
-            return f"pk:{gewaehlt.pk}"
+            return services.warenschluessel(gewaehlt.pk, "")
         if daten.get("name"):
-            return f"name:{services.warename(daten).lower()}"
+            return services.warenschluessel(None, services.warename(daten))
         return None
 
 
@@ -763,7 +762,8 @@ class BaseImportFormSet(forms.BaseFormSet):
                 )
                 continue
             gesehen[ware] = daten["artikelnummer"]
-            inhaber = belegt.get(int(ware[3:])) if ware.startswith("pk:") else None
+            nummer = services.ware_im_schluessel(ware)
+            inhaber = belegt.get(nummer) if nummer is not None else None
             if inhaber is not None and inhaber.pk != daten.get("vorhanden_pk"):
                 form.add_error(
                     feld,

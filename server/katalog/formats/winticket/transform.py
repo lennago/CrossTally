@@ -1,25 +1,11 @@
+"""The article stock list of one house as the article table of the contract ('base.SPALTEN')."""
+
 import pandas as pd
 
-from .normalize import einheitenkennung, gebindename, zahl_normalisieren
+from django_project.decimals import dezimal_normalisieren
 
-#: What makes up an article table. 'einheit' carries the id, no longer the
-#: word from the file.
-KERNSPALTEN = [
-    "artikelnummer",
-    "name",
-    "warengruppe",
-    "gebinde",
-    "anzahl",
-    "einheit",
-    "haus",
-]
-
-#: The word as it stood in the file. Only for the hint in the import plan
-#: when the unit had to be guessed.
-EINHEIT_ROH = "einheit_roh"
-
-COLUMNS = [*KERNSPALTEN, EINHEIT_ROH]
-
+from ..base import EINHEIT_ROH
+from .normalize import einheitenkennung, gebindename
 
 #: Stands in place of an article where a product group row ends the one above.
 GRUPPENGRENZE = -1
@@ -91,7 +77,7 @@ def transform_artikelbestandsliste(df: pd.DataFrame, haus: str) -> pd.DataFrame:
 
 
 def _anzahl(wert: object) -> float:
-    """The count of the info row, read as every other number ('zahl_normalisieren').
+    """The count of the info row, read as every other number ('dezimal_normalisieren').
 
     Until 10/2026 only the comma became a point: "1.000,00" broke off the
     import. A thousands point without decimal places ("1.000") stays one, as
@@ -100,7 +86,7 @@ def _anzahl(wert: object) -> float:
     """
     if not isinstance(wert, str):
         return float("nan")
-    return float(zahl_normalisieren(wert))
+    return float(dezimal_normalisieren(wert))
 
 
 def normalisieren(artikel: pd.DataFrame) -> pd.DataFrame:
@@ -122,14 +108,3 @@ def normalisieren(artikel: pd.DataFrame) -> pd.DataFrame:
     ]
     normalisiert["einheit"] = kennungen
     return normalisiert
-
-
-def main():
-    from .cli_parser import get_parser
-
-    args = get_parser().parse_args()
-    args.func(args)
-
-
-if __name__ == "__main__":
-    main()
