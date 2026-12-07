@@ -94,6 +94,18 @@ class VermerkVeraltet(ValidationError):
         self.gespeichert = gespeichert
 
 
+class OhneSollbestand(ValidationError):
+    """The tick "Target counts" where there is no target to take over.
+
+    Or where the inventory takes the difference by hand: then the target
+    has no say. Asked under the inventory's lock ('_neue_werte'), so a
+    switch in between is seen.
+    """
+
+    def __init__(self):
+        super().__init__(_("Ohne Sollbestand gibt es nichts zu übernehmen."))
+
+
 class NotizenVeraltet(ValidationError):
     """Rows of the check list left as stored. The rest is saved.
 
@@ -292,6 +304,7 @@ def _gespeicherte(inventur: Inventur, hausartikel_ids: Iterable[int]) -> dict[in
 
 def _neue_werte(
     inventur: Inventur,
+    hausartikel_id: int,
     gespeichert: Inventurnotiz | None,
     *,
     text: str | _Unveraendert = UNVERAENDERT,
@@ -303,7 +316,10 @@ def _neue_werte(
     """The sent fields new, the others as stored. Checked, not yet written.
 
     'inventur' is the locked row: whether it takes the difference by hand
-    is read where nobody can switch it in between.
+    is read where nobody can switch it in between. The same goes for the
+    tick: it needs a target that has a say, and none while the difference
+    is typed in. Until 12/2026 only the app asked that, before the lock, and
+    the check list of the website not at all.
     """
     if isinstance(differenz, Decimal) and not inventur.differenz_von_hand:
         raise ValidationError(
@@ -312,6 +328,11 @@ def _neue_werte(
                 "sich aus dem Sollbestand."
             )
         )
+    if soll_statt_ist is True and (
+        inventur.differenz_von_hand
+        or hausartikel_id not in inventur.wirksame_sollbestaende(nur=hausartikel_id)
+    ):
+        raise OhneSollbestand
     neuer_text = gespeichert.text if gespeichert else ""
     neuer_haken = gespeichert.soll_statt_ist if gespeichert else False
     neue_differenz = gespeichert.differenz if gespeichert else None
@@ -433,6 +454,7 @@ def vermerk_aendern(
         raise ValidationError(grund)
     werte = _neue_werte(
         gesperrt,
+        hausartikel_id,
         gespeicherte.get(hausartikel_id),
         text=text,
         soll_statt_ist=soll_statt_ist,
@@ -564,8 +586,9 @@ def _geaendertes_schreiben(
 ) -> tuple[list[int], dict[int, str], str | None]:
     """Writes what the rows changed. Back come the rows it left, and why.
 
-    Those someone else wrote in since, and those whose article takes no
-    remark here ('_ohne_vermerk'). One lock, one read and at most three
+    Those someone else wrote in since, those whose article takes no remark
+    here ('_ohne_vermerk') and those ticked without a target
+    ('OhneSollbestand'). One lock, one read and at most three
     writes for the whole page. Only where something changed, as before: a
     page that changed nothing does not wait for a closing and does not hear
     that it happened. With them comes the remarks' state the page carries
@@ -585,6 +608,7 @@ def _geaendertes_schreiben(
     )
     neu: dict[int, Werte] = {}
     veraltet: list[int] = []
+    ohne_soll: dict[int, OhneSollbestand] = {}
     for hausartikel_id, zeile in geaendert.items():
         if hausartikel_id in ohne_vermerk:
             continue
@@ -592,6 +616,7 @@ def _geaendertes_schreiben(
         try:
             neu[hausartikel_id] = _neue_werte(
                 gesperrt,
+                hausartikel_id,
                 gespeicherte.get(hausartikel_id),
                 text=text,
                 soll_statt_ist=haken,
@@ -601,7 +626,15 @@ def _geaendertes_schreiben(
             )
         except VermerkVeraltet:
             veraltet.append(hausartikel_id)
+        except OhneSollbestand as fehler:
+            # The row stays as stored, like one whose article takes no remark.
+            ohne_soll[hausartikel_id] = fehler
     _schreiben(gesperrt, gespeicherte, neu)
     if gesehen and bemerkungen is not None:
         bemerkungen = bemerkungsstand_wie(gesperrt, bemerkungen)
+    for pk, name in Hausartikel.objects.filter(pk__in=list(ohne_soll)).values_list("pk", "name"):
+        ohne_vermerk[pk] = _("„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert.") % {
+            "name": name,
+            "grund": " ".join(ohne_soll[pk].messages),
+        }
     return veraltet, ohne_vermerk, bemerkungen

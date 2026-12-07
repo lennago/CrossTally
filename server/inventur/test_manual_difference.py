@@ -29,7 +29,7 @@ from organisation.models import Bereich, Haus, Ort
 
 from .evaluation import familien_eines_laufs
 from .models import Inventur, Inventurstatus, Sollbestand, Sollgrund, Sollzeile
-from .services import ergebniszeilen, vermerk_aendern
+from .services import NotizenVeraltet, ergebniszeilen, notizen_speichern, vermerk_aendern
 from .test_views import gesehen
 
 STICHTAG = date(2026, 1, 31)
@@ -349,6 +349,48 @@ class VermerkAendern(DifferenzVonHand):
         )
         with self.assertRaises(ValidationError):
             vermerk_aendern(inventur, fremd.pk, text="geht nicht")
+
+
+class SollZaehlt(DifferenzVonHand):
+    """The tick needs a target, and none while the difference is typed in.
+
+    Asked by the service under the lock, for the app and the check list alike.
+    """
+
+    def test_ohne_sollbestand_nimmt_der_dienst_ihn_nicht(self):
+        inventur = self.inventur(von_hand=False)
+        with self.assertRaises(ValidationError):
+            vermerk_aendern(inventur, self.artikel.pk, soll_statt_ist=True)
+        self.assertFalse(inventur.notizen.exists())
+
+        Sollbestand.objects.create(
+            inventur=inventur, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        vermerk_aendern(inventur, self.artikel.pk, soll_statt_ist=True)
+        self.assertTrue(inventur.notizen.get().soll_statt_ist)
+
+    def test_bei_differenz_von_hand_nimmt_der_dienst_ihn_nicht(self):
+        inventur = self.inventur()
+        with self.assertRaises(ValidationError):
+            vermerk_aendern(inventur, self.artikel.pk, soll_statt_ist=True)
+        self.assertFalse(inventur.notizen.exists())
+
+    def test_die_pruefliste_laesst_die_zeile_liegen_und_speichert_die_andere(self):
+        """A page from before the target went away sends the tick. The other row is stored."""
+        inventur = self.inventur(von_hand=False)
+        with self.assertRaises(NotizenVeraltet) as fehler:
+            notizen_speichern(
+                inventur,
+                {self.artikel.pk: "mit Haken", self.anderer.pk: "ohne Haken"},
+                uebernahmen={self.artikel.pk},
+            )
+
+        self.assertEqual(fehler.exception.hausartikel_ids, [self.artikel.pk])
+        self.assertIn("Artikel C 0,33 Flasche", " ".join(fehler.exception.messages))
+        self.assertEqual(
+            dict(inventur.notizen.values_list("hausartikel_id", "text")),
+            {self.anderer.pk: "ohne Haken"},
+        )
 
 
 class DiePruefliste(DifferenzVonHand):

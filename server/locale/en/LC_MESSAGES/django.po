@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 22:20+0100\n"
+"POT-Creation-Date: 2026-12-07 08:40+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -921,25 +921,21 @@ msgstr ""
 msgid "Ob das Soll zählt, entscheidet eine Führungskraft."
 msgstr "Whether the target counts is decided by a manager."
 
-#: api/views/review.py:80
-msgid "Ohne Sollbestand gibt es nichts zu übernehmen."
-msgstr "Without a target stock there is nothing to take over."
-
-#: api/views/review.py:114
+#: api/views/review.py:110
 #, python-format
 msgid "Inzwischen steht dort „%(wert)s“. Deine Eingabe wurde nicht übernommen."
 msgstr "It now reads “%(wert)s”. Your entry was not taken over."
 
-#: api/views/review.py:144
+#: api/views/review.py:140
 msgid "Erwartet wird true oder false."
 msgstr "Expected is true or false."
 
-#: api/views/review.py:165
+#: api/views/review.py:161
 msgid ""
 "Ob die Differenz von Hand eingetragen wird, entscheidet eine Führungskraft."
 msgstr "Whether the difference is entered by hand is decided by a manager."
 
-#: api/views/review.py:182
+#: api/views/review.py:178
 msgid "Sperren und öffnen kann nur eine Führungskraft."
 msgstr "Only a manager can lock and open it."
 
@@ -1492,43 +1488,51 @@ msgstr ""
 "elsewhere in the meantime, for example in the counting app. The page now "
 "shows what is there. Please review and then close."
 
-#: inventur/closing/decisions.py:206 inventur/models/inventur.py:729
+#: inventur/closing/decisions.py:177
+msgid ""
+"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte "
+"prüfen und dann abschließen."
+msgstr ""
+"Not closed: it is not known which values you last saw. Please review and "
+"then close."
+
+#: inventur/closing/decisions.py:239 inventur/models/inventur.py:729
 msgid "Diese Inventur ist bereits abgeschlossen."
 msgstr "This inventory is already closed."
 
-#: inventur/closing/decisions.py:209 inventur/views/review.py:573
+#: inventur/closing/decisions.py:242 inventur/views/review.py:543
 #, python-format
 msgid ""
 "%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort."
 msgstr ""
 "%(inventur)s is not in the counting stage. It can only be closed from there."
 
-#: inventur/closing/decisions.py:428
+#: inventur/closing/decisions.py:459
 #, python-format
 msgid "„%(name)s“: %(hinderung)s"
 msgstr "“%(name)s”: %(hinderung)s"
 
-#: inventur/closing/decisions.py:434
+#: inventur/closing/decisions.py:465
 #, python-format
 msgid "„%(artikel)s“ an %(ort)s: %(hinderung)s"
 msgstr "“%(artikel)s” at %(ort)s: %(hinderung)s"
 
-#: inventur/closing/decisions.py:447
+#: inventur/closing/decisions.py:478
 #, python-format
 msgid "Sollbestand für „%(name)s“: %(meldungen)s"
 msgstr "Target stock for “%(name)s”: %(meldungen)s"
 
-#: inventur/closing/decisions.py:473
+#: inventur/closing/decisions.py:504
 #, python-format
 msgid "„%(name)s“: unbekannte Inventurart zum Wechseln."
 msgstr "“%(name)s”: unknown inventory type to switch to."
 
-#: inventur/closing/decisions.py:484
+#: inventur/closing/decisions.py:515
 #, python-format
 msgid "„%(name)s“: diese Inventur zählt die gewählte Art nicht."
 msgstr "“%(name)s”: this inventory does not count the chosen type."
 
-#: inventur/closing/decisions.py:495
+#: inventur/closing/decisions.py:526
 #, python-format
 msgid ""
 "„%(name)s“: Gilt die neue Inventurart nur für diesen Artikel oder für alle "
@@ -1537,7 +1541,7 @@ msgstr ""
 "“%(name)s”: does the new inventory type apply to this article only or to all "
 "articles of the product?"
 
-#: inventur/closing/decisions.py:503
+#: inventur/closing/decisions.py:534
 #, python-format
 msgid ""
 "%(haus)s hat „%(name)s“ in diesem Lauf für die ganze Ware nach „%(art)s“ "
@@ -2393,7 +2397,7 @@ msgstr "Only inactive or discontinued works here."
 msgid "Eine Notiz hat höchstens {max_length} Zeichen."
 msgstr "A note has at most {max_length} characters."
 
-#: inventur/services/notes.py:81 inventur/views/review.py:408
+#: inventur/services/notes.py:81 inventur/views/review.py:376
 msgid "Diese Inventur ist abgeschlossen."
 msgstr "This inventory is closed."
 
@@ -2401,7 +2405,11 @@ msgstr "This inventory is closed."
 msgid "Inzwischen hat jemand anderes diesen Eintrag geändert."
 msgstr "Somebody else has changed this entry in the meantime."
 
-#: inventur/services/notes.py:116
+#: inventur/services/notes.py:106
+msgid "Ohne Sollbestand gibt es nichts zu übernehmen."
+msgstr "Without a target stock there is nothing to take over."
+
+#: inventur/services/notes.py:128
 #, python-format
 msgid ""
 "Nicht gespeichert, weil inzwischen jemand anderes dort etwas eingetragen "
@@ -2410,7 +2418,7 @@ msgstr ""
 "Not saved because someone else has entered something there in the meantime: "
 "%(namen)s. Reloading shows what is there now."
 
-#: inventur/services/notes.py:221
+#: inventur/services/notes.py:233
 #, python-format
 msgid ""
 "Die Notiz zu „%(name)s“ hat mehr als %(anzahl)s Zeichen. Sie ist nicht "
@@ -2418,7 +2426,7 @@ msgid ""
 msgstr ""
 "The note on “%(name)s” has more than %(anzahl)s characters. It is not saved."
 
-#: inventur/services/notes.py:267
+#: inventur/services/notes.py:279
 #, python-format
 msgid ""
 "„%(name)s“ ist nicht zählbar. Eine Notiz, „Soll zählt“ oder eine Differenz "
@@ -2427,7 +2435,7 @@ msgstr ""
 "“%(name)s” is not countable. There is no note, “Target counts” or difference "
 "for it."
 
-#: inventur/services/notes.py:277
+#: inventur/services/notes.py:289
 #, python-format
 msgid ""
 "„%(name)s“ ist bei dieser Inventur nicht dran. Eine Notiz, „Soll zählt“ oder "
@@ -2436,7 +2444,7 @@ msgstr ""
 "“%(name)s” is not due at this inventory. There is no note, “Target counts” "
 "or difference for it here."
 
-#: inventur/services/notes.py:311
+#: inventur/services/notes.py:327
 msgid ""
 "Bei dieser Inventur wird die Differenz nicht von Hand eingetragen. Sie "
 "ergibt sich aus dem Sollbestand."
@@ -2444,9 +2452,14 @@ msgstr ""
 "In this inventory the difference is not entered by hand. It follows from the "
 "target stock."
 
-#: inventur/services/notes.py:425
+#: inventur/services/notes.py:446
 msgid "Dieser Artikel gehört nicht zum Haus der Inventur."
 msgstr "This article does not belong to the inventory's site."
+
+#: inventur/services/notes.py:636
+#, python-format
+msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
+msgstr "“%(name)s”: %(grund)s The row is not saved."
 
 #: inventur/services/target_by_hand.py:115
 msgid "Ein Artikel gehört nicht zu diesem Haus."
@@ -2683,19 +2696,11 @@ msgstr ""
 msgid "%(bezeichnung)s wurde gelöscht."
 msgstr "%(bezeichnung)s was deleted."
 
-#: inventur/views/review.py:83
-msgid ""
-"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. Bitte "
-"prüfen und dann abschließen."
-msgstr ""
-"Not closed: it is not known which values you last saw. Please review and "
-"then close."
-
-#: inventur/views/review.py:199
+#: inventur/views/review.py:167
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "This inventory is closed. The frozen result is shown here."
 
-#: inventur/views/review.py:337
+#: inventur/views/review.py:305
 msgid ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. Die "
 "Notizen sind gespeichert, die eingetragenen Differenzen nicht."
@@ -2703,20 +2708,20 @@ msgstr ""
 "In this inventory the difference is no longer entered by hand. The notes are "
 "saved, the differences entered are not."
 
-#: inventur/views/review.py:377
+#: inventur/views/review.py:345
 msgid "Notizen gespeichert."
 msgstr "Notes saved."
 
-#: inventur/views/review.py:404
+#: inventur/views/review.py:372
 msgid ""
 "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."
 msgstr "Notes not saved because the inventory has been closed in the meantime."
 
-#: inventur/views/review.py:427 templates/inventur/inventur_review.html:164
+#: inventur/views/review.py:395 templates/inventur/inventur_review.html:164
 msgid "Abgeschlossen wird aus der Zählung heraus. Sie läuft noch nicht."
 msgstr "Closing happens from the counting stage. It has not started yet."
 
-#: inventur/views/review.py:511
+#: inventur/views/review.py:481
 #, python-format
 msgid ""
 "Nicht gespeichert, weil die Differenz keine Zahl ist (höchstens drei "
@@ -2725,7 +2730,7 @@ msgstr ""
 "Not saved, because the difference is not a number (at most three decimal "
 "places): %(namen)s."
 
-#: inventur/views/review.py:565
+#: inventur/views/review.py:535
 #, python-format
 msgid ""
 "%(inventur)s ist schon abgeschlossen. Die übrigen Häuser schließt „Alle "
@@ -2734,15 +2739,15 @@ msgstr ""
 "%(inventur)s is already closed. “Close all” here in the run closes the other "
 "sites."
 
-#: inventur/views/run.py:60
+#: inventur/views/run.py:62
 msgid "Kein Stichtag."
 msgstr "No cut-off date."
 
-#: inventur/views/run.py:65
+#: inventur/views/run.py:67
 msgid "Zu diesem Tag gibt es keine Inventur."
 msgstr "There is no inventory on this day."
 
-#: inventur/views/run.py:184
+#: inventur/views/run.py:186
 #, python-format
 msgid ""
 "Im Lauf %(lauf)s ist noch nicht jede Inventur abgeschlossen. Gedruckt wird "
@@ -2751,12 +2756,12 @@ msgstr ""
 "Not every inventory in run %(lauf)s is closed yet. The frozen state is "
 "printed."
 
-#: inventur/views/run.py:258
+#: inventur/views/run.py:267
 #, python-format
 msgid "%(inventur)s: %(messages)s"
 msgstr "%(inventur)s: %(messages)s"
 
-#: inventur/views/run.py:301
+#: inventur/views/run.py:310
 #, python-format
 msgid ""
 "Nicht abgeschlossen: Für %(haeuser)s fehlt, welche Werte du gesehen hast. "
@@ -2765,7 +2770,7 @@ msgstr ""
 "Not closed: for %(haeuser)s it is not known which values you saw. Please "
 "review and then press “Close all” again."
 
-#: inventur/views/run.py:313
+#: inventur/views/run.py:322
 #, python-format
 msgid ""
 "Nicht abgeschlossen: In %(haeuser)s wurde seit dem Laden der Seite „Soll "
@@ -2776,7 +2781,7 @@ msgstr ""
 "%(haeuser)s since the page was loaded. It is shown now. Please review and "
 "then press “Close all” again."
 
-#: inventur/views/run.py:319
+#: inventur/views/run.py:328
 #, python-format
 msgid ""
 "Nicht abgeschlossen: In %(haeuser)s kamen seit dem Laden der Seite neue "
@@ -2787,25 +2792,25 @@ msgstr ""
 "page was loaded. They are shown now. Please review and then press “Close "
 "all” again."
 
-#: inventur/views/run.py:339 inventur/views/run.py:364
+#: inventur/views/run.py:348 inventur/views/run.py:373
 msgid "Abgeschlossen wird aus der Zählung heraus."
 msgstr "Closing happens from the counting stage."
 
-#: inventur/views/run.py:341 inventur/views/run.py:357
+#: inventur/views/run.py:350 inventur/views/run.py:366
 #, python-format
 msgid "Noch in der Vorbereitung: %(haeuser)s."
 msgstr "Still in preparation: %(haeuser)s."
 
-#: inventur/views/run.py:361
+#: inventur/views/run.py:370
 msgid "Offen ist keine Inventur mehr."
 msgstr "No inventory is open any more."
 
-#: inventur/views/run.py:419
+#: inventur/views/run.py:428
 #, python-format
 msgid "Im Lauf %(lauf)s ist keine Inventur mehr offen."
 msgstr "No inventory is open any more in run %(lauf)s."
 
-#: inventur/views/run.py:425
+#: inventur/views/run.py:434
 #, python-format
 msgid "Eine Inventur gelöscht: %(haeuser)s."
 msgid_plural "%(anzahl)s Inventuren gelöscht: %(haeuser)s."

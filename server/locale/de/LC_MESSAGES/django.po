@@ -968,9 +968,6 @@ msgstr ""
 msgid "Ob das Soll zählt, entscheidet eine Führungskraft."
 msgstr "Ob das Soll zählt, entscheidet eine Führungskraft."
 
-msgid "Ohne Sollbestand gibt es nichts zu übernehmen."
-msgstr "Ohne Sollbestand gibt es nichts zu übernehmen."
-
 msgid "Inzwischen steht dort „%(wert)s“. Deine Eingabe wurde nicht übernommen."
 msgstr "Inzwischen steht dort „%(wert)s“. Deine Eingabe wurde nicht übernommen."
 
@@ -1345,6 +1342,13 @@ msgstr ""
 "Nicht abgeschlossen: inzwischen wurde anderswo eine Notiz, „Soll zählt“ "
 "oder eine Differenz von Hand geändert, etwa in der Zähl-App. Die Seite "
 "zeigt jetzt, was dort steht. Bitte prüfen und dann abschließen."
+
+msgid ""
+"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
+"Bitte prüfen und dann abschließen."
+msgstr ""
+"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
+"Bitte prüfen und dann abschließen."
 
 msgid "Diese Inventur ist bereits abgeschlossen."
 msgstr "Diese Inventur ist bereits abgeschlossen."
@@ -1970,6 +1974,9 @@ msgstr "Diese Inventur ist abgeschlossen."
 msgid "Inzwischen hat jemand anderes diesen Eintrag geändert."
 msgstr "Inzwischen hat jemand anderes diesen Eintrag geändert."
 
+msgid "Ohne Sollbestand gibt es nichts zu übernehmen."
+msgstr "Ohne Sollbestand gibt es nichts zu übernehmen."
+
 msgid ""
 "Nicht gespeichert, weil inzwischen jemand anderes dort etwas eingetragen "
 "hat: %(namen)s. Neu laden zeigt, was jetzt dort steht."
@@ -2007,6 +2014,9 @@ msgstr ""
 
 msgid "Dieser Artikel gehört nicht zum Haus der Inventur."
 msgstr "Dieser Artikel gehört nicht zum Haus der Inventur."
+
+msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
+msgstr "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
 
 msgid "Ein Artikel gehört nicht zu diesem Haus."
 msgstr "Ein Artikel gehört nicht zu diesem Haus."
@@ -2203,13 +2213,6 @@ msgstr ""
 
 msgid "%(bezeichnung)s wurde gelöscht."
 msgstr "%(bezeichnung)s wurde gelöscht."
-
-msgid ""
-"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
-"Bitte prüfen und dann abschließen."
-msgstr ""
-"Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
-"Bitte prüfen und dann abschließen."
 
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
