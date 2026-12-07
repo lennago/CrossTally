@@ -516,6 +516,29 @@ class Fassungen(TestCase):
         kopie.betreiber = "Anderer"
         kopie.save()
 
+    def test_kopiert_und_geschuetzt_ist_jede_spalte_ausser_vier(self):
+        """A new field is copied and protected at "Standard" without a list to extend."""
+        spalten = {feld.name for feld in Erscheinungsbild._meta.concrete_fields}
+        self.assertEqual(
+            set(Erscheinungsbild.kopierte_felder()),
+            spalten - {"id", "name", "aktiv", "geaendert_am"},
+        )
+
+    def test_der_standard_vergleicht_bytes_nach_der_art_des_feldes(self):
+        """Any binary field is compared as bytes, whatever its name."""
+        standard = Erscheinungsbild.standard()
+        for feld in Erscheinungsbild._meta.concrete_fields:
+            if feld.name not in Erscheinungsbild.kopierte_felder():
+                continue
+            with self.subTest(feld=feld.name):
+                geladen = Erscheinungsbild.objects.get(pk=standard.pk)
+                # Same content, other type: 'memoryview' from the database, 'bytes' here.
+                wert = getattr(geladen, feld.name)
+                if isinstance(wert, memoryview):
+                    setattr(geladen, feld.name, bytes(wert))
+                geladen.full_clean()
+                geladen.save()
+
     def test_ohne_aktive_uebernimmt_der_standard(self):
         """After an old backup or the reset demo. Written once."""
         Erscheinungsbild.objects.all().delete()

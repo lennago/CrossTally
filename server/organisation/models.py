@@ -205,6 +205,9 @@ class Ort(models.Model):
 #: like "Not countable": on it hangs that it cannot be changed.
 STANDARD = "Standard"
 
+#: The refusal at "Standard", the same in the form ('clean') and past it ('save').
+STANDARD_BLEIBT = _("„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die ändern.")
+
 #: What the application is called as long as nobody gives it an own name. The
 #: build of the counting app carries the same ('vite.config.js'), Django swaps
 #: it when serving for the one from the active version.
@@ -419,25 +422,8 @@ class Erscheinungsbild(models.Model):
 
     objects = ErscheinungsbildManager()
 
-    #: What a copy takes along: everything except name, switch and timestamp.
-    KOPIERTE_FELDER = (
-        "anwendungsname",
-        "logo",
-        "icon_192",
-        "apple_touch_icon",
-        "favicon_32",
-        "icon_maskable_512",
-        "icon_maskable_192",
-        "hintergrund",
-        "betreiber",
-        "betreiber_kontakt",
-        "datenschutz_kontakt",
-        "rueckmeldeadresse",
-        "datenschutztext",
-        "datenschutztext_en",
-        "impressum",
-        "impressum_en",
-    )
+    #: Not taken along by a copy and free to change at "Standard": name, switch, timestamp.
+    EIGENE_FELDER = frozenset({"id", "name", "aktiv", "geaendert_am"})
 
     class Meta:
         verbose_name = _("Erscheinungsbild und Betreiber")
@@ -460,12 +446,7 @@ class Erscheinungsbild(models.Model):
         felder = kwargs.get("update_fields")
         if self.pk and self.ist_standard and (felder is None or set(felder) - {"aktiv"}):
             if self._abweichend_vom_gespeicherten():
-                raise ValidationError(
-                    _(
-                        "„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die "
-                        "ändern."
-                    )
-                )
+                raise ValidationError(STANDARD_BLEIBT)
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
@@ -493,20 +474,33 @@ class Erscheinungsbild(models.Model):
     def clean(self) -> None:
         """The standard stays as it was shipped. A copy is what gets changed."""
         if self.pk and self.ist_standard and self._abweichend_vom_gespeicherten():
-            raise ValidationError(
-                _("„Standard“ lässt sich nicht ändern. Bitte eine Kopie anlegen und die ändern.")
-            )
+            raise ValidationError(STANDARD_BLEIBT)
+
+    @classmethod
+    def kopierte_felder(cls) -> tuple[str, ...]:
+        """What a copy takes along and what stays fixed at "Standard": every column but four.
+
+        Read from the model, so a new field is copied and protected without a list to extend.
+        """
+        return tuple(
+            feld.name for feld in cls._meta.concrete_fields if feld.name not in cls.EIGENE_FELDER
+        )
 
     def _abweichend_vom_gespeicherten(self) -> bool:
-        gespeichert = Erscheinungsbild.objects.filter(pk=self.pk).values(*self.KOPIERTE_FELDER)
+        felder = self.kopierte_felder()
+        gespeichert = Erscheinungsbild.objects.filter(pk=self.pk).values(*felder)
         if not gespeichert:
             return False
         alt = gespeichert[0]
+        # The database hands bytes back as 'memoryview', the form sets 'bytes'.
+        binaer = {
+            feld.name for feld in self._meta.concrete_fields if isinstance(feld, models.BinaryField)
+        }
         return any(
             bytes(alt[feld] or b"") != bytes(getattr(self, feld) or b"")
-            if feld.startswith(("logo", "icon", "apple", "favicon"))
+            if feld in binaer
             else alt[feld] != getattr(self, feld)
-            for feld in self.KOPIERTE_FELDER
+            for feld in felder
         )
 
     @transaction.atomic
@@ -520,7 +514,7 @@ class Erscheinungsbild(models.Model):
     def kopie(self, name: str) -> Erscheinungsbild:
         """A new version with everything this one has. It is not active yet."""
         neu = Erscheinungsbild(name=name)
-        for feld in self.KOPIERTE_FELDER:
+        for feld in self.kopierte_felder():
             setattr(neu, feld, getattr(self, feld))
         neu.full_clean()
         neu.save()
