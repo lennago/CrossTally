@@ -1,12 +1,12 @@
-"""Signing in with a passkey (WebAuthn): options, checks and pages.
+"""Passkeys (WebAuthn): the questions, the checks of the answers, and the rules they share.
 
 The browser does the actual work. It asks the device for FaceID, Touch ID,
 Windows Hello or a security key and hands back a signature. The server only
 poses the question (a random challenge, bound to the domain) and checks the
-answer against the public key it has stored ('accounts.Passkey'). Six
-endpoints: options and check for registering, for signing in and for
-confirming. The library 'webauthn' (py_webauthn) does the parsing and the
-cryptography.
+answer against the public key it has stored ('accounts.Passkey'). The library
+'webauthn' (py_webauthn) does the parsing and the cryptography. The website's
+pages are in 'passkey_views.py', the app's endpoints in 'api/passkey.py', the
+decoy under '/admin/' in 'honeypot.py'. All of them check through here.
 
 **The domain is the key's address.** The RP id is the host of the request,
 without port, and the origin is scheme and host. A passkey made under one
@@ -20,57 +20,27 @@ knows its account, so signing in needs no user name. The device verifies the
 person every time (biometrics or PIN), also with a security key. A key
 without that is refused when it is registered.
 
-**The challenge lives in the session**, under one key each for signing in,
-registering and confirming: a browser runs one of each at a time, and the
-check removes it. It holds two minutes, as the app's ('GUELTIG_SEKUNDEN'), and so does the
-session of a visitor who is not signed in ('challenge_merken'). Nobody is
-signed in through 'authenticate()', hence past 'axes': there is nothing to
-guess here.
-
-**A new key needs the account's password**, asked before the browser's
-dialog ('PasskeyAnlegenOptionenView'), and so does removing one
-('PasskeyLoeschenView'). Here 'authenticate()' does check, so 'axes' counts a
-wrong one as at the sign-in.
-
-**Without a password one of the account's own keys confirms instead**, before
-a new key, before removing one and before a new address. Until 10/2026 such
-an account was asked nothing, and whoever found its session open, or a phone
-with its last access token, added a key of their own or pointed the address
-at another mailbox.
-The confirmation is the ceremony of signing in for an account already known
-('bestaetigen'): a question of its own that names the account's keys, and an
-answer signed by one of them, with the person verified. It holds
-'GUELTIG_SEKUNDEN' for every step in that time: in the session on the
-website ('BESTAETIGT'), signed in the app ('bestaetigung_signiert'). An
-account with neither a password nor a key confirms nothing. Only a password
-from the administration helps it on.
+**The challenge lives in the session** on the website, under one key each
+for signing in, registering and confirming: a browser runs one of each at a
+time, and the check removes it. It holds two minutes ('GUELTIG_SEKUNDEN'),
+and so does the session of a visitor who is not signed in ('challenge_merken').
+Nobody is signed in through 'authenticate()', hence past 'axes': there is
+nothing to guess here. What an account proves before a new key, before
+removing one and before a new address is in 'proof.py'.
 """
 
 import hashlib
 import json
 import re
 import time
-from collections.abc import Callable, Iterable
-from http import HTTPStatus
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
-from django.conf import settings
-from django.contrib import messages
-from django.contrib.auth import login
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core import signing
 from django.db import IntegrityError, transaction
-from django.db.models import Q
-from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, resolve_url
+from django.http import HttpRequest, JsonResponse
 from django.utils import formats, timezone, translation
-from django.utils.decorators import method_decorator
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
-from django.views import View
-from django.views.decorators.cache import never_cache
-from django.views.generic import TemplateView
 from webauthn import (
     generate_authentication_options,
     generate_registration_options,
@@ -87,16 +57,10 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 
-from django_project.middleware import im_hintergrund
-from django_project.mixin_bases import AnsichtBasis
-from django_project.roles import administratoren, administratoren_sperren, mit_passwort
 from organisation.models import Erscheinungsbild
 
-from .forms import LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY
 from .models import CustomUser, Passkey, Sitzung
-from .notification import passkey_melden
-from .proof import passwort_haelt
-from .sign_out import gesperrtes_konto, ueberall_abmelden
+from .sign_out import gesperrtes_konto
 
 # The refusals of signing in, shared with the decoy ('honeypot.py'). The same
 # words at both doors, or one request tells the two apart.
@@ -130,43 +94,13 @@ SITZUNGSSCHLUESSEL = "passkey_challenge"
 #: have served for a new key just as well.
 ANLEGESCHLUESSEL = "passkey_anlegen"
 
-#: A wrong password before a new key, the sentence of a new address ('EmailAendernForm').
-PASSWORT_FALSCH = gettext_lazy("Das Passwort stimmt nicht.")
-
-#: Sent without one, where the account has a password.
-PASSWORT_FEHLT = gettext_lazy("Bitte gib dein Passwort ein.")
-
 #: Under this key the session holds the open challenge of a confirmation. Its
 #: own, as registering has one: the question of signing in is open to anyone,
 #: and neither may answer for the other.
 BESTAETIGUNGSSCHLUESSEL = "passkey_bestaetigen"
 
-#: And under this one the confirmation itself: the account, and when its key signed.
-BESTAETIGT = "passkey_bestaetigt"
-
-#: The salt of the app's confirmation, its own: no challenge passes for one.
-BESTAETIGUNGSSALZ = "api.passkey.bestaetigung"
-
-#: A step of an account without a password that came without a confirmation.
-BESTAETIGUNG_FEHLT = gettext_lazy("Bitte bestätige zuerst mit einem deiner Passkeys.")
-
-#: One that came too late, for another account, or forged.
-BESTAETIGUNG_ABGELAUFEN = gettext_lazy(
-    "Die Bestätigung ist abgelaufen. Bitte bestätige noch einmal mit einem deiner Passkeys."
-)
-
-#: Neither a password nor a key: nothing confirms, and the person cannot help themselves.
-KEIN_PASSKEY = gettext_lazy(
-    "Dein Konto hat keinen Passkey, mit dem du bestätigen könntest. "
-    "Ein Administrator kann dir ein Passwort setzen."
-)
-
 #: The signature of a confirmation does not hold up. Signing in says 'FEHLGESCHLAGEN'.
 NICHT_BESTAETIGT = gettext_lazy("Die Bestätigung mit diesem Passkey ist fehlgeschlagen.")
-
-#: Under this key the session holds why a key was not removed, until the list shows
-#: it at the key's form ('PasskeyListeView').
-NICHT_ENTFERNT = "passkey_nicht_entfernt"
 
 #: Which store a key came from, by its AAGUID. A suggestion for the name,
 #: nothing more: the person may call the key what they like. The ids are
@@ -284,12 +218,6 @@ def fehler(text: str, status: int = 400) -> JsonResponse:
     return JsonResponse({"fehler": text}, status=status)
 
 
-def konto(request: HttpRequest) -> CustomUser:
-    benutzer = request.user
-    assert isinstance(benutzer, CustomUser)
-    return benutzer
-
-
 def gelesen(request: HttpRequest) -> dict:
     """The JSON body of the script, or an empty dict for anything else.
 
@@ -360,102 +288,6 @@ def anlegeoptionen(request: HttpRequest, benutzer: CustomUser):
             for passkey in Passkey.objects.filter(benutzer=benutzer)
         ],
     )
-
-
-def bestaetigung_merken(request: HttpRequest, benutzer: CustomUser) -> None:
-    """The website's confirmation, with its account and its time.
-
-    It holds 'GUELTIG_SEKUNDEN' for every step in that time and is not used
-    up: a dialog of the device broken off may be tried again, as a password
-    typed once stays in its field. The app's is not used up either, for it
-    is signed and stored nowhere ('bestaetigung_signiert'). Whoever wants to
-    use it within the two minutes needs this very session.
-    """
-    request.session[BESTAETIGT] = {"konto": benutzer.get_username(), "gefragt": time.time()}
-
-
-def bestaetigung_signiert(benutzer: CustomUser) -> str:
-    """The app's confirmation. It has no session, so the confirmation travels signed.
-
-    Only the device that confirmed reads it, in the answer to its signature.
-    A phone with nothing but a leftover access token gets none.
-    """
-    return signing.dumps(benutzer.get_username(), salt=BESTAETIGUNGSSALZ)
-
-
-def _unbestaetigt(benutzer: CustomUser, gegeben: bool) -> str:
-    """Why a step of an account without a password waits, as a sentence for the person."""
-    if not Passkey.objects.filter(benutzer=benutzer).exists():
-        return str(KEIN_PASSKEY)
-    return str(BESTAETIGUNG_ABGELAUFEN if gegeben else BESTAETIGUNG_FEHLT)
-
-
-def fehlende_bestaetigung(request: HttpRequest, benutzer: CustomUser) -> str:
-    """'' if the session holds a confirmation of this account, otherwise why the step waits.
-
-    Of this account and no other: whoever signs in as another one gets an
-    empty session from Django anyway.
-    """
-    wert = request.session.get(BESTAETIGT)
-    if (
-        isinstance(wert, dict)
-        and wert.get("konto") == benutzer.get_username()
-        and 0 <= time.time() - wert.get("gefragt", 0) <= GUELTIG_SEKUNDEN
-    ):
-        return ""
-    return _unbestaetigt(benutzer, BESTAETIGT in request.session)
-
-
-def fehlende_bestaetigung_der_app(token, benutzer: CustomUser) -> str:
-    """'' if the app sent a confirmation of this account in time, otherwise why the step waits."""
-    try:
-        name = signing.loads(str(token or ""), salt=BESTAETIGUNGSSALZ, max_age=GUELTIG_SEKUNDEN)
-    except signing.BadSignature, TypeError, ValueError:
-        name = None
-    if name == benutzer.get_username():
-        return ""
-    return _unbestaetigt(benutzer, bool(token))
-
-
-def fehlender_beweis(request: HttpRequest, benutzer: CustomUser, passwort) -> str:
-    """'' if the website may take a step that could take the account, otherwise why it waits.
-
-    The account's password, typed with the step. Without a usable password
-    the confirmation with one of its keys in the session ('fehlende_bestaetigung').
-    A new key and removing one ask the same, and so does a new address
-    ('EmailAendernForm'): a session does not say who sits at the device.
-    Called before any transaction, for 'passwort_haelt' hashes.
-    """
-    if not benutzer.has_usable_password():
-        return fehlende_bestaetigung(request, benutzer)
-    if not isinstance(passwort, str) or not passwort:
-        return str(PASSWORT_FEHLT)
-    if not passwort_haelt(request, benutzer, passwort):
-        return str(PASSWORT_FALSCH)
-    return ""
-
-
-def nimmt_den_letzten_weg(passkeys: Iterable[Passkey]) -> bool:
-    """Whether removing these passkeys leaves no administrator who can sign in.
-
-    Without one nobody gets into the administration any more, only
-    'manage.py changepassword' on the machine. The other direction, switching
-    the password off, the administration asks the same way
-    ('CustomUserAdmin.user_change_password'). Counted are the administrators
-    with a way in afterwards: a password they can type, or a passkey that
-    stays. Until 10/2026 every administrator counted, one without either too,
-    and each of two who sign in with a passkey only could remove the last one,
-    relying on the other. A selection over both in the administration did the
-    same at once.
-
-    Asked under 'administratoren_sperren', in the transaction that deletes:
-    otherwise two removals side by side each still see the other's key.
-    """
-    nummern = [passkey.pk for passkey in passkeys]
-    vorher = administratoren()
-    bleibende = Passkey.objects.exclude(pk__in=nummern).values("benutzer")
-    nachher = vorher.filter(mit_passwort() | Q(pk__in=bleibende))
-    return vorher.exists() and not nachher.exists()
 
 
 class PasskeyFehler(Exception):
@@ -651,221 +483,3 @@ def bestaetigen[T](
     signing in.
     """
     return anmelden(request, credential, challenge, merken, angemeldet=benutzer)
-
-
-class NurAngemeldet(LoginRequiredMixin, AnsichtBasis):
-    """'LoginRequiredMixin', but 'passkey.js' hears 401 and not the sign-in page.
-
-    'fetch' follows the redirect by itself, and the sign-in page answers 200.
-    Until 10/2026 the script took that page for the options and showed a
-    technical error. After the second step it reloaded as if the key were
-    stored. The text for the 401 stands in the page, in its language
-    ('components/passkey_script.html'): without a session the server no
-    longer knows the account's.
-    """
-
-    def handle_no_permission(self):
-        if im_hintergrund(self.request) and not self.request.user.is_authenticated:
-            return HttpResponse(status=HTTPStatus.UNAUTHORIZED)
-        return super().handle_no_permission()
-
-
-class PasskeyAnlegenOptionenView(NurAngemeldet, View):
-    """Step one of registering: the password, then what the browser needs to create a key.
-
-    The password is asked as before a new address ('EmailAendernForm'): a
-    session does not say who sits at the device. Until 10/2026 it sufficed,
-    and whoever found a browser open added a key of their own, which kept
-    working after the owner changed the password. An account without a
-    usable password has nothing to type. It confirms with one of its keys
-    first ('PasskeyBestaetigenView'), and the confirmation in the session
-    stands in for the password.
-
-    Asked before the browser's dialog, and the challenge goes into the
-    session only once the password or the confirmation held. The second step
-    takes no other ('ANLEGESCHLUESSEL'), so the challenge itself proves the
-    check.
-    """
-
-    def post(self, request):
-        benutzer = konto(request)
-        if grund := fehlender_beweis(request, benutzer, gelesen(request).get("passwort")):
-            return fehler(grund)
-        options = anlegeoptionen(request, benutzer)
-        challenge_merken(request, options.challenge, ANLEGESCHLUESSEL)
-        return als_json(options)
-
-
-class PasskeyAnlegenView(NurAngemeldet, View):
-    """Step two: the browser's answer becomes a stored key."""
-
-    def post(self, request):
-        daten = gelesen(request)
-        challenge = challenge_holen(request, ANLEGESCHLUESSEL)
-        if challenge is None:
-            return fehler(str(ABGELAUFEN))
-        try:
-            passkey = registrieren(
-                request,
-                konto(request),
-                daten.get("credential"),
-                challenge,
-                str(daten.get("name") or ""),
-            )
-        except PasskeyFehler as grund:
-            return fehler(str(grund))
-        passkey_melden(konto(request), passkey.name, angelegt=True)
-        messages.success(request, _("Passkey „%(name)s“ ist angelegt.") % {"name": passkey.name})
-        return JsonResponse({"ok": True})
-
-
-class PasskeyBestaetigenOptionenView(NurAngemeldet, View):
-    """Step one of a confirmation: the question, for the account's own keys only.
-
-    For an account without a usable password, before a new key or a new
-    address, where another account types its password. The challenge lies
-    under a key of its own ('BESTAETIGUNGSSCHLUESSEL'), so a question of
-    signing in or of registering answers nothing here, and the other way
-    round. Without a key there is nothing to ask ('KEIN_PASSKEY').
-    """
-
-    def post(self, request):
-        benutzer = konto(request)
-        if not Passkey.objects.filter(benutzer=benutzer).exists():
-            return fehler(str(KEIN_PASSKEY))
-        options = anmeldeoptionen(request, benutzer)
-        challenge_merken(request, options.challenge, BESTAETIGUNGSSCHLUESSEL)
-        return als_json(options)
-
-
-class PasskeyBestaetigenView(NurAngemeldet, View):
-    """Step two: the signature of one of the account's keys, noted in the session.
-
-    The checks are those of signing in ('bestaetigen'). The step that needs
-    the confirmation asks the session ('fehlende_bestaetigung').
-    """
-
-    def post(self, request):
-        daten = gelesen(request)
-        challenge = challenge_holen(request, BESTAETIGUNGSSCHLUESSEL)
-        if challenge is None:
-            return fehler(str(ABGELAUFEN))
-
-        def merken(benutzer: CustomUser) -> None:
-            bestaetigung_merken(request, benutzer)
-
-        try:
-            bestaetigen(request, konto(request), daten.get("credential"), challenge, merken)
-        except PasskeyFehler as grund:
-            return fehler(str(grund))
-        return JsonResponse({"ok": True})
-
-
-# Both doors of signing in say 'no-store' like the decoy under '/admin/'
-# ('honeypot.py') and like the login page. Until 10/2026 only the decoy did,
-# and one request told the two apart by their headers.
-@method_decorator(never_cache, name="dispatch")
-class PasskeyAnmeldenOptionenView(View):
-    """Step one of signing in: the challenge, without a user name."""
-
-    def post(self, request):
-        options = anmeldeoptionen(request)
-        challenge_merken(request, options.challenge)
-        return als_json(options)
-
-
-@method_decorator(never_cache, name="dispatch")
-class PasskeyAnmeldenView(View):
-    """Step two: the signature opens the account the key belongs to.
-
-    Signed in with the model backend, not through 'authenticate()': there is
-    no password to check, the signature is the proof. 'next' comes from the
-    login form, checked like Django checks it.
-    """
-
-    def post(self, request):
-        daten = gelesen(request)
-        challenge = challenge_holen(request)
-        if challenge is None:
-            return fehler(str(ABGELAUFEN))
-
-        def einlassen(benutzer: CustomUser) -> None:
-            login(request, benutzer, backend="django.contrib.auth.backends.ModelBackend")
-            # Saved here, under the account's lock. The middleware writes the
-            # account into the session only after the response, and a removal
-            # in between ended every session but this one, which did not name
-            # the account yet. One that comes after this and before the
-            # middleware leaves it nothing to save: Django answers 400
-            # ('SessionInterrupted'), and nobody is signed in.
-            request.session.save()
-
-        try:
-            anmelden(request, daten.get("credential"), challenge, einlassen)
-        except PasskeyFehler as grund:
-            return fehler(str(grund))
-        return JsonResponse({"weiter": self.ziel(request, str(daten.get("next") or ""))})
-
-    @staticmethod
-    def ziel(request: HttpRequest, gewuenscht: str) -> str:
-        if gewuenscht and url_has_allowed_host_and_scheme(
-            gewuenscht, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-        ):
-            return gewuenscht
-        return resolve_url(settings.LOGIN_REDIRECT_URL)
-
-
-class PasskeyListeView(LoginRequiredMixin, TemplateView):
-    """The keys of the account, to add to and to withdraw.
-
-    Under '/accounts/', like changing the password: counters get here too,
-    although the rest of the site is closed to them. A removal that was
-    refused left its reason in the session, and the key's form shows it once
-    ('NICHT_ENTFERNT').
-    """
-
-    template_name = "accounts/passkey_list.html"
-
-    def get_context_data(self, **kwargs):
-        abgelehnt = self.request.session.pop(NICHT_ENTFERNT, None)
-        if not isinstance(abgelehnt, dict):
-            abgelehnt = {}
-        return super().get_context_data(**kwargs) | {
-            "passkeys": Passkey.objects.filter(benutzer=konto(self.request)),
-            "abgelehnt": abgelehnt.get("passkey"),
-            "absage": abgelehnt.get("grund", ""),
-        }
-
-
-class PasskeyLoeschenView(LoginRequiredMixin, View):
-    """Withdraws one of the own keys. The device keeps its half and is simply unknown then.
-
-    Whoever signed in with it is signed out, on the website and in the app
-    ('sign_out.py'). This session stays: the person is sitting at it.
-
-    **Against the password, as a new key**, or without one against the
-    confirmation with one of the account's keys ('fehlender_beweis'). Until
-    10/2026 the session sufficed. Whoever found it open removed every key,
-    and the owner of an account without a password had no way in left, while
-    the session went on and gave the app a pair that renews itself
-    ('token_aus_sitzung'). Asked before the transaction: hashing under the
-    administrators' lock would hold every other removal as long. A refusal
-    goes back to the list and stands at the key's form.
-    """
-
-    def post(self, request, pk):
-        benutzer = konto(request)
-        get_object_or_404(Passkey, pk=pk, benutzer=benutzer)
-        if grund := fehlender_beweis(request, benutzer, request.POST.get("passwort")):
-            request.session[NICHT_ENTFERNT] = {"passkey": pk, "grund": grund}
-            return redirect("passkey_list")
-        with transaction.atomic():
-            administratoren_sperren()
-            passkey = get_object_or_404(Passkey, pk=pk, benutzer=benutzer)
-            if nimmt_den_letzten_weg([passkey]):
-                messages.error(request, LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY)
-                return redirect("passkey_list")
-            passkey.delete()
-            ueberall_abmelden(benutzer, ausser=request.session.session_key)
-        passkey_melden(benutzer, passkey.name, angelegt=False)
-        messages.success(request, _("Passkey „%(name)s“ ist entfernt.") % {"name": passkey.name})
-        return redirect("passkey_list")

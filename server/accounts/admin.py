@@ -20,6 +20,8 @@ from django_project.roles import (
     bleibt_administrator,
     ist_letzter_administrator,
     letzter_administrator_geht,
+    nimmt_den_letzten_weg,
+    passwort_abschalten_nimmt_den_letzten_weg,
 )
 
 from .email_change import (
@@ -47,7 +49,6 @@ from .notification import (
     passwort_melden,
     warnen_wenn_nicht_gesendet,
 )
-from .passkey import nimmt_den_letzten_weg
 from .password_forms import PasswortSetzenForm
 from .sign_out import ueberall_abmelden
 
@@ -314,8 +315,7 @@ class CustomUserAdmin(UserAdmin):
         administrator who can sign in, without a passkey, that would lock the
         administration for good, and nobody could set a new one (until 10/2026
         it went through). Asked and written under the same lock as removing a
-        passkey ('nimmt_den_letzten_weg'): until 10/2026 an administrator
-        without any way in still counted here as a second one.
+        passkey ('passwort_abschalten_nimmt_den_letzten_weg').
         """
         abschalten = request.method == "POST" and request.POST.get("usable_password") == "false"
         with transaction.atomic():
@@ -325,8 +325,7 @@ class CustomUserAdmin(UserAdmin):
             if (
                 abschalten
                 and konto_vorher is not None
-                and ist_letzter_administrator(konto_vorher)
-                and not konto_vorher.passkeys.exists()
+                and passwort_abschalten_nimmt_den_letzten_weg(konto_vorher)
             ):
                 self.message_user(request, LETZTER_ADMINISTRATOR_BEHAELT_PASSWORT, messages.ERROR)
                 return HttpResponseRedirect(

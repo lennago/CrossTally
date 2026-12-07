@@ -84,7 +84,7 @@ class SelbstAufDerWebsite(TestCase):
 
     def test_das_passwort_fragt_wie_jede_tuer(self):
         """Through 'passwort_haelt', so whatever guards it there guards this door too."""
-        with mock.patch("accounts.forms.passwort_haelt", return_value=False) as gefragt:
+        with mock.patch("accounts.proof.passwort_haelt", return_value=False) as gefragt:
             antwort = self.eintragen()
 
         self.assertContains(antwort, "Das Passwort stimmt nicht.")

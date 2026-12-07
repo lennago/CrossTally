@@ -9,10 +9,10 @@ from django_project.mail import mail_moeglich
 from django_project.mixin_bases import ModellformularBasis
 from django_project.roles import ist_administrator, ist_letzter_administrator
 
-from .email_change import adresse_vergeben, sofort
+from .email_change import ADRESSE_VERGEBEN, adresse_vergeben, neue_adresse_pruefen, sofort
 from .invitation import gueltig_fuer_tage
 from .models import CustomUser
-from .proof import passwort_haelt
+from .proof import fehlender_beweis
 
 HAUS_WIDGET = {"haeuser": forms.CheckboxSelectMultiple}
 
@@ -49,9 +49,6 @@ ADRESSE_NACH_BESTAETIGUNG = _(
 ADRESSE_NUR_SELBST = _(
     "Die Adresse ändert die Person selbst über das Kontomenü, oder ein Administrator."
 )
-
-#: An address in another spelling counts as the same.
-ADRESSE_VERGEBEN = _("Diese Adresse gehört schon zu einem anderen Konto.")
 
 #: An account deleted while its form was checked, on the site and in the administration.
 KONTO_GELOESCHT = _(
@@ -420,15 +417,9 @@ class EmailAendernForm(forms.Form):
     The password is asked because a session does not say who sits at the
     device. A browser left open would otherwise suffice to point the account
     at a stranger's mailbox, and "Forgot your password?" would do the rest.
-    Checked through 'passwort_haelt', so the lock of 'axes' counts here as at
-    the sign-in.
-
-    An account without a usable password has nothing to type. It confirms
-    with one of its passkeys first, on the same page, and until 10/2026 it
-    was asked nothing at all. The view says whether the confirmation holds
-    ('unbestaetigt', the sentence of 'accounts.passkey.fehlende_bestaetigung',
-    empty where it holds). The form cannot ask itself: that module imports
-    this one.
+    An account without a usable password confirms with one of its passkeys
+    first, on the same page. Both are the proof of 'proof.fehlender_beweis',
+    as before a new key.
     """
 
     email = forms.EmailField(label=_("Neue E-Mail-Adresse"), max_length=254)
@@ -439,30 +430,29 @@ class EmailAendernForm(forms.Form):
         help_text=_("Zur Sicherheit, damit niemand die Adresse ändert, der nur dein Gerät hat."),
     )
 
-    def __init__(self, *args, konto: CustomUser, request, unbestaetigt: str = "", **kwargs):
+    def __init__(self, *args, konto: CustomUser, request, **kwargs):
         super().__init__(*args, **kwargs)
         self.konto = konto
         self.request = request
-        self.unbestaetigt = unbestaetigt
         if not konto.has_usable_password():
             del self.fields["passwort"]
 
     def clean(self):
         super().clean()
-        if "passwort" not in self.fields and self.unbestaetigt:
-            raise ValidationError(self.unbestaetigt)
+        if "passwort" not in self.fields and (
+            grund := fehlender_beweis(self.request, self.konto, None)
+        ):
+            raise ValidationError(grund)
         return self.cleaned_data
 
     def clean_email(self) -> str:
         neu = self.cleaned_data["email"].strip()
-        if neu.casefold() == self.konto.email.casefold():
-            raise ValidationError(_("Das ist schon deine Adresse."))
-        if adresse_vergeben(neu, self.konto):
-            raise ValidationError(ADRESSE_VERGEBEN)
+        if grund := neue_adresse_pruefen(self.konto, neu):
+            raise ValidationError(grund)
         return neu
 
     def clean_passwort(self) -> str:
         wert = self.cleaned_data["passwort"]
-        if not passwort_haelt(self.request, self.konto, wert):
-            raise ValidationError(_("Das Passwort stimmt nicht."))
+        if grund := fehlender_beweis(self.request, self.konto, wert):
+            raise ValidationError(grund)
         return wert

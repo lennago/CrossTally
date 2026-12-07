@@ -26,7 +26,7 @@ would the question of another account whose password someone knows.
 a new address. The checks are the website's ('accounts.passkey.bestaetigen').
 Its challenge has a salt of its own and names the account
 ('BESTAETIGUNGSFRAGE'), and so has the confirmation it brings
-('accounts.passkey.BESTAETIGUNGSSALZ'): none of the four passes for another.
+('accounts.proof.BESTAETIGUNGSSALZ'): none of the four passes for another.
 The app sends the confirmation with the step, and it holds 'GUELTIG_SEKUNDEN'.
 
 The language of a refusal: for Django a call with a token is anonymous, so
@@ -60,23 +60,21 @@ from accounts.notification import passkey_melden
 from accounts.passkey import (
     ABGELAUFEN,
     GUELTIG_SEKUNDEN,
-    KEIN_PASSKEY,
     PasskeyFehler,
     anlegeoptionen,
     anmelden,
     anmeldeoptionen,
     bestaetigen,
-    bestaetigung_signiert,
-    nimmt_den_letzten_weg,
     registrieren,
 )
+from accounts.proof import KEIN_PASSKEY, bestaetigung_signiert
 from accounts.sign_out import (
     geltendes_token,
     gesperrtes_konto,
     paar_ausstellen,
     ueberall_abmelden,
 )
-from django_project.roles import administratoren_sperren
+from django_project.roles import administratoren_sperren, nimmt_den_letzten_weg
 
 from .models import Passkeyfrage
 from .permissions import IstAktiverBenutzer

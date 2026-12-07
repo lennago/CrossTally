@@ -64,7 +64,6 @@ from .notification import (
     passwort_melden,
     warnen_wenn_nicht_gesendet,
 )
-from .passkey import fehlende_bestaetigung
 from .password_forms import ErstesPasswortForm, PasswortAendernForm
 from .sign_out import gesperrtes_konto, ueberall_abmelden
 
@@ -291,8 +290,8 @@ class EmailAendernView(LoginRequiredMixin, FormView):
     can try again, unlike a change made on their account by someone else.
 
     An account without a usable password confirms with one of its passkeys
-    on this page first ('PasskeyBestaetigenView'). The form learns from here
-    whether that holds.
+    on this page first ('PasskeyBestaetigenView'). The form asks whether that
+    holds ('EmailAendernForm').
     """
 
     form_class = EmailAendernForm
@@ -302,14 +301,7 @@ class EmailAendernView(LoginRequiredMixin, FormView):
     def get_form_kwargs(self):
         konto = self.request.user
         assert isinstance(konto, CustomUser)
-        unbestaetigt = (
-            "" if konto.has_usable_password() else fehlende_bestaetigung(self.request, konto)
-        )
-        return super().get_form_kwargs() | {
-            "konto": konto,
-            "request": self.request,
-            "unbestaetigt": unbestaetigt,
-        }
+        return super().get_form_kwargs() | {"konto": konto, "request": self.request}
 
     def get_context_data(self, **kwargs):
         konto = self.request.user

@@ -34,6 +34,7 @@ from accounts.passkey import vorgeschlagener_name
 from django_project.testing import administrator, fuehrungskraft
 
 from . import passkey as passkey_modul
+from . import passkey_views, proof
 from .passkey import user_handle
 
 RP_ID = "testserver"
@@ -161,7 +162,7 @@ def bestaetigt(browser: Client, konto: CustomUser) -> None:
     ceremony itself is tested in 'BestaetigenOhnePasswort'.
     """
     sitzung = browser.session
-    sitzung[passkey_modul.BESTAETIGT] = {"konto": konto.get_username(), "gefragt": time.time()}
+    sitzung[proof.BESTAETIGT] = {"konto": konto.get_username(), "gefragt": time.time()}
     sitzung.save()
 
 
@@ -974,8 +975,8 @@ class EntfernenMitPasswort(PasskeyTests):
         """Hashing under the administrators' lock would hold every other removal as long."""
         folge = []
         echt_passwort, echt_sperre = (
-            passkey_modul.passwort_haelt,
-            passkey_modul.administratoren_sperren,
+            proof.passwort_haelt,
+            passkey_views.administratoren_sperren,
         )
 
         def passwort(*args):
@@ -987,8 +988,8 @@ class EntfernenMitPasswort(PasskeyTests):
             return echt_sperre()
 
         with (
-            mock.patch.object(passkey_modul, "passwort_haelt", side_effect=passwort),
-            mock.patch.object(passkey_modul, "administratoren_sperren", side_effect=sperre),
+            mock.patch.object(proof, "passwort_haelt", side_effect=passwort),
+            mock.patch.object(passkey_views, "administratoren_sperren", side_effect=sperre),
         ):
             self.entfernen(passwort=PASSWORT)
 

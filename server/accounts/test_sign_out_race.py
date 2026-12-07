@@ -30,8 +30,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts import passkey as website_passkey
-from accounts import sign_out
+from accounts import passkey_views, sign_out
 from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
 from accounts.test_passkey import Authenticator
@@ -227,7 +226,7 @@ class AbmeldenUndErneuernGleichzeitig(Nebeneinander):
         ergebnis = self.gleichzeitig(
             self.auf_der_website_entfernen,
             sign_out.alle_abmelden,
-            (website_passkey, "nimmt_den_letzten_weg"),
+            (passkey_views, "nimmt_den_letzten_weg"),
         )
 
         self.assertEqual(ergebnis["zuerst"].status_code, HTTPStatus.FOUND)
@@ -368,7 +367,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
         ergebnis = self.gleichzeitig(
             self.entfernen,
             lambda: self.in_der_app_anmelden(antwort),
-            (website_passkey, "ueberall_abmelden"),
+            (passkey_views, "ueberall_abmelden"),
         )
 
         self.assertEqual(ergebnis["zuerst"].status_code, HTTPStatus.FOUND)
@@ -386,7 +385,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
         ergebnis = self.gleichzeitig(
             self.entfernen,
             lambda: self.in_der_app_anmelden(antwort),
-            (website_passkey, "nimmt_den_letzten_weg"),
+            (passkey_views, "nimmt_den_letzten_weg"),
         )
 
         self.assertEqual(ergebnis["zuerst"].status_code, HTTPStatus.FOUND)
@@ -428,7 +427,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
     def test_eine_anmeldung_auf_der_website_wird_beendet(self):
         """The same on the website: the session of the sign-in ends with the removal."""
         browser, anmelden = self.auf_der_website()
-        ergebnis = self.gleichzeitig(anmelden, self.entfernen, (website_passkey, "login"))
+        ergebnis = self.gleichzeitig(anmelden, self.entfernen, (passkey_views, "login"))
 
         # 400 where the removal ended the session before the middleware saved
         # it once more ('SessionInterrupted'). Which comes first is left open.

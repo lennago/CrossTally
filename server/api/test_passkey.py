@@ -21,9 +21,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
 from accounts import passkey as website_passkey
-from accounts import sign_out
+from accounts import proof, sign_out
 from accounts.models import CustomUser, Passkey
-from accounts.passkey import bestaetigung_signiert, user_handle
+from accounts.passkey import user_handle
+from accounts.proof import bestaetigung_signiert
 from accounts.test_passkey import (
     BESTAETIGUNG_ABGELAUFEN,
     BESTAETIGUNG_FEHLT,
@@ -40,7 +41,6 @@ from accounts.test_passkey import (
 from accounts.test_token_bounds import ausgegeben
 from api import passkey as api_passkey
 from api.models import Passkeyfrage
-from api.serializers import account as konto_serializer
 
 from .passkey import SALZ
 from .tests import adresse
@@ -1115,7 +1115,7 @@ class EntfernenMitPasswort(APITestCase):
         """Hashing under the administrators' lock would hold every other removal as long."""
         folge = []
         echt_passwort, echt_sperre = (
-            konto_serializer.passwort_haelt,
+            proof.passwort_haelt,
             api_passkey.administratoren_sperren,
         )
 
@@ -1128,7 +1128,7 @@ class EntfernenMitPasswort(APITestCase):
             return echt_sperre()
 
         with (
-            mock.patch.object(konto_serializer, "passwort_haelt", side_effect=passwort),
+            mock.patch.object(proof, "passwort_haelt", side_effect=passwort),
             mock.patch.object(api_passkey, "administratoren_sperren", side_effect=sperre),
         ):
             self.assertEqual(self.entfernen(passwort="x").status_code, 204)

@@ -20,15 +20,15 @@ from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
-from accounts.email_change import adresse_vergeben
+from accounts.email_change import neue_adresse_pruefen
 from accounts.models import CustomUser
-from accounts.passkey import (
-    BESTAETIGUNG_FEHLT,
-    PASSWORT_FALSCH,
-    fehlende_bestaetigung_der_app,
-)
 from accounts.password_forms import passwort_speichern
-from accounts.proof import passwort_haelt
+from accounts.proof import (
+    BESTAETIGUNG_FEHLT,
+    fehlende_bestaetigung_der_app,
+    fehlender_beweis,
+    passwort_haelt,
+)
 from accounts.sign_out import gesperrtes_konto, neue_pruefen, paar_ausstellen
 from demo.state import ist_demobestand
 from django_project.mail import mail_moeglich
@@ -183,12 +183,9 @@ class PasswortOderPasskeySerializer(serializers.Serializer):
     """The password before a step that could take the account, or without one a passkey.
 
     A token does not say who holds the device. An account with a password
-    types it, checked through 'authenticate()', so the bolt of 'axes' counts.
-    An account without a usable password has nothing to type. It confirms
-    with one of its keys first ('passkey/bestaetigen/'), and the signed
-    confirmation comes along ('bestaetigung'). Until 10/2026 such an account
-    was asked nothing: a phone signed out by a removal added a key of its own
-    with its last access token, or pointed the address at another mailbox.
+    types it, an account without a usable password confirms with one of its
+    keys first ('passkey/bestaetigen/'), and the signed confirmation comes
+    along ('bestaetigung'). The rules are the website's ('accounts/proof.py').
     Shared by a new address, a new key and the removal of one ('api/passkey.py').
 
     The context carries the account ('konto') and **Django's** request, for
@@ -213,8 +210,8 @@ class PasswortOderPasskeySerializer(serializers.Serializer):
         self.fields.pop(ohne)
 
     def validate_passwort(self, wert: str) -> str:
-        if not passwort_haelt(self.context["request"], self.context["konto"], wert):
-            raise serializers.ValidationError(PASSWORT_FALSCH)
+        if grund := fehlender_beweis(self.context["request"], self.context["konto"], wert):
+            raise serializers.ValidationError(grund)
         return wert
 
     def validate_bestaetigung(self, wert: str | None) -> str | None:
@@ -234,14 +231,9 @@ class EmailAendernSerializer(PasswortOderPasskeySerializer):
     email = serializers.EmailField(max_length=254)
 
     def validate_email(self, wert: str) -> str:
-        konto = self.context["konto"]
         neu = wert.strip()
-        if neu.casefold() == konto.email.casefold():
-            raise serializers.ValidationError(_("Das ist schon deine Adresse."))
-        if adresse_vergeben(neu, konto):
-            raise serializers.ValidationError(
-                _("Diese Adresse gehört schon zu einem anderen Konto.")
-            )
+        if grund := neue_adresse_pruefen(self.context["konto"], neu):
+            raise serializers.ValidationError(grund)
         return neu
 
 

@@ -46,6 +46,12 @@ from .invitation import gueltig_fuer_tage
 from .models import Adresswechsel, CustomUser
 from .notification import Kontostand, aenderung_melden, senden, urheber
 
+#: An address in another spelling counts as the same.
+ADRESSE_VERGEBEN = _("Diese Adresse gehört schon zu einem anderen Konto.")
+
+#: The person's own new address that is no new one.
+SCHON_DEINE = _("Das ist schon deine Adresse.")
+
 #: Its own salt: a token of the invitation or of the reset opens nothing here,
 #: and neither does a link from before the row ('Adresswechsel'), which signed the change itself.
 SALZ = "accounts.email_change.Adresswechsel"
@@ -103,6 +109,19 @@ def sofort(konto: CustomUser) -> bool:
 def adresse_vergeben(email: str, konto: CustomUser) -> bool:
     """Whether another account carries this address, whatever its case."""
     return CustomUser.objects.filter(email__iexact=email).exclude(pk=konto.pk).exists()
+
+
+def neue_adresse_pruefen(konto: CustomUser, neu: str) -> str:
+    """'' if the account may take this address as its own new one, otherwise why not.
+
+    The same rules on the website ('EmailAendernForm') and in the app
+    ('EmailAendernSerializer'): not the present one, not another account's.
+    """
+    if neu.casefold() == konto.email.casefold():
+        return str(SCHON_DEINE)
+    if adresse_vergeben(neu, konto):
+        return str(ADRESSE_VERGEBEN)
+    return ""
 
 
 def vormerken(konto: CustomUser, neu: str, von: object | None = None) -> Adresswechsel | None:
