@@ -12,7 +12,6 @@ from django_project.mixin_bases import ModelAdminBasis
 
 from .forms import BaseRezepturkomponenteFormSet, RezepturartikelAdminForm
 from .models import (
-    GEFUEHRT,
     SICHTBAR,
     Artikel,
     Artikelstatus,
@@ -28,6 +27,8 @@ from .models import (
     Ware,
     Warengruppe,
     artikel_sperren,
+    hausartikel_deaktivieren,
+    hausartikel_einstellen,
     menge_kurz,
 )
 
@@ -335,11 +336,7 @@ class HausartikelAdmin(NurUeberDieSeite, VerwaltungSperrtZuerst, admin.ModelAdmi
 
     @admin.action(description=_("Ausgewählte Hausartikel auf inaktiv setzen"))
     def deaktivieren(self, request, queryset):
-        """Sets status and date together, because individually it would violate the constraint."""
-        jetzt = timezone.now()
-        anzahl = queryset.filter(status=Artikelstatus.AKTIV).update(
-            status=Artikelstatus.INAKTIV, gueltig_bis=jetzt, geaendert_am=jetzt
-        )
+        anzahl = hausartikel_deaktivieren(queryset)
         self.message_user(
             request,
             _("%(anzahl)s Hausartikel auf inaktiv gesetzt.") % {"anzahl": anzahl},
@@ -348,12 +345,7 @@ class HausartikelAdmin(NurUeberDieSeite, VerwaltungSperrtZuerst, admin.ModelAdmi
 
     @admin.action(description=_("Ausgewählte Hausartikel einstellen"))
     def einstellen(self, request, queryset):
-        """Individually instead of via 'update()': discontinued drops out of all counting lists."""
-        betroffen = queryset.filter(status__in=GEFUEHRT)
-        anzahl = 0
-        for artikel in betroffen.select_related("ware"):
-            artikel.einstellen()
-            anzahl += 1
+        anzahl = hausartikel_einstellen(queryset)
         self.message_user(
             request,
             _(

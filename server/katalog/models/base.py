@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     # Only for pyright: without the mypy plugin of the django-stubs, reverse
     # relations, '_id' columns and 'get_…_display' are unknown. Nothing of this
     # is loaded at runtime. The dependency direction of the apps stays as it is.
+    from django.db.models import QuerySet
     from django.db.models.fields.related_descriptors import RelatedManager
 
     from .artikel import Hausartikel
@@ -202,22 +203,12 @@ class AusHausartikeln(models.Model):
         return Artikelstatus.INAKTIV if inaktiv else Artikelstatus.EINGESTELLT
 
     def deaktivieren(self, zeitpunkt=None) -> int:
-        """Sets all active house articles to inactive and returns their number.
-
-        Via 'update()': inactive keeps expectations and slot, so there is
-        nothing to clean up that would require 'save()'.
-        """
-        jetzt = zeitpunkt or timezone.now()
-        return self.hausartikel.filter(status=Artikelstatus.AKTIV).update(
-            status=Artikelstatus.INAKTIV, gueltig_bis=jetzt, geaendert_am=jetzt
-        )
+        """Sets all active house articles to inactive and returns their number."""
+        return hausartikel_deaktivieren(self.hausartikel.all(), zeitpunkt)
 
     def einstellen(self) -> int:
-        """Discontinues all carried house articles one by one, so they leave the counting lists."""
-        betroffen = list(self.hausartikel.filter(status__in=GEFUEHRT))
-        for artikel in betroffen:
-            artikel.einstellen()
-        return len(betroffen)
+        """Discontinues all carried house articles, so they leave the counting lists."""
+        return hausartikel_einstellen(self.hausartikel.all())
 
     def status_setzen(self, status: str) -> list[str]:
         """Set all house articles active, inactive or discontinued.
@@ -319,3 +310,30 @@ AUSGESCHIEDEN = (Artikelstatus.EINGESTELLT, Artikelstatus.IGNORIERT)
 
 #: What appears in lists and counts at all: everything except "Not countable".
 SICHTBAR = (Artikelstatus.AKTIV, Artikelstatus.INAKTIV, Artikelstatus.EINGESTELLT)
+
+
+def hausartikel_deaktivieren(hausartikel: QuerySet[Hausartikel], zeitpunkt=None) -> int:
+    """Sets the active ones among them to inactive and returns their number.
+
+    For the pages of product and product group and for the bulk action of
+    the admin alike, so a rule added here reaches all of them. Via
+    'update()': inactive keeps expectations and slot, so there is nothing to
+    clean up that would require 'save()' ('Hausartikel.save'). Status and
+    date go together, because one alone would break the constraint.
+    """
+    jetzt = zeitpunkt or timezone.now()
+    return hausartikel.filter(status=Artikelstatus.AKTIV).update(
+        status=Artikelstatus.INAKTIV, gueltig_bis=jetzt, geaendert_am=jetzt
+    )
+
+
+def hausartikel_einstellen(hausartikel: QuerySet[Hausartikel]) -> int:
+    """Discontinues the carried ones among them and returns their number.
+
+    One by one instead of via 'update()': discontinued drops out of all
+    counting lists, and that cleaning up runs in 'save()'.
+    """
+    betroffen = list(hausartikel.filter(status__in=GEFUEHRT).select_related("ware"))
+    for artikel in betroffen:
+        artikel.einstellen()
+    return len(betroffen)
