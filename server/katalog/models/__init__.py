@@ -23,6 +23,8 @@ from .artikel import (
     zaehlpositionen_sperren,
 )
 from .base import (
+    ARTIKELNAME_LAENGE,
+    ARTIKELNUMMER_LAENGE,
     AUSGESCHIEDEN,
     GEFUEHRT,
     NICHT_ZAEHLBAR,
@@ -111,6 +113,8 @@ from .warenfamilie import UNVERAENDERT, Warenfamilie
 from .warengruppe import WARENGRUPPENNAME_LAENGE, Warengruppe
 
 __all__ = [
+    "ARTIKELNAME_LAENGE",
+    "ARTIKELNUMMER_LAENGE",
     "GANZE_WARE",
     "GEBINDENAME_LAENGE",
     "GEBINDE_HOECHSTMENGE",

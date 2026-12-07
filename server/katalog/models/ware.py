@@ -18,6 +18,7 @@ from django_project.renaming import umbenennen
 from organisation.models import Haus
 
 from .base import (
+    ARTIKELNAME_LAENGE,
     GEFUEHRT,
     OHNE_BEHAELTER,
     SICHTBAR,
@@ -111,7 +112,7 @@ class Ware(AusHausartikeln):
     out, 'save()' updates the house articles.
     """
 
-    name = models.CharField(max_length=200, unique=True, verbose_name=_("Name"))
+    name = models.CharField(max_length=ARTIKELNAME_LAENGE, unique=True, verbose_name=_("Name"))
     basiseinheit = models.ForeignKey(
         Basiseinheit,
         on_delete=models.PROTECT,

@@ -21,6 +21,15 @@ if TYPE_CHECKING:
 nur_ziffern = RegexValidator(r"^\d+$", _("Nur Ziffern erlaubt."))
 
 
+#: What the columns of an article number and of a designation hold: on the
+#: house article, on the product (a new one takes the article's name) and on
+#: the target rows of an inventory. The import checks against them before
+#: writing ('katalog.formats.base.zu_lang'). PostgreSQL rejects more ("value
+#: too long"), SQLite stores it.
+ARTIKELNUMMER_LAENGE = 20
+ARTIKELNAME_LAENGE = 200
+
+
 #: The source of a house article that exists only in this application: no
 #: system carries it, and it needs no number. The other sources are the ids
 #: from 'katalog.formats'.

@@ -23,6 +23,8 @@ from django.utils.translation import gettext as _
 from django_project.decimals import dezimal_normalisieren
 from django_project.labels import Beschriftung
 
+from ..models import ARTIKELNAME_LAENGE, ARTIKELNUMMER_LAENGE
+
 #: What makes up an article table. 'einheit' carries the id of
 #: 'Einheitenkennung', no longer the word from the file.
 KERNSPALTEN = [
@@ -46,11 +48,10 @@ SPALTEN = [*KERNSPALTEN, EINHEIT_ROH]
 #: point. PostgreSQL rejects more, and SQLite would accept it and fail when reading.
 HOECHSTMENGE = Decimal("1e9")
 
-#: What the columns of an article number and a designation hold, on the
-#: house article as on the target row of the inventory. PostgreSQL rejects
-#: more ("value too long"), SQLite stores it.
-NUMMER_LAENGE = 20
-NAME_LAENGE = 200
+#: What the columns of an article number and a designation hold. A format
+#: refuses longer ones with a message before anything is written.
+NUMMER_LAENGE = ARTIKELNUMMER_LAENGE
+NAME_LAENGE = ARTIKELNAME_LAENGE
 
 #: How much of a cell a message quotes: enough to find the row again.
 ZITAT_LAENGE = 60

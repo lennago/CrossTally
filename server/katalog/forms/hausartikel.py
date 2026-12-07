@@ -15,6 +15,7 @@ from django_project.validation import ganzzahl
 from organisation.models import Haus, Ort
 
 from ..models import (
+    ARTIKELNAME_LAENGE,
     FAKTOR_ZU_KLEIN,
     GANZE_WARE,
     GEFUEHRT,
@@ -64,7 +65,7 @@ class HausartikelForm(forms.ModelForm):
         widget=WarenAuswahl,
     )
     neuer_ware = forms.CharField(
-        max_length=200,
+        max_length=ARTIKELNAME_LAENGE,
         required=False,
         label=_("Bezeichnung"),
         help_text=_(

@@ -12,6 +12,7 @@ from django_project.form_fields import Dezimalfeld, auswahl, modellwahl
 from django_project.labels import Beschriftung
 
 from ..models import (
+    ARTIKELNAME_LAENGE,
     FAKTOR_MINDESTENS,
     FAKTOR_NACHKOMMASTELLEN,
     FAKTOR_STELLEN_GESAMT,
@@ -625,8 +626,8 @@ class WareAufteilenForm(AufteilenForm):
     """
 
     satz: Ware
-    name = forms.CharField(max_length=200, label=_("Name der bisherigen Ware"))
-    neuer_name = forms.CharField(max_length=200, label=_("Name der neuen Ware"))
+    name = forms.CharField(max_length=ARTIKELNAME_LAENGE, label=_("Name der bisherigen Ware"))
+    neuer_name = forms.CharField(max_length=ARTIKELNAME_LAENGE, label=_("Name der neuen Ware"))
     wandern = forms.ModelMultipleChoiceField(
         queryset=Hausartikel.objects.none(),
         required=False,

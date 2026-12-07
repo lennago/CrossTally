@@ -20,6 +20,8 @@ from django.utils.translation import pgettext_lazy
 from django_project.renaming import umbenennen
 
 from .base import (
+    ARTIKELNAME_LAENGE,
+    ARTIKELNUMMER_LAENGE,
     AUSGESCHIEDEN,
     GEFUEHRT,
     QUELLE_EIGEN,
@@ -245,7 +247,7 @@ def zaehlpositionen_sperren(
 class Artikel(models.Model):
     """Common core of house and recipe articles."""
 
-    name = models.CharField(max_length=200, verbose_name=_("Name"))
+    name = models.CharField(max_length=ARTIKELNAME_LAENGE, verbose_name=_("Name"))
     erstellt_am = models.DateTimeField(auto_now_add=True, verbose_name=_("erstellt am"))
     geaendert_am = models.DateTimeField(auto_now=True, verbose_name=_("zuletzt geändert am"))
 
@@ -410,7 +412,7 @@ class Hausartikel(Artikel):
         ),
     )
     artikelnummer = models.CharField(
-        max_length=20,
+        max_length=ARTIKELNUMMER_LAENGE,
         blank=True,
         help_text=_(
             "Die Nummer, unter der die Warenwirtschaft den Artikel führt. Leer bei einem "

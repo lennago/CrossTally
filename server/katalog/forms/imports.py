@@ -20,6 +20,7 @@ from organisation.models import Haus
 from .. import formats, services
 from ..formats import formatwahl
 from ..models import (
+    ARTIKELNAME_LAENGE,
     DIMENSION_JE_KENNUNG,
     FAKTOR_MINDESTENS,
     FAKTOR_NACHKOMMASTELLEN,
@@ -254,7 +255,9 @@ class ImportZeileForm(forms.Form):
     )
 
     artikelnummer = forms.CharField(widget=forms.HiddenInput)
-    name = forms.CharField(max_length=200, label=_("Bezeichnung"), widget=forms.HiddenInput)
+    name = forms.CharField(
+        max_length=ARTIKELNAME_LAENGE, label=_("Bezeichnung"), widget=forms.HiddenInput
+    )
     warengruppe = forms.CharField(required=False, widget=forms.HiddenInput)
     einheit = forms.CharField(required=False, widget=forms.HiddenInput)
     art = forms.ChoiceField(
@@ -290,7 +293,7 @@ class ImportZeileForm(forms.Form):
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
     neuer_ware = forms.CharField(
-        max_length=200,
+        max_length=ARTIKELNAME_LAENGE,
         required=False,
         label=_("Name des neuen"),
         widget=forms.TextInput(
