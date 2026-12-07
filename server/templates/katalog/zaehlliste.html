@@ -278,8 +278,7 @@
 
 {% block extra_scripts %}
 {% if reiter == "auswahl" %}
-{% include "components/script.html" with name="multi_select" %}
-{% include "components/script.html" with name="live_filter" %}
+{% include "components/list_filter_script.html" %}
 {% else %}
 {% include "components/sortable_script.html" %}
 {% include "components/script.html" with name="zaehlliste" %}

@@ -302,6 +302,12 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             self.assertIn('class="kopfleiste ', seite, f"{adresse}: Kopf klebt nicht")
         if ABBRECHEN.search(seite):
             self.assertIn('class="fussleiste ', seite, f"{adresse}: Knöpfe kleben nicht")
+        # The filter card brings its scripts in their order
+        # ('components/list_filter_script.html'). A form that gains a multiple
+        # selection would otherwise show a menu whose "All" does nothing.
+        if '<form method="get" class="card card-body bg-body-tertiary mb-3" data-filter>' in seite:
+            mehrfach, live = seite.find("js/multi_select.js"), seite.find("js/live_filter.js")
+            self.assertTrue(0 <= mehrfach < live, f"{adresse}: Skripte des Filters fehlen")
 
     def eigene_adressen(self):
         """Every own page as (name, address), with None as address where data is missing."""
