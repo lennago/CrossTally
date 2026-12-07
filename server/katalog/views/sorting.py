@@ -11,6 +11,7 @@ from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.views import View
 
+from django_project.middleware import im_hintergrund
 from django_project.validation import ganzzahl
 from django_project.views import zurueck_zu
 
@@ -153,6 +154,6 @@ class SortierenView(View):
         )
         if (neu := gewuenschte_reihenfolge(request, aktuell)) is not None:
             self.model.neu_sortieren(gruppe.pk, neu)
-        if request.headers.get("X-Requested-With") == "fetch" and not ist_verschiebung(request):
+        if im_hintergrund(request) and not ist_verschiebung(request):
             return HttpResponse(status=204)
         return HttpResponseRedirect(zurueck_zu(request, gruppe.get_absolute_url()))

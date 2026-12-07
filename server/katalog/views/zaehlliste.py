@@ -15,6 +15,7 @@ from django.views.generic import (
     TemplateView,
 )
 
+from django_project.middleware import im_hintergrund
 from django_project.navigation import HAEUSER, PfadMixin, Station
 from django_project.validation import ganzzahl
 from django_project.views import (
@@ -203,7 +204,7 @@ class ZaehllisteView(PfadMixin, TemplateView):
         """
         rohwert = request.POST.get("entfernen", "")
         zeilenknopf = bool(rohwert) or ist_verschiebung(request)
-        nebenbei = request.headers.get("X-Requested-With") == "fetch" and not zeilenknopf
+        nebenbei = im_hintergrund(request) and not zeilenknopf
         reiterwechsel = bool(request.POST.get("weiter"))
 
         formset = ZaehllisteFormSet(request.POST, prefix="zeilen", ort=self.ort)
