@@ -74,9 +74,15 @@ async function describe(job) {
     if (REVIEW_KINDS.has(job.kind)) return await reviewArticleName(job);
     const row = job.position == null ? null : await db.positions.get(job.position);
     if (!row) return "";
-    // The loose single unit by the app's own word, as in the form ('packName').
-    const parts = [row.artikel, packName(row.gebinde), row.ort?.name];
-    return parts.filter(Boolean).join(" · ");
+    return rowLabel(row);
+}
+
+/**
+ * A row as someone recognises it: article, pack and location. The loose
+ * single unit by the app's own word, as in the form ('packName').
+ */
+function rowLabel(row) {
+    return [row.artikel, packName(row.gebinde), row.ort?.name].filter(Boolean).join(" · ");
 }
 
 /**
@@ -179,9 +185,7 @@ export async function recordQuantityConflict(job, data) {
         id: uuid(),
         position: current.id,
         inventoryId: current.inventur_id,
-        label: [current.artikel, packName(current.gebinde), current.ort?.name]
-            .filter(Boolean)
-            .join(" · "),
+        label: rowLabel(current),
         mine,
         theirs: current.eingabemenge ?? null,
         // Named next to both numbers: the question is decided under pressure.

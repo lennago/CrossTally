@@ -198,3 +198,8 @@ export async function changeEmail(email, password) {
     const taken = currentMark();
     return await send("/email/", { email, ...(await freshProof(password, taken)) }, "POST", taken);
 }
+
+/** The account's name as the app shows it: the first name, else the user name, else "". */
+export function displayName(who) {
+    return who?.vorname || who?.benutzername || "";
+}

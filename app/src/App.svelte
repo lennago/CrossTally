@@ -13,7 +13,8 @@
      */
     import { onMount } from "svelte";
 
-    import { fetchMe, fromSession, isSignedIn, signOut } from "./services/api.js";
+    import { displayName, fetchMe, fromSession, isSignedIn, signOut } from "./services/api.js";
+    import { sameTarget } from "./services/draft_backup.js";
     import { remembered } from "./services/storage.js";
     import {
         fromAccount as themeFromAccount,
@@ -178,11 +179,7 @@
         counting.drafts.find(
             (entry) =>
                 !lockedIds.has(entry.inventoryId) &&
-                !(
-                    entry.inventoryId === inventoryId &&
-                    entry.locationId === locationId &&
-                    entry.articleId === articleId
-                ),
+                !sameTarget(entry, { inventoryId, locationId, articleId }),
         ),
     );
 
@@ -365,7 +362,7 @@
     <Header
         {title}
         {subtitle}
-        accountName={me?.vorname || me?.benutzername || t("header.account")}
+        accountName={displayName(me) || t("header.account")}
         {menuOpen}
         menu={() => (menuOpen = !menuOpen)}
         sync={() => (syncOpen = true)}

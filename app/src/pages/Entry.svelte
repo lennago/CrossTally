@@ -30,7 +30,7 @@
      */
     import { onDestroy, tick } from "svelte";
 
-    import { forgetDraft, saveDraft, savedDraft } from "../services/draft_backup.js";
+    import { forgetDraft, sameTarget, saveDraft, savedDraft } from "../services/draft_backup.js";
     import { detailText } from "../services/form_errors.js";
     import {
         addPack,
@@ -143,14 +143,7 @@
         if (leftBehind || !checked) return;
         const where = target;
         void forgetDraft(where);
-        counting.drafts = counting.drafts.filter(
-            (entry) =>
-                !(
-                    entry.inventoryId === where.inventoryId &&
-                    entry.locationId === where.locationId &&
-                    entry.articleId === where.articleId
-                ),
-        );
+        counting.drafts = counting.drafts.filter((entry) => !sameTarget(entry, where));
     });
 
     // In the tabs of the list ('inTabs'): onwards stays in the article's tab.

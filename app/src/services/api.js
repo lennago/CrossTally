@@ -23,6 +23,7 @@ export {
     confirmWithPasskey,
     confirmationHolds,
     createPasskey,
+    displayName,
     fetchMe,
     passkeys,
     removePasskey,

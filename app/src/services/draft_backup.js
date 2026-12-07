@@ -19,6 +19,11 @@ function keyFor({ inventoryId, locationId, articleId }) {
     return `${DRAFT_PREFIX}${inventoryId}/${locationId}/${articleId}`;
 }
 
+/** Whether two drafts belong to the same form: inventory, location and article. */
+export function sameTarget(left, right) {
+    return keyFor(left) === keyFor(right);
+}
+
 /**
  * 'target' says where the draft belongs: 'inventoryId', 'area',
  * 'locationId', 'articleId', plus 'label' for display. The area is there

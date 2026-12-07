@@ -1,5 +1,5 @@
 <script>
-    import { ForeignEntries, signIn, signInWithPasskey } from "../services/api.js";
+    import { ForeignEntries, displayName, signIn, signInWithPasskey } from "../services/api.js";
     import { detailText } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
     import { passkeysAvailable, wasCancelled } from "../services/passkey.js";
@@ -64,7 +64,7 @@
     }
 
     function nameOf(who) {
-        return who?.vorname || who?.benutzername || t("login.previous_account");
+        return displayName(who) || t("login.previous_account");
     }
 </script>
 
