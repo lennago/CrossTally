@@ -88,7 +88,7 @@ class ZaehlendeForm(forms.Form):
 
         Read on the locked row, as the switches do: the page looked at the
         status before, and a closing in between cleared the assignment
-        ('Inventur.abschliessen'). Until 10/2026 the chosen ones came back
+        ('Inventur.ergebnisse_einfrieren'). Until 10/2026 the chosen ones came back
         into the closed inventory although who counted is not kept. Locked
         as the closing locks it ('Inventur.gesperrt_lesen'): one of the two waits.
         """

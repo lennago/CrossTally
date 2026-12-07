@@ -26,7 +26,6 @@ from katalog.models import (
 from ..models import (
     Artentscheidung,
     Inventur,
-    Inventurstatus,
     Sollbestand,
     Sollherkunft,
 )
@@ -231,17 +230,8 @@ def abschliessen(
     nobody saw.
     """
     inventur = inventur.zum_abschluss_sperren()
-    # The status as it stands under the lock, not as the page loaded it: a
-    # second tab may have closed the inventory or taken it back into
-    # preparation in between (until 10/2026 a closing from preparation went
-    # through). A second click hears "already closed", not "new values".
-    if inventur.status == Inventurstatus.ABGESCHLOSSEN:
-        raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
-    if inventur.status != Inventurstatus.ZAEHLUNG:
-        raise ValidationError(
-            _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
-            % {"inventur": inventur}
-        )
+    # The status as it stands under the lock, not as the page loaded it.
+    inventur.abschluss_pruefen()
     if (warum := ungesehen(inventur, gesehen, bemerkungen)) is not None:
         raise warum
     klaerung = klaeren(inventur)
@@ -251,7 +241,7 @@ def abschliessen(
     soll_von_hand = _soll_setzen(inventur, klaerung, entscheidungen)
 
     bericht = Abschlussbericht(
-        eingefroren=inventur.abschliessen(soll_von_hand=soll_von_hand),
+        eingefroren=inventur.ergebnisse_einfrieren(soll_von_hand=soll_von_hand),
         soll_gesetzt=len(soll_von_hand),
     )
 
@@ -430,7 +420,7 @@ def _soll_setzen(
 ) -> dict[int, Decimal]:
     """Creates the target stocks chosen by hand and returns them per house article.
 
-    They come back because they **always apply** ('Inventur.abschliessen'): an
+    They come back because they **always apply** ('Inventur.ergebnisse_einfrieren'): an
     ordinary 'Sollbestand' had no say for annual goods counted only as an
     ingredient, and the answer would have no effect. 'update_or_create',
     because for exactly this case a row from the file may already be there.

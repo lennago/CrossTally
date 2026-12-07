@@ -210,6 +210,26 @@ class DieEingetrageneDifferenz(DifferenzVonHand):
         self.assertIsNone(ergebnis.sollbestand)
         self.assertEqual(ergebnis.differenz, Decimal("-3"))
 
+    def test_der_abschluss_liest_den_schalter_unter_der_sperre(self):
+        """Switched off after the object was loaded: frozen as the row stands, without it."""
+        inventur = self.inventur()
+        vermerk_aendern(inventur, self.artikel.pk, differenz=Decimal("-3"))
+        Inventur.objects.filter(pk=inventur.pk).update(differenz_von_hand=False)
+
+        inventur.abschliessen()
+
+        ergebnis = inventur.ergebnisse.get(hausartikel=self.artikel)
+        self.assertIsNone(ergebnis.differenz)
+        self.assertEqual(inventur.status, Inventurstatus.ABGESCHLOSSEN)
+
+    def test_aus_der_vorbereitung_wird_nichts_eingefroren(self):
+        inventur = self.inventur(status=Inventurstatus.VORBEREITUNG)
+
+        with self.assertRaises(ValidationError):
+            inventur.abschliessen()
+
+        self.assertFalse(inventur.ergebnisse.exists())
+
     def test_ein_ungezaehlter_artikel_mit_differenz_wird_eingefroren(self):
         """Nothing found, but the system books some: exactly the row that interests."""
         inventur = self.inventur()

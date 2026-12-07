@@ -688,7 +688,45 @@ class Inventur(models.Model):
 
     @transaction.atomic
     def abschliessen(self, zeitpunkt=None, soll_von_hand: dict[int, Decimal] | None = None) -> int:
+        """Locks the inventory and freezes it, without asking anyone ('ergebnisse_einfrieren').
+
+        For the demo and for tests. A page closes through
+        'inventur.closing.abschliessen', which compares what was seen and asks
+        its questions under the same lock. Two requests that both loaded the
+        open state must not both freeze: the second would run into the partial
+        index of the results. So the row read under the lock freezes, and this
+        object only takes over its new state.
+        """
+        frisch = self.zum_abschluss_sperren()
+        eingefroren = frisch.ergebnisse_einfrieren(zeitpunkt, soll_von_hand)
+        self.status, self.abgeschlossen_am = frisch.status, frisch.abgeschlossen_am
+        return eingefroren
+
+    def abschluss_pruefen(self) -> None:
+        """Closed is only from the count, and only once, asked of the row read under the lock.
+
+        A second tab may have closed the inventory or taken it back into
+        preparation in between (until 10/2026 a closing from preparation went
+        through). A second click hears "already closed", not "new values".
+        """
+        if self.status == Inventurstatus.ABGESCHLOSSEN:
+            raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
+        if self.status != Inventurstatus.ZAEHLUNG:
+            raise ValidationError(
+                _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
+                % {"inventur": self}
+            )
+
+    def ergebnisse_einfrieren(
+        self, zeitpunkt=None, soll_von_hand: dict[int, Decimal] | None = None
+    ) -> int:
         """Freezes a result per house article and clears the working data away.
+
+        'self' is the row read under 'zum_abschluss_sperren', in the same
+        transaction: everything is computed from it, the switch for the
+        difference by hand too. Until 12/2026 the model locked once more and
+        computed on the object it was called on, which the service had read
+        fresh but a direct caller not.
 
         The count positions, the target stocks and the assignment of the
         counters vanish in the process. The troubleshooting over the locations
@@ -718,14 +756,7 @@ class Inventur(models.Model):
         # The result points to the inventory, its module comes after this one.
         from .ergebnis import Inventurergebnis  # noqa: PLC0415
 
-        # Read fresh and locked, do not trust the object: two requests that
-        # both loaded the open state must not both freeze, because the second
-        # would run into the partial index of the results. The rows are locked
-        # as well, before anything is read ('zum_abschluss_sperren').
-        frisch = self.zum_abschluss_sperren()
-        if frisch.status == Inventurstatus.ABGESCHLOSSEN:
-            raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
-
+        self.abschluss_pruefen()
         jetzt = zeitpunkt or timezone.now()
         soll = self.wirksame_sollbestaende() | (soll_von_hand or {})
         ergebnisse = self._ergebnisse(self.mengen_je_hausartikel(), soll, jetzt)

@@ -402,7 +402,7 @@ class ZaehlendeView(SingleObjectMixin, View):
 
     @staticmethod
     def _abgeschlossen(request, inventur: Inventur):
-        """Closing cleared the assignment ('Inventur.abschliessen'), and nobody is added again."""
+        """Closing cleared the assignment ('Inventur.ergebnisse_einfrieren'), nobody is added."""
         messages.error(request, _("Eine abgeschlossene Inventur wird nicht mehr umbesetzt."))
         return redirect(inventur.get_absolute_url())
 

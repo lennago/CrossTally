@@ -699,6 +699,8 @@ class InventurAbschluss(InventurGrundlagen):
 
     def setUp(self):
         self.inv = self.inventur()
+        # Frozen is only from the count ('Inventur.abschluss_pruefen').
+        self.inv.zaehlung_starten()
         self.cola = self.ware("Artikel C 0,33")
         self.kasten = Gebinde.objects.create(
             ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
