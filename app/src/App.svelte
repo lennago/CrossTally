@@ -72,12 +72,26 @@
     $effect(() => {
         if (me?.anwendungsname) document.title = me.anwendungsname;
     });
-    let searchOpen = $state(false);
-    let menuOpen = $state(false);
-    let syncOpen = $state(false);
-    let passwordOpen = $state(false);
-    let emailOpen = $state(false);
-    let passkeysOpen = $state(false);
+    //: What lies over the page: "menu", "sync", "password", "email",
+    //: "passkeys", "search" or nothing. One at a time, so opening one closes
+    //: the others without each having to name them.
+    let overlay = $state(null);
+    /** Opens this one, or with nothing closes whatever is open. */
+    function show(which = null) {
+        overlay = which;
+    }
+
+    /**
+     * The account as the server described it, applied to the interface.
+     *
+     * Start, fresh answer and sign-in all go through here, so a new field the
+     * interface follows is added once.
+     */
+    function applyAccount(who) {
+        me = who;
+        themeFromAccount(who);
+        languageFromAccount(who);
+    }
     let holder = $state(null);
     $effect(() => setHolder(holder));
 
@@ -94,9 +108,7 @@
             go();
         }
         signedIn = me !== null || (await isSignedIn());
-        if (!me) me = await remembered("me");
-        themeFromAccount(me);
-        languageFromAccount(me);
+        applyAccount(me ?? (await remembered("me")));
         ready = true;
         if (signedIn) void refreshAccount();
     });
@@ -115,10 +127,7 @@
         await submitPendingTheme();
         await submitPendingLanguage();
         try {
-            const fresh = await fetchMe();
-            me = fresh;
-            themeFromAccount(fresh);
-            languageFromAccount(fresh);
+            applyAccount(await fetchMe());
         } catch (error) {
             // No network, then on the next start. A sign-in that no longer
             // applies, by contrast, leads to the login form right away instead
@@ -128,7 +137,7 @@
     }
 
     async function signOutAndBack() {
-        menuOpen = false;
+        show();
         // As soon as the storage is clear, before the server is asked
         // ('signOut'): whoever takes the device next sees the login form,
         // also while a poor connection keeps the request on its way.
@@ -331,7 +340,7 @@
 
     function chooseArticle(article) {
         holdKeyboard();
-        searchOpen = false;
+        show();
         // Whoever comes back should also see the article just counted. It
         // stands in the tab of its type. One this inventory does not count
         // stands in the first tab, and that is what the list opens then.
@@ -351,10 +360,8 @@
             // goes the same way, as on signing out. Until 10/2026 it showed until
             // the first sync.
             if (me?.id !== who.id) close();
-            me = who;
+            applyAccount(who);
             signedIn = true;
-            themeFromAccount(who);
-            languageFromAccount(who);
             go();
         }}
     />
@@ -363,9 +370,9 @@
         {title}
         {subtitle}
         accountName={displayName(me) || t("header.account")}
-        {menuOpen}
-        menu={() => (menuOpen = !menuOpen)}
-        sync={() => (syncOpen = true)}
+        menuOpen={overlay === "menu"}
+        menu={() => show(overlay === "menu" ? null : "menu")}
+        sync={() => show("sync")}
         refresh={() => refresh({ masterData: true, review: reviewing })}
     />
 
@@ -373,33 +380,17 @@
 
     <NavBar canGoBack={parts.length > 0} {cancellable} back={backFromHere} cancel={up} />
 
-    {#if menuOpen}
+    {#if overlay === "menu"}
         <AccountMenu
-            username={me?.benutzername}
+            {me}
             signOut={signOutAndBack}
             unsent={counting.pending + counting.quantityConflicts}
             sync={refresh}
-            changePassword={() => {
-                menuOpen = false;
-                passwordOpen = true;
-            }}
-            changeEmail={() => {
-                menuOpen = false;
-                emailOpen = true;
-            }}
-            managePasskeys={passkeysAvailable()
-                ? () => {
-                      menuOpen = false;
-                      passkeysOpen = true;
-                  }
-                : null}
-            privacy={me?.datenschutz !== false}
-            privacyUrl={me?.datenschutz_adresse || "/datenschutz/"}
-            legalNotice={me?.impressum === true}
-            legalNoticeUrl={me?.impressum_adresse || "/impressum/"}
-            feedbackAddress={me?.rueckmeldeadresse || ""}
+            changePassword={() => show("password")}
+            changeEmail={() => show("email")}
+            managePasskeys={passkeysAvailable() ? () => show("passkeys") : null}
             online={counting.online}
-            onclose={() => (menuOpen = false)}
+            onclose={() => show()}
         />
     {/if}
 
@@ -414,7 +405,7 @@
     {#if counting.quantityConflicts}
         <!-- A number waits for a decision. The small exclamation mark on the
              icon alone is overlooked, and until then the number is missing. -->
-        <button class="notice-button question" onclick={() => (syncOpen = true)}>
+        <button class="notice-button question" onclick={() => show("sync")}>
             {t("app.counted_by_other")} · <strong>{t("app.decide")}</strong>
         </button>
     {/if}
@@ -480,7 +471,7 @@
     {#if locationId !== null && articleId === null && !reviewing}
         <!-- Bottom right, within thumb's reach: count something nobody
              expected here. -->
-        <button class="add" onclick={() => (searchOpen = true)} aria-label={t("search.add")}>
+        <button class="add" onclick={() => show("search")} aria-label={t("search.add")}>
             <!-- Drawn instead of as a character: a "+" sits above or below the
                  centre depending on the font, because ascender and descender differ. -->
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -494,19 +485,15 @@
         </button>
     {/if}
 
-    {#if syncOpen}
-        <SyncDialog close={() => (syncOpen = false)} />
+    {#if overlay === "sync"}
+        <SyncDialog close={() => show()} />
     {/if}
 
-    {#if passwordOpen}
-        <PasswordDialog
-            username={me?.benutzername}
-            onsignedout={toLogin}
-            close={() => (passwordOpen = false)}
-        />
+    {#if overlay === "password"}
+        <PasswordDialog username={me?.benutzername} onsignedout={toLogin} close={() => show()} />
     {/if}
 
-    {#if emailOpen}
+    {#if overlay === "email"}
         <!-- An older state in the storage knows neither the address nor the
              two flags: then the dialog asks for the password and promises
              the mail, as with a server that has one. -->
@@ -517,29 +504,29 @@
             confirms={me?.mail !== false}
             changed={() => void refreshAccount()}
             onsignedout={toLogin}
-            close={() => (emailOpen = false)}
+            close={() => show()}
         />
     {/if}
 
-    {#if passkeysOpen}
+    {#if overlay === "passkeys"}
         <!-- An older state in the storage does not know whether the account
              has a password: then the dialog asks for it, as for one that has. -->
         <PasskeyDialog
             username={me?.benutzername}
             hasPassword={me?.hat_passwort !== false}
             onsignedout={toLogin}
-            close={() => (passkeysOpen = false)}
+            close={() => show()}
         />
     {/if}
 
-    {#if searchOpen}
+    {#if overlay === "search"}
         <ArticleSearch
             existing={articlesAt(counting.positions, locationId).map((entry) => entry.id)}
             all={counting.masterData?.artikel ?? []}
             types={counting.inventory?.inventurarten ?? []}
             allTypes={counting.masterData?.inventurarten ?? []}
             choose={chooseArticle}
-            close={() => (searchOpen = false)}
+            close={() => show()}
         />
     {/if}
 {/if}

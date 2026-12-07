@@ -48,30 +48,34 @@
     } from "../services/language.svelte.js";
     import { APP_VERSION } from "../services/version.svelte.js";
 
-    //: Whether the "Privacy" page exists. The administration can empty it, then
-    //: the menu would point into nothing. An old state without the entry has it.
-    //: Its address follows the server's language ('/datenschutz/' or
-    //: '/privacy/'), and the server names it when signing in. An old state
-    //: without the entry takes the German path.
-    //: The legal notice likewise, except that it exists only where the
-    //: administration wrote one. An old state without the entry has none.
-    //: The same holds for the address for feedback.
+    //: 'me' is the account as the server described it. The menu reads its
+    //: name and its links from there itself.
     let {
-        username,
+        me = null,
         signOut,
         unsent = 0,
         sync,
         changePassword,
         changeEmail,
         managePasskeys,
-        privacy = true,
-        privacyUrl = "/datenschutz/",
-        legalNotice = false,
-        legalNoticeUrl = "/impressum/",
-        feedbackAddress = "",
         online = true,
         onclose,
     } = $props();
+
+    let username = $derived(me?.benutzername);
+    //: Whether the "Privacy" page exists. The administration can empty it, then
+    //: the menu would point into nothing. An old state without the entry has it.
+    let privacy = $derived(me?.datenschutz !== false);
+    //: The address follows the server's language ('/datenschutz/' or
+    //: '/privacy/'), and the server names it when signing in. An old state
+    //: without the entry takes the German path.
+    let privacyUrl = $derived(me?.datenschutz_adresse || "/datenschutz/");
+    //: The legal notice likewise, except that it exists only where the
+    //: administration wrote one. An old state without the entry has none.
+    let legalNotice = $derived(me?.impressum === true);
+    let legalNoticeUrl = $derived(me?.impressum_adresse || "/impressum/");
+    //: The same holds for the address for feedback.
+    let feedbackAddress = $derived(me?.rueckmeldeadresse || "");
 
     let panel = $state(null);
 
