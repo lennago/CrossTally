@@ -113,6 +113,8 @@ class Ware(AusHausartikeln):
     out, 'save()' updates the house articles.
     """
 
+    hausartikel_feld = "ware"
+
     name = models.CharField(max_length=ARTIKELNAME_LAENGE, unique=True, verbose_name=_("Name"))
     basiseinheit = models.ForeignKey(
         Basiseinheit,

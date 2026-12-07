@@ -1,6 +1,9 @@
 """What all models of the catalog share: status, sort order and fixed names."""
 
-from typing import TYPE_CHECKING, cast
+import operator
+from collections.abc import Iterable
+from functools import reduce
+from typing import TYPE_CHECKING, ClassVar, cast
 
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -148,6 +151,9 @@ class AusHausartikeln(models.Model):
     house articles getting it.
     """
 
+    #: The path from the house article to the row ('ware' or 'warengruppe').
+    hausartikel_feld: ClassVar[str]
+
     # Created by Django at runtime. Only named here so pyright knows them.
     hausartikel: RelatedManager[Hausartikel]
     # Only on rows from 'mit_statuszahlen'. 'sammelstatus' asks with 'hasattr'.
@@ -201,6 +207,36 @@ class AusHausartikeln(models.Model):
         if aktiv or not (inaktiv or eingestellt):
             return Artikelstatus.AKTIV
         return Artikelstatus.INAKTIV if inaktiv else Artikelstatus.EINGESTELLT
+
+    @classmethod
+    def sammelstatus_bedingung(cls, status: Iterable[str]) -> models.Q | None:
+        """'sammelstatus' in SQL: the row stands in one of these statuses.
+
+        For the status filter of the lists, which cannot ask a property.
+        Both have to change together, and 'test_collected_status' compares
+        them for every combination. A row entirely **without** house articles
+        counts as active, not inactive: that is how it arises through the
+        form, and it would otherwise vanish from the list at the very moment
+        someone creates it. Ignored ones do not count. 'None' means: every
+        status, no restriction.
+        """
+        from .artikel import Hausartikel  # noqa: PLC0415  (that module imports this one)
+
+        gewaehlt = set(status)
+        if gewaehlt >= set(SICHTBAR):
+            return None
+        hausartikel = Hausartikel.objects.filter(
+            **{cls.hausartikel_feld: models.OuterRef("pk")}, status__in=SICHTBAR
+        )
+        hat_aktive = models.Exists(hausartikel.filter(status=Artikelstatus.AKTIV))
+        hat_inaktive = models.Exists(hausartikel.filter(status=Artikelstatus.INAKTIV))
+        hat_welche = models.Exists(hausartikel)
+        je_status = {
+            Artikelstatus.AKTIV: models.Q(hat_aktive) | ~hat_welche,
+            Artikelstatus.INAKTIV: models.Q(hat_inaktive) & ~hat_aktive,
+            Artikelstatus.EINGESTELLT: models.Q(hat_welche) & ~hat_aktive & ~hat_inaktive,
+        }
+        return reduce(operator.or_, (je_status[s] for s in je_status if s in gewaehlt))
 
     def deaktivieren(self, zeitpunkt=None) -> int:
         """Sets all active house articles to inactive and returns their number."""

@@ -67,32 +67,9 @@ STATUS_JE_AUSWAHL = {
 }
 
 
-def sammelstatus_bedingung(status: str, feld: str):
-    """The condition for a choice in the status filter, for product and product group.
-
-    Both stand like their liveliest house article ('AusHausartikeln.sammelstatus'):
-    active as soon as one is active. Discontinued if all are discontinued.
-    Otherwise inactive. Carried is what is not discontinued. 'feld' is the path
-    from the house article to the row ('ware' or 'warengruppe').
-
-    A row entirely **without** house articles counts as active, not inactive:
-    that is how it arises through the form, and it would otherwise vanish from
-    the list at the very moment someone creates it. Setting inactive is a
-    decision, not a state of not-yet. Ignored ones do not count.
-
-    'None' means: no restriction ("All").
-    """
-    if status == ALLE_STATUS:
-        return None
-    hausartikel = Hausartikel.objects.filter(**{feld: OuterRef("pk")}, status__in=SICHTBAR)
-    hat_aktive = Exists(hausartikel.filter(status=Artikelstatus.AKTIV))
-    hat_inaktive = Exists(hausartikel.filter(status=Artikelstatus.INAKTIV))
-    hat_welche = Exists(hausartikel)
-    return {
-        NUR_AKTIVE: hat_aktive | ~hat_welche,
-        NUR_INAKTIVE: hat_inaktive & ~hat_aktive,
-        NUR_EINGESTELLTE: hat_welche & ~hat_aktive & ~hat_inaktive,
-    }.get(status, hat_aktive | hat_inaktive | ~hat_welche)
+def _sammelstatus_der_wahl(modell: type[Ware] | type[Warengruppe], wahl: str) -> Q | None:
+    """A choice of the status filter as a condition ('AusHausartikeln.sammelstatus_bedingung')."""
+    return modell.sammelstatus_bedingung(STATUS_JE_AUSWAHL.get(wahl, GEFUEHRT))
 
 
 #: The choice in a family list for products entirely without family.
@@ -463,21 +440,12 @@ class WareFilterForm(MitFamilienbaum):
 
     @staticmethod
     def nach_status(queryset: QuerySet[Ware], daten: dict) -> QuerySet[Ware]:
-        """A product stands like its liveliest house article ('Ware.warenstatus').
-
-        Active as soon as one house carries it actively. Discontinued if all its
-        rows are discontinued. Otherwise inactive. Carried is what is not
-        discontinued.
-
-        A product entirely **without** house articles counts as active, not
-        inactive: that is how it arises through the form, and it would
-        otherwise vanish from the list at the very moment someone creates it.
-        Setting inactive is a decision, not a state of not-yet.
+        """A product stands like its liveliest house article ('AusHausartikeln.sammelstatus').
 
         Products from "Not countable" have no such status. Whether they appear
         is decided by the family filter alone.
         """
-        bedingung = sammelstatus_bedingung(daten.get("status") or "", "ware")
+        bedingung = _sammelstatus_der_wahl(Ware, daten.get("status") or "")
         if bedingung is None:
             return queryset
         return queryset.filter(bedingung | Q(warenfamilie__sammelt_ignorierte=True))
@@ -692,7 +660,7 @@ class WarengruppeFilterForm(ListenFilterForm):
     def filtern(self, queryset: QuerySet[Warengruppe], daten: dict) -> QuerySet[Warengruppe]:
         if begriff := daten.get("q", "").strip():
             queryset = queryset.filter(name__icontains=begriff)
-        bedingung = sammelstatus_bedingung(daten.get("status") or "", "warengruppe")
+        bedingung = _sammelstatus_der_wahl(Warengruppe, daten.get("status") or "")
         return queryset if bedingung is None else queryset.filter(bedingung)
 
 
