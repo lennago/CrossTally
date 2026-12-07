@@ -10,6 +10,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
+from django_project.locking import nach_nummer_sperren
 from katalog.formats import HOECHSTMENGE
 from katalog.models import (
     GEFUEHRT,
@@ -494,13 +495,10 @@ def zeilen_der_inventuren_sperren(nummern: Iterable[int]) -> None:
 
     The rows of all of them in one query, by number: merging a product locks
     its rows by number too, across inventories ('katalog.models.zaehlpositionen_sperren').
-    Locked one inventory after the other, the two could wait for each other.
-    Not by 'Meta.ordering': that joins the nullable pack, and PostgreSQL
-    refuses to lock the nullable side of an outer join.
+    Locked one inventory after the other, the two could wait for each other
+    ('django_project.locking.nach_nummer_sperren').
     """
-    list(
-        Zaehlposition.objects.select_for_update()
-        .filter(inventur_id__in=sorted(set(nummern)))
-        .order_by("pk")
-        .values_list("pk", flat=True)
+    nach_nummer_sperren(
+        Zaehlposition.objects.filter(inventur_id__in=sorted(set(nummern))),
+        ohne_schluessel=False,
     )

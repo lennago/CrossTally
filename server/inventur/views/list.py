@@ -4,7 +4,7 @@ from itertools import groupby
 
 from django.contrib import messages
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
@@ -171,15 +171,9 @@ class InventurDeleteView(NurMitRueckfrage, DeleteView):
             # Read under the lock, not as the page loaded it: an inventory
             # closed in the meantime keeps its frozen results. The closing
             # locks the same row (until 10/2026 it went along). Without the
-            # key, as the closing and a new row of the app lock it: a merge
-            # of products that touched rows of this inventory twice checks
-            # their keys against it at its commit. With 'FOR UPDATE' that
-            # merge waited here while the delete waited for its rows, and
-            # PostgreSQL broke one of the two off (until 10/2026). The delete
-            # takes the full lock itself, at its end.
-            frisch = get_object_or_404(
-                Inventur.objects.select_for_update(no_key=True), pk=self.object.pk
-            )
+            # key, as every writer locks it ('Inventur.gesperrt_lesen'). The
+            # delete takes the full lock itself, at its end.
+            frisch = Inventur.gesperrt_lesen(self.object.pk)
             if not frisch.laeuft:
                 messages.error(
                     self.request,

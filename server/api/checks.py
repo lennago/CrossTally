@@ -10,7 +10,6 @@ from django.core.exceptions import ValidationError as ModellFehler
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
-from rest_framework.generics import get_object_or_404
 
 from inventur.models import Inventur, Inventurstatus, Zaehlposition
 from katalog.models import (
@@ -215,18 +214,12 @@ def zaehlbar_unter_sperre(inventur: Inventur) -> Inventur:
     weighing needs no such lock: it locks its row, and the closing locks
     every row before it reads ('Inventur.zum_abschluss_sperren'). Called
     inside 'transaction.atomic()'. The lock is a no-op under SQLite, as in
-    'vermerk_aendern'.
-
-    'FOR NO KEY UPDATE' and not 'FOR UPDATE': it keeps every other writer of
-    the inventory waiting all the same, but not the check of a foreign key
-    that points to it. A merge or a split that touches a row twice checks
-    every key of that row at its commit, the inventory's too. Under
-    'FOR UPDATE' a new row that waited for the merge's article
-    ('katalog.models.artikel_sperren') held the inventory against it, and
-    the two waited for each other until PostgreSQL broke one off (until
-    10/2026, a server error in the app).
+    'vermerk_aendern'. Without the key ('Inventur.gesperrt_lesen'): under
+    'FOR UPDATE' a new row that waited for a merge's article
+    ('katalog.models.artikel_sperren') held the inventory against the
+    merge's check of its keys (until 10/2026, a server error in the app).
     """
-    frisch = get_object_or_404(Inventur.objects.select_for_update(no_key=True), pk=inventur.pk)
+    frisch = Inventur.gesperrt_lesen(inventur.pk)
     pruefe_zaehlbar(frisch)
     return frisch
 

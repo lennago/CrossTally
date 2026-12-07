@@ -9,7 +9,6 @@ from typing import NamedTuple
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import BooleanField, ExpressionWrapper, Q
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -199,19 +198,12 @@ def _gesperrt(inventur: Inventur, pruefen: Callable[[Inventur], object] | None =
     instead of the remark landing in a closed inventory after its notes were
     frozen. Closing locks the same row ('Inventur.abschliessen'). A no-op
     under SQLite. Once per write: the check list locks once for all rows of
-    its page (until 10/2026 once per row, ten queries each).
-
-    Without the key, as the closing and the app lock it. A product saved
-    with a new name and moved into "Not countable" touches the inventory's
-    rows twice, deletes the article's remarks and checks the rows' keys
-    against the inventory at its commit. Under 'FOR UPDATE' that check
-    waited for this lock while the remark waited for the row being deleted,
-    and one of the two ended in a server error (until 10/2026). An inventory
-    deleted while the remark waited is a 404, not a server error.
+    its page (until 10/2026 once per row, ten queries each). Without the
+    key, as every writer locks it ('Inventur.gesperrt_lesen').
 
     'pruefen' is what the caller asks of the locked row on top ('vermerk_aendern').
     """
-    gesperrt = get_object_or_404(Inventur.objects.select_for_update(no_key=True), pk=inventur.pk)
+    gesperrt = Inventur.gesperrt_lesen(inventur.pk)
     if gesperrt.status == Inventurstatus.ABGESCHLOSSEN:
         raise InventurAbgeschlossen(gesperrt)
     if pruefen is not None:

@@ -14,6 +14,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import get_object_or_404
 
+from django_project.locking import nach_nummer_sperren
 from inventur.models import (
     GEWOGEN,
     NICHT_GEWOGEN,
@@ -95,15 +96,13 @@ def gesperrte_zeile(position: Zaehlposition) -> Zaehlposition:
     its row was waited for. Until 10/2026 a quantity checked a moment
     before the lock landed after it.
     """
-    try:
-        Zaehlposition.objects.select_for_update().values_list("pk", flat=True).get(pk=position.pk)
-    except Zaehlposition.DoesNotExist:
+    if not nach_nummer_sperren(Zaehlposition.objects.filter(pk=position.pk), ohne_schluessel=False):
         # The closing committed between the check and the lock and cleared
         # the rows away. It may also have held this row while it froze: it
         # locks every row before it reads ('zum_abschluss_sperren'). The
         # answer is the one the check would have given a moment later, not
         # a server error.
-        raise NichtInDerZaehlung(aktuelle_inventur(position)) from None
+        raise NichtInDerZaehlung(aktuelle_inventur(position))
     inventur = aktuelle_inventur(position)
     pruefe_zaehlbar(inventur)
     zeile = Zaehlposition.objects.filter(pk=position.pk)
@@ -121,21 +120,15 @@ def ort_sperren(ort: Ort) -> Ort:
     form. One that comes later finds the location gone and says so in the
     app's words. Until 10/2026 such a row was written onto the location the
     merge was deleting, and its commit ended in a server error. By number
-    and without 'Meta.ordering', which joins area and house and would lock
-    them along. Called inside 'transaction.atomic()'.
+    ('django_project.locking.nach_nummer_sperren'). Called inside
+    'transaction.atomic()'.
 
     Back comes the location read after the lock, with its area: a new name
     of either locks it first as well ('organisation.models.zeilen_der_orte_sperren').
     Until 10/2026 the row went out with the location as the request had
     loaded it, under the old name.
     """
-    gesperrt = (
-        Ort.objects.select_for_update(no_key=True)
-        .filter(pk=ort.pk)
-        .order_by("pk")
-        .values_list("pk", flat=True)
-    )
-    if not list(gesperrt):
+    if not nach_nummer_sperren(Ort.objects.filter(pk=ort.pk), ohne_schluessel=True):
         raise serializers.ValidationError({"ort": [ORT_WEG]})
     return Ort.objects.select_related("bereich").get(pk=ort.pk)
 
@@ -150,16 +143,11 @@ def behaelter_sperren(behaelter: Behaelter) -> None:
     words. Until 10/2026 such a weighing was written onto a container being
     deleted, and one of the two commits ended in a server error. After the
     row, the last in the order every path locks in. Without the key, so the
-    foreign keys of other weighings go on checking against it meanwhile. By
-    number and without 'Meta.ordering'. Called inside 'transaction.atomic()'.
+    foreign keys of other weighings go on checking against it meanwhile
+    ('django_project.locking.nach_nummer_sperren'). Called inside
+    'transaction.atomic()'.
     """
-    gesperrt = (
-        Behaelter.objects.select_for_update(no_key=True)
-        .filter(pk=behaelter.pk)
-        .order_by("pk")
-        .values_list("pk", flat=True)
-    )
-    if not list(gesperrt):
+    if not nach_nummer_sperren(Behaelter.objects.filter(pk=behaelter.pk), ohne_schluessel=True):
         raise serializers.ValidationError({"behaelter": [BEHAELTER_WEG]})
 
 
