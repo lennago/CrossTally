@@ -22,8 +22,8 @@
  * ('components/soft_reload_script.html'). Without script the button is not
  * even shown. Rows that vanished meanwhile take their typed values with
  * them: that is said in a warning, with their number. A session that has
- * expired leads to the sign-in; a flag in 'sessionStorage' lets that page
- * say why the inputs are gone ('login_notice.js').
+ * expired leads to the sign-in, and a flag in 'sessionStorage' lets that
+ * page say why the inputs are gone ('login_notice.js').
  */
 (function () {
   const TEXT = document.currentScript.dataset;
@@ -31,7 +31,6 @@
   if (!knopf || !window.fetch || !window.DOMParser) return;
   if (!document.querySelector("[data-liste]")) return;
   knopf.hidden = false;
-  const zerleger = new DOMParser();
 
   const FELDER = "input, select, textarea";
   const OHNE = new Set(["hidden", "submit", "button", "reset", "file"]);
@@ -90,22 +89,14 @@
 
   async function auffrischen() {
     const gesendet = window.sofortGesendet?.();
-    const antwort = await window.imHintergrund(window.location.href);
-    // The session has expired: the server answers 401 and not with the
-    // sign-in page ('StaffOnlyMiddleware'). Reloading leads there, and that
-    // page says why the inputs are gone ('login_notice.js').
-    if (antwort.status === 401) {
-      sessionStorage.setItem("abgemeldet", "1");
-      window.location.reload();
-      return;
-    }
-    if (!antwort.ok) throw new Error(antwort.status);
+    const { antwort, seite: frisch } = await window.seiteHolen(
+      window.location.href,
+    );
     // Another page after all: then the browser goes there.
     if (new URL(antwort.url).pathname !== window.location.pathname) {
       window.location.assign(antwort.url);
       return;
     }
-    const frisch = zerleger.parseFromString(await antwort.text(), "text/html");
     // A row button went out meanwhile ('instant_actions.js'). Its answer
     // shows the list after its step, this one may be older. Until 10/2026
     // the later answer replaced the list, even the older one.
@@ -121,25 +112,18 @@
       weg += verlorene(werte, einsetzen(alt, werte));
     });
     // Counts and the like outside the lists, as after a row button.
-    for (const stelle of document.querySelectorAll("[data-ersetzen]")) {
-      const ersatz = frisch.querySelector(
-        `[data-ersetzen="${stelle.dataset.ersetzen}"]`,
-      );
-      if (ersatz) stelle.innerHTML = ersatz.innerHTML;
-    }
-    document.dispatchEvent(
-      new CustomEvent("liste:ersetzt", { detail: frisch }),
-    );
+    window.ersetzen(frisch);
     if (weg) melden(TEXT.weggefallen.replace("{anzahl}", weg));
   }
 
   // Busy, not disabled: a disabled button drops the focus to the page, and
   // whoever refreshed by keyboard started at the top again (until 10/2026).
-  // Busy also while a save of the order is still on its way: the fresh list
-  // can only show it once the server has it ('sortable.js'). If a row button
-  // or "Save" waits for that save too, nothing is fetched here. Its answer
-  // brings the list fresh, and a second request beside it would only race it.
-  // The same for a row button already on its way ('instant_actions.js').
+  // Busy also while open input is still on its way, say a save of the order:
+  // the fresh list can only show it once the server has it ('sortable.js').
+  // If a holder says its own answer brings the list fresh (a row button or
+  // "Save" waiting for that save, a row button already on its way), nothing
+  // is fetched here: a second request beside it would only race it
+  // ('vorDemErsetzen' in 'shared.js').
   let laeuft = false;
   knopf.addEventListener("click", async () => {
     if (laeuft) return;
@@ -150,11 +134,16 @@
     const listen = [...document.querySelectorAll("[data-liste]")];
     for (const liste of listen) liste.setAttribute("aria-busy", "true");
     try {
-      if (window.reihenfolgeAbwarten && !(await window.reihenfolgeAbwarten()))
-        return;
-      if (window.sofortAbwarten && !(await window.sofortAbwarten())) return;
+      if (!(await window.ersetzenAbwarten())) return;
       await auffrischen();
     } catch (fehler) {
+      // The session has expired ('StaffOnlyMiddleware'). Reloading leads to
+      // the sign-in, and that page says why the inputs are gone
+      // ('login_notice.js').
+      if (fehler.status === 401) {
+        if (window.abgemeldetGehen()) window.location.reload();
+        return;
+      }
       melden(TEXT.wert);
     } finally {
       laeuft = false;

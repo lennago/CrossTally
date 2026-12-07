@@ -17,9 +17,7 @@
   const vorschau = document.querySelector("[data-vorschau]");
   if (!wahl || !vorschau || !window.fetch || !window.DOMParser) return;
 
-  const zerleger = new DOMParser();
   let laufende = null;
-  let schleierUhr = null;
 
   function fehlerhaft(feld) {
     return Boolean(feld && feld.classList.contains("is-invalid"));
@@ -61,20 +59,11 @@
     // Until the new preview is there, the old one must not be confirmed.
     for (const knopf of vorschau.querySelectorAll("button"))
       knopf.disabled = true;
-    clearTimeout(schleierUhr);
-    schleierUhr = setTimeout(() => vorschau.classList.add("opacity-50"), 150);
+    const schleierAus = window.schleier(vorschau);
     try {
-      const antwort = await window.imHintergrund(adresse, {
+      const { seite: frisch } = await window.seiteHolen(adresse, {
         signal: diese.signal,
       });
-      // The session has expired ('StaffOnlyMiddleware'). The ordinary way
-      // below leads to the sign-in, and that page says why ('login_notice.js').
-      if (antwort.status === 401) sessionStorage.setItem("abgemeldet", "1");
-      if (!antwort.ok) throw new Error(antwort.status);
-      const frisch = zerleger.parseFromString(
-        await antwort.text(),
-        "text/html",
-      );
       const neu = frisch.querySelector("[data-vorschau]");
       // An objection to the choice stands at the choice, outside the area.
       // That is rare, and then the page comes as a whole.
@@ -86,13 +75,14 @@
       // Reloading and passing on show the same choice.
       window.history.replaceState(null, "", adresse);
     } catch (fehler) {
-      // Overtaken by a newer choice: that one brings its own preview.
-      if (fehler.name !== "AbortError") window.location.assign(adresse);
+      // Overtaken by a newer choice: that one brings its own preview. The
+      // session has expired ('StaffOnlyMiddleware'): the ordinary way leads
+      // to the sign-in, and that page says why ('login_notice.js').
+      if (fehler.name === "AbortError") return;
+      if (fehler.status === 401 && !window.abgemeldetGehen()) return;
+      window.location.assign(adresse);
     } finally {
-      if (laufende === diese) {
-        clearTimeout(schleierUhr);
-        vorschau.classList.remove("opacity-50");
-      }
+      schleierAus();
     }
   }
 

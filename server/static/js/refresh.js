@@ -38,7 +38,6 @@
   const knopf = document.querySelector("[data-auffrischen]");
   if (!knopf || !window.fetch || !window.DOMParser) return;
 
-  const zerleger = new DOMParser();
   const hinweis = document.querySelector("[data-neue-zeilen]");
   const abschluss = document.querySelector("[data-abschliessen]");
   const veraltetHinweis = document.querySelector("[data-veraltet-hinweis]");
@@ -216,21 +215,18 @@
     try {
       // The address of now, not the one at load time: the search carries it
       // along, and fetched should be the same filtered list that stands here.
-      const antwort = await window.imHintergrund(window.location.href);
-      // The session has expired ('StaffOnlyMiddleware'). With open notes
-      // the page stays, and their state says so ('notes.js'). Otherwise the
-      // reload below leads to the sign-in, and that page says why
-      // ('login_notice.js'). Until 10/2026 the sign-in page came as the
-      // answer, and the button said there were no new values.
-      abgemeldet = antwort.status === 401;
-      if (abgemeldet) {
-        if (window.notizenAbgemeldet?.()) return;
-        sessionStorage.setItem("abgemeldet", "1");
-      }
-      if (!antwort.ok) throw new Error(antwort.status);
-      uebernehmen(zerleger.parseFromString(await antwort.text(), "text/html"));
+      const { seite } = await window.seiteHolen(window.location.href);
+      abgemeldet = false;
+      uebernehmen(seite);
       veraltet = false;
     } catch (fehler) {
+      // The session has expired ('StaffOnlyMiddleware'). With open notes
+      // the page stays, and their state says so ('notes.js'). Otherwise the
+      // reload leads to the sign-in, and that page says why
+      // ('login_notice.js'). Until 10/2026 the sign-in page came as the
+      // answer, and the button said there were no new values.
+      abgemeldet = fehler.status === 401;
+      if (abgemeldet && !window.abgemeldetGehen()) return;
       window.location.reload();
     } finally {
       laeuft = false;

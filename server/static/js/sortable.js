@@ -77,7 +77,7 @@
   const unterwegs = new Map();
 
   // "Refresh" waiting until nothing is on its way any more
-  // ('reihenfolgeAbwarten').
+  // ('vorDemErsetzen').
   const wartende = [];
 
   function bescheid(ergebnis) {
@@ -189,18 +189,17 @@
       formular.removeAttribute("aria-busy");
   });
 
-  // "Refresh" asks before it fetches the page ('soft_reload.js'). The fresh
-  // list shows the order the server holds, and a save still on its way
-  // would not be in it yet. A save noted behind it is waited for as well.
-  // Until 10/2026 the list came back without the last drag. True once
-  // nothing is on its way any more. False if a submit waits: its answer
-  // brings the list fresh anyway.
-  window.reihenfolgeAbwarten = () => {
-    if ([...unterwegs.values()].some((lauf) => lauf.wartend))
-      return Promise.resolve(false);
-    if (!unterwegs.size) return Promise.resolve(true);
+  // "Refresh" asks before it fetches the page ('vorDemErsetzen' in
+  // 'shared.js'). The fresh list shows the order the server holds, and a
+  // save still on its way would not be in it yet. A save noted behind it is
+  // waited for as well. Until 10/2026 the list came back without the last
+  // drag. True once nothing is on its way any more. False if a submit waits:
+  // its answer brings the list fresh anyway.
+  window.vorDemErsetzen(() => {
+    if ([...unterwegs.values()].some((lauf) => lauf.wartend)) return false;
+    if (!unterwegs.size) return true;
     return new Promise((fertig) => wartende.push(fertig));
-  };
+  });
 
   const SPEICHERN = TEXT.speichern;
   const GESPEICHERT = TEXT.gespeichert;

@@ -346,7 +346,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         """Rows removed elsewhere took their typed values with them, silently (until 10/2026)."""
         quelle = skript("soft_reload")
         self.assertIn("TEXT.weggefallen", quelle)
-        self.assertIn('sessionStorage.setItem("abgemeldet"', quelle)
+        self.assertIn("abgemeldetGehen", quelle)
         antwort = self.client.get(self.liste)
         self.assertContains(antwort, "data-weggefallen=")
         self.assertContains(antwort, "{anzahl} Zeilen sind inzwischen weg")

@@ -144,7 +144,7 @@
     alleRichten();
     // The fresh page says what the server has. The list itself may already
     // carry the typed values again ('soft_reload.js').
-    gesendet = stand(ereignis.detail || document);
+    gesendet = stand(ereignis.detail);
   });
 
   document.addEventListener("click", (ereignis) => {

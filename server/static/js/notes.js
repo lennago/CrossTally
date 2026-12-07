@@ -297,7 +297,7 @@
   // Whoever swaps the list has to know beforehand that nothing is open
   // any more, otherwise the freshly rendered row would come back with
   // the old text and overwrite what was just typed. The filter script
-  // calls this before it fetches the list.
+  // asks before it fetches the list ('vorDemErsetzen' in 'shared.js').
   // Here too row by row: a note field alone would take the tick away.
   function offeneNummern() {
     return [...new Set([...offen.keys()].map(nummer))];
@@ -307,18 +307,22 @@
     return offeneNummern().flatMap(zeilenfelder);
   }
 
-  window.notizenSichern = () => sichern(offeneNummern());
+  // The saves go out whatever they answer: the list comes anew afterwards.
+  window.vorDemErsetzen(async () => {
+    await sichern(offeneNummern());
+    return true;
+  });
 
   // A script that hears the session has expired asks here before it leaves
-  // the page ('live_filter.js', 'refresh.js'). With open notes the page
+  // the page ('beiAbmeldung' in 'shared.js'). With open notes the page
   // stays, and their state says so: signed in anew in another tab, "Save
   // notes" sends them. Until 10/2026 the script led to the sign-in, and the
   // notes were gone. Without open notes there is nothing to lose.
-  window.notizenAbgemeldet = () => {
+  window.beiAbmeldung(() => {
     if (!offen.size) return false;
     melden(TEXT.abgemeldet, "text-danger");
     return true;
-  };
+  });
 
   // Enter goes on to the same field of the next row: whoever carries the
   // differences over from the inventory management system types down the
@@ -388,17 +392,15 @@
   });
 
   async function abgleichen() {
-    let antwort;
+    let seite;
     try {
-      antwort = await window.imHintergrund(window.location.href);
+      ({ seite } = await window.seiteHolen(window.location.href));
     } catch (fehler) {
-      return; // No network: the next look tries again.
+      // No network: the next look tries again. An expired session is said
+      // by "Refresh values" and the notes' state.
+      return;
     }
-    // An expired session is said by "Refresh values" and the notes' state.
-    if (!antwort.ok) return;
-    const frisch = new DOMParser()
-      .parseFromString(await antwort.text(), "text/html")
-      .querySelector("form[data-pruefliste]");
+    const frisch = seite.querySelector("form[data-pruefliste]");
     // A save of this page went out meanwhile. Its answer brings the state,
     // and the next look starts from there.
     if (!frisch || lauf) return;

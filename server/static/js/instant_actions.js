@@ -30,13 +30,13 @@
  * "Refresh" ('soft_reload.js') brings the lists anew as well. Both on their
  * way at once, the later answer replaced the list, even the older one
  * (until 10/2026). So "Refresh" asks how many requests went out here
- * ('sofortGesendet') and waits for those on their way ('sofortAbwarten').
+ * ('sofortGesendet'), and whoever replaces a list waits for those on their
+ * way ('vorDemErsetzen' in 'shared.js').
  */
 (function () {
   if (!window.fetch || !window.DOMParser) return;
 
   const MITGENOMMEN = "meldungen:mitgenommen";
-  const zerleger = new DOMParser();
 
   function meldungenSetzen(html) {
     const hier = document.querySelector("[data-meldungen]");
@@ -81,45 +81,16 @@
       knopf.disabled = gesperrt;
   }
 
-  // Requests sent so far, and those not answered yet. What waits for them
-  // hears 'false' once none is on its way: their answers brought the list
-  // anew ('soft_reload.js').
+  // Requests sent so far, and those not answered yet. Whoever waits for
+  // them before replacing a list hears 'false' once none is on its way:
+  // their answers brought the list anew.
   let gesendet = 0;
   let unterwegs = 0;
   const wartende = [];
   window.sofortGesendet = () => gesendet;
-  window.sofortAbwarten = () =>
-    unterwegs
-      ? new Promise((fertig) => wartende.push(fertig))
-      : Promise.resolve(true);
-
-  // The grey veil shows that something is running, but only after a
-  // short while. Otherwise it would flicker on every click, because the
-  // response usually arrives after a few milliseconds. Every request has a
-  // timer of its own. Until 10/2026 one served them all, and a second
-  // button pressed meanwhile took it over: the first one's area turned grey
-  // after its answer and stayed so, and the second one got no veil.
-  //
-  // The veil goes once no request of its area is on its way any more. Until
-  // 10/2026 the first answer took it away while a second request of the
-  // same area was still waiting.
-  const unterwegsJeBereich = new WeakMap();
-
-  function schleierAn(bereich) {
-    unterwegsJeBereich.set(bereich, (unterwegsJeBereich.get(bereich) ?? 0) + 1);
-    return setTimeout(() => bereich.classList.add("opacity-50"), 150);
-  }
-
-  function schleierAus(bereich, uhr) {
-    clearTimeout(uhr);
-    const offen = unterwegsJeBereich.get(bereich) - 1;
-    if (offen) {
-      unterwegsJeBereich.set(bereich, offen);
-      return;
-    }
-    unterwegsJeBereich.delete(bereich);
-    bereich.classList.remove("opacity-50");
-  }
+  window.vorDemErsetzen(() =>
+    unterwegs ? new Promise((fertig) => wartende.push(fertig)) : true,
+  );
 
   // The same area in the fresh page: the list by its position among the
   // lists, the page by its mark. If the lists no longer match, the page.
@@ -191,29 +162,15 @@
     // A button may name an address of its own ('formaction').
     const adresse = knopf?.getAttribute("formaction") || formular.action;
     knoepfeSperren(formular, true);
-    const schleier = schleierAn(bereich);
+    // The grey veil shows that something is running ('shared.js').
+    const schleierAus = window.schleier(bereich);
     gesendet += 1;
     unterwegs += 1;
     try {
-      const antwort = await window.imHintergrund(adresse, {
+      const { antwort, seite: frisch } = await window.seiteHolen(adresse, {
         method: "POST",
         body: daten,
       });
-      // The session has expired ('StaffOnlyMiddleware'). Reloaded, this
-      // page leads to the sign-in, which says why ('login_notice.js') and
-      // comes back here afterwards. The ordinary way below would come back
-      // to the form's address instead.
-      if (antwort.status === 401) {
-        sessionStorage.setItem("abgemeldet", "1");
-        window.location.reload();
-        return;
-      }
-      if (!antwort.ok) throw new Error(antwort.status);
-
-      const frisch = zerleger.parseFromString(
-        await antwort.text(),
-        "text/html",
-      );
       if (new URL(antwort.url).pathname !== window.location.pathname) {
         woandershin(antwort, frisch);
         return;
@@ -222,24 +179,22 @@
       if (!alt || !neu) throw new Error("Bereich fehlt");
       alt.innerHTML = neu.innerHTML;
       meldungenZeigen(frisch);
-
-      // Individual places outside the area that have to follow along, say
-      // the hit count above the filter form. The form itself stays
-      // untouched, otherwise the input would be gone on the next click.
-      for (const stelle of document.querySelectorAll("[data-ersetzen]")) {
-        const dort = frisch.querySelector(
-          `[data-ersetzen="${stelle.dataset.ersetzen}"]`,
-        );
-        if (dort) stelle.innerHTML = dort.innerHTML;
-      }
-      // With the fresh page, as after the filter: whoever computes with the
-      // numbers ('refresh.js') measures them against the state it brought.
-      document.dispatchEvent(
-        new CustomEvent("liste:ersetzt", { detail: frisch }),
-      );
+      // The places outside the area that follow along, say the hit count
+      // above the filter form. The form itself stays untouched, otherwise
+      // the input would be gone on the next click.
+      window.ersetzen(frisch);
 
       fokusZurueck(alt, knopf);
     } catch (fehler) {
+      // The session has expired ('StaffOnlyMiddleware'). Reloaded, this
+      // page leads to the sign-in, which says why ('login_notice.js') and
+      // comes back here afterwards. The ordinary way below would come back
+      // to the form's address instead.
+      if (fehler.status === 401) {
+        knoepfeSperren(formular, false);
+        if (window.abgemeldetGehen()) window.location.reload();
+        return;
+      }
       // If in doubt the ordinary way: better a jump to the top than a
       // button that does nothing. With the pressed button, because on it
       // hangs what the form means.
@@ -251,7 +206,7 @@
       // Has to run after success too: the area was refilled, but the
       // class sits on the area itself and would otherwise remain as a
       // grey veil over the page.
-      schleierAus(bereich, schleier);
+      schleierAus();
       unterwegs -= 1;
       if (!unterwegs) for (const fertig of wartende.splice(0)) fertig(false);
     }
