@@ -1,7 +1,8 @@
 """The product across all houses, its packs and its containers."""
 
 from collections.abc import Callable
-from decimal import Decimal
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
@@ -780,10 +781,67 @@ def _zeilen_des_gebindes_sperren(gebinde: Gebinde):
 GEBINDENAME_LAENGE = 100
 
 #: What the column of a pack holds: ten digits, three of them after the point
-#: ('Gebinde.faktor_in_basiseinheit'). PostgreSQL rejects more, and SQLite
-#: would store it and fail when reading. The import, the merge and the change
-#: of unit check against it.
-GEBINDE_HOECHSTMENGE = Decimal("1e7")
+#: ('Gebinde.faktor_in_basiseinheit').
+GEBINDE_STELLEN_GESAMT = 10
+GEBINDE_NACHKOMMASTELLEN = 3
+
+#: The precision of a pack quantity. Below it, it would be lost when saving.
+GEBINDE_STELLEN = Decimal(1).scaleb(-GEBINDE_NACHKOMMASTELLEN)
+
+#: The first quantity the column no longer holds. PostgreSQL rejects more,
+#: and SQLite would store it and fail when reading.
+GEBINDE_HOECHSTMENGE = Decimal(1).scaleb(GEBINDE_STELLEN_GESAMT - GEBINDE_NACHKOMMASTELLEN)
+
+#: Why a converted pack quantity does not fit ('gebindemengen_umrechnen').
+MENGE_ZU_KLEIN = "zu_klein"
+MENGE_ZU_GROSS = "zu_gross"
+MENGE_DOPPELT = "doppelt"
+
+
+def gebindemenge_gerundet(menge: Decimal) -> Decimal:
+    """A pack quantity to the places its column stores."""
+    return menge.quantize(GEBINDE_STELLEN, rounding=ROUND_HALF_UP)
+
+
+@dataclass(frozen=True)
+class Gebindemenge[T]:
+    """A pack's quantity after a conversion, and why the column would not take it."""
+
+    #: Whatever the caller named the pack by: its name, or the pack itself.
+    gebinde: T
+    menge: Decimal
+    #: None if it fits, otherwise one of 'MENGE_ZU_KLEIN', 'MENGE_ZU_GROSS', 'MENGE_DOPPELT'.
+    grund: str | None = None
+    #: With 'MENGE_DOPPELT' the pack that holds the same quantity already.
+    wie: T | None = None
+
+
+def gebindemengen_umrechnen[T](mengen: dict[T, Decimal], faktor: Decimal) -> list[Gebindemenge[T]]:
+    """The quantities of a product's packs in another unit, each checked against its column.
+
+    The import, the change of unit and the merge convert packs. A quantity
+    can round to nothing, grow past the column (a sack of 20,000 kg is
+    20,000,000 g), or fall on the quantity of another pack of the product.
+    The database would stop each, the first two with a numeric overflow
+    under PostgreSQL, the third at the unique index: both an error page
+    until 10/2026. What to say about it is the caller's: the import leaves
+    the pack out, the change of unit refuses. A pack that does not fit
+    occupies no quantity.
+    """
+    ergebnis: list[Gebindemenge[T]] = []
+    belegt: dict[Decimal, T] = {}
+    for gebinde, menge in mengen.items():
+        neu = gebindemenge_gerundet(menge * faktor)
+        if neu < GEBINDE_STELLEN:
+            ergebnis.append(Gebindemenge(gebinde, neu, MENGE_ZU_KLEIN))
+        elif neu >= GEBINDE_HOECHSTMENGE:
+            ergebnis.append(Gebindemenge(gebinde, neu, MENGE_ZU_GROSS))
+        elif neu in belegt:
+            ergebnis.append(Gebindemenge(gebinde, neu, MENGE_DOPPELT, belegt[neu]))
+        else:
+            belegt[neu] = gebinde
+            ergebnis.append(Gebindemenge(gebinde, neu))
+    return ergebnis
 
 
 class Gebinde(Sortiert):
@@ -815,9 +873,9 @@ class Gebinde(Sortiert):
     )
     aktiv = models.BooleanField(default=True, verbose_name=_("aktiv"))
     faktor_in_basiseinheit = models.DecimalField(
-        max_digits=10,
-        decimal_places=3,
-        validators=[MinValueValidator(Decimal("0.001"))],
+        max_digits=GEBINDE_STELLEN_GESAMT,
+        decimal_places=GEBINDE_NACHKOMMASTELLEN,
+        validators=[MinValueValidator(GEBINDE_STELLEN)],
         verbose_name=_("Menge je Gebinde"),
         help_text=_("Menge in Basiseinheit je Gebinde, z. B. Kasten = 20."),
     )

@@ -1,7 +1,7 @@
 """Step 1 of the import: plan without writing."""
 
 from collections import defaultdict
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 import pandas as pd
 from django.db.models import Count
@@ -33,6 +33,7 @@ from ..models import (
     Ware,
     braucht_faktor,
     einheit_kurz,
+    gebindemenge_gerundet,
     menge_kurz,
     umrechnung,
 )
@@ -44,7 +45,6 @@ from .base import (
     EINSTELLEN,
     FEHLT,
     GEBINDE,
-    GEBINDE_STELLEN,
     IGNORIEREN,
     KONFLIKT,
     NEU,
@@ -545,10 +545,7 @@ def _faktor_der_zeile(
 
 def _im_haus(mengen: dict[Decimal, str], faktor: Decimal) -> dict[Decimal, str]:
     """The pack quantities of the product in the house's unit, to three places."""
-    return {
-        (menge / faktor).quantize(GEBINDE_STELLEN, rounding=ROUND_HALF_UP): name
-        for menge, name in mengen.items()
-    }
+    return {gebindemenge_gerundet(menge / faktor): name for menge, name in mengen.items()}
 
 
 def _einheit_uebernehmen(satz: Planzeile, alt: Hausartikel) -> None:

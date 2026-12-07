@@ -1595,6 +1595,19 @@ class Rezepturartikel(Artikel):
         return self.verfuegbar_in(haus_id) and self.umfang_passt(umfang, haus_id)
 
 
+#: What the column of a recipe row holds: twelve digits, six of them after the
+#: point ('Rezepturkomponente.menge_in_basiseinheit').
+REZEPTUR_STELLEN_GESAMT = 12
+REZEPTUR_NACHKOMMASTELLEN = 6
+
+#: The precision of a recipe quantity. Below it, it would be lost when saving.
+REZEPTUR_STELLEN = Decimal(1).scaleb(-REZEPTUR_NACHKOMMASTELLEN)
+
+#: The first quantity the column no longer holds. PostgreSQL rejects more,
+#: and SQLite would store it.
+REZEPTUR_HOECHSTMENGE = Decimal(1).scaleb(REZEPTUR_STELLEN_GESAMT - REZEPTUR_NACHKOMMASTELLEN)
+
+
 class Rezepturkomponente(models.Model):
     """Mapping of recipe article to product (e.g. assembled small nachos).
 
@@ -1617,9 +1630,9 @@ class Rezepturkomponente(models.Model):
         verbose_name=_("Ware"),
     )
     menge_in_basiseinheit = models.DecimalField(
-        max_digits=12,
-        decimal_places=6,
-        validators=[MinValueValidator(Decimal("0.000001"))],
+        max_digits=REZEPTUR_STELLEN_GESAMT,
+        decimal_places=REZEPTUR_NACHKOMMASTELLEN,
+        validators=[MinValueValidator(REZEPTUR_STELLEN)],
         help_text=_(
             "Je Einheit des Rezepturartikels, in der Basiseinheit der Ware, z. B. 0,14 kg Nachos "
             "je Portion. Mit „Anteile in Prozent“ stattdessen der Anteil am Gewicht, z. B. 40."

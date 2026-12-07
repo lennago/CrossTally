@@ -44,34 +44,29 @@ from django.utils.translation import gettext as _
 from .models import (
     EINZELN_NAME,
     FAKTOR_HOECHSTENS,
-    FAKTOR_NACHKOMMASTELLEN,
+    FAKTOR_MINDESTENS,
     GEBINDE_HOECHSTMENGE,
+    GEBINDE_STELLEN,
+    MENGE_DOPPELT,
+    MENGE_ZU_GROSS,
+    MENGE_ZU_KLEIN,
+    REZEPTUR_HOECHSTMENGE,
+    REZEPTUR_STELLEN,
     Basiseinheit,
     Einheitenkennung,
     Gebinde,
+    Gebindemenge,
     Hausartikel,
     Ware,
     eingabe_zu_faktor,
     ergebnisfaktor_zu_gross,
     faktor_gerundet,
     faktor_zu_eingabe,
+    gebindemengen_umrechnen,
     menge_kurz,
     referenz_kurz,
     umrechnung,
 )
-
-#: The precision of the columns. Below it the quantity would be lost when saving.
-GEBINDE_STELLEN = Decimal("0.001")
-REZEPTUR_STELLEN = Decimal("0.000001")
-FAKTOR_STELLEN = Decimal(1).scaleb(-FAKTOR_NACHKOMMASTELLEN)
-#: The first quantity a recipe row no longer holds: twelve digits, six of them
-#: after the point ('Rezepturkomponente.menge_in_basiseinheit'). PostgreSQL
-#: rejects more, and SQLite would store it.
-REZEPTUR_HOECHSTMENGE = Decimal("1e6")
-
-
-def _gerundet(wert: Decimal, stellen: Decimal) -> Decimal:
-    return wert.quantize(stellen, rounding=ROUND_HALF_UP)
 
 
 def umrechnungsfaktor(
@@ -156,7 +151,7 @@ def umrechnungen_danach(
             "menge": menge_kurz(wert),
             "referenz": referenz_kurz(dimension),
             "einheit": neu.kurz,
-            "grenze": menge_kurz(FAKTOR_HOECHSTENS - FAKTOR_STELLEN),
+            "grenze": menge_kurz(FAKTOR_HOECHSTENS - FAKTOR_MINDESTENS),
         }
         for dimension, wert in danach.items()
         if wert >= FAKTOR_HOECHSTENS
@@ -165,14 +160,13 @@ def umrechnungen_danach(
     return danach
 
 
-def _gebinde_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> list[Gebinde]:
-    """The quantities per pack, checked before one is written.
+def gebinde_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> list[Gebinde]:
+    """The quantities per pack, checked before one is written ('gebindemengen_umrechnen').
 
-    Three things can go wrong: a quantity becomes zero when rounding to three
-    places, two packs fall on the same quantity, or one grows past the
-    column (a sack of 20,000 kg is 20,000,000 g). Each would be stopped by the
-    database, but with a message that tells nobody anything, and until
-    10/2026 the third ended on the error page under PostgreSQL.
+    Two callers: the change of unit, and merging a product into one in
+    another unit ('ware_merge'). There a factor of 1 across dimensions is
+    possible too, and the loose single unit of a piece good becomes an
+    ordinary pack of the target.
 
     The loose single unit exists only for piece goods and only as exactly
     one. Leaving pieces, it becomes an ordinary pack under its name: the
@@ -182,59 +176,21 @@ def _gebinde_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> list[G
     are the packs that stopped being the single unit, so the page can say so.
     """
     gebinde = list(ware.gebinde.all())
-    fehler = []
-    neue_mengen: dict[Decimal, Gebinde] = {}
+    umgerechnet = gebindemengen_umrechnen(
+        {satz: satz.faktor_in_basiseinheit for satz in gebinde}, faktor
+    )
+    if fehler := [_gebindefehler(menge, neu) for menge in umgerechnet if menge.grund]:
+        raise ValidationError({"basiseinheit": fehler})
+
     ehemals_einzeln = []
     stueck = neu.kennung == Einheitenkennung.STUECK
-    for satz in gebinde:
-        menge = _gerundet(satz.faktor_in_basiseinheit * faktor, GEBINDE_STELLEN)
-        einzeln = stueck and menge == 1 and (satz.ist_einzeln or satz.name == EINZELN_NAME)
+    for menge in umgerechnet:
+        satz = menge.gebinde
+        einzeln = stueck and menge.menge == 1 and (satz.ist_einzeln or satz.name == EINZELN_NAME)
         if satz.ist_einzeln and not einzeln:
             ehemals_einzeln.append(satz)
         satz.ist_einzeln = einzeln
-        if menge < GEBINDE_STELLEN:
-            fehler.append(
-                _(
-                    "Gebinde „%(name)s“ fasste danach weniger als %(menge)s %(einheit)s. "
-                    "So klein lässt sich keine Menge führen."
-                )
-                % {
-                    "name": satz.name,
-                    "menge": menge_kurz(GEBINDE_STELLEN),
-                    "einheit": neu.kurz,
-                }
-            )
-        elif menge >= GEBINDE_HOECHSTMENGE:
-            fehler.append(
-                _(
-                    "Gebinde „%(name)s“ fasste danach %(menge)s %(einheit)s. Ein Gebinde fasst "
-                    "höchstens %(grenze)s %(einheit)s."
-                )
-                % {
-                    "name": satz.name,
-                    "menge": menge_kurz(menge),
-                    "grenze": menge_kurz(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN),
-                    "einheit": neu.kurz,
-                }
-            )
-        elif menge in neue_mengen:
-            fehler.append(
-                _(
-                    "Die Gebinde „%(eines)s“ und „%(anderes)s“ fassten danach beide "
-                    "%(menge)s %(einheit)s und ließen sich nicht mehr unterscheiden."
-                )
-                % {
-                    "eines": neue_mengen[menge].name,
-                    "anderes": satz.name,
-                    "menge": menge_kurz(menge),
-                    "einheit": neu.kurz,
-                }
-            )
-        else:
-            neue_mengen[menge] = satz
-        satz.faktor_in_basiseinheit = menge
-    if fehler:
-        raise ValidationError({"basiseinheit": fehler})
+        satz.faktor_in_basiseinheit = menge.menge
 
     # Per product the quantity is unique. If the quantities grow, the largest
     # first. Otherwise a small one on its way up would hit the old value of a large one.
@@ -244,7 +200,40 @@ def _gebinde_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> list[G
     return ehemals_einzeln
 
 
-def _rezepturen_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> None:
+def _gebindefehler(menge: Gebindemenge[Gebinde], neu: Basiseinheit) -> str:
+    """What the change of unit says about a pack the column would not take."""
+    if menge.grund == MENGE_ZU_KLEIN:
+        return _(
+            "Gebinde „%(name)s“ fasste danach weniger als %(menge)s %(einheit)s. "
+            "So klein lässt sich keine Menge führen."
+        ) % {
+            "name": menge.gebinde.name,
+            "menge": menge_kurz(GEBINDE_STELLEN),
+            "einheit": neu.kurz,
+        }
+    if menge.grund == MENGE_ZU_GROSS:
+        return _(
+            "Gebinde „%(name)s“ fasste danach %(menge)s %(einheit)s. Ein Gebinde fasst "
+            "höchstens %(grenze)s %(einheit)s."
+        ) % {
+            "name": menge.gebinde.name,
+            "menge": menge_kurz(menge.menge),
+            "grenze": menge_kurz(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN),
+            "einheit": neu.kurz,
+        }
+    assert menge.grund == MENGE_DOPPELT and menge.wie is not None
+    return _(
+        "Die Gebinde „%(eines)s“ und „%(anderes)s“ fassten danach beide "
+        "%(menge)s %(einheit)s und ließen sich nicht mehr unterscheiden."
+    ) % {
+        "eines": menge.wie.name,
+        "anderes": menge.gebinde.name,
+        "menge": menge_kurz(menge.menge),
+        "einheit": neu.kurz,
+    }
+
+
+def rezepturen_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> None:
     """The quantities per unit of a recipe article, not the shares in percent.
 
     A share becomes a quantity only at runtime, through the product's weight
@@ -263,8 +252,8 @@ def _rezepturen_umrechnen(ware: Ware, faktor: Decimal, neu: Basiseinheit) -> Non
         ware.verwendet_in.filter(rezepturartikel__anteilig=False).select_related("rezepturartikel")
     )
     for zeile in zeilen:
-        zeile.menge_in_basiseinheit = menge = _gerundet(
-            zeile.menge_in_basiseinheit * faktor, REZEPTUR_STELLEN
+        zeile.menge_in_basiseinheit = menge = (zeile.menge_in_basiseinheit * faktor).quantize(
+            REZEPTUR_STELLEN, rounding=ROUND_HALF_UP
         )
         if menge < REZEPTUR_STELLEN:
             fehler.append(
@@ -311,7 +300,7 @@ def haeuser_pruefen(
         # most a thousand of another.
         return
     fehler = []
-    grenze = menge_kurz(FAKTOR_HOECHSTENS - FAKTOR_STELLEN)
+    grenze = menge_kurz(FAKTOR_HOECHSTENS - FAKTOR_MINDESTENS)
     for satz in artikel:
         einheit = satz.basiseinheit
         menge = _danach(einheit, alt, neu, satz.faktor_zur_ware, faktor)
@@ -399,12 +388,12 @@ def mengen_umrechnen(ware: Ware, faktor: Decimal, alt: Basiseinheit) -> list[Geb
     the messages here name it. 'alt' is the previous one, the houses'
     factors hang on it. If something fails, the caller rolls back the
     transaction including the product. Returned are the packs that were the
-    loose single unit and are ordinary packs now ('_gebinde_umrechnen').
+    loose single unit and are ordinary packs now ('gebinde_umrechnen').
     """
     if faktor == 1 and alt.pk == ware.basiseinheit_id:
         return []
-    ehemals_einzeln = _gebinde_umrechnen(ware, faktor, ware.basiseinheit)
-    _rezepturen_umrechnen(ware, faktor, ware.basiseinheit)
+    ehemals_einzeln = gebinde_umrechnen(ware, faktor, ware.basiseinheit)
+    rezepturen_umrechnen(ware, faktor, ware.basiseinheit)
     hausartikel_nachziehen(ware, alt, ware.basiseinheit, faktor)
     return ehemals_einzeln
 

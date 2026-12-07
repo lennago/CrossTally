@@ -41,6 +41,7 @@ from ..forms import (
     WareZusammenfuehrenForm,
 )
 from ..models import (
+    FAKTOR_MINDESTENS,
     SICHTBAR,
     Artikelstatus,
     Behaelter,
@@ -55,7 +56,7 @@ from ..models import (
 )
 from ..ware_merge import Bericht, dubletten, gebindepaare, zusammenfuehren
 from ..ware_split import aufteilen as aufteilen_ware
-from ..ware_unit_change import FAKTOR_STELLEN, mengen_umrechnen
+from ..ware_unit_change import mengen_umrechnen
 from .base import SammelstatusView
 from .hausartikel import mit_weiteren_artikeln
 from .sorting import SortierenView
@@ -243,7 +244,7 @@ class WareUpdateView(InlineFormsetMixin, UpdateView):
                 "bisherige_einheit": form.bisherige_einheit.kurz,
                 # From the product's own conversion the factor comes in full
                 # precision ('bekannter_faktor'). Shown as the columns hold it.
-                "umrechnungsfaktor": menge_kurz(form.umrechnungsfaktor.quantize(FAKTOR_STELLEN)),
+                "umrechnungsfaktor": menge_kurz(form.umrechnungsfaktor.quantize(FAKTOR_MINDESTENS)),
                 "basiseinheit2": self.object.basiseinheit.kurz,
             },
         )

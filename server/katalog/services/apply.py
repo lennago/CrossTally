@@ -15,7 +15,11 @@ from ..models import (
     FAKTOR_HOECHSTENS,
     FAKTOR_MINDESTENS,
     GEBINDE_HOECHSTMENGE,
+    GEBINDE_STELLEN,
     GEFUEHRT,
+    MENGE_DOPPELT,
+    MENGE_ZU_GROSS,
+    MENGE_ZU_KLEIN,
     OHNE_WARENGRUPPE,
     Artikelstatus,
     Basiseinheit,
@@ -30,6 +34,7 @@ from ..models import (
     artikel_sperren,
     braucht_faktor,
     einheit_kurz,
+    gebindemengen_umrechnen,
     neue_art_ans_ende,
     umrechnung,
 )
@@ -43,7 +48,6 @@ from .base import (
     FEHLT,
     FUEHREND,
     GEBINDE,
-    GEBINDE_STELLEN,
     IGNORIEREN,
     INAKTIV,
     KONFLIKT,
@@ -250,21 +254,18 @@ def _gebinde_in_ware(
     """The pack field in the product's unit. What the column does not hold is reported and left out.
 
     The field checks its quantities in the row's unit. In the product's they
-    can grow past the column ("Sack = 20000" in kg is 20,000,000 g) or two of
-    them can round to the same quantity. Until 10/2026 the first ended under
-    PostgreSQL in a numeric overflow and the second at the unique index, both
-    on the error page, and the whole import was rolled back.
+    can still outgrow the column or fall together ('gebindemengen_umrechnen').
+    Until 10/2026 that ended on the error page, and the whole import was rolled back.
     """
     gebinde: dict[str, Decimal] = {}
-    for name, menge in zeile["gebinde"].items():
-        in_ware = (menge * faktor).quantize(GEBINDE_STELLEN, rounding=ROUND_HALF_UP)
+    for umgerechnet in gebindemengen_umrechnen(zeile["gebinde"], faktor):
         werte = {
             "nummer": zeile["artikelnummer"],
-            "name": name,
+            "name": umgerechnet.gebinde,
             "ware": wareneinheit.kurz,
-            "menge": menge_text(in_ware),
+            "menge": menge_text(umgerechnet.menge),
         }
-        if in_ware < GEBINDE_STELLEN:
+        if umgerechnet.grund == MENGE_ZU_KLEIN:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s weniger als %(menge)s. So klein "
@@ -272,7 +273,7 @@ def _gebinde_in_ware(
                 )
                 % (werte | {"menge": menge_text(GEBINDE_STELLEN)})
             )
-        elif in_ware >= GEBINDE_HOECHSTMENGE:
+        elif umgerechnet.grund == MENGE_ZU_GROSS:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s %(menge)s. Ein Gebinde fasst "
@@ -280,16 +281,16 @@ def _gebinde_in_ware(
                 )
                 % (werte | {"grenze": menge_text(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN)})
             )
-        elif (gleich := next((n for n, m in gebinde.items() if m == in_ware), None)) is not None:
+        elif umgerechnet.grund == MENGE_DOPPELT:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s dasselbe wie „%(gleich)s“ "
                     "(%(menge)s). Das Gebinde wurde übergangen."
                 )
-                % (werte | {"gleich": gleich})
+                % (werte | {"gleich": umgerechnet.wie})
             )
         else:
-            gebinde[name] = in_ware
+            gebinde[umgerechnet.gebinde] = umgerechnet.menge
     return gebinde
 
 

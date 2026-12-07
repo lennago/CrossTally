@@ -3,7 +3,7 @@
 import re
 from collections.abc import Container
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 from django.utils.translation import gettext as _
@@ -14,8 +14,10 @@ from django_project.labels import Beschriftung
 
 from ..models import (
     GEBINDE_HOECHSTMENGE,
+    GEBINDE_STELLEN,
     GEBINDENAME_LAENGE,
     Artikelstatus,
+    gebindemenge_gerundet,
     menge_kurz,
 )
 
@@ -152,10 +154,6 @@ STATUS_JE_VORGEHEN = {
 
 #: What the new row occupies a slot in the house with: number and product.
 FUEHREND = (AKTIV, INAKTIV)
-
-
-#: The precision of a pack quantity. Below it, it would be lost when saving.
-GEBINDE_STELLEN = Decimal("0.001")
 
 
 @dataclass
@@ -297,7 +295,7 @@ def _faktor(rohwert) -> Decimal | None:
         return None
     if wert >= GEBINDE_HOECHSTMENGE:
         return min(wert, GEBINDE_ANZEIGEGRENZE)
-    gerundet = wert.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    gerundet = gebindemenge_gerundet(wert)
     return gerundet if gerundet > 0 else None
 
 
@@ -345,7 +343,7 @@ def gebinde_lesen(text: str) -> tuple[dict[str, Decimal], list[Beschriftung]]:
                 % {
                     "zeile": zeile,
                     "wert": rohwert.strip(),
-                    "grenze": menge_kurz(GEBINDE_HOECHSTMENGE - Decimal("0.001")),
+                    "grenze": menge_kurz(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN),
                 }
             )
         elif len(name) > GEBINDENAME_LAENGE:
