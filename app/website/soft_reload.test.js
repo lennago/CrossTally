@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { messageTemplate, page, runScript, serve } from "./run_script.js";
 
 const TEXTS = {
-    wert: "Neu laden ging nicht.",
+    fehlgeschlagen: "Neu laden ging nicht.",
     weggefallen: "{anzahl} Zeilen sind inzwischen weg, ihre Eingaben auch.",
 };
 
@@ -54,7 +54,7 @@ describe("soft_reload.js", () => {
         serve(page("", { status: 500 }));
         document.querySelector("[data-neu-laden]").click();
         await vi.waitFor(() =>
-            expect(document.querySelector("[data-meldungen]").textContent).toContain(TEXTS.wert),
+            expect(document.querySelector("[data-meldungen]").textContent).toContain(TEXTS.fehlgeschlagen),
         );
     });
 });

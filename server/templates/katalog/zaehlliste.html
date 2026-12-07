@@ -285,5 +285,5 @@
 {% include "components/script.html" with name="zaehlliste" %}
 {% endif %}
 {% translate "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden." as nicht_aktualisiert %}
-{% include "components/soft_reload_script.html" with wert=nicht_aktualisiert %}
+{% include "components/soft_reload_script.html" with fehlgeschlagen=nicht_aktualisiert %}
 {% endblock extra_scripts %}

@@ -144,7 +144,7 @@
         if (window.abgemeldetGehen()) window.location.reload();
         return;
       }
-      melden(TEXT.wert);
+      melden(TEXT.fehlgeschlagen);
     } finally {
       laeuft = false;
       knopf.removeAttribute("aria-busy");

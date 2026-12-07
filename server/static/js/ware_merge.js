@@ -24,12 +24,12 @@
     );
     block.hidden = !braucht;
     if (!braucht && feld) feld.value = "";
-    if (!braucht || !beschriftung || !SEITE.wert) return;
+    if (!braucht || !beschriftung || !SEITE.vorlage) return;
     // Whoever stays is the target: the label names them first.
     const [ziel, aufgeloest] = bleibtDieser()
       ? [SEITE.einheit, option.dataset.einheit]
       : [option.dataset.einheit, SEITE.einheit];
-    beschriftung.textContent = SEITE.wert
+    beschriftung.textContent = SEITE.vorlage
       .replace("{ziel}", ziel)
       .replace("{quelle}", aufgeloest);
   }
