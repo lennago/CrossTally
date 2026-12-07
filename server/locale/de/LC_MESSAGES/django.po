@@ -1340,16 +1340,6 @@ msgstr ""
 "Nicht abgeschlossen: Es fehlt, welche Werte du zuletzt gesehen hast. "
 "Bitte prüfen und dann abschließen."
 
-msgid "Diese Inventur ist bereits abgeschlossen."
-msgstr "Diese Inventur ist bereits abgeschlossen."
-
-msgid ""
-"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
-"dort."
-msgstr ""
-"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
-"dort."
-
 msgid "„%(name)s“: %(hinderung)s"
 msgstr "„%(name)s“: %(hinderung)s"
 
@@ -1739,6 +1729,16 @@ msgstr "Die Arten lassen sich nur in der Vorbereitung ändern."
 
 msgid "Eine Inventur zählt mindestens eine Inventurart."
 msgstr "Eine Inventur zählt mindestens eine Inventurart."
+
+msgid "Diese Inventur ist bereits abgeschlossen."
+msgstr "Diese Inventur ist bereits abgeschlossen."
+
+msgid ""
+"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
+"dort."
+msgstr ""
+"%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von "
+"dort."
 
 msgid ""
 "„%(name)s“: %(menge)s sind mehr, als ein Ergebnis fasst. Bitte die "

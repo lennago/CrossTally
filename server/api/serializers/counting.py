@@ -77,7 +77,7 @@ def wiederbeleben(position: Zaehlposition, eingabemenge: Decimal | None = None) 
     position.wiegungen.all().delete()
     position.aktiv = True
     position.eingabemenge = eingabemenge
-    position.zaehlzeit_setzen()
+    position.gezaehlt_am = position.zaehlzeit()
     pruefen(position)
     position.save(update_fields=["aktiv", "eingabemenge", "gezaehlt_am", "zuletzt_geaendert"])
 
@@ -510,7 +510,7 @@ class ZaehlpositionEingabeSerializer(Modellserializer):
             ):
                 raise Mengenkonflikt
             position.eingabemenge = neu
-            position.zaehlzeit_setzen()
+            position.gezaehlt_am = position.zaehlzeit()
             pruefen(position)
             position.save(update_fields=["eingabemenge", "gezaehlt_am", "zuletzt_geaendert"])
         return position
@@ -651,7 +651,7 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
                 "gebinde": aktuelles_gebinde(daten.get("gebinde")),
             }
             position = Zaehlposition(**daten, unerwartet=True)
-            position.zaehlzeit_setzen()
+            position.gezaehlt_am = position.zaehlzeit()
             try:
                 pruefen(position)
                 with transaction.atomic():

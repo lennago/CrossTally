@@ -1,6 +1,7 @@
 """What arises when counting: the count position and the weighing per vessel."""
 
 from collections.abc import Iterable
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -331,14 +332,15 @@ class Zaehlposition(models.Model):
             for zutat in zutaten
         ]
 
-    def zaehlzeit_setzen(self) -> None:
-        """Counted now where the row holds a number, uncounted where it holds none.
+    def zaehlzeit(self) -> datetime | None:
+        """When the row counts as counted: now where it holds a number, never where it holds none.
 
         Before, nobody counted, and a timestamp without a quantity would claim
         the opposite. For a quantity, a new row and a revived one alike. A
-        weighing counts the row by its bowl and sets the time itself.
+        weighing counts the row by its bowl and sets the time itself. Returned
+        and not set here, so 'gezaehlt_am' stays the field's type for pyright.
         """
-        self.gezaehlt_am = None if self.eingabemenge is None else timezone.now()
+        return None if self.eingabemenge is None else timezone.now()
 
     @property
     def wird_gewogen(self) -> bool:
