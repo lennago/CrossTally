@@ -14,7 +14,7 @@ import { refresh, loadFromStorage, open, close, counting, onGone } from "./count
 import { db, remember } from "./storage.js";
 import { forgetDraft, saveDraft } from "./draft_backup.js";
 import { enterQuantity, rejectedJobs } from "./sync.js";
-import { clearStorage, respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 
 const header = (id, haus) => ({
     id,
@@ -30,19 +30,14 @@ const header = (id, haus) => ({
     anzahl_gezaehlt: 1,
 });
 
-const row = (id, inventoryId, eingabemenge = null) => ({
-    id,
-    inventur_id: inventoryId,
-    ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel C",
-    gebinde: { id: id, name: `Gebinde ${id}` },
-    wird_gewogen: false,
-    wiegungen: [],
-    eingabemenge,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00Z",
-});
+const row = (id, inventoryId, eingabemenge = null) =>
+    apiRow(id, {
+        inventur_id: inventoryId,
+        ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
+        artikel: "Artikel C",
+        gebinde: { id, name: `Gebinde ${id}` },
+        eingabemenge,
+    });
 
 /**
  * Two running inventories, two rows each. 'gone' answers with 404 in the detail.

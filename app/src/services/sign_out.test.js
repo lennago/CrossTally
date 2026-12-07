@@ -25,7 +25,7 @@ import {
     submit,
 } from "./sync.js";
 import { apply } from "./language.svelte.js";
-import { clearStorage } from "../test_support.js";
+import { apiRow, clearStorage } from "../test_support.js";
 
 const ZOE = { id: 1, vorname: "Zoe", benutzername: "zoe" };
 const ZARA = { id: 2, vorname: "Zara", benutzername: "zara" };
@@ -44,20 +44,7 @@ function gate() {
     return { passed, open };
 }
 
-const row = (id, extra = {}) => ({
-    id,
-    inventur_id: 1,
-    ort: { id: 7, name: "Theke", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel C",
-    gebinde: null,
-    wird_gewogen: false,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00+01:00",
-    ...extra,
-});
+const row = (id, extra = {}) => apiRow(id, { artikel: "Artikel C", ...extra });
 
 /** Zoe is signed in, and her count of 3 at the counter waits to go out. */
 async function zoeWithCount() {

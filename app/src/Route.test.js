@@ -11,9 +11,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "./App.svelte";
 import { db } from "./services/storage.js";
-import { close, refresh } from "./services/counting.svelte.js";
+import { refresh } from "./services/counting.svelte.js";
 import { go, route } from "./services/route.svelte.js";
-import { findButton } from "./test_support.js";
+import { clearStorage, findButton } from "./test_support.js";
 
 const INVENTORY = 1;
 const LOCATION = { id: 7, name: "Thekenfront", bereich: "Theke" };
@@ -26,13 +26,7 @@ let target;
 beforeEach(async () => {
     // The counting store lives in the module: without this the next case sees
     // the inventory of the last one, and a lock set here would not arrive.
-    close();
-    await Promise.all([
-        db.state.clear(),
-        db.inventories.clear(),
-        db.positions.clear(),
-        db.masterData.clear(),
-    ]);
+    await clearStorage();
     await db.state.bulkPut([
         { key: "access_token", value: "a" },
         { key: "refresh_token", value: "abc" },

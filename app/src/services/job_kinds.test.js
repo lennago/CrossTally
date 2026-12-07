@@ -11,22 +11,9 @@ import { beforeEach, expect, it } from "vitest";
 
 import { rejectedJobs, removeWeighing, submit } from "./sync.js";
 import { db, remember } from "./storage.js";
-import { clearStorage, respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 
-const row = (id, extra = {}) => ({
-    id,
-    inventur_id: 1,
-    ort: { id: 7, name: "Theke", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Ware N",
-    gebinde: null,
-    wird_gewogen: true,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00+01:00",
-    ...extra,
-});
+const row = (id, extra = {}) => apiRow(id, { artikel: "Ware N", wird_gewogen: true, ...extra });
 
 /** A row as the storage holds it: an own one has a negative number and no server number yet. */
 const stored = (id, extra = {}) => ({

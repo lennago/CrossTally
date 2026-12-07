@@ -14,9 +14,9 @@ import { draftFrom } from "./services/draft.js";
 import { saveDraft, savedDraft } from "./services/draft_backup.js";
 import { db } from "./services/storage.js";
 import { go, route } from "./services/route.svelte.js";
-import { close, counting, refresh } from "./services/counting.svelte.js";
+import { counting, refresh } from "./services/counting.svelte.js";
 import { apply } from "./services/language.svelte.js";
-import { respond } from "./test_support.js";
+import { clearStorage, respond } from "./test_support.js";
 
 const INVENTORY = 1;
 const LOCATION = { id: 7, name: "Thekenfront", bereich: "Theke" };
@@ -47,13 +47,7 @@ function position(overrides) {
 beforeEach(async () => {
     // The language lives in the module. Without this the next case would see English.
     apply("de");
-    await Promise.all([
-        db.state.clear(),
-        db.inventories.clear(),
-        db.positions.clear(),
-        db.masterData.clear(),
-        db.queue.clear(),
-    ]);
+    await clearStorage();
     await db.state.bulkPut([
         { key: "access_token", value: "a" },
         { key: "refresh_token", value: "abc" },
@@ -122,8 +116,6 @@ beforeEach(async () => {
             },
         ],
     });
-    // The count store lives in the module and outlives the test case.
-    close();
     target = document.createElement("div");
     document.body.append(target);
 });

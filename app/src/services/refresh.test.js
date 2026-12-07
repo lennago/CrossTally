@@ -15,7 +15,7 @@ import App from "../App.svelte";
 import { close, counting, onSignedOut, open, refresh } from "./counting.svelte.js";
 import { db, remember, remembered } from "./storage.js";
 import { t } from "./language.svelte.js";
-import { clearStorage, respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 
 const header = (id, haus) => ({
     id,
@@ -33,19 +33,13 @@ const header = (id, haus) => ({
 
 const INVENTORIES = [header(1, "Kino Ost"), header(2, "Kino West")];
 
-const row = (id, inventoryId) => ({
-    id,
-    inventur_id: inventoryId,
-    ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel C",
-    gebinde: { id, name: `Gebinde ${id}` },
-    wird_gewogen: false,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00Z",
-});
+const row = (id, inventoryId) =>
+    apiRow(id, {
+        inventur_id: inventoryId,
+        ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
+        artikel: "Artikel C",
+        gebinde: { id, name: `Gebinde ${id}` },
+    });
 
 /** The review list of an inventory, with one article named after it. */
 const reviewList = (number) =>

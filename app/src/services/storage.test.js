@@ -13,11 +13,12 @@ import {
     requestPersistence,
     unsentCount,
 } from "./storage.js";
+import { clearStorage } from "../test_support.js";
 
 const real = Object.getOwnPropertyDescriptor(globalThis.navigator, "storage");
 
 beforeEach(async () => {
-    await Promise.all([db.state.clear(), db.queue.clear()]);
+    await clearStorage();
 });
 
 afterEach(() => {
@@ -82,4 +83,23 @@ it("copes without the API and with a refusal", async () => {
 
     setStorage({ persist: () => Promise.reject(new Error("nicht erlaubt")) });
     expect(await requestPersistence()).toBe(false);
+});
+
+/**
+ * The tests start from an empty storage through 'clearStorage'. A table a new
+ * Dexie version brings has to be emptied there too, or one case sees what the
+ * last one left.
+ */
+it("leaves every table empty for the tests' start", async () => {
+    for (const table of db.tables) {
+        const key = table.schema.primKey;
+        const row = key.auto ? { probe: true } : { [key.keyPath]: 1, probe: true };
+        await table.put(row);
+    }
+    expect(db.tables.length).toBeGreaterThanOrEqual(6);
+
+    await clearStorage();
+
+    const counts = await Promise.all(db.tables.map((table) => table.count()));
+    expect(counts.every((count) => count === 0)).toBe(true);
 });

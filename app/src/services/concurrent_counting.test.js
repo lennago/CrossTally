@@ -24,6 +24,7 @@ import {
     submit,
     fetchPositions,
 } from "./sync.js";
+import { clearStorage } from "../test_support.js";
 
 const LOCATION = { id: 7, name: "Thekenfront", bereich: "Theke" };
 const CRATE = { id: 2, name: "Kasten", faktor_in_basiseinheit: "20.000" };
@@ -168,12 +169,7 @@ let server;
 let crate;
 
 beforeEach(async () => {
-    await Promise.all([
-        db.state.clear(),
-        db.positions.clear(),
-        db.queue.clear(),
-        db.inventories.clear(),
-    ]);
+    await clearStorage();
     await remember("access_token", "a");
     await remember("refresh_token", "r");
     server = mockServer();

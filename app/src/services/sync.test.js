@@ -30,31 +30,13 @@ import {
 } from "./sync.js";
 import { saveDraft, savedDrafts } from "./draft_backup.js";
 import { db, remembered, remember } from "./storage.js";
-import { respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 import { apply } from "./language.svelte.js";
 
-const row = (id, extra = {}) => ({
-    id,
-    inventur_id: 1,
-    ort: { id: 7, name: "Theke", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel N",
-    gebinde: null,
-    wird_gewogen: true,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00+01:00",
-    ...extra,
-});
+const row = (id, extra = {}) => apiRow(id, { wird_gewogen: true, ...extra });
 
 beforeEach(async () => {
-    await Promise.all([
-        db.state.clear(),
-        db.inventories.clear(),
-        db.positions.clear(),
-        db.queue.clear(),
-    ]);
+    await clearStorage();
     await remember("access_token", "a");
     await remember("refresh_token", "r");
 });

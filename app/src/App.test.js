@@ -5,6 +5,7 @@ import App from "./App.svelte";
 import { db } from "./services/storage.js";
 import { apply } from "./services/language.svelte.js";
 import { APP_VERSION } from "./services/version.svelte.js";
+import { clearStorage } from "./test_support.js";
 
 let target;
 
@@ -13,7 +14,7 @@ beforeEach(async () => {
     apply("de");
     target = document.createElement("div");
     document.body.append(target);
-    await db.state.clear();
+    await clearStorage();
 });
 
 afterEach(() => {

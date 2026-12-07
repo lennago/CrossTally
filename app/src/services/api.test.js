@@ -12,12 +12,12 @@ import { SIGN_OUT_OWED, db, remember, remembered } from "./storage.js";
 import { fetchInventories } from "./sync.js";
 // Names its waiting choice for the clearing ('PENDING_KEYS'), as in the app.
 import "./theme.svelte.js";
-import { respond, responds } from "../test_support.js";
+import { clearStorage, respond, responds } from "../test_support.js";
 
 const ZOE = { id: 7, benutzername: "zoe", vorname: "Zoe" };
 
 beforeEach(async () => {
-    await Promise.all([db.state.clear(), db.inventories.clear(), db.positions.clear()]);
+    await clearStorage();
     document.cookie = "csrftoken=abc";
 });
 
