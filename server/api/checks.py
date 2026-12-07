@@ -4,6 +4,11 @@ The same rules as when listing: counting happens only in a running
 inventory, and only for what the house still carries. The locks the writes
 take stand beside it ('api/locks.py'), the checks they ask once more under
 the lock stand here.
+
+Every check raises its messages as a list per field. DRF wraps them so only
+for errors from 'validate', and most of these run in 'create' or under a
+lock as well. A bare value arrives there as it is, and the app reads a
+field as a list ('dublette' tells what that did to a number).
 """
 
 from collections.abc import Mapping
@@ -95,57 +100,50 @@ def pruefe_nicht_aktiv(artikel, inventur: Inventur) -> None:
     konkret = artikel.konkret()
     if isinstance(konkret, Rezepturartikel):
         if not konkret.aufloesbar_in(inventur.haus_id):
-            raise serializers.ValidationError(
-                {
-                    "artikel": _(
-                        "„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat "
-                        "dort keinen geführten Hausartikel."
-                    )
-                    % {"name": konkret.name, "haus": inventur.haus}
-                }
+            raise _artikel_abgewiesen(
+                _(
+                    "„%(name)s“ lässt sich in %(haus)s nicht auflösen. Eine Zutat hat "
+                    "dort keinen geführten Hausartikel."
+                )
+                % {"name": konkret.name, "haus": inventur.haus}
             )
         if not konkret.verfuegbar_in(inventur.haus_id) and not konkret.umfang_passt(
             inventur.zaehlumfang, inventur.haus_id
         ):
-            raise serializers.ValidationError(
-                {
-                    "artikel": _("„%(name)s“ ist bei dieser Inventur nicht dran.")
-                    % {"name": konkret.name}
-                }
+            raise _artikel_abgewiesen(
+                _("„%(name)s“ ist bei dieser Inventur nicht dran.") % {"name": konkret.name}
             )
         return
     if not isinstance(konkret, Hausartikel) or konkret.aktiv:
         return
+    werte = {"name": konkret.name, "status": konkret.get_status_display().lower()}
     if konkret.status == Artikelstatus.EINGESTELLT:
         if (belegt := konkret.blockiert_durch()) is not None:
-            raise serializers.ValidationError(
-                {
-                    "artikel": _(
-                        "„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-                        "%(nummer)s „%(ersatz)s“."
-                    )
-                    % {
-                        "name": konkret.name,
-                        "haus": inventur.haus,
-                        "nummer": belegt.artikelnummer,
-                        "ersatz": belegt.name,
-                    }
+            raise _artikel_abgewiesen(
+                _(
+                    "„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
+                    "%(nummer)s „%(ersatz)s“."
+                )
+                % {
+                    "name": konkret.name,
+                    "haus": inventur.haus,
+                    "nummer": belegt.artikelnummer,
+                    "ersatz": belegt.name,
                 }
             )
     elif konkret.status != Artikelstatus.INAKTIV:
-        raise serializers.ValidationError(
-            {
-                "artikel": _("„%(name)s“ ist %(status)s und wird nicht mehr gezählt.")
-                % {"name": konkret.name, "status": konkret.get_status_display().lower()}
-            }
+        raise _artikel_abgewiesen(
+            _("„%(name)s“ ist %(status)s und wird nicht mehr gezählt.") % werte
         )
     if not inventur.zaehlumfang.umfasst(konkret):
-        raise serializers.ValidationError(
-            {
-                "artikel": _("„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran.")
-                % {"name": konkret.name, "status": konkret.get_status_display().lower()}
-            }
+        raise _artikel_abgewiesen(
+            _("„%(name)s“ ist %(status)s und bei dieser Inventur nicht dran.") % werte
         )
+
+
+def _artikel_abgewiesen(text) -> serializers.ValidationError:
+    """The refusal of 'pruefe_nicht_aktiv', as a list like every check here."""
+    return serializers.ValidationError({"artikel": [text]})
 
 
 class NichtInDerZaehlung(APIException):
@@ -259,7 +257,7 @@ def pruefe_gewogen(position: Zaehlposition) -> None:
     hangs its article on a product that is not weighed, the product goes off
     the scale, a recipe article moves to pieces. A bowl on such a row adds
     nothing ('menge_in_basiseinheit'). Until 10/2026 it was asked only
-    before the lock. As a list: DRF wraps the messages only from 'validate'.
+    before the lock.
 
     The rule and its sentence are the model's ('Wiegung.clean'). Asked here
     one by one and not over 'full_clean': what the row weighs is checked

@@ -193,11 +193,7 @@ class WiegungSerializer(Modellserializer):
                 vorhanden.save(update_fields=geaendert)
             return vorhanden
         if not position.aktiv:
-            try:
-                pruefe_nicht_aktiv(position.artikel, position.inventur)
-            except serializers.ValidationError as fehler:
-                # As lists, as from 'validate': DRF wraps the messages only there.
-                raise serializers.ValidationError(serializers.as_serializer_error(fehler)) from None
+            pruefe_nicht_aktiv(position.artikel, position.inventur)
             position.wiegungen.all().delete()
             position.aktiv = True
             position.eingabemenge = None
@@ -620,11 +616,7 @@ class ZaehlpositionAnlegenSerializer(Modellserializer):
             # the location first, merging or splitting a product the article.
             ort = ort_sperren(daten["ort"])
             artikel = gesperrter_artikel(daten["artikel"])
-            try:
-                pruefe_nicht_aktiv(artikel, daten["inventur"])
-            except serializers.ValidationError as fehler:
-                # As lists, as from 'validate': DRF wraps the messages only there.
-                raise serializers.ValidationError(serializers.as_serializer_error(fehler)) from None
+            pruefe_nicht_aktiv(artikel, daten["inventur"])
             if (wieder := getattr(self, "wiederbeleben", None)) is not None:
                 # The row exists: read under its own lock, it carries the pack
                 # a merge or a split left it ('_wiederbeleben').
