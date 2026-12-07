@@ -7,14 +7,9 @@ a method, the import stands there, with a reason.
 """
 
 from .artikel import (
-    ANTEILE_NUR_BEIM_WIEGEN,
     IN_LAUFENDER_INVENTUR,
-    REZEPTUR_HOECHSTMENGE,
-    REZEPTUR_STELLEN,
     Artikel,
     Hausartikel,
-    Rezepturartikel,
-    Rezepturkomponente,
     artikel_sperren,
     einheit_gebunden,
     ergebnisfaktor_zu_gross,
@@ -60,6 +55,13 @@ from .inventurart import (
     arten_je_artikel,
     arten_je_haus,
     geltung_fehlt,
+)
+from .rezeptur import (
+    ANTEILE_NUR_BEIM_WIEGEN,
+    REZEPTUR_HOECHSTMENGE,
+    REZEPTUR_STELLEN,
+    Rezepturartikel,
+    Rezepturkomponente,
 )
 from .units import (
     DIMENSION_JE_KENNUNG,

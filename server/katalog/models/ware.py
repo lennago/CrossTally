@@ -54,8 +54,9 @@ if TYPE_CHECKING:
         Zaehlposition,
     )
 
-    from .artikel import Hausartikel, Rezepturartikel, Rezepturkomponente
+    from .artikel import Hausartikel
     from .inventurart import Inventurart
+    from .rezeptur import Rezepturartikel, Rezepturkomponente
 
 #: The loose single unit. It carries no name from the house but one from the
 #: language. Which pack is meant is said by 'Gebinde.ist_einzeln'.
