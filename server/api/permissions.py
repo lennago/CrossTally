@@ -6,8 +6,9 @@ level is on the model ('Inventur.darf_zaehlen'), so the rule does not hang in
 the API. It applies to every other path too.
 """
 
-from django.utils.translation import gettext_lazy as _
 from rest_framework.permissions import BasePermission
+
+from accounts.sign_out import KONTO_DEAKTIVIERT
 
 
 class IstAktiverBenutzer(BasePermission):
@@ -19,7 +20,7 @@ class IstAktiverBenutzer(BasePermission):
     session the browsable DRF interface works with.
     """
 
-    message = _("Dieses Konto ist deaktiviert.")
+    message = KONTO_DEAKTIVIERT
 
     def has_permission(self, request, view) -> bool:
         benutzer = request.user

@@ -44,7 +44,6 @@ from django.contrib.auth.models import update_last_login
 from django.core import signing
 from django.db import transaction
 from django.utils import timezone, translation
-from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -204,7 +203,7 @@ def anmelden_pruefen(request, version=None):
     daten = eingabe(request)
     challenge = challenge_aus(daten.get("challenge"))
     if challenge is None:
-        return abgewiesen(_("Die Anfrage ist abgelaufen. Bitte noch einmal versuchen."))
+        return abgewiesen(str(ABGELAUFEN))
 
     def einlassen(konto: CustomUser) -> tuple[CustomUser, RefreshToken]:
         # A sign-in, as with the password ('UPDATE_LAST_LOGIN' in 'SIMPLE_JWT'). The
@@ -262,7 +261,7 @@ def anlegen_pruefen(request, version=None):
     daten = eingabe(request)
     challenge = challenge_aus(daten.get("challenge"), request.user)
     if challenge is None:
-        return abgewiesen(_("Die Anfrage ist abgelaufen. Bitte noch einmal versuchen."))
+        return abgewiesen(str(ABGELAUFEN))
     try:
         passkey = registrieren(
             request._request,

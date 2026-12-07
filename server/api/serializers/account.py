@@ -29,6 +29,7 @@ from accounts.proof import (
     passwort_haelt,
 )
 from accounts.sign_out import (
+    KONTO_WEG,
     UNBEKANNTE_ANMELDUNG,
     gesperrtes_konto,
     neue_pruefen,
@@ -38,9 +39,6 @@ from accounts.sign_out import (
 from demo.state import ist_demobestand
 from django_project.mail import mail_moeglich
 from organisation.models import Erscheinungsbild
-
-#: The account a request was let in with is gone by the time it writes.
-KONTO_WEG = _("Dieses Konto gibt es nicht mehr.")
 
 
 class TokenHolenSerializer(TokenObtainPairSerializer):

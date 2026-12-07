@@ -62,7 +62,7 @@ from organisation.models import Erscheinungsbild
 
 from .models import CustomUser, Passkey, Sitzung
 from .notification import passkey_melden, warnen_wenn_nicht_gesendet
-from .sign_out import gesperrtes_konto, ueberall_abmelden
+from .sign_out import KONTO_DEAKTIVIERT, gesperrtes_konto, ueberall_abmelden
 
 # The refusals of signing in, shared with the decoy ('honeypot.py'). The same
 # words at both doors, or one request tells the two apart.
@@ -76,7 +76,7 @@ UNBEKANNTER_SCHLUESSEL = gettext_lazy("Dieser Passkey ist hier nicht bekannt.")
 #: The handle the browser sends along belongs to another account than the key.
 ANDERES_KONTO = gettext_lazy("Dieser Passkey gehört zu einem anderen Konto.")
 #: The key's account is switched off.
-DEAKTIVIERT = gettext_lazy("Dieses Konto ist deaktiviert.")
+DEAKTIVIERT = KONTO_DEAKTIVIERT
 #: The signature does not hold up, against the stored key or the question.
 FEHLGESCHLAGEN = gettext_lazy("Die Anmeldung mit diesem Passkey ist fehlgeschlagen.")
 

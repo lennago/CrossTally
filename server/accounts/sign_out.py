@@ -58,7 +58,7 @@ from django_project.roles import administratoren_sperren
 
 from .models import Adresswechsel, CustomUser, Sitzung
 
-#: Who the app lets in is gone or switched off by the time the pair would be issued.
+#: Who the app or a passkey lets in is gone or switched off by the time it would be let in.
 KONTO_WEG = _("Dieses Konto gibt es nicht mehr.")
 KONTO_DEAKTIVIERT = _("Dieses Konto ist deaktiviert.")
 
