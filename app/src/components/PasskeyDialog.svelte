@@ -37,7 +37,7 @@
         passkeys,
         removePasskey,
     } from "../services/api.js";
-    import { formErrors } from "../services/form_errors.js";
+    import { detailText, formErrors } from "../services/form_errors.js";
     import { locale, t } from "../services/language.svelte.js";
     import { alreadyExists, wasCancelled } from "../services/passkey.js";
 
@@ -201,7 +201,7 @@
             fields: ["passwort", "bestaetigung"],
             shown: [asksPassword ? "passwort" : "bestaetigung"],
             lines: { 0: t("passkey.no_connection"), 429: t("error.locked") },
-            otherwise: cause?.data?.detail || t("passkey.failed"),
+            otherwise: detailText(cause) || t("passkey.failed"),
         });
         if (found.signedOut) {
             onsignedout?.();

@@ -20,7 +20,7 @@
      */
     import Dialog from "./Dialog.svelte";
     import { NotConfirmed, changeEmail } from "../services/api.js";
-    import { formErrors } from "../services/form_errors.js";
+    import { detailText, formErrors } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
     import { wasCancelled } from "../services/passkey.js";
 
@@ -82,7 +82,7 @@
                 429: t("error.locked"),
                 503: t("email.not_sent"),
             },
-            otherwise: (confirming && cause?.data?.detail) || t("email.failed"),
+            otherwise: (confirming && detailText(cause)) || t("email.failed"),
         });
         if (found.signedOut) {
             // The sign-in no longer applies. The login form is the way on,

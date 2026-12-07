@@ -50,8 +50,10 @@
         inReview,
         loadFromStorage,
         refresh,
+        reportSignedOut,
         watchRemarks,
     } from "../services/counting.svelte.js";
+    import { detailText } from "../services/form_errors.js";
     import {
         enterDifference,
         enterNote,
@@ -364,16 +366,27 @@
         try {
             await switchLock(counting.inventoryId, !locked);
         } catch (error) {
-            message =
-                error?.status === 0
-                    ? t("review.manual_offline")
-                    : [error?.data?.detail ?? t("error.failed", { reason: t("error.server") })]
-                          .flat()
-                          .join(" ");
+            failed(error);
         } finally {
             locking = false;
             await loadFromStorage();
         }
+    }
+
+    /**
+     * What a switch that goes straight to the server met: no network, the
+     * server's reason, or a sign-in that no longer applies. That one leads
+     * to the login, as in the dialogs, instead of showing the server's words.
+     */
+    function failed(error) {
+        if (error?.isSignedOut) {
+            reportSignedOut();
+            return;
+        }
+        message =
+            error?.status === 0
+                ? t("review.manual_offline")
+                : detailText(error) || t("error.failed", { reason: t("error.server") });
     }
 
     async function switchManual(field) {
@@ -386,13 +399,7 @@
         } catch (error) {
             // The box says what applies, not what was tapped.
             field.checked = manual;
-            // The server names the reason as a list ('detail').
-            message =
-                error?.status === 0
-                    ? t("review.manual_offline")
-                    : [error?.data?.detail ?? t("error.failed", { reason: t("error.server") })]
-                          .flat()
-                          .join(" ");
+            failed(error);
         } finally {
             switching = false;
             await loadFromStorage();

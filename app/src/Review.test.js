@@ -530,6 +530,27 @@ it("names the reason when the server fails while switching the lock", async () =
     expect(target.textContent).not.toContain("{reason}");
 });
 
+/** The server names its reason as a list. It stands as one sentence, not with commas. */
+it("joins the server's reasons into one sentence when switching the lock fails", async () => {
+    await start({ manager: true, locked: true });
+    globalThis.fetch = () => respond({ detail: ["Satz A.", "Satz B."] }, 400);
+
+    findButton(target, "Öffnen").click();
+
+    await shows("Satz A. Satz B.");
+});
+
+/** An expired sign-in leads to the login, as in the dialogs, instead of the server's words. */
+it("leads to the login when the sign-in no longer holds while switching the lock", async () => {
+    await start({ manager: true, locked: true });
+    globalThis.fetch = () => respond({ detail: "Token ungültig" }, 401);
+
+    findButton(target, "Öffnen").click();
+
+    await vi.waitFor(() => expect(target.querySelector("input[type=password]")).toBeTruthy());
+    expect(target.textContent).not.toContain("Token ungültig");
+});
+
 /** An inventory as the list and its detail name it, locked for the check. */
 const header = (id) => ({
     id,

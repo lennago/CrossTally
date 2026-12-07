@@ -8,7 +8,8 @@
 import { ApiError, guarded } from "../api.js";
 import { currentMark, db, remember } from "../storage.js";
 import { inventoryOf, markMasterDataOutdated } from "./inventories.js";
-import { fail, holdReason, reasonText, recordQuantityConflict } from "./jobs.js";
+import { reasonText } from "../form_errors.js";
+import { fail, holdReason, recordQuantityConflict } from "./jobs.js";
 import {
     ROW_KINDS,
     discardOrphans,

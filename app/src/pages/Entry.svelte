@@ -31,6 +31,7 @@
     import { onDestroy, tick } from "svelte";
 
     import { forgetDraft, saveDraft, savedDraft } from "../services/draft_backup.js";
+    import { detailText } from "../services/form_errors.js";
     import {
         addPack,
         applyDraft,
@@ -214,7 +215,7 @@
             return true;
         } catch (cause) {
             error = t("error.failed", {
-                reason: cause?.data?.detail ?? cause.message ?? cause,
+                reason: detailText(cause) || (cause?.message ?? cause),
             });
             return false;
         } finally {

@@ -6,6 +6,7 @@
  */
 
 import { guarded } from "../api.js";
+import { reasonText } from "../form_errors.js";
 import { uuid } from "../ids.js";
 import { addQuantities } from "../numbers.js";
 import { packName } from "../units.js";
@@ -214,22 +215,4 @@ export async function fail(job, error) {
             ...valueOf(job),
         },
     ]);
-}
-
-/**
- * Turn the server's response into a sentence someone can read.
- *
- * Where it names its reason ('detail'), that is the sentence. The rest of
- * such an answer is meant for the app: "status ZAEHLUNG true" stood before
- * the reason until 10/2026.
- */
-export function reasonText(error) {
-    const data = error?.data;
-    if (!data) return String(error?.message ?? error);
-    if (typeof data === "string") return data;
-    const said = data.detail ?? Object.values(data);
-    return [said]
-        .flat(2)
-        .map((entry) => String(entry))
-        .join(" ");
 }

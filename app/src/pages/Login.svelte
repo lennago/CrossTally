@@ -1,5 +1,6 @@
 <script>
     import { ForeignEntries, signIn, signInWithPasskey } from "../services/api.js";
+    import { detailText } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
     import { passkeysAvailable, wasCancelled } from "../services/passkey.js";
 
@@ -58,7 +59,7 @@
         if (cause.status === 0) return t("login.no_connection");
         if (cause.status === 429) return t("error.locked");
         if (cause.status >= 500) return t("login.server_error");
-        if (withPasskey) return cause.data?.detail || t("login.passkey_failed");
+        if (withPasskey) return detailText(cause) || t("login.passkey_failed");
         return t("login.wrong_credentials");
     }
 
