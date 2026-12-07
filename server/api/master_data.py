@@ -18,6 +18,8 @@ from katalog.models import (
     Zaehlumfang,
 )
 
+from .rows import art_fuer_die_app
+
 #: Three places, like every quantity of the API ('serializers.zahl').
 GEBINDE_STELLEN = Decimal("0.001")
 
@@ -144,9 +146,10 @@ def artikel_des_hauses(haus, umfang: Zaehlumfang) -> list[dict]:
         gefuehrte_waren.add(artikel.ware_id)
         if artikel.aktiv:
             aktive_waren.add(artikel.ware_id)
-        eintraege.append(_hausartikel_eintrag(artikel, ohne))
+        eintraege.append(_hausartikel_eintrag(artikel, umfang, ohne))
     eintraege.extend(
-        _hausartikel_eintrag(artikel, ohne) for artikel in _mit_freiem_platz(haus, eingestellte)
+        _hausartikel_eintrag(artikel, umfang, ohne)
+        for artikel in _mit_freiem_platz(haus, eingestellte)
     )
 
     eintraege.extend(_rezepturartikel_eintraege(haus, umfang, aktive_waren, gefuehrte_waren, ohne))
@@ -200,7 +203,7 @@ def _rezepturartikel_eintraege(haus, umfang, aktive_waren, gefuehrte_waren, ohne
                 "ist_rezepturartikel": True,
                 "aktiv": aktiv,
                 "eingestellt": False,
-                "inventurart": reiter if reiter is not None else arten[0],
+                "inventurart": art_fuer_die_app(umfang, arten),
                 "gebinde": [],
                 "behaelter": _behaelter_ids(artikel, ohne) if artikel.wird_gewogen else [],
             }
@@ -238,7 +241,7 @@ def _mit_freiem_platz(haus, eingestellte: list) -> list:
     return frei
 
 
-def _hausartikel_eintrag(artikel, ohne) -> dict:
+def _hausartikel_eintrag(artikel, umfang: Zaehlumfang, ohne) -> dict:
     ware = artikel.ware
     return {
         "id": artikel.pk,
@@ -252,7 +255,7 @@ def _hausartikel_eintrag(artikel, ohne) -> dict:
         "ist_rezepturartikel": False,
         "aktiv": artikel.aktiv,
         "eingestellt": artikel.status == Artikelstatus.EINGESTELLT,
-        "inventurart": artikel.inventurart_id,
+        "inventurart": art_fuer_die_app(umfang, [artikel.inventurart_id]),
         "gebinde": [gebinde_im_haus(artikel, g) for g in ware.gebinde.all() if g.aktiv],
         "behaelter": _behaelter_ids(ware, ohne) if ware.abwiegbar else [],
     }

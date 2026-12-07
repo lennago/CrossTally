@@ -5,8 +5,10 @@ No serializer stands here: the locks read a row with it as well
 row itself is 'api.serializers.counting.ZaehlpositionSerializer'.
 """
 
+from collections.abc import Sequence
+
 from inventur.models import Zaehlposition
-from katalog.models import ErwartungGebinde, arten_je_artikel
+from katalog.models import ErwartungGebinde, Zaehlumfang, arten_je_artikel
 
 
 def positionen_geladen(queryset):
@@ -64,10 +66,21 @@ def reiter_der_artikel(positionen) -> dict[int, int | None]:
     inventur = positionen[0].inventur
     umfang = inventur.zaehlumfang
     arten = arten_je_artikel(inventur.haus_id, {position.artikel_id for position in positionen})
-    return {
-        artikel_id: umfang.reiter(eigene) or (eigene[0] if eigene else None)
-        for artikel_id, eigene in arten.items()
-    }
+    return {artikel_id: art_fuer_die_app(umfang, eigene) for artikel_id, eigene in arten.items()}
+
+
+def art_fuer_die_app(umfang: Zaehlumfang, eigene: Sequence[int]) -> int | None:
+    """What 'inventurart' means in every answer of the API: the tab, else the article's own type.
+
+    The tab where this inventory counts one of the article's types
+    ('Zaehlumfang.reiter'). Where it counts none, the first of its own: the
+    app then shows the article in its first tab and names that type. The
+    rows ('reiter_der_artikel') and the master data, house article and recipe
+    article alike, go through here. Until 12/2026 each of the three fell back
+    in its own way. The website shows the tab itself and falls back to the
+    inventory's first type, as the app displays it ('inventur.views.detail').
+    """
+    return umfang.reiter(eigene) or (eigene[0] if eigene else None)
 
 
 def erwartete_mengen(positionen) -> dict[tuple, object]:
