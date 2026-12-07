@@ -183,12 +183,29 @@ it("stops a note at the length the server keeps", async () => {
     expect(rowOf("Artikel C").querySelector("textarea").maxLength).toBe(2000);
 });
 
+/**
+ * The × asks in the app's own dialog, in the account's language, not with
+ * the browser's question. Cancelled, the note stays.
+ */
 it("removes a note with the × after asking", async () => {
     await start();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = vi.spyOn(window, "confirm");
+    const question = () => target.querySelector('[role="dialog"]');
 
     rowOf("Ware N").querySelectorAll("button.icon")[1].click();
+    await vi.waitFor(() => expect(question()).toBeTruthy());
+    expect(question().getAttribute("aria-label")).toBe("Die Notiz zu Ware N löschen?");
+    expect(question().textContent).toContain("lag hinten");
+    findButton(question(), "Abbrechen").click();
+    await vi.waitFor(() => expect(question()).toBeNull());
+    expect(await db.queue.count()).toBe(0);
 
+    rowOf("Ware N").querySelectorAll("button.icon")[1].click();
+    await vi.waitFor(() => expect(question()).toBeTruthy());
+    findButton(question(), "Notiz löschen").click();
+
+    await vi.waitFor(() => expect(question()).toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
     await vi.waitFor(async () => {
         const [job] = await db.queue.toArray();
         expect(job).toMatchObject({ kind: "note", article: 1, payload: { notiz: "" } });

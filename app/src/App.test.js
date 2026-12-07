@@ -154,10 +154,16 @@ it("closes the account menu with a tap next to it, with Escape and on its button
     await vi.waitFor(() => expect(target.querySelector(".menu")).toBeNull());
     expect(target.querySelector(".shade")).toBeNull();
 
+    // Like a dialog: the focus goes in, Escape closes, and the focus comes back.
+    toggle.focus();
     toggle.click();
     await vi.waitFor(() => expect(target.querySelector(".menu")).toBeTruthy());
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(target.querySelector(".menu").contains(document.activeElement)).toBe(true);
+    document.activeElement.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
     await vi.waitFor(() => expect(target.querySelector(".menu")).toBeNull());
+    expect(document.activeElement).toBe(toggle);
 
     // Its own button opens and closes it, and does not count as a tap next to it.
     toggle.click();
