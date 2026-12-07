@@ -62,6 +62,11 @@ from .models import Adresswechsel, CustomUser, Sitzung
 KONTO_WEG = _("Dieses Konto gibt es nicht mehr.")
 KONTO_DEAKTIVIERT = _("Dieses Konto ist deaktiviert.")
 
+#: A refresh token the server never issued, or not to this account.
+UNBEKANNTE_ANMELDUNG = _("Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an.")
+#: A refresh token issued under a password the account no longer has.
+PASSWORT_GEAENDERT = _("Das Passwort wurde geändert. Bitte melde dich neu an.")
+
 #: Valid refresh tokens an account holds at most. A device holds one at a time,
 #: the renewal swaps it. What piles up are sign-ins that never signed out: an
 #: app beside the website takes a fresh pair from the session on every start, a
@@ -204,15 +209,35 @@ def _sperren(tokens: QuerySet[OutstandingToken]) -> int:
         letzte = nummern[-1]
 
 
+def token_gilt(konto: CustomUser, erneuerung: RefreshToken) -> str:
+    """'' if this signed refresh token still holds for the account, otherwise why not.
+
+    The one rule for the renewal ('TokenErneuernSerializer') and for a device
+    that shows its own sign-in ('geltendes_token'). Known to the server for
+    this account: a token from a state that never saw it (a dump loaded with
+    psql) is unknown, and one renamed names whoever took the old name. And
+    issued under the account's present password, always compared: without
+    the check value in the token ('CHECK_REVOKE_TOKEN' off) no token holds,
+    rather than every one. Signature, expiry and blocklist the token checks
+    when it is read. Called under the account's lock ('gesperrtes_konto').
+    """
+    jti = erneuerung.get(api_settings.JTI_CLAIM)
+    if not OutstandingToken.objects.filter(jti=jti, user=konto).exists():
+        return str(UNBEKANNTE_ANMELDUNG)
+    pruefwert = erneuerung.get(api_settings.REVOKE_TOKEN_CLAIM)
+    if pruefwert != get_md5_hash_password(konto.password):
+        return str(PASSWORT_GEAENDERT)
+    return ""
+
+
 def geltendes_token(konto: CustomUser, gegeben) -> str | None:
     """The 'jti' of this refresh token, if it is a sign-in of the account that still holds.
 
     For a device that shows its own sign-in before it signs the account out
     everywhere else ('api/passkey.py'). An access token does not show that:
     nothing blocks it, it only runs out. A refresh token holds where the
-    renewal would take it ('TokenErneuernSerializer'): signed, not expired,
-    not on the blocklist, known to the server, issued to this account and
-    under its present password. Called under the account's lock
+    renewal would take it ('token_gilt'), and it names this account. Called
+    under the account's lock
     ('gesperrtes_konto'), so a sign-out at the same moment is seen.
     """
     if not gegeben:
@@ -221,16 +246,11 @@ def geltendes_token(konto: CustomUser, gegeben) -> str | None:
         erneuerung = RefreshToken(gegeben)
     except TokenError:
         return None
-    jti = erneuerung.get(api_settings.JTI_CLAIM)
     if erneuerung.get(api_settings.USER_ID_CLAIM) != konto.get_username():
         return None
-    if api_settings.CHECK_REVOKE_TOKEN and erneuerung.get(
-        api_settings.REVOKE_TOKEN_CLAIM
-    ) != get_md5_hash_password(konto.password):
+    if token_gilt(konto, erneuerung):
         return None
-    if not OutstandingToken.objects.filter(jti=jti, user=konto).exists():
-        return None
-    return jti
+    return erneuerung.get(api_settings.JTI_CLAIM)
 
 
 def tokens_sperren(konto: CustomUser, ausser_token: str | None = None) -> None:

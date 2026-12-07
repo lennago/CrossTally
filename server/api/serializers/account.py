@@ -18,7 +18,6 @@ from rest_framework_simplejwt.serializers import (
 )
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
-from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from accounts.email_change import neue_adresse_pruefen
 from accounts.models import CustomUser
@@ -29,7 +28,13 @@ from accounts.proof import (
     fehlender_beweis,
     passwort_haelt,
 )
-from accounts.sign_out import gesperrtes_konto, neue_pruefen, paar_ausstellen
+from accounts.sign_out import (
+    UNBEKANNTE_ANMELDUNG,
+    gesperrtes_konto,
+    neue_pruefen,
+    paar_ausstellen,
+    token_gilt,
+)
 from demo.state import ist_demobestand
 from django_project.mail import mail_moeglich
 from organisation.models import Erscheinungsbild
@@ -85,7 +90,8 @@ class TokenErneuernSerializer(TokenRefreshSerializer):
 
     Checked **before** the swap: otherwise the old token would land on the
     blocklist and a new one in the list of issued tokens for a request that
-    fails.
+    fails. The rule is 'token_gilt', which the removal of a passkey in the app
+    asks as well.
 
     **And only a token the server knows.** Every refresh token it hands out
     is entered in the list of issued tokens: on signing in, on renewing
@@ -119,18 +125,13 @@ class TokenErneuernSerializer(TokenRefreshSerializer):
             # A missing account is the view's business ('TokenErneuernView').
             konto = gesperrtes_konto(name)
             erneuerung.check_blacklist()
-            ausgegeben = OutstandingToken.objects.filter(jti=erneuerung[api_settings.JTI_CLAIM])
-            if konto is not None:
-                ausgegeben = ausgegeben.filter(user=konto)
-            if not ausgegeben.exists():
-                raise InvalidToken(
-                    str(_("Diese Anmeldung kennt der Server nicht. Bitte melde dich neu an."))
-                )
-            if konto is not None and erneuerung.payload.get(
-                api_settings.REVOKE_TOKEN_CLAIM
-            ) != get_md5_hash_password(konto.password):
-                raise InvalidToken(str(_("Das Passwort wurde geändert. Bitte melde dich neu an.")))
-            if konto is not None:
+            if konto is None:
+                ausgegeben = OutstandingToken.objects.filter(jti=erneuerung[api_settings.JTI_CLAIM])
+                if not ausgegeben.exists():
+                    raise InvalidToken(str(UNBEKANNTE_ANMELDUNG))
+            else:
+                if grund := token_gilt(konto, erneuerung):
+                    raise InvalidToken(grund)
                 neue_pruefen(konto)
             return super().validate(attrs)
 
