@@ -43,7 +43,7 @@ from katalog.models import (
 )
 
 from .models import Inventur, Inventurergebnis, Inventurstatus
-from .services import differenz_klasse, ergebniszeilen
+from .services import auffaellig, differenz_klasse, ergebniszeilen, gerundete_klasse
 
 __all__ = ["OHNE_FAMILIE"]
 
@@ -229,8 +229,8 @@ class Warenzeile:
 
     @property
     def auffaellig(self) -> bool:
-        """By the difference as the row shows it: one that rounds to 0 is none."""
-        return self.differenz is not None and bool(self.einheit.runden(self.differenz))
+        """By the difference as the row shows it ('services.auffaellig')."""
+        return auffaellig(self.differenz, self.einheit)
 
     def _text(self, wert, zahl: Callable[[Decimal], str] = menge_kurz) -> str:
         if wert is None:
@@ -251,9 +251,7 @@ class Warenzeile:
 
     @property
     def differenz_klasse(self) -> str:
-        if self.differenz is None:
-            return ""
-        return differenz_klasse(self.einheit.runden(self.differenz))
+        return gerundete_klasse(self.differenz, self.einheit)
 
     @property
     def je_haus_zellen(self) -> list[Zelle]:
@@ -261,9 +259,7 @@ class Warenzeile:
         return [
             Zelle(
                 self._text(differenz, menge_mit_vorzeichen) if da else "",
-                differenz_klasse(self.einheit.runden(differenz))
-                if da and differenz is not None
-                else "",
+                gerundete_klasse(differenz, self.einheit) if da else "",
             )
             for differenz, da in zip(self.je_haus, self.im_haus, strict=True)
         ]

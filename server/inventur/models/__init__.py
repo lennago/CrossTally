@@ -19,6 +19,7 @@ from .ergebnis import (
     Artentscheidung,
     Inventurergebnis,
     Inventurnotiz,
+    in_wareneinheit,
 )
 from .inventur import Inventur, InventurInventurart, arten_des_laufs, orte_und_artikel_sperren
 from .sollbestand import Sollbestand, Sollgrund, Sollherkunft, Sollzeile
@@ -51,6 +52,7 @@ __all__ = [
     "Wiegung",
     "Zaehlposition",
     "arten_des_laufs",
+    "in_wareneinheit",
     "orte_und_artikel_sperren",
     "stichtag_kurz",
     "verteilt_ueber_rezepturen",

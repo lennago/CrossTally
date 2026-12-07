@@ -2,25 +2,7 @@
 
 from decimal import Decimal
 
-from katalog.models import (
-    menge_kurz,
-    menge_mit_vorzeichen,
-)
-
-
-def menge_text(wert: Decimal) -> str:
-    """A quantity as the account's language writes it: 24, then 1,5 or 1.5.
-
-    Since 2026-09-23 the same as 'menge_kurz'. The name stays where it
-    distinguishes the display from the number in the result.
-    """
-    return menge_kurz(wert)
-
-
-def menge_text_mit_vorzeichen(wert: Decimal) -> str:
-    """Like 'menge_text', with a sign. For differences, see 'menge_mit_vorzeichen'."""
-    return menge_mit_vorzeichen(wert)
-
+from katalog.models import Basiseinheit
 
 #: The colour for the difference. What the classes do is in 'static/site.css'.
 #: Green means it fits. Red means something is missing. Yellow means there is
@@ -41,3 +23,19 @@ def differenz_klasse(wert: Decimal | None) -> str:
     if wert > 0:
         return MEHR
     return FEHLT if wert < 0 else PASST
+
+
+def gerundete_klasse(differenz: Decimal | None, einheit: Basiseinheit) -> str:
+    """The colour of a difference as its row shows it, rounded to the unit's places first."""
+    return "" if differenz is None else differenz_klasse(einheit.runden(differenz))
+
+
+def auffaellig(differenz: Decimal | None, einheit: Basiseinheit) -> bool:
+    """Whether a difference should catch the eye: rounded to the unit's places, it is not 0.
+
+    One that rounds to 0 stands as "0" in green and is no deviation. The rows
+    of the check list ('Ergebniszeile') and of the evaluation ('Warenzeile')
+    both ask here. The rule once differed between app and website (until
+    10/2026), and two copies of it would drift apart again.
+    """
+    return differenz is not None and bool(einheit.runden(differenz))

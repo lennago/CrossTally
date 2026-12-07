@@ -35,7 +35,7 @@ from .clarification import (
     sollzeilen_verwerfen,
 )
 from .creating import inventuren_anlegen
-from .display import FEHLT, MEHR, PASST, differenz_klasse, menge_text, menge_text_mit_vorzeichen
+from .display import FEHLT, MEHR, PASST, auffaellig, differenz_klasse, gerundete_klasse
 from .notes import (
     NOTIZ_HOECHSTLAENGE,
     NOTIZ_ZU_LANG,
@@ -98,13 +98,13 @@ __all__ = [
     "bemerkungsstand",
     "bemerkungsstand_wie",
     "betroffene_hausartikel",
+    "auffaellig",
     "differenz_klasse",
     "ergebniszeile",
+    "gerundete_klasse",
     "ergebniszeilen",
     "inventuren_anlegen",
     "ist_bemerkungsstand",
-    "menge_text",
-    "menge_text_mit_vorzeichen",
     "notizen_speichern",
     "ohne_soll_ausscheiden",
     "soll_darf_herein",

@@ -10,6 +10,8 @@ from katalog.models import (
     Basiseinheit,
     Hausartikel,
     Rezepturkomponente,
+    menge_kurz,
+    menge_mit_vorzeichen,
     nummer_sortierschluessel,
 )
 
@@ -18,8 +20,9 @@ from ..models import (
     Inventurergebnis,
     Inventurstatus,
     Zaehlposition,
+    in_wareneinheit,
 )
-from .display import differenz_klasse, menge_text, menge_text_mit_vorzeichen
+from .display import auffaellig, gerundete_klasse
 
 
 @dataclass
@@ -69,8 +72,7 @@ class Ergebniszeile:
 
     def in_wareneinheit(self, menge: Decimal | None) -> Decimal | None:
         """A quantity of the row in the product's unit, for sums across families and houses."""
-        faktor = self.faktor_zur_ware_wirksam
-        return None if menge is None or faktor is None else menge * faktor
+        return in_wareneinheit(menge, self.faktor_zur_ware_wirksam)
 
     @property
     def artikelnummer(self) -> str:
@@ -111,27 +113,26 @@ class Ergebniszeile:
         "0" in green and is no deviation, on the website as in the app (until
         10/2026 the row was marked and stood under "Only with deviation").
         """
-        return bool(self.differenz_gerundet)
+        return auffaellig(self.differenz, self.einheit)
 
     @property
     def ist_text(self) -> str:
-        return menge_text(self.einheit.runden(self.gesamtmenge_basiseinheit))
+        return menge_kurz(self.einheit.runden(self.gesamtmenge_basiseinheit))
 
     @property
     def soll_text(self) -> str:
         if self.sollbestand is None:
             return ""
-        return menge_text(self.einheit.runden(self.sollbestand))
+        return menge_kurz(self.einheit.runden(self.sollbestand))
 
     @property
     def differenz_text(self) -> str:
         gerundet = self.differenz_gerundet
-        return "" if gerundet is None else menge_text_mit_vorzeichen(gerundet)
+        return "" if gerundet is None else menge_mit_vorzeichen(gerundet)
 
     @property
     def differenz_klasse(self) -> str:
-        gerundet = self.differenz_gerundet
-        return "" if gerundet is None else differenz_klasse(gerundet)
+        return gerundete_klasse(self.differenz, self.einheit)
 
     @property
     def differenz_eingabe(self) -> str:
@@ -140,7 +141,7 @@ class Ergebniszeile:
         Not rounded to the unit: whoever typed half a piece should find it
         again, and the field reads back what it shows ('Dezimalfeld').
         """
-        return "" if self.differenz is None else menge_text(self.differenz)
+        return "" if self.differenz is None else menge_kurz(self.differenz)
 
 
 def _artikel_geladen(pks) -> dict[int, Hausartikel]:

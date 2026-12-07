@@ -16,7 +16,7 @@ from django.views.generic.detail import SingleObjectMixin
 
 from django_project.middleware import im_hintergrund
 from katalog.family_tree import Familienknoten
-from katalog.models import Hausartikel
+from katalog.models import Hausartikel, menge_mit_vorzeichen
 
 from ..closing import (
     DEM_ARTIKEL,
@@ -54,7 +54,6 @@ from ..services import (
     bemerkungsstand,
     ergebniszeilen,
     ist_bemerkungsstand,
-    menge_text_mit_vorzeichen,
     notizen_speichern,
     zaehlstand,
 )
@@ -97,7 +96,7 @@ class Pruefblock(Familienknoten):
 
     @property
     def differenz(self) -> str:
-        return familiensumme(self.familie, self.paare, menge_text_mit_vorzeichen)
+        return familiensumme(self.familie, self.paare, menge_mit_vorzeichen)
 
     @property
     def differenz_klasse(self) -> str:
