@@ -508,7 +508,10 @@ class Ware(AusHausartikeln):
             zurueck.aufnehmen(self)
 
     def clean(self) -> None:
-        """Two rules on this product.
+        """Three rules on this product.
+
+        A change of family has to be allowed ('pruefe_familienwechsel'). A unit
+        that exists only for families is none for a product.
 
         **The product family has to be able to sum this product**: if its
         dimension deviates from the lead unit, the product needs its factor to

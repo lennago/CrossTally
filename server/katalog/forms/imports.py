@@ -381,8 +381,8 @@ class ImportZeileForm(forms.Form):
             feld = feld_als(self, "ware", GeteilteWarenwahl)
             feld.vorrat = warenvorrat
             # The names come from the formset, built once for all rows. Built
-            # here, a plan of 600 rows named 860 products 600 times over: twelve
-            # seconds for the preview (measured 2026-10-09).
+            # here, a plan of some hundred rows named every product once per
+            # row: several seconds for the preview (measured 2026-10-09).
             if warennamen is None:
                 warennamen = {pk: str(ware) for pk, ware in warenvorrat.items()}
             feld.widget = NurGewaehlteOption(

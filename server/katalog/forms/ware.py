@@ -205,11 +205,11 @@ class WareForm(forms.ModelForm):
         return daten.get("basiseinheit")
 
     def clean(self):
-        """Four rules in one order: unit change, factors, containers, mass for the scale.
+        """Five rules in one order: unit change, factors, containers, mass, recipe shares.
 
         The unit change comes first because the factors are read in the new
         unit. Containers belong to weighing only. The scale needs grams, so a
-        product in another dimension needs its mass factor, and a recipe with
+        product in another dimension needs its mass factor. A recipe with
         shares in percent keeps that factor as long as the product stands in
         it. 'has_error' keeps a field from carrying two messages for one gap.
         """

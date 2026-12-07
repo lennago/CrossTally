@@ -409,8 +409,8 @@ def _einzeln_ergaenzen(satz: Planzeile) -> None:
 
     Compeso knows only the purchase packaging per article. But on the shelf
     stands an opened one, and what stands singly from it wants to be counted.
-    The house has entered that by hand so far: 98 of 100 piece goods with a
-    larger pack carry the loose piece next to it.
+    The houses have entered that by hand so far: almost every piece good
+    with a larger pack carries the loose piece next to it.
 
     Only for piece goods. A litre in a bottle is a pack itself, and a gram
     as a pack would be nonsense.
