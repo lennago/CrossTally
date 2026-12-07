@@ -34,7 +34,7 @@ from accounts.passkey import vorgeschlagener_name
 from django_project.testing import administrator, fuehrungskraft
 
 from . import passkey as passkey_modul
-from . import passkey_views, proof
+from . import proof
 from .passkey import user_handle
 
 RP_ID = "testserver"
@@ -976,7 +976,7 @@ class EntfernenMitPasswort(PasskeyTests):
         folge = []
         echt_passwort, echt_sperre = (
             proof.passwort_haelt,
-            passkey_views.administratoren_sperren,
+            passkey_modul.administratoren_sperren,
         )
 
         def passwort(*args):
@@ -989,7 +989,7 @@ class EntfernenMitPasswort(PasskeyTests):
 
         with (
             mock.patch.object(proof, "passwort_haelt", side_effect=passwort),
-            mock.patch.object(passkey_views, "administratoren_sperren", side_effect=sperre),
+            mock.patch.object(passkey_modul, "administratoren_sperren", side_effect=sperre),
         ):
             self.entfernen(passwort=PASSWORT)
 

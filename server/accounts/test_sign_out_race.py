@@ -30,6 +30,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts import passkey as website_passkey
 from accounts import passkey_views, sign_out
 from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
@@ -226,7 +227,7 @@ class AbmeldenUndErneuernGleichzeitig(Nebeneinander):
         ergebnis = self.gleichzeitig(
             self.auf_der_website_entfernen,
             sign_out.alle_abmelden,
-            (passkey_views, "nimmt_den_letzten_weg"),
+            (website_passkey, "nimmt_den_letzten_weg"),
         )
 
         self.assertEqual(ergebnis["zuerst"].status_code, HTTPStatus.FOUND)
@@ -367,7 +368,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
         ergebnis = self.gleichzeitig(
             self.entfernen,
             lambda: self.in_der_app_anmelden(antwort),
-            (passkey_views, "ueberall_abmelden"),
+            (website_passkey, "ueberall_abmelden"),
         )
 
         self.assertEqual(ergebnis["zuerst"].status_code, HTTPStatus.FOUND)
@@ -385,7 +386,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
         ergebnis = self.gleichzeitig(
             self.entfernen,
             lambda: self.in_der_app_anmelden(antwort),
-            (passkey_views, "nimmt_den_letzten_weg"),
+            (website_passkey, "nimmt_den_letzten_weg"),
         )
 
         self.assertEqual(ergebnis["zuerst"].status_code, HTTPStatus.FOUND)

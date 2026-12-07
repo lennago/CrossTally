@@ -291,7 +291,9 @@ class PasskeyApi(APITestCase):
         eigenes = self.als(self.zoe)
         self.registrieren(name="Handy")
         passkey = Passkey.objects.get(benutzer=self.zoe)
-        entfernen(self.client, passkey.pk, eigenes, passwort="x")
+        # After the commit, as every mail that is written under a lock.
+        with self.captureOnCommitCallbacks(execute=True):
+            entfernen(self.client, passkey.pk, eigenes, passwort="x")
         self.assertEqual([nachricht.to for nachricht in mail.outbox], [["zoe@example.com"]] * 2)
         self.assertIn("Neuer Passkey", mail.outbox[0].subject)
         self.assertIn("„Handy“", mail.outbox[1].body)

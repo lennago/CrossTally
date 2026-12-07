@@ -45,10 +45,10 @@ from .notification import (
     Kontostand,
     aenderung_melden,
     loeschung_melden,
-    passkey_melden,
     passwort_melden,
     warnen_wenn_nicht_gesendet,
 )
+from .passkey import passkeys_entfernen
 from .password_forms import PasswortSetzenForm
 from .sign_out import ueberall_abmelden
 
@@ -464,43 +464,21 @@ class PasskeyAdmin(admin.ModelAdmin):
             return gewaehlte_loeschen(self, request, queryset)
 
     def delete_model(self, request, obj):
-        """Withdrawn here, the person learns of it: someone else did it."""
-        super().delete_model(request, obj)
-        self.abmelden_und_melden(request, [obj])
+        """Withdrawn here, the person learns of it: someone else did it ('passkeys_entfernen').
+
+        Only the administration's own session stays, should the key be its own.
+        Asked before under the same lock ('delete_view').
+        """
+        self.entfernen(request, [obj])
 
     def delete_queryset(self, request, queryset):
-        passkeys = list(queryset.select_related("benutzer"))
-        super().delete_queryset(request, queryset)
-        self.abmelden_und_melden(request, passkeys)
+        self.entfernen(request, list(queryset.select_related("benutzer")))
 
     @staticmethod
-    def abmelden_und_melden(request, passkeys) -> None:
-        """Whoever signed in with the keys is signed out everywhere ('sign_out.py').
-
-        Only the administration's own session stays, should the keys be its own.
-        The accounts by number, in the order 'alle_abmelden' locks them too.
-        The mails go out once the removal is committed ('melden').
-        """
-        konten = {passkey.benutzer for passkey in passkeys}
-        for konto in sorted(konten, key=lambda konto: konto.pk):
-            ueberall_abmelden(konto, ausser=request.session.session_key)
-        transaction.on_commit(lambda: PasskeyAdmin.melden(request, passkeys))
-
-    @staticmethod
-    def melden(request, passkeys) -> None:
-        """One mail per removed key, sent after the commit.
-
-        Sent inside, the transaction held the rows of every administrator
-        ('administratoren_sperren'). A mail server that did not answer kept
-        every renewal and sign-in of an administrator waiting, ten seconds per
-        key. With six keys the request ran past the worker's minute and rolled
-        back, after the mails had gone out (until 10/2026). The commit comes
-        before the response, so a warning still reaches the next page.
-        """
-        for passkey in passkeys:
-            konto = passkey.benutzer
-            gesendet = passkey_melden(konto, passkey.name, angelegt=False, von=request.user)
-            warnen_wenn_nicht_gesendet(request, konto, gesendet)
+    def entfernen(request, passkeys) -> None:
+        passkeys_entfernen(
+            passkeys, ausser=request.session.session_key, von=request.user, request=request
+        )
 
 
 @admin.register(Anmeldeversuch)

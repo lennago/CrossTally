@@ -456,9 +456,11 @@ class EigenePasskeys(PasskeyTests):
     def test_ein_entfernter_passkey_ebenso(self):
         self.registrieren(name="Laptop")
         passkey = Passkey.objects.get(benutzer=self.leitung)
-        self.client.post(
-            reverse("passkey_delete", args=[passkey.pk]), {"passwort": PASSWORT_DER_LEITUNG}
-        )
+        # After the commit, as every mail that is written under a lock.
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                reverse("passkey_delete", args=[passkey.pk]), {"passwort": PASSWORT_DER_LEITUNG}
+            )
         nachricht = mail.outbox[-1]
         self.assertIn("entfernt", nachricht.subject)
         self.assertIn("„Laptop“", nachricht.body)

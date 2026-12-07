@@ -65,6 +65,7 @@ from accounts.passkey import (
     anmelden,
     anmeldeoptionen,
     bestaetigen,
+    passkeys_entfernen,
     registrieren,
 )
 from accounts.proof import KEIN_PASSKEY, bestaetigung_signiert
@@ -72,9 +73,8 @@ from accounts.sign_out import (
     geltendes_token,
     gesperrtes_konto,
     paar_ausstellen,
-    ueberall_abmelden,
 )
-from django_project.roles import administratoren_sperren, nimmt_den_letzten_weg
+from django_project.roles import administratoren_sperren
 
 from .models import Passkeyfrage
 from .permissions import IstAktiverBenutzer
@@ -363,9 +363,7 @@ def loeschen(request, version=None, pk=None):
         passkey = Passkey.objects.filter(benutzer=konto, pk=pk).first()
         if passkey is None:
             return Response(status=status.HTTP_404_NOT_FOUND)
-        if nimmt_den_letzten_weg([passkey]):
+        sitzung = request._request.session.session_key
+        if not passkeys_entfernen([passkey], ausser=sitzung, ausser_token=jti):
             return abgewiesen(str(LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY))
-        passkey.delete()
-        ueberall_abmelden(konto, ausser=request._request.session.session_key, ausser_token=jti)
-    passkey_melden(konto, passkey.name, angelegt=False)
     return Response(status=status.HTTP_204_NO_CONTENT)

@@ -9,7 +9,6 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import transaction
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, resolve_url
 from django.utils.decorators import method_decorator
@@ -18,7 +17,6 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
-from django_project.roles import administratoren_sperren, nimmt_den_letzten_weg
 from django_project.views import NurAngemeldet, sicheres_ziel
 
 from .forms import LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY
@@ -38,10 +36,10 @@ from .passkey import (
     challenge_merken,
     fehler,
     gelesen,
+    passkeys_entfernen,
     registrieren,
 )
 from .proof import KEIN_PASSKEY, bestaetigung_merken, fehlender_beweis
-from .sign_out import ueberall_abmelden
 
 #: Under this key the session holds why a key was not removed, until the list shows
 #: it at the key's form ('PasskeyListeView').
@@ -239,14 +237,9 @@ class PasskeyLoeschenView(LoginRequiredMixin, View):
         if grund := fehlender_beweis(request, benutzer, request.POST.get("passwort")):
             request.session[NICHT_ENTFERNT] = {"passkey": pk, "grund": grund}
             return redirect("passkey_list")
-        with transaction.atomic():
-            administratoren_sperren()
-            passkey = get_object_or_404(Passkey, pk=pk, benutzer=benutzer)
-            if nimmt_den_letzten_weg([passkey]):
-                messages.error(request, LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY)
-                return redirect("passkey_list")
-            passkey.delete()
-            ueberall_abmelden(benutzer, ausser=request.session.session_key)
-        passkey_melden(benutzer, passkey.name, angelegt=False)
+        passkey = get_object_or_404(Passkey, pk=pk, benutzer=benutzer)
+        if not passkeys_entfernen([passkey], ausser=request.session.session_key):
+            messages.error(request, LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY)
+            return redirect("passkey_list")
         messages.success(request, _("Passkey „%(name)s“ ist entfernt.") % {"name": passkey.name})
         return redirect("passkey_list")

@@ -57,10 +57,12 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 
+from django_project.roles import administratoren_sperren, nimmt_den_letzten_weg
 from organisation.models import Erscheinungsbild
 
 from .models import CustomUser, Passkey, Sitzung
-from .sign_out import gesperrtes_konto
+from .notification import passkey_melden, warnen_wenn_nicht_gesendet
+from .sign_out import gesperrtes_konto, ueberall_abmelden
 
 # The refusals of signing in, shared with the decoy ('honeypot.py'). The same
 # words at both doors, or one request tells the two apart.
@@ -483,3 +485,48 @@ def bestaetigen[T](
     signing in.
     """
     return anmelden(request, credential, challenge, merken, angemeldet=benutzer)
+
+
+def passkeys_entfernen(
+    passkeys: list[Passkey],
+    *,
+    ausser: str | None = None,
+    ausser_token: str | None = None,
+    von: object = None,
+    request: HttpRequest | None = None,
+) -> bool:
+    """Removes the keys unless that takes the last administrator's way in. Returns whether it did.
+
+    The core of the three doors: the website's list ('PasskeyLoeschenView'),
+    the app ('api/passkey.py') and the administration ('PasskeyAdmin'). Each
+    door proves what it has to beforehand, outside the transaction: hashing a
+    password under the administrators' lock would hold every other removal as
+    long. Here, in one transaction under that lock: whether the keys take the
+    last way in ('nimmt_den_letzten_weg'), the deletion, and every account of
+    the keys signed out everywhere, by number ('ueberall_abmelden'). Only the
+    session 'ausser' and the refresh token 'ausser_token' of the device that
+    removes stay signed in.
+
+    The mails go out after the commit, naming 'von' where someone else
+    removed the key, with a warning on 'request' where one did not leave.
+    Sent under the lock, a mail server that did not answer held every
+    administrator's renewal and sign-in, ten seconds per key.
+    """
+    with transaction.atomic():
+        administratoren_sperren()
+        if nimmt_den_letzten_weg(passkeys):
+            return False
+        Passkey.objects.filter(pk__in=[passkey.pk for passkey in passkeys]).delete()
+        konten = {passkey.benutzer_id: passkey.benutzer for passkey in passkeys}
+        for nummer in sorted(konten):
+            ueberall_abmelden(konten[nummer], ausser=ausser, ausser_token=ausser_token)
+        transaction.on_commit(lambda: _entfernt_melden(passkeys, von, request))
+    return True
+
+
+def _entfernt_melden(passkeys: list[Passkey], von: object, request: HttpRequest | None) -> None:
+    """One mail per removed key, to its account."""
+    for passkey in passkeys:
+        gesendet = passkey_melden(passkey.benutzer, passkey.name, angelegt=False, von=von)
+        if request is not None:
+            warnen_wenn_nicht_gesendet(request, passkey.benutzer, gesendet)
