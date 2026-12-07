@@ -59,6 +59,23 @@ beforeEach(async () => {
     await remember("refresh_token", "r");
 });
 
+/**
+ * The list and the detail store an inventory the same way: a field the
+ * server names in both stays after the rows came, and the lock is a yes or no.
+ */
+it("keeps every field of an inventory whether it came with the list or with its rows", async () => {
+    const inventory = { id: 1, haus: "Kino Ost", stichtag: "2026-01-31", neu: "ja" };
+    globalThis.fetch = (url) =>
+        url === "/api/v1/inventuren/"
+            ? respond([inventory])
+            : respond({ ...inventory, zaehlpositionen: [row(55)] });
+
+    await fetchInventories();
+    expect(await db.inventories.get(1)).toEqual({ ...inventory, gesperrt: false });
+    await fetchPositions(1);
+    expect(await db.inventories.get(1)).toEqual({ ...inventory, gesperrt: false });
+});
+
 it("does not send a weighing again when only the refetch fails on the network", async () => {
     await db.positions.put({ ...row(55), server_id: 55, location_id: 7 });
     await db.queue.add({

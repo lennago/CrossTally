@@ -19,6 +19,7 @@ import {
     remembered,
 } from "../storage.js";
 import { t } from "../language.svelte.js";
+import { storeInventory } from "./inventories.js";
 import { fail } from "./jobs.js";
 import { sameWeighing } from "./weighings.js";
 
@@ -58,23 +59,7 @@ export async function fetchPositions(inventoryId, taken = currentMark()) {
 }
 
 async function storePositions(inventoryId, since, data) {
-    await db.inventories.put({
-        id: data.id,
-        bezeichnung: data.bezeichnung,
-        haus: data.haus,
-        haus_id: data.haus_id,
-        inventurarten: data.inventurarten,
-        arten_anzeige: data.arten_anzeige,
-        stichtag: data.stichtag,
-        status: data.status,
-        status_anzeige: data.status_anzeige,
-        zaehlbar: data.zaehlbar,
-        anzahl_positionen: data.anzahl_positionen,
-        anzahl_gezaehlt: data.anzahl_gezaehlt,
-        differenz_von_hand: data.differenz_von_hand,
-        hat_sollbestand: data.hat_sollbestand,
-        gesperrt: data.gesperrt === true,
-    });
+    await storeInventory(data);
 
     const positions = data.zaehlpositionen ?? [];
     // A row marked as deleted is deleted: it comes along exactly once so it
