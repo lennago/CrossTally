@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% translate "Rezepturartikel" %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4">
 
-    <div class="kopfleiste bg-body d-flex flex-wrap gap-2 justify-content-between align-items-center mb-1 py-2">
-        <div class="d-flex align-items-center gap-3">
-            <h1 class="h3 mb-0">{% translate "Rezepturartikel" %}</h1>
-            <span class="text-body-secondary small" data-ersetzen="anzahl">
-    {% blocktranslate count anzahl=rezepturartikel|length context "Zahl der Rezepturartikel" %}{{ anzahl }} Artikel{% plural %}{{ anzahl }} Artikel{% endblocktranslate %}
+    {% kopfleiste "liste" %}
+        <h1 class="h3 mb-0">{% translate "Rezepturartikel" %}</h1>
+        <span class="text-body-secondary small" data-ersetzen="anzahl">
+{% blocktranslate count anzahl=rezepturartikel|length context "Zahl der Rezepturartikel" %}{{ anzahl }} Artikel{% plural %}{{ anzahl }} Artikel{% endblocktranslate %}
 </span>
-        </div>
+    {% knoepfe %}
         <a href="{% url 'rezepturartikel_add' %}" class="btn btn-success btn-sm">{% translate "Neuer Rezepturartikel" %}</a>
-    </div>
+    {% endkopfleiste %}
 
     {% url 'rezepturartikel_list' as zurueck %}
     {% include "components/list_filter.html" with zuruecksetzen=zurueck %}

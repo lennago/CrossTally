@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load mengen %}
 
 {# Between "really close?" and freezing: what the count shows about the         #}
@@ -13,9 +14,9 @@
     {% translate "Abschließen" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Vor dem Abschluss" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary mb-3">
     {% blocktranslate with name=inventur.haus.name %}Beim Zählen hat sich gezeigt, wo die Stammdaten von {{ name }} nicht mehr zum Regal passen. Noch ist nichts eingefroren. Was hier angehakt ist, wird zusammen mit dem Abschluss geändert.{% endblocktranslate %}
 <strong>{% translate "Ohne Haken bleibt alles, wie es ist." %}</strong>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# "Copy" for a location. Two steps like 'components/merge_page.html': the area  #}
 {# comes via GET (it is in the address, the preview can be reloaded), the copy   #}
 {# arises via POST. No skeleton of its own: only locations can be copied so far. #}
@@ -14,9 +15,9 @@
     {% translate "Kopieren" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% blocktranslate with name=ort.name %}{{ name }} kopieren{% endblocktranslate %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% blocktranslate with name=ort.name %}{{ name }} bleibt, wie es ist. Die Kopie bekommt dieselbe Zählliste, in einem beliebigen Bereich.{% endblocktranslate %}
     </p>

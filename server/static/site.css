@@ -83,8 +83,9 @@ body:not(:has(.navbar)) {
 /* The button row on the right in the page header may wrap, because on the
    phone it otherwise stuck out up to 500 pixels beyond the edge, and the
    whole page could be pushed sideways. If it slips into a line of its own,
-   it stays right. */
-.d-flex.justify-content-between > .d-flex.flex-wrap:last-child {
+   it stays right. Marked by the component ('components/page_header.html'),
+   so cards and table cells with the same Bootstrap classes stay as they are. */
+.kopfleiste > .kopf-knoepfe {
   margin-left: auto;
   justify-content: flex-end;
 }

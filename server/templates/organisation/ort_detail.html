@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{{ ort }}{% endblock title %}
 
@@ -8,32 +9,29 @@
 
     {% include "components/breadcrumbs.html" with aktuell=ort.name %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{{ ort.name }}</h1>
-            <div class="text-body-secondary small">
-                {{ ort.haus.name }} · {% blocktranslate with anzahl=ort.erwartungen.all|length %}{{ anzahl }} erwartete Artikel{% endblocktranslate %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">{{ ort.name }}</h1>
+        <div class="text-body-secondary small">
+            {{ ort.haus.name }} · {% blocktranslate with anzahl=ort.erwartungen.all|length %}{{ anzahl }} erwartete Artikel{% endblocktranslate %}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Ort bearbeiten" %}
-            </a>
-            <a href="{% url 'zaehlliste' ort.pk %}" class="btn btn-success btn-sm">
-                {% translate "Zählliste bearbeiten" %}
-            </a>
-            <a href="{% url 'ort_aufteilen' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Aufteilen" %}
-            </a>
-            <a href="{% url 'ort_zusammenfuehren' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Zusammenführen" %}
-            </a>
-            <a href="{% url 'ort_kopieren' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Kopieren" %}
-            </a>
-            <a href="{% url 'ort_delete' ort.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
-        </div>
-    </div>
+    {% knoepfe %}
+        <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Ort bearbeiten" %}
+        </a>
+        <a href="{% url 'zaehlliste' ort.pk %}" class="btn btn-success btn-sm">
+            {% translate "Zählliste bearbeiten" %}
+        </a>
+        <a href="{% url 'ort_aufteilen' ort.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Aufteilen" %}
+        </a>
+        <a href="{% url 'ort_zusammenfuehren' ort.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Zusammenführen" %}
+        </a>
+        <a href="{% url 'ort_kopieren' ort.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Kopieren" %}
+        </a>
+        <a href="{% url 'ort_delete' ort.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+    {% endkopfleiste %}
 
     <h2 class="h5 mb-2">{% translate "Erwartete Artikel" %}</h2>
 

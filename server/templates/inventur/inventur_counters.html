@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate %}Zählende für {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
@@ -9,9 +10,9 @@
     {% translate "Zählende" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Zählende zuordnen" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
     {% blocktranslate %}Nur wer hier angehakt ist, sieht {{ inventur }} in der Zähl-App und kann dort Mengen eintragen, dazu jeder Administrator.{% endblocktranslate %}
 </p>

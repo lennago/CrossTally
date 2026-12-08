@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate with name=haus.name %}Importplan {{ name }}{% endblocktranslate %}{% endblock title %}
 
@@ -9,9 +10,9 @@
     {% translate "Prüfen" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Was angelegt würde" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% translate "Bis hierher ist" %} <strong>{% translate "nichts" %}</strong>
     {% blocktranslate with name=haus.name %}gespeichert. Hier steht nur, was eine Entscheidung braucht. Was {{ name }} schon genau so führt, fehlt. Artikelnummer, Bezeichnung, Warengruppe und Einheit stehen fest, sie kommen aus der Datei. Fehlende Warengruppen entstehen von selbst.{% endblocktranslate %}

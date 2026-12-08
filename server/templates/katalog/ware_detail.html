@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{{ ware.name }}{% endblock title %}
 
@@ -8,59 +9,56 @@
 
     {% include "components/breadcrumbs.html" with aktuell=ware.name %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">
-                {{ ware.name }}
-                {% with status=ware.warenstatus %}
-                {% if status != "AKTIV" %}
-                <span class="badge bg-body-secondary text-body border align-middle">{{ ware.warenstatus_anzeige|lower }}</span>
-                {% endif %}
-                {% endwith %}
-            </h1>
-            <div class="text-body-secondary small">
-                {% blocktranslate with einheit=ware.basiseinheit.kurz %}geführt in {{ einheit }}{% endblocktranslate %}
-                {# The type hangs on the articles. Where they differ, each type #}
-                {# with its houses.                                             #}
-                {% with arten=ware.arten_der_artikel %}
-                {% for art, haeuser in arten %}
-                · {{ art.name }}{% if arten|length > 1 %} <span class="text-body-secondary">({% for haus in haeuser %}{{ haus.name }}{% if not forloop.last %}, {% endif %}{% endfor %})</span>{% endif %}
-                {% endfor %}
-                {% endwith %}
-                {# What the evaluations are grouped by belongs in the header row.   #}
-                {% if ware.warenfamilie %}
-                · <a href="{{ ware.warenfamilie.get_absolute_url }}"
-                    class="link-body-emphasis">{{ ware.warenfamilie.anzeigename }}</a>
-                {% else %}
-                · <span class="badge bg-body-secondary text-body border">{% translate "ohne Warenfamilie" %}</span>
-                {% endif %}
-                {% if ware.abwiegbar %}
-                · <span class="badge bg-body-secondary text-body border">{% translate "wird abgewogen" %}</span>
-                {% endif %}
-                {# What one unit is in the other dimensions: for the scale and for   #}
-                {# the family's sum.                                                 #}
-                {% for umrechnung in ware.umrechnungen.all %}
-                · <span class="font-monospace">{{ umrechnung.anzeigetext }}</span>
-                {% endfor %}
-            </div>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            {% if ware.hausartikel.all %}
-            {# For all articles of the product at once, in every house. #}
-            {% url 'ware_inventurart' ware.pk as art_ziel %}
-            {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=ware.inventurart gemischt=ware.arten_gemischt titel=ware.name rueckfrage=ware.art_rueckfrage %}
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">
+            {{ ware.name }}
+            {% with status=ware.warenstatus %}
+            {% if status != "AKTIV" %}
+            <span class="badge bg-body-secondary text-body border align-middle">{{ ware.warenstatus_anzeige|lower }}</span>
             {% endif %}
-            {% include "katalog/components/sammelstatus_buttons.html" with satz=ware art="ware" %}
-            <a href="{% url 'ware_edit' ware.pk %}"
-                class="btn btn-outline-secondary btn-sm">{% translate "Bearbeiten" %}</a>
-            <a href="{% url 'ware_merge' ware.pk %}"
-                class="btn btn-outline-secondary btn-sm">{% translate "Zusammenführen" %}</a>
-            <a href="{% url 'ware_aufteilen' ware.pk %}"
-                class="btn btn-outline-secondary btn-sm">{% translate "Aufteilen" %}</a>
-            <a href="{% url 'ware_delete' ware.pk %}"
-                class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+            {% endwith %}
+        </h1>
+        <div class="text-body-secondary small">
+            {% blocktranslate with einheit=ware.basiseinheit.kurz %}geführt in {{ einheit }}{% endblocktranslate %}
+            {# The type hangs on the articles. Where they differ, each type #}
+            {# with its houses.                                             #}
+            {% with arten=ware.arten_der_artikel %}
+            {% for art, haeuser in arten %}
+            · {{ art.name }}{% if arten|length > 1 %} <span class="text-body-secondary">({% for haus in haeuser %}{{ haus.name }}{% if not forloop.last %}, {% endif %}{% endfor %})</span>{% endif %}
+            {% endfor %}
+            {% endwith %}
+            {# What the evaluations are grouped by belongs in the header row.   #}
+            {% if ware.warenfamilie %}
+            · <a href="{{ ware.warenfamilie.get_absolute_url }}"
+                class="link-body-emphasis">{{ ware.warenfamilie.anzeigename }}</a>
+            {% else %}
+            · <span class="badge bg-body-secondary text-body border">{% translate "ohne Warenfamilie" %}</span>
+            {% endif %}
+            {% if ware.abwiegbar %}
+            · <span class="badge bg-body-secondary text-body border">{% translate "wird abgewogen" %}</span>
+            {% endif %}
+            {# What one unit is in the other dimensions: for the scale and for   #}
+            {# the family's sum.                                                 #}
+            {% for umrechnung in ware.umrechnungen.all %}
+            · <span class="font-monospace">{{ umrechnung.anzeigetext }}</span>
+            {% endfor %}
         </div>
-    </div>
+    {% knoepfe %}
+        {% if ware.hausartikel.all %}
+        {# For all articles of the product at once, in every house. #}
+        {% url 'ware_inventurart' ware.pk as art_ziel %}
+        {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=ware.inventurart gemischt=ware.arten_gemischt titel=ware.name rueckfrage=ware.art_rueckfrage %}
+        {% endif %}
+        {% include "katalog/components/sammelstatus_buttons.html" with satz=ware art="ware" %}
+        <a href="{% url 'ware_edit' ware.pk %}"
+            class="btn btn-outline-secondary btn-sm">{% translate "Bearbeiten" %}</a>
+        <a href="{% url 'ware_merge' ware.pk %}"
+            class="btn btn-outline-secondary btn-sm">{% translate "Zusammenführen" %}</a>
+        <a href="{% url 'ware_aufteilen' ware.pk %}"
+            class="btn btn-outline-secondary btn-sm">{% translate "Aufteilen" %}</a>
+        <a href="{% url 'ware_delete' ware.pk %}"
+            class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+    {% endkopfleiste %}
 
     <div class="row g-4">
 

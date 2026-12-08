@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# Skeleton for "Split": a location, a product family or a product becomes         #}
 {# two.                                                                            #}
 {#                                                                                 #}
@@ -35,11 +36,11 @@
     {% translate "Aufteilen" as aktuell %}
     {% include "components/breadcrumbs.html" with datensatz=satz %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">
     {% blocktranslate with name=satz.name %}{{ name }} aufteilen{% endblocktranslate %}
 </h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">{% block einleitung %}{% endblock einleitung %}</p>
 
     <form method="post" novalidate>

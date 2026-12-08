@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{% firstof hausartikel.name artikel.name as titelname %}{% blocktranslate with name=titelname %}{{ name }} zusammenführen{% endblocktranslate %}{% endblock title %}
@@ -10,11 +11,11 @@
     {% translate "Zusammenführen" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">
     {% firstof hausartikel.name artikel.name as titelname %}{% blocktranslate with name=titelname %}„{{ name }}“ zusammenführen{% endblocktranslate %}
 </h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% translate "Eine der beiden Waren bleibt, die andere geht in ihr auf: ihre Hausartikel, Gebinde und Rezepturzeilen ziehen um, sie selbst verschwindet danach." %}
     </p>

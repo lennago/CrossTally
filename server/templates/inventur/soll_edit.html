@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {# The expected stock per article by hand. First the articles without          #}
 {# expected stock, then those with. Those with are disabled until "Edit"       #}
@@ -14,9 +15,9 @@
     {% translate "Sollbestand pflegen" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Sollbestand pflegen" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary mb-3">
     {% blocktranslate with name=inventur.haus.name %}Das Soll je Artikel, in der Einheit, in der {{ name }} ihn führt. Erst die Artikel ohne Soll, darunter die mit. Ein Soll, das schon steht, wird erst nach „Bearbeiten“ geändert.{% endblocktranslate %}
     </p>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{{ familie.anzeigename }}{% endblock title %}
 
@@ -8,44 +9,41 @@
 
     {% include "components/breadcrumbs.html" with aktuell=familie.anzeigename %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{{ familie.anzeigename }}</h1>
-            {# "Not countable" sums nothing. Its explanation stands below.      #}
-            {% if not familie.sammelt_ignorierte %}
-            <p class="text-body-secondary small mb-0">
-                {% if familie.leiteinheit %}
-                {% blocktranslate with einheit=familie.leiteinheit.kurz %}Summe in <strong>{{ einheit }}</strong>{% endblocktranslate %}
-                {% else %}
-                {% translate "Einheit noch offen: die erste Ware bestimmt sie" %}
-                {% endif %}
-                {% if familie.anzeigebeschreibung %}&middot; {{ familie.anzeigebeschreibung }}{% endif %}
-            </p>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">{{ familie.anzeigename }}</h1>
+        {# "Not countable" sums nothing. Its explanation stands below.      #}
+        {% if not familie.sammelt_ignorierte %}
+        <p class="text-body-secondary small mb-0">
+            {% if familie.leiteinheit %}
+            {% blocktranslate with einheit=familie.leiteinheit.kurz %}Summe in <strong>{{ einheit }}</strong>{% endblocktranslate %}
+            {% else %}
+            {% translate "Einheit noch offen: die erste Ware bestimmt sie" %}
             {% endif %}
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'warenfamilie_edit' familie.pk %}" class="btn btn-outline-secondary">
-                {% translate "Bearbeiten" %}
-            </a>
-            {# "Not countable" can be neither split nor merged, and nothing stands #}
-            {# below it: whoever moves in or out of it changes their status in     #}
-            {# every house.                                                        #}
-            {% if not familie.sammelt_ignorierte %}
-            <a href="{% url 'warenfamilie_add' %}?unter={{ familie.pk }}" class="btn btn-outline-success">
-                {% translate "Neue Unterfamilie" %}
-            </a>
-            <a href="{% url 'warenfamilie_aufteilen' familie.pk %}" class="btn btn-outline-secondary">
-                {% translate "Aufteilen" %}
-            </a>
-            <a href="{% url 'warenfamilie_zusammenfuehren' familie.pk %}" class="btn btn-outline-secondary">
-                {% translate "Zusammenführen" %}
-            </a>
-            <a href="{% url 'warenfamilie_delete' familie.pk %}" class="btn btn-outline-danger">
-                {% translate "Löschen" %}
-            </a>
-            {% endif %}
-        </div>
-    </div>
+            {% if familie.anzeigebeschreibung %}&middot; {{ familie.anzeigebeschreibung }}{% endif %}
+        </p>
+        {% endif %}
+    {% knoepfe %}
+        <a href="{% url 'warenfamilie_edit' familie.pk %}" class="btn btn-outline-secondary">
+            {% translate "Bearbeiten" %}
+        </a>
+        {# "Not countable" can be neither split nor merged, and nothing stands #}
+        {# below it: whoever moves in or out of it changes their status in     #}
+        {# every house.                                                        #}
+        {% if not familie.sammelt_ignorierte %}
+        <a href="{% url 'warenfamilie_add' %}?unter={{ familie.pk }}" class="btn btn-outline-success">
+            {% translate "Neue Unterfamilie" %}
+        </a>
+        <a href="{% url 'warenfamilie_aufteilen' familie.pk %}" class="btn btn-outline-secondary">
+            {% translate "Aufteilen" %}
+        </a>
+        <a href="{% url 'warenfamilie_zusammenfuehren' familie.pk %}" class="btn btn-outline-secondary">
+            {% translate "Zusammenführen" %}
+        </a>
+        <a href="{% url 'warenfamilie_delete' familie.pk %}" class="btn btn-outline-danger">
+            {% translate "Löschen" %}
+        </a>
+        {% endif %}
+    {% endkopfleiste %}
 
     {% if familie.sammelt_ignorierte %}
     <p class="text-body-secondary small">

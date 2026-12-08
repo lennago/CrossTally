@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# Skeleton for "Merge": a second location, a second family is absorbed into      #}
 {# 'satz'. Two steps: the choice via GET (it is in the address, the preview       #}
 {# can be reloaded), then confirming via POST. The choice stands in the form      #}
@@ -23,9 +24,9 @@
     {% translate "Zusammenführen" as aktuell %}
     {% include "components/breadcrumbs.html" with datensatz=satz %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% block ueberschrift %}{% endblock ueberschrift %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">{% block einleitung %}{% endblock einleitung %}</p>
 
     <form method="post" novalidate>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{% blocktranslate with name=haus.name %}Import für {{ name }}{% endblocktranslate %}{% endblock title %}
@@ -10,9 +11,9 @@
     {% translate "Import" as aktuell %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Artikelbestandsliste einlesen" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% translate "Die Datei gehört zu" %} <strong>{{ haus.name }}</strong>{% translate ". Für ein anderes Haus den Import auf dessen Seite starten, denn die Zeilen werden diesem Haus zugeschrieben." %}
     </p>

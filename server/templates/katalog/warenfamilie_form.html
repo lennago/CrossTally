@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{% if familie %}{% blocktranslate with name=familie.anzeigename %}{{ name }} bearbeiten{% endblocktranslate %}{% elif form.oberfamilie %}{% blocktranslate with name=form.oberfamilie.anzeigename %}Neue Unterfamilie von {{ name }}{% endblocktranslate %}{% else %}{% translate "Neue Warenfamilie" %}{% endif %}{% endblock title %}
@@ -10,11 +11,11 @@
     {% if familie %}{% translate "Bearbeiten" as aktuell %}{% else %}{% translate "Neu" as aktuell %}{% endif %}
     {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-3">
+    {% kopfleiste abstand=3 %}
         <h1 class="h3 mb-0">
             {% if familie %}{% blocktranslate with name=familie.anzeigename %}{{ name }} bearbeiten{% endblocktranslate %}{% elif form.oberfamilie %}{% blocktranslate with name=form.oberfamilie.anzeigename %}Neue Unterfamilie von {{ name }}{% endblocktranslate %}{% else %}{% translate "Neue Warenfamilie" %}{% endif %}
         </h1>
-    </div>
+    {% endkopfleiste %}
 
     {# With products in families below there is something to sum even     #}
     {# before a box is ticked: the script keeps the unit block visible.     #}

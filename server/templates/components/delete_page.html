@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# Skeleton of all delete pages: breadcrumbs, confirmation, what goes along, two buttons. #}
 {#                                                                                        #}
 {# The page itself fills only what distinguishes it:                                      #}
@@ -20,9 +21,9 @@
     {% translate "Löschen" as aktuell %}
     {% include "components/breadcrumbs.html" with datensatz=object %}
 
-    <div class="kopfleiste bg-body py-2 mb-3">
+    {% kopfleiste abstand=3 %}
         <h1 class="h3 mb-0">{% block art %}{% endblock art %}</h1>
-    </div>
+    {% endkopfleiste %}
 
     <div class="card border-danger-subtle">
         <div class="card-body">
