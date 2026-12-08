@@ -9,17 +9,17 @@ from django_project.testing import (
     STICHTAG,
     ApiGrundlagen,
     adresse,
+    bestand,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
 )
 from katalog.models import (
     Erwartung,
-    Hausartikel,
     Inventurart,
     Rezepturkomponente,
 )
-from organisation.models import Bereich, Ort
 
 
 class InventurenSehen(ApiGrundlagen):
@@ -190,14 +190,12 @@ class ReiterDerZeilen(ApiGrundlagen):
         Kino Süd carries the ingredient in the annual inventory, Kino Ost in
         the monthly one: the same recipe article stands in another tab there.
         """
-        theke_sued = Ort.objects.create(
-            name="Theke Süd", bereich=Bereich.objects.create(name="Theke", haus=self.fremdes_haus)
-        )
-        Hausartikel.objects.create(
-            haus=self.fremdes_haus,
-            ware=self.nachos_ware,
+        theke_sued = bestand.ort(self.fremdes_haus, "Theke Süd", "Theke")
+        hausartikel(
+            self.fremdes_haus,
+            self.nachos_ware,
+            "101002",
             warengruppe=self.gruppe,
-            artikelnummer="101002",
             name="Artikel N lose",
             inventurart=jahresinventur(),
         )

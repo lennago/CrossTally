@@ -41,25 +41,27 @@ from django_project.testing import (
     Lauf,
     abfragen_waehrend,
     adresse,
+    bestand,
+    einheit,
     erste_abfrage,
+    gebinde_anlegen,
     gleichzeitig,
+    hausartikel,
     inventur_anlegen,
 )
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
 from katalog.models import (
     Artikel,
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Ware,
-    Warengruppe,
 )
 from katalog.ware_merge import zusammenfuehren
 from katalog.ware_split import aufteilen
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 
 class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
@@ -143,11 +145,9 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
         self.assertEqual(self.zaehlen("4", vorher="3").status_code, HTTPStatus.OK)
 
     def test_nach_dem_zusammenfuehren_steht_die_menge_am_bleibenden_gebinde(self):
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        kasten = Gebinde.objects.create(
-            ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        Gebinde.objects.create(ware=ziel, name="Flasche", faktor_in_basiseinheit=Decimal("1"))
+        ziel = bestand.ware("Artikel C", self.stueck)
+        kasten = gebinde_anlegen(ziel, "Kasten", 20)
+        gebinde_anlegen(ziel, "Flasche")
 
         with self.nach_dem_laden(lambda: zusammenfuehren(self.ware, ziel)):
             rsp = self.zaehlen()
@@ -274,8 +274,8 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def ziel_mit_kasten(self) -> Ware:
         """A product that stays and has a crate of 20 too: the two crates merge."""
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(ziel, "Kasten", 20)
         return ziel
 
     def pruefe_abgelehnt(self, rsp, feld, meldung):
@@ -299,7 +299,7 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def test_eine_neue_zeile_landet_am_umgezogenen_gebinde(self):
         """A pack the product that stays lacked moves over with its number, and the row fits it."""
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
+        ziel = bestand.ware("Artikel C", self.stueck)
 
         rsp = self.neue_zeile_nach_der_pruefung(lambda: zusammenfuehren(self.ware, ziel))
 
@@ -319,14 +319,8 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def test_eine_neue_zeile_fuer_eine_eingestellte_dublette(self):
         """The house carried both products: merging discontinued this row, the answer says so."""
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ziel,
-            warengruppe=self.gruppe,
-            artikelnummer="101009",
-            name="Artikel C Kasten",
-        )
+        ziel = bestand.ware("Artikel C", self.stueck)
+        hausartikel(self.haus, ziel, "101009", warengruppe=self.gruppe, name="Artikel C Kasten")
 
         rsp = self.neue_zeile_nach_der_pruefung(lambda: zusammenfuehren(self.ware, ziel))
 
@@ -349,14 +343,8 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
             unerwartet=True,
             aktiv=False,
         )
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ziel,
-            warengruppe=self.gruppe,
-            artikelnummer="101009",
-            name="Artikel C Kasten",
-        )
+        ziel = bestand.ware("Artikel C", self.stueck)
+        hausartikel(self.haus, ziel, "101009", warengruppe=self.gruppe, name="Artikel C Kasten")
 
         rsp = self.neue_zeile_nach_der_pruefung(lambda: zusammenfuehren(self.ware, ziel))
 
@@ -404,8 +392,8 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
         )
 
     def test_zusammenfuehren(self):
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(ziel, "Kasten", 20)
         self.pruefe_zuerst_gesperrt(abfragen_waehrend(lambda: zusammenfuehren(self.ware, ziel)))
 
     def test_eine_neue_zeile_sperrt_inventur_ort_und_artikel_bevor_sie_liest(self):
@@ -459,7 +447,7 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
             inventur=self.inventur, ort=self.lager, artikel=self.nachos
         )
         vorher = timezone.now()
-        ziel = Ware.objects.create(name="Ware N", basiseinheit=self.gramm, abwiegbar=True)
+        ziel = bestand.ware("Ware N", self.gramm, abwiegbar=True)
         zusammenfuehren(self.nachos_ware, ziel)
 
         self.anmelden()
@@ -481,23 +469,11 @@ class GleichzeitigMitDerApp(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        self.ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        haus = bestand.haus("Kino Ost")
+        ort = bestand.ort(haus, "Thekenfront", "Theke")
+        self.ware = bestand.ware("Artikel C")
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=self.artikel), gebinde=self.kasten
         )
@@ -527,10 +503,8 @@ class GleichzeitigMitDerApp(APITransactionTestCase):
         aufteilen(Ware.objects.get(pk=self.ware.pk), "Artikel C", "Artikel C Ost", [self.artikel])
 
     def zusammenfuehren(self):
-        ziel = Ware.objects.create(
-            name="Artikel C neu", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C neu")
+        gebinde_anlegen(ziel, "Kasten", 20)
         zusammenfuehren(Ware.objects.get(pk=self.ware.pk), ziel)
 
     def gleichzeitig(self, halt, umhaengen, *, app_zuerst: bool):
@@ -627,22 +601,14 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
         ort = Ort.objects.create(name="Thekenfront", bereich=bereich)
         self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        self.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        self.stueck = einheit()
+        self.ware = bestand.ware("Artikel C", self.stueck)
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=self.artikel), gebinde=self.kasten
         )
@@ -677,8 +643,8 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
 
     def zusammenfuehren(self):
         """Into a product with a crate of 20 of its own: the two crates merge, this one goes."""
-        ziel = Ware.objects.create(name="Artikel C neu", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C neu", self.stueck)
+        gebinde_anlegen(ziel, "Kasten", 20)
         zusammenfuehren(Ware.objects.get(pk=self.ware.pk), ziel)
 
     def aufteilen(self):
@@ -745,12 +711,12 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
             unerwartet=True,
             aktiv=False,
         )
-        ziel = Ware.objects.create(name="Artikel C neu", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.artikel.haus,
-            ware=ziel,
+        ziel = bestand.ware("Artikel C neu", self.stueck)
+        hausartikel(
+            self.artikel.haus,
+            ziel,
+            "101009",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="101009",
             name="Artikel C neu",
         )
 

@@ -13,7 +13,6 @@ error. Deleting a pack that count positions hang on was one even without a
 second device. The overlap is forced on PostgreSQL in 'GleichzeitigGeloescht'.
 """
 
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
@@ -30,21 +29,25 @@ from django_project.testing import (
     Lauf,
     abfragen_waehrend,
     adresse,
+    bestand,
+    einheit,
+    gebinde_anlegen,
     gleichzeitig,
+    haus,
+    hausartikel,
     inventur_anlegen,
+    warengruppe,
 )
 from inventur.models import Zaehlposition
 from katalog.models import (
     Artikel,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 
 def seite_der_ware(client, ware: Ware, loeschen: set[int]):
@@ -163,39 +166,27 @@ class GleichzeitigGeloescht(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Ost")
+        self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
         theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
         self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
         self.vitrine = Ort.objects.create(name="Vitrine", bereich=bereich)
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=stueck)
-        kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
+        self.ware = bestand.ware("Artikel C", stueck)
+        kasten = gebinde_anlegen(self.ware, "Kasten", 20)
         # Nobody counted on the pallet yet: the product page may delete it.
-        self.palette = Gebinde.objects.create(
-            ware=self.ware, name="Palette", faktor_in_basiseinheit=Decimal("480")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
+        self.palette = gebinde_anlegen(self.ware, "Palette", 480)
+        self.artikel = hausartikel(
+            self.haus, self.ware, "101001", warengruppe=gruppe, name="Artikel C"
         )
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel), gebinde=kasten
         )
         # Expected nowhere: its page may delete it.
-        ware_n = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        self.karton = Gebinde.objects.create(
-            ware=ware_n, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
-        self.ware_n = Hausartikel.objects.create(
-            haus=self.haus, ware=ware_n, warengruppe=gruppe, artikelnummer="101002", name="Ware N"
-        )
+        ware_n = bestand.ware("Ware N", stueck)
+        self.karton = gebinde_anlegen(ware_n, "Karton", 12)
+        self.ware_n = hausartikel(self.haus, ware_n, "101002", warengruppe=gruppe, name="Ware N")
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
         self.inventur.zaehlpositionen_anlegen()
         self.konto = CustomUser.objects.create_user(

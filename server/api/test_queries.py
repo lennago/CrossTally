@@ -17,13 +17,14 @@ from django_project.testing import (
     STICHTAG,
     ApiGrundlagen,
     adresse,
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
     inventur_anlegen,
 )
 from inventur.models import Inventur, Inventurnotiz, Wiegung, Zaehlposition
 from katalog.models import (
-    Gebinde,
     Hausartikel,
-    Ware,
 )
 
 from .serializers import GebindeSerializer
@@ -44,17 +45,11 @@ class AbfragenWachsenNichtMitDenZeilen(ApiGrundlagen):
     def neue_zeile(self):
         """An unexpected row for an own product, as from the app."""
         self.nummer += 1
-        ware = Ware.objects.create(name=f"Ware {self.nummer}", basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=str(self.nummer),
-            name=f"Ware {self.nummer}",
+        ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
+        artikel = hausartikel(
+            self.haus, ware, str(self.nummer), warengruppe=self.gruppe, name=f"Ware {self.nummer}"
         )
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
         rsp = self.client.post(
             adresse("zaehlposition-list"),
             {
@@ -81,17 +76,9 @@ class AbfragenWachsenNichtMitDenZeilen(ApiGrundlagen):
 
     def artikel_mit_zeile(self, nummer: int) -> Hausartikel:
         """Counted unexpectedly, with a note: that is a row of the check list."""
-        ware = Ware.objects.create(name=f"Ware {nummer}", basiseinheit=self.stueck)
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=str(nummer),
-            name=ware.name,
-        )
+        ware = bestand.ware(f"Ware {nummer}", self.stueck)
+        karton = gebinde_anlegen(ware, "Karton", 10)
+        artikel = hausartikel(self.haus, ware, str(nummer), warengruppe=self.gruppe, name=ware.name)
         Zaehlposition.objects.create(
             inventur=self.inventur,
             ort=self.lager,

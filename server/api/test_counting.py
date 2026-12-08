@@ -26,16 +26,16 @@ from django_project.testing import (
     STICHTAG,
     ApiGrundlagen,
     adresse,
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
     inventur_anlegen,
 )
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
 from katalog.models import (
     Behaelter,
-    Gebinde,
     Hausartikel,
-    Ware,
 )
-from organisation.models import Bereich, Ort
 
 
 class Zaehlen(ApiGrundlagen):
@@ -381,10 +381,7 @@ class Zaehlen(ApiGrundlagen):
         self.assertEqual(int(rsp.data["vorhanden_id"][0]), vorhanden.pk)
 
     def test_ort_eines_fremden_hauses_wird_abgewiesen(self):
-        woanders = Ort.objects.create(
-            name="Fremde Theke",
-            bereich=Bereich.objects.create(name="Theke", haus=self.fremdes_haus),
-        )
+        woanders = bestand.ort(self.fremdes_haus, "Fremde Theke", "Theke")
         rsp = self.client.post(
             adresse("zaehlposition-list"),
             {
@@ -397,10 +394,8 @@ class Zaehlen(ApiGrundlagen):
         self.assertEqual(rsp.status_code, 400)
 
     def test_fremdes_gebinde_wird_abgewiesen(self):
-        andere_ware = Ware.objects.create(name="Artikel F", basiseinheit=self.stueck)
-        fremdes = Gebinde.objects.create(
-            ware=andere_ware, name="Kiste", faktor_in_basiseinheit=Decimal("12")
-        )
+        andere_ware = bestand.ware("Artikel F", self.stueck)
+        fremdes = gebinde_anlegen(andere_ware, "Kiste", 12)
         rsp = self.client.post(
             adresse("zaehlposition-list"),
             {
@@ -601,14 +596,12 @@ class FremdeInventurenBeimAnlegen(ApiGrundlagen):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.regal = regal = Ort.objects.create(
-            name="Regal R", bereich=Bereich.objects.create(name="Lager", haus=cls.fremdes_haus)
-        )
-        cls.lose = lose = Hausartikel.objects.create(
-            haus=cls.fremdes_haus,
-            ware=cls.nachos_ware,
+        cls.regal = regal = bestand.ort(cls.fremdes_haus, "Regal R", "Lager")
+        cls.lose = lose = hausartikel(
+            cls.fremdes_haus,
+            cls.nachos_ware,
+            "101902",
             warengruppe=cls.gruppe,
-            artikelnummer="101902",
             name="Artikel N lose",
         )
         cls.vorbereitung = inventur_anlegen(cls.fremdes_haus, stichtag=date(2026, 2, 28))
@@ -708,11 +701,11 @@ class FremdeInventurenBeimAnlegen(ApiGrundlagen):
         The PWA offers only articles of the house, the number is passed in
         nonetheless. The rule is on the model and thus applies on every path.
         """
-        fremder_artikel = Hausartikel.objects.create(
-            haus=self.fremdes_haus,
-            ware=self.ware,
+        fremder_artikel = hausartikel(
+            self.fremdes_haus,
+            self.ware,
+            "901001",
             warengruppe=self.gruppe,
-            artikelnummer="901001",
             name="Artikel C im anderen Haus",
         )
         self.anmelden()
@@ -784,35 +777,18 @@ class FremdeHaeuserBeimAnlegen(ApiGrundlagen):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.kuehlraum = Ort.objects.create(
-            name="Kühlraum Süd",
-            bereich=Bereich.objects.create(name="Lager Süd", haus=cls.fremdes_haus),
+        cls.kuehlraum = bestand.ort(cls.fremdes_haus, "Kühlraum Süd", "Lager Süd")
+        cls.fremd = hausartikel(
+            cls.fremdes_haus, cls.ware, "101501", warengruppe=cls.gruppe, name="Artikel C Süd"
         )
-        cls.fremd = Hausartikel.objects.create(
-            haus=cls.fremdes_haus,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101501",
-            name="Artikel C Süd",
-        )
-        ware_r = Ware.objects.create(name="Ware R", basiseinheit=cls.stueck)
-        cls.karton = Gebinde.objects.create(
-            ware=ware_r, name="Karton", faktor_in_basiseinheit=Decimal("6")
-        )
-        cls.alt = Hausartikel.objects.create(
-            haus=cls.fremdes_haus,
-            ware=ware_r,
-            warengruppe=cls.gruppe,
-            artikelnummer="101777",
-            name="Ware R alt",
+        ware_r = bestand.ware("Ware R", cls.stueck)
+        cls.karton = gebinde_anlegen(ware_r, "Karton", 6)
+        cls.alt = hausartikel(
+            cls.fremdes_haus, ware_r, "101777", warengruppe=cls.gruppe, name="Ware R alt"
         )
         cls.alt.einstellen()
-        cls.nachfolger = Hausartikel.objects.create(
-            haus=cls.fremdes_haus,
-            ware=ware_r,
-            warengruppe=cls.gruppe,
-            artikelnummer="101778",
-            name="Ware R neu",
+        cls.nachfolger = hausartikel(
+            cls.fremdes_haus, ware_r, "101778", warengruppe=cls.gruppe, name="Ware R neu"
         )
 
     def anlegen(self, **daten):
@@ -906,23 +882,11 @@ class FremdeHaeuserBeimAnlegen(ApiGrundlagen):
 
     def test_das_eigene_haus_nennt_weiter_was_hilft(self):
         """A discontinued article of the own house says which row carries its number now."""
-        ware = Ware.objects.create(name="Ware X", basiseinheit=self.stueck)
-        kiste = Gebinde.objects.create(ware=ware, name="Kiste", faktor_in_basiseinheit=Decimal("6"))
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer="101601",
-            name="Ware X alt",
-        )
+        ware = bestand.ware("Ware X", self.stueck)
+        kiste = gebinde_anlegen(ware, "Kiste", 6)
+        alt = hausartikel(self.haus, ware, "101601", warengruppe=self.gruppe, name="Ware X alt")
         alt.einstellen()
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer="101602",
-            name="Ware X neu",
-        )
+        hausartikel(self.haus, ware, "101602", warengruppe=self.gruppe, name="Ware X neu")
         self.anmelden()
 
         rsp = self.anlegen(artikel=alt.pk, gebinde=kiste.pk)
@@ -1338,14 +1302,10 @@ class WiegungAnEinerEntferntenZeile(ApiGrundlagen):
 
     def setUp(self):
         super().setUp()
-        self.lose = Ware.objects.create(name="Ware L", basiseinheit=self.gramm, abwiegbar=True)
+        self.lose = bestand.ware("Ware L", self.gramm, abwiegbar=True)
         self.lose.behaelter.add(self.schale)
-        self.lose_artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.lose,
-            warengruppe=self.gruppe,
-            artikelnummer="101003",
-            name="Ware L lose",
+        self.lose_artikel = hausartikel(
+            self.haus, self.lose, "101003", warengruppe=self.gruppe, name="Ware L lose"
         )
         self.waage = Zaehlposition.objects.create(
             inventur=self.inventur, ort=self.lager, artikel=self.lose_artikel
@@ -1380,13 +1340,7 @@ class WiegungAnEinerEntferntenZeile(ApiGrundlagen):
     def test_nicht_bei_einem_eingestellten_dessen_platz_ein_nachfolger_hat(self):
         """The count belongs to the successor, as when the row is created anew."""
         Hausartikel.objects.get(pk=self.lose_artikel.pk).einstellen()
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.lose,
-            warengruppe=self.gruppe,
-            artikelnummer="101004",
-            name="Ware L neu",
-        )
+        hausartikel(self.haus, self.lose, "101004", warengruppe=self.gruppe, name="Ware L neu")
         geloescht = self.client.delete(adresse("zaehlposition-detail", self.waage.pk))
         self.assertEqual(geloescht.status_code, HTTPStatus.NO_CONTENT)
 
@@ -1661,10 +1615,7 @@ class GleichzeitigAngelegt(ApiGrundlagen):
 
     def test_andere_fehler_bleiben_was_sie_sind(self):
         """A location from a foreign house is no duplicate, even if one exists."""
-        fremder_ort = Ort.objects.create(
-            name="Fremde Theke",
-            bereich=Bereich.objects.create(name="Theke", haus=self.fremdes_haus),
-        )
+        fremder_ort = bestand.ort(self.fremdes_haus, "Fremde Theke", "Theke")
         rsp = self.client.post(
             adresse("zaehlposition-list"), {**self.neu, "ort": fremder_ort.pk}, format="json"
         )

@@ -20,9 +20,15 @@ from unittest import skipUnless
 
 from django.db import connection
 
-from django_project.testing import ZUSAMMENFUEHREN_HAELT, MitZaehlung, Nebeneinander, adresse
+from django_project.testing import (
+    ZUSAMMENFUEHREN_HAELT,
+    MitZaehlung,
+    Nebeneinander,
+    adresse,
+    einheit,
+)
 from inventur.models import Wiegung, Zaehlposition
-from katalog.models import Basiseinheit, Ware
+from katalog.models import Ware
 from katalog.ware_merge import zusammenfuehren
 
 from .serializers import counting
@@ -79,9 +85,7 @@ class WiegenWaehrendDesZusammenfuehrens(MitZaehlung, Nebeneinander):
         self.zaehlung_anlegen()
 
     def zusammenfuehren_in(self, **ziel):
-        ziel = Ware.objects.create(
-            name="Ware N neu", basiseinheit=Basiseinheit.objects.get(name="g"), **ziel
-        )
+        ziel = Ware.objects.create(name="Ware N neu", basiseinheit=einheit("GRAMM"), **ziel)
         return lambda: zusammenfuehren(
             Ware.objects.get(pk=self.lose.pk), Ware.objects.get(pk=ziel.pk)
         )

@@ -11,10 +11,15 @@ number learns that waiting makes no sense ('checks.pruefe_zugeordnet').
 
 from decimal import Decimal
 
-from django_project.testing import STICHTAG, ApiGrundlagen, adresse, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    adresse,
+    bestand,
+    hausartikel,
+    inventur_anlegen,
+)
 from inventur.models import Wiegung, Zaehlposition
-from katalog.models import Hausartikel
-from organisation.models import Bereich, Ort
 
 #: Far beyond every number the tests create.
 WEG = 99999999
@@ -26,14 +31,12 @@ class FremdWieUnbekannt(ApiGrundlagen):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.regal = Ort.objects.create(
-            name="Regal R", bereich=Bereich.objects.create(name="Lager", haus=cls.fremdes_haus)
-        )
-        cls.lose = Hausartikel.objects.create(
-            haus=cls.fremdes_haus,
-            ware=cls.nachos_ware,
+        cls.regal = bestand.ort(cls.fremdes_haus, "Regal R", "Lager")
+        cls.lose = hausartikel(
+            cls.fremdes_haus,
+            cls.nachos_ware,
+            "101902",
             warengruppe=cls.gruppe,
-            artikelnummer="101902",
             name="Artikel N lose",
         )
         cls.fremde = inventur_anlegen(cls.fremdes_haus, stichtag=STICHTAG)

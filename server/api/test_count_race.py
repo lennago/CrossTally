@@ -15,18 +15,21 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import counting as counting_serializers
-from django_project.testing import STICHTAG, adresse, gleichzeitig, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    adresse,
+    bestand,
+    gebinde_anlegen,
+    gleichzeitig,
+    hausartikel,
+    inventur_anlegen,
+)
 from inventur.models import Inventur, Inventurstatus, Zaehlposition
 from katalog.models import (
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
@@ -41,23 +44,11 @@ class GleichzeitigGeschrieben(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        haus = bestand.haus("Kino Ost")
+        ort = bestand.ort(haus, "Thekenfront", "Theke")
+        ware = bestand.ware("Artikel C")
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
+        artikel = hausartikel(haus, ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=kasten
         )
@@ -116,23 +107,13 @@ class AbschlussUndAnlegenGleichzeitig(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Lager", haus=haus)
         theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
         self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        ware = bestand.ware("Artikel C")
+        self.kasten = gebinde_anlegen(ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel), gebinde=self.kasten
         )

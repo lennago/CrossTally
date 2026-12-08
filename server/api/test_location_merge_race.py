@@ -29,21 +29,19 @@ from django_project.testing import (
     Lauf,
     abfragen_waehrend,
     adresse,
+    bestand,
+    gebinde_anlegen,
     gleichzeitig,
+    hausartikel,
     inventur_anlegen,
 )
 from inventur.models import Zaehlposition
 from katalog.models import (
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
 )
 from katalog.ort_split_merge import zusammenfuehren
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 
 class OrtZwischenPruefungUndSchreiben(ApiGrundlagen):
@@ -123,23 +121,13 @@ class OrteGleichzeitig(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
         self.theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
         self.vitrine = Ort.objects.create(name="Vitrine", bereich=bereich)
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        ware = bestand.ware("Artikel C")
+        self.kasten = gebinde_anlegen(ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=self.theke, artikel=self.artikel),
             gebinde=self.kasten,

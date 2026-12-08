@@ -14,9 +14,14 @@ from unittest import mock
 from api import locks
 from api.checks import ARTIKEL_WEG, BEHAELTER_WEG, GEBINDE_WEG
 from api.serializers import counting as counting_serializers
-from django_project.testing import ApiGrundlagen, adresse
+from django_project.testing import (
+    ApiGrundlagen,
+    adresse,
+    bestand,
+    hausartikel,
+)
 from inventur.models import Zaehlposition
-from katalog.models import Behaelter, Gebinde, Hausartikel, Ware
+from katalog.models import Behaelter, Gebinde, Hausartikel
 
 
 def vorher(tun, echt):
@@ -55,10 +60,8 @@ class ErstUnterDerSperreGesehen(ApiGrundlagen):
         )
 
     def test_ein_eben_geloeschter_artikel(self):
-        ware = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus, ware=ware, warengruppe=self.gruppe, artikelnummer="101009", name="N"
-        )
+        ware = bestand.ware("Ware N", self.stueck)
+        artikel = hausartikel(self.haus, ware, "101009", warengruppe=self.gruppe, name="N")
         weg = vorher(
             lambda: Hausartikel.objects.filter(pk=artikel.pk).delete(), locks.artikel_sperren
         )

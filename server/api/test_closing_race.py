@@ -31,24 +31,23 @@ from django_project.testing import (
     ApiGrundlagen,
     Lauf,
     adresse,
+    bestand,
+    einheit,
+    gebinde_anlegen,
     gesehene_staende,
     gleichzeitig,
+    hausartikel,
     inventur_anlegen,
+    warengruppe,
 )
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as abschluss_dienst
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 
 class AbschlussWaehrendDesSchreibens(ApiGrundlagen):
@@ -228,33 +227,21 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=haus, ware=ware, warengruppe=gruppe, artikelnummer="101001", name="Artikel C"
-        )
+        haus = bestand.haus("Kino Ost")
+        ort = bestand.ort(haus, "Thekenfront", "Theke")
+        gruppe = warengruppe("Warengruppe G")
+        ware = bestand.ware("Artikel C")
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
+        artikel = hausartikel(haus, ware, "101001", warengruppe=gruppe, name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=kasten
         )
-        lose = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="g"), abwiegbar=True
-        )
+        lose = bestand.ware("Ware N", einheit("GRAMM"), abwiegbar=True)
         self.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         lose.behaelter.add(self.schale)
         Erwartung.objects.create(
             ort=ort,
-            artikel=Hausartikel.objects.create(
-                haus=haus, ware=lose, warengruppe=gruppe, artikelnummer="101002", name="Ware N"
-            ),
+            artikel=hausartikel(haus, lose, "101002", warengruppe=gruppe, name="Ware N"),
             wiegen_erwartet=True,
         )
         self.inventur = inventur_anlegen(haus, stichtag=STICHTAG)

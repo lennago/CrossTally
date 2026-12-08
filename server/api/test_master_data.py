@@ -12,6 +12,10 @@ from django_project.testing import (
     STICHTAG,
     ApiGrundlagen,
     adresse,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
@@ -19,9 +23,7 @@ from django_project.testing import (
 from inventur.models import Wiegung, Zaehlposition
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
-    Gebinde,
     Hausartikel,
     Ware,
     Warenfamilie,
@@ -41,11 +43,11 @@ class InaktiveArtikel(ApiGrundlagen):
         return Ware.objects.create(name=name, basiseinheit=self.stueck, **abweichend)
 
     def nicht_aktiv(self, ware, nummer, status=Artikelstatus.INAKTIV, art=None):
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        return hausartikel(
+            self.haus,
+            ware,
+            nummer,
             warengruppe=self.gruppe,
-            artikelnummer=nummer,
             name=ware.name,
             status=status,
             inventurart=art or monatsinventur(),
@@ -169,7 +171,7 @@ class InaktiveArtikel(ApiGrundlagen):
 
     def test_angebotenen_inaktiven_artikel_zaehlen(self):
         ware = self.neue_ware("Artikel A")
-        kiste = Gebinde.objects.create(ware=ware, name="Kiste", faktor_in_basiseinheit=Decimal("6"))
+        kiste = gebinde_anlegen(ware, "Kiste", 6)
         artikel = self.nicht_aktiv(ware, "200006")
         self.anmelden()
         rsp = self.client.post(
@@ -204,7 +206,7 @@ class InaktiveArtikel(ApiGrundlagen):
 
     def test_eingestellter_mit_freiem_platz_laesst_sich_zaehlen(self):
         ware = self.neue_ware("Artikel E")
-        kiste = Gebinde.objects.create(ware=ware, name="Kiste", faktor_in_basiseinheit=Decimal("6"))
+        kiste = gebinde_anlegen(ware, "Kiste", 6)
         artikel = self.nicht_aktiv(ware, "200015", Artikelstatus.EINGESTELLT)
         self.anmelden()
         rsp = self.client.post(
@@ -294,7 +296,7 @@ class HausZaehltAnders(ApiGrundlagen):
     def setUp(self):
         super().setUp()
         Hausartikel.objects.filter(pk=self.cola.pk).update(
-            basiseinheit=Basiseinheit.objects.get(name="Liter"), faktor_zur_ware=Decimal("2")
+            basiseinheit=einheit("LITER"), faktor_zur_ware=Decimal("2")
         )
         self.anmelden()
 
@@ -308,14 +310,14 @@ class HausZaehltAnders(ApiGrundlagen):
 
     def test_ein_gebinde_wird_nicht_auf_die_stellen_des_hauses_gerundet(self):
         """A box of 2.4 kg in a house that counts pieces of 125 g is 19.2 pieces, not 19."""
-        kilo = Basiseinheit.objects.get(name="kg")
-        ware = Ware.objects.create(name="Ware K", basiseinheit=kilo)
-        Gebinde.objects.create(ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("2.4"))
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        kilo = einheit("KILOGRAMM")
+        ware = bestand.ware("Ware K", kilo)
+        gebinde_anlegen(ware, "Karton", Decimal("2.4"))
+        hausartikel(
+            self.haus,
+            ware,
+            "101009",
             warengruppe=self.gruppe,
-            artikelnummer="101009",
             name="Ware K im Stück",
             basiseinheit=self.stueck,
             faktor_zur_ware=Decimal("0.125"),
@@ -356,16 +358,14 @@ class GrossesGebindeImHaus(ApiGrundlagen):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.kilo = Basiseinheit.objects.get(name="kg")
-        ware = Ware.objects.create(name="Ware K", basiseinheit=cls.kilo)
-        cls.silo = Gebinde.objects.create(
-            ware=ware, name="Silo", faktor_in_basiseinheit=Decimal("10000")
-        )
-        in_gramm = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
+        cls.kilo = einheit("KILOGRAMM")
+        ware = bestand.ware("Ware K", cls.kilo)
+        cls.silo = gebinde_anlegen(ware, "Silo", 10000)
+        in_gramm = hausartikel(
+            cls.haus,
+            ware,
+            "101009",
             warengruppe=cls.gruppe,
-            artikelnummer="101009",
             name="Ware K in g",
             basiseinheit=cls.gramm,
         )
@@ -418,15 +418,13 @@ class GrossesGebindeImHaus(ApiGrundlagen):
 
     def test_auch_das_groesste_das_der_katalog_fasst(self):
         """The largest pack, in a house whose piece is the smallest factor the article takes."""
-        ware = Ware.objects.create(name="Ware W", basiseinheit=self.kilo)
-        gebinde = Gebinde.objects.create(
-            ware=ware, name="Lager", faktor_in_basiseinheit=Decimal("9999999.999")
-        )
-        im_stueck = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        ware = bestand.ware("Ware W", self.kilo)
+        gebinde = gebinde_anlegen(ware, "Lager", Decimal("9999999.999"))
+        im_stueck = hausartikel(
+            self.haus,
+            ware,
+            "101010",
             warengruppe=self.gruppe,
-            artikelnummer="101010",
             name="Ware W im Stück",
             basiseinheit=self.stueck,
             faktor_zur_ware=Decimal("0.000000000001"),
@@ -493,7 +491,7 @@ class BehaelterDerHaeuser(ApiGrundlagen):
         cls.wanne = Behaelter.objects.create(name="Wanne", tara=Decimal("900"))
         cls.wanne.haeuser.add(cls.fremdes_haus)
         cls.flasche = Behaelter.objects.create(name="Druckflasche", tara=Decimal("120"))
-        sahne = Ware.objects.create(name="Posten S", basiseinheit=cls.gramm, abwiegbar=True)
+        sahne = bestand.ware("Posten S", cls.gramm, abwiegbar=True)
         sahne.behaelter.add(cls.flasche)
 
     def waage(self) -> Zaehlposition:
