@@ -3,10 +3,6 @@
 
 {% block title %}{% if object %}{% blocktranslate with name=object.name %}{{ name }} bearbeiten{% endblocktranslate %}{% else %}{% translate "Neue Inventurart" %}{% endif %}{% endblock title %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'inventurart_list' %}">{% translate "Inventurarten" %}</a></li>
-{% endblock pfad %}
-
 {% block neu %}{% translate "Neue Inventurart" %}{% endblock neu %}
 
 {% block kopf_knoepfe %}

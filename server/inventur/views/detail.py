@@ -12,6 +12,7 @@ from django.views.generic.detail import SingleObjectMixin
 from django.views.generic.edit import FormMixin
 
 from django_project.labels import Beschriftung
+from django_project.navigation import inventur_pfad, lauf_pfad
 from django_project.views import Zeilenaktion
 from katalog.formats import Lesefehler
 from katalog.models import arten_je_artikel, menge_kurz
@@ -201,8 +202,10 @@ class InventurDetailView(FormMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         inventur = self.object
+        lauf = lauf_reiter(inventur)
         kontext = super().get_context_data(**kwargs) | {
-            "lauf": lauf_reiter(inventur),
+            "lauf": lauf,
+            "pfad": lauf_pfad(lauf),
             "anzahl_soll": inventur.sollbestaende_im_umfang().count(),
             # Only without one the difference may be typed in by hand.
             "hat_sollbestand": inventur.laeuft and inventur.hat_sollbestand,
@@ -447,7 +450,11 @@ class ZaehlendeView(SingleObjectMixin, View):
         return {"zaehlende": inventur.zaehlende.all()}
 
     def _zeigen(self, inventur, form):
-        return render(self.request, self.template_name, {"inventur": inventur, "form": form})
+        return render(
+            self.request,
+            self.template_name,
+            {"inventur": inventur, "form": form, "pfad": inventur_pfad(inventur)},
+        )
 
 
 class InventurArtenView(SingleObjectMixin, View):
@@ -493,4 +500,8 @@ class InventurArtenView(SingleObjectMixin, View):
         return redirect(inventur.get_absolute_url())
 
     def _zeigen(self, inventur, form):
-        return render(self.request, self.template_name, {"inventur": inventur, "form": form})
+        return render(
+            self.request,
+            self.template_name,
+            {"inventur": inventur, "form": form, "pfad": inventur_pfad(inventur)},
+        )

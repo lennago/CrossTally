@@ -7,10 +7,6 @@
 
 {% block art %}{% translate "Offene Inventuren löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-{% endblock pfad %}
-
 {% block frage %}
 {% if offene %}
 {% blocktranslate %}Sollen die offenen Inventuren von <strong>{{ lauf }}</strong> wirklich gelöscht werden?{% endblocktranslate %}

@@ -15,6 +15,7 @@ from django.views.generic import DetailView
 from django.views.generic.detail import SingleObjectMixin
 
 from django_project.middleware import im_hintergrund
+from django_project.navigation import PfadMixin, Station, inventur_pfad
 from katalog.family_tree import Familienknoten
 from katalog.models import Hausartikel, menge_mit_vorzeichen
 
@@ -193,7 +194,7 @@ class InventurZaehlstandView(View):
         )
 
 
-class InventurPruefenView(DetailView):
+class InventurPruefenView(PfadMixin, DetailView):
     """Check and close: per house article target, actual, difference and a note.
 
     The last look before freezing, and therefore the **only** place where an
@@ -209,6 +210,9 @@ class InventurPruefenView(DetailView):
     model = Inventur
     template_name = "inventur/inventur_review.html"
     context_object_name = "inventur"
+
+    def standard_pfad(self):
+        return inventur_pfad(self.object)
 
     def get_queryset(self):
         return mit_fortschritt(super().get_queryset())
@@ -567,6 +571,7 @@ class InventurAbschlussView(SingleObjectMixin, View):
 
     def _zeigen(self, inventur, entscheidungen, fehler=()):
         klaerung = klaeren(inventur)
+        lauf = Lauf.von(inventur) if self._im_lauf() else None
         # The template cannot read a dictionary through a variable key.
         # The previous answer therefore stands right on the row.
         for eintrag in klaerung.ungezaehlte_artikel:
@@ -588,7 +593,11 @@ class InventurAbschlussView(SingleObjectMixin, View):
                 "klaerung": klaerung,
                 "entscheidungen": entscheidungen,
                 "fehler": fehler,
-                "lauf": (Lauf.von(inventur) if self._im_lauf() else None),
+                "lauf": lauf,
+                "pfad": [
+                    *inventur_pfad(inventur, lauf),
+                    Station(_("Prüfen"), reverse("inventur_pruefen", args=[inventur.pk])),
+                ],
                 "zaehlstand": self.request.GET.get("stand")
                 or self.request.POST.get("zaehlstand", ""),
                 "bemerkungsstand": self.request.GET.get("bemerkungen")

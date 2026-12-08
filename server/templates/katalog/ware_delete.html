@@ -3,10 +3,6 @@
 
 {% block art %}{% translate "Ware löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'ware_list' %}">{% translate "Waren" context "Liste aller Waren" %}</a></li>
-{% endblock pfad %}
-
 {% block folgen %}
 
 {% if object.hausartikel.all or object.verwendet_in.all %}

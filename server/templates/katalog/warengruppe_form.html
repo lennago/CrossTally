@@ -3,10 +3,6 @@
 
 {% block title %}{% if object %}{% blocktranslate with name=object.name %}{{ name }} bearbeiten{% endblocktranslate %}{% else %}{% translate "Neue Warengruppe" %}{% endif %}{% endblock title %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'warengruppe_list' %}">{% translate "Warengruppen" %}</a></li>
-{% endblock pfad %}
-
 {% block neu %}{% translate "Neue Warengruppe" %}{% endblock neu %}
 
 {% block unterzeile %}

@@ -10,12 +10,7 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ lauf }}</li>
-        </ol>
-    </nav>
+    {% include "components/breadcrumbs.html" with aktuell=lauf %}
 
     {% include "inventur/components/run_tabs.html" with aktiv=None %}
 

@@ -11,12 +11,14 @@ from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, resolve_url
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
+from django_project.navigation import PfadMixin, Station
 from django_project.views import NurAngemeldet, sicheres_ziel
 
 from .forms import LETZTER_ADMINISTRATOR_BEHAELT_PASSKEY
@@ -193,7 +195,7 @@ class PasskeyAnmeldenView(View):
         return sicheres_ziel(request, gewuenscht) or resolve_url(settings.LOGIN_REDIRECT_URL)
 
 
-class PasskeyListeView(LoginRequiredMixin, TemplateView):
+class PasskeyListeView(PfadMixin, LoginRequiredMixin, TemplateView):
     """The keys of the account, to add to and to withdraw.
 
     Under '/accounts/', like changing the password: counters get here too,
@@ -203,6 +205,9 @@ class PasskeyListeView(LoginRequiredMixin, TemplateView):
     """
 
     template_name = "accounts/passkey_list.html"
+
+    def standard_pfad(self):
+        return [Station(self.request.user.get_username(), reverse("home"))]
 
     def get_context_data(self, **kwargs):
         abgelehnt = self.request.session.pop(NICHT_ENTFERNT, None)

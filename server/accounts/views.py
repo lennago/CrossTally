@@ -24,6 +24,7 @@ from django_project.deletion import NurMitRueckfrage
 from django_project.mail import mail_moeglich
 from django_project.middleware import sprache_merken
 from django_project.mixin_bases import EinzelansichtBasis
+from django_project.navigation import BENUTZER, PfadMixin
 from django_project.roles import (
     ist_administrator,
     letzter_administrator_geht,
@@ -177,10 +178,11 @@ class KeinZugriffView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/no_access.html"
 
 
-class UserCreateView(CreateView):
+class UserCreateView(PfadMixin, CreateView):
     form_class = CustomUserCreationForm
     success_url = reverse_lazy("user_list")
     template_name = "accounts/user_add.html"
+    grundpfad = (BENUTZER,)
 
     def get_initial(self):
         # Whoever creates the account most likely shares its language.
@@ -444,14 +446,16 @@ class UserListView(SpaltenMixin, ListView):
         return self.sortiert(CustomUser.objects.prefetch_related("haeuser"))
 
 
-class UserDetailView(DetailView):
+class UserDetailView(PfadMixin, DetailView):
     model = CustomUser
     template_name = "accounts/user_detail.html"
+    grundpfad = (BENUTZER,)
 
 
-class UserDeleteView(AdminsSindGeschuetztMixin, NurMitRueckfrage, DeleteView):
+class UserDeleteView(PfadMixin, AdminsSindGeschuetztMixin, NurMitRueckfrage, DeleteView):
     model = CustomUser
     template_name = "accounts/user_delete.html"
+    grundpfad = (BENUTZER,)
     success_url = reverse_lazy("user_list")
 
     def form_valid(self, form):
@@ -477,10 +481,11 @@ class UserDeleteView(AdminsSindGeschuetztMixin, NurMitRueckfrage, DeleteView):
         return antwort
 
 
-class UserUpdateView(AdminsSindGeschuetztMixin, UpdateView):
+class UserUpdateView(PfadMixin, AdminsSindGeschuetztMixin, UpdateView):
     model = CustomUser
     form_class = CustomUserChangeForm
     template_name = "accounts/user_edit.html"
+    grundpfad = (BENUTZER,)
 
     def get_form_kwargs(self):
         # Who edits decides whether the address is a field ('CustomUserChangeForm').

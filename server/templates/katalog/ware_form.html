@@ -5,10 +5,6 @@
 {% block title %}{% if object %}{% blocktranslate with name=object.name %}{{ name }} bearbeiten{% endblocktranslate %}{% else %}{% translate "Neue Ware" %}{% endif %}{% endblock title %}
 {% block breite %}max-breite-52{% endblock breite %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'ware_list' %}">{% translate "Waren" context "Liste aller Waren" %}</a></li>
-{% endblock pfad %}
-
 {% block neu %}{% translate "Neue Ware" %}{% endblock neu %}
 
 {% block kopf_knoepfe %}

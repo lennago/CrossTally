@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic.detail import SingleObjectMixin
 
+from django_project.navigation import inventur_pfad
 from django_project.validation import ganzzahl
 from django_project.views import meldungen_gekuerzt
 from katalog.models import Artikelstatus, Hausartikel
@@ -152,6 +153,7 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
             self.template_name,
             {
                 "inventur": inventur,
+                "pfad": inventur_pfad(inventur),
                 "klaerung": sollklaerung(inventur),
                 "anzahl_soll": inventur.sollbestaende_im_umfang().count(),
                 "INAKTIV": Artikelstatus.INAKTIV,

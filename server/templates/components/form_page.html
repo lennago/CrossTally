@@ -2,10 +2,10 @@
 {% load i18n %}
 {% load crispy_forms_tags %}
 {# Skeleton of the simple form pages: breadcrumbs, heading, form, two buttons.    #}
-{# Creating and editing share the page: 'object' decides.                         #}
+{# Creating and editing share the page: 'object' decides. The breadcrumbs before  #}
+{# the record come from the view as 'pfad' ('navigation.PfadMixin').              #}
 {#                                                                                #}
 {#   breite:         width class of the page, default 'seite-schmal'              #}
-{#   pfad:           the breadcrumbs before the page itself                       #}
 {#   neu:            heading when creating ("New container")                      #}
 {#   bearbeiten:     heading when editing, if "Edit X" is not it ("Rename X")     #}
 {#   unterzeile:     small line below the heading                                 #}
@@ -21,19 +21,8 @@
 {% block content %}
 <div class="container py-4 {% block breite %}seite-schmal{% endblock breite %}">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            {% block pfad %}{% endblock pfad %}
-            {% if object %}
-            <li class="breadcrumb-item">
-                <a href="{{ object.get_absolute_url }}">{% firstof object.anzeigename object.name object %}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Bearbeiten" %}</li>
-            {% else %}
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Neu" %}</li>
-            {% endif %}
-        </ol>
-    </nav>
+    {% if object %}{% translate "Bearbeiten" as aktuell %}{% else %}{% translate "Neu" as aktuell %}{% endif %}
+    {% include "components/breadcrumbs.html" with datensatz=object %}
 
     <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
         <div>

@@ -11,21 +11,8 @@
 {% block content %}
 <div class="container py-4 seite-breit">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ ort.haus.get_absolute_url }}">{{ ort.haus.name }}</a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="{{ ort.bereich.get_absolute_url }}">{{ ort.bereich.name }}</a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="{{ ort.get_absolute_url }}">{{ ort.name }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Kopieren" %}</li>
-        </ol>
-    </nav>
+    {% translate "Kopieren" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
     <div class="kopfleiste bg-body py-2 mb-1">
         <h1 class="h3 mb-0">{% blocktranslate with name=ort.name %}{{ name }} kopieren{% endblocktranslate %}</h1>

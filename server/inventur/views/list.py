@@ -11,6 +11,7 @@ from django.utils.translation import ngettext
 from django.views.generic import DeleteView, FormView, ListView
 
 from django_project.deletion import NurMitRueckfrage
+from django_project.navigation import INVENTUREN, PfadMixin
 from django_project.roles import ist_administrator
 
 from ..forms import (
@@ -77,7 +78,7 @@ class InventurListView(ListView):
         return bloecke
 
 
-class InventurCreateView(FormView):
+class InventurCreateView(PfadMixin, FormView):
     """A run arises: per chosen house an inventory including count positions.
 
     'FormView' and not 'CreateView': saved is not *one* row but one per
@@ -88,6 +89,7 @@ class InventurCreateView(FormView):
 
     form_class = InventurAnlegenForm
     template_name = "inventur/inventur_form.html"
+    grundpfad = (INVENTUREN,)
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "benutzer": self.request.user}
@@ -141,7 +143,7 @@ class InventurCreateView(FormView):
         return redirect(angelegt[0].lauf_url())
 
 
-class InventurDeleteView(NurMitRueckfrage, DeleteView):
+class InventurDeleteView(PfadMixin, NurMitRueckfrage, DeleteView):
     """Deleting takes count positions and target stocks along, hence the confirmation.
 
     A **closed** inventory is not deleted here at all, not by the
@@ -154,6 +156,7 @@ class InventurDeleteView(NurMitRueckfrage, DeleteView):
 
     model = Inventur
     template_name = "inventur/inventur_delete.html"
+    grundpfad = (INVENTUREN,)
     context_object_name = "inventur"
     success_url = reverse_lazy("inventur_list")
 

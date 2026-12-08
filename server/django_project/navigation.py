@@ -1,16 +1,21 @@
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from django_project.mixin_bases import AnsichtBasis
 from django_project.validation import ganzzahl
-from katalog.models import Hausartikel, Rezepturartikel, Ware, Warengruppe
+from katalog.models import Hausartikel, Rezepturartikel, Ware, Warenfamilie, Warengruppe
 from organisation.models import Bereich, Haus, Ort
 
 if TYPE_CHECKING:
     from django.utils.functional import _StrPromise
+
+    from inventur.models import Inventur
+    from inventur.views.run import Lauf
 
 
 @dataclass(frozen=True)
@@ -27,77 +32,106 @@ def liste(titel: str | _StrPromise, name: str) -> Station:
 
 
 HAEUSER = liste(_("Häuser"), "haus_list")
+WAREN = liste(pgettext_lazy("Liste aller Waren", "Waren"), "ware_list")
+WARENGRUPPEN = liste(_("Warengruppen"), "warengruppe_list")
+WARENFAMILIEN = liste(_("Warenfamilien"), "warenfamilie_list")
+REZEPTURARTIKEL = liste(_("Rezepturartikel"), "rezepturartikel_list")
+BEHAELTER = liste(_("Behälter"), "behaelter_list")
+INVENTURARTEN = liste(_("Inventurarten"), "inventurart_list")
+INVENTUREN = liste(_("Inventuren"), "inventur_list")
+BENUTZER = liste(_("Benutzer"), "user_list")
 
 
-def _haus(haus: Haus) -> list[Station]:
+def haus_pfad(haus: Haus) -> list[Station]:
+    """The way down to a house, the house included."""
     return [HAEUSER, Station(haus.name, haus.get_absolute_url())]
+
+
+def bereich_pfad(bereich: Bereich) -> list[Station]:
+    return [*haus_pfad(bereich.haus), Station(bereich.name, bereich.get_absolute_url())]
+
+
+def ort_pfad(ort: Ort) -> list[Station]:
+    return [*bereich_pfad(ort.bereich), Station(ort.name, ort.get_absolute_url())]
+
+
+def hausartikel_pfad(haus: Haus) -> list[Station]:
+    """Down to the house article list of a house."""
+    return [
+        *haus_pfad(haus),
+        Station(_("Hausartikel"), reverse("hausartikel_list", args=[haus.pk])),
+    ]
+
+
+def familien_pfad(familien: Iterable[Warenfamilie]) -> list[Station]:
+    """Down the family tree, so the place of a family is visible."""
+    return [
+        WARENFAMILIEN,
+        *(Station(familie.anzeigename, familie.get_absolute_url()) for familie in familien),
+    ]
+
+
+def lauf_pfad(lauf: Lauf | None) -> list[Station]:
+    """Down to the run of an inventory, where the page knows one."""
+    return [INVENTUREN, *([Station(str(lauf), lauf.get_absolute_url())] if lauf else [])]
+
+
+def inventur_pfad(inventur: Inventur, lauf: Lauf | None = None) -> list[Station]:
+    """The way to an inventory, the inventory included."""
+    return [*lauf_pfad(lauf), Station(str(inventur), inventur.get_absolute_url())]
 
 
 def _von_haus(pk: int) -> list[Station]:
     haus = Haus.objects.filter(pk=pk).first()
-    return _haus(haus) if haus else []
+    return haus_pfad(haus) if haus else []
 
 
 def _von_haus_artikel(pk: int) -> list[Station]:
     """From a house's house article list."""
     haus = Haus.objects.filter(pk=pk).first()
-    if haus is None:
-        return []
-    return [
-        *_haus(haus),
-        Station(_("Hausartikel"), reverse("hausartikel_list", args=[haus.pk])),
-    ]
+    return hausartikel_pfad(haus) if haus else []
 
 
 def _von_bereich(pk: int) -> list[Station]:
     bereich = Bereich.objects.filter(pk=pk).select_related("haus").first()
     if bereich is None:
         return []
-    return [*_haus(bereich.haus), Station(bereich.name, bereich.get_absolute_url())]
+    return bereich_pfad(bereich)
 
 
 def _von_ort(pk: int) -> list[Station]:
     ort = Ort.objects.filter(pk=pk).select_related("bereich__haus").first()
     if ort is None:
         return []
-    return [*_von_bereich(ort.bereich_id), Station(ort.name, ort.get_absolute_url())]
+    return ort_pfad(ort)
 
 
 def _von_warengruppe(pk: int) -> list[Station]:
     gruppe = Warengruppe.objects.filter(pk=pk).first()
     if gruppe is None:
         return []
-    return [
-        liste(_("Warengruppen"), "warengruppe_list"),
-        Station(gruppe.name, gruppe.get_absolute_url()),
-    ]
+    return [WARENGRUPPEN, Station(gruppe.name, gruppe.get_absolute_url())]
 
 
 def _von_ware(pk: int) -> list[Station]:
     artikel = Ware.objects.filter(pk=pk).first()
     if artikel is None:
         return []
-    return [
-        liste(_("Waren"), "ware_list"),
-        Station(artikel.name, artikel.get_absolute_url()),
-    ]
+    return [WAREN, Station(artikel.name, artikel.get_absolute_url())]
 
 
 def _von_rezepturartikel(pk: int) -> list[Station]:
     artikel = Rezepturartikel.objects.filter(pk=pk).first()
     if artikel is None:
         return []
-    return [
-        liste(_("Rezepturartikel"), "rezepturartikel_list"),
-        Station(artikel.name, artikel.get_absolute_url()),
-    ]
+    return [REZEPTURARTIKEL, Station(artikel.name, artikel.get_absolute_url())]
 
 
 def _von_hausartikel(pk: int) -> list[Station]:
     artikel = Hausartikel.objects.filter(pk=pk).select_related("haus").first()
     if artikel is None:
         return []
-    return [*_haus(artikel.haus), Station(artikel.name, artikel.get_absolute_url())]
+    return [*haus_pfad(artikel.haus), Station(artikel.name, artikel.get_absolute_url())]
 
 
 #: Key in 'von' -> the stations that lead back there.
@@ -160,11 +194,14 @@ class PfadMixin(AnsichtBasis):
 
     'pfad' is the breadcrumb bar of this page. Without a usable origin it is the
     path the page knows by itself. 'herkunft' is what its own links pass on as
-    'von', so the chain does not break.
+    'von', so the chain does not break. A page whose way back never changes
+    names it in 'grundpfad' and needs no method.
     """
 
+    grundpfad: Sequence[Station] = ()
+
     def standard_pfad(self) -> list[Station]:
-        return []
+        return list(self.grundpfad)
 
     def pfad_kennung(self) -> str:
         """What this page is called in an origin chain."""

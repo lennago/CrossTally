@@ -5,10 +5,6 @@
 {% block title %}{% if object %}{% blocktranslate with name=object.name %}{{ name }} bearbeiten{% endblocktranslate %}{% else %}{% translate "Neuer Rezepturartikel" %}{% endif %}{% endblock title %}
 {% block breite %}max-breite-52{% endblock breite %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'rezepturartikel_list' %}">{% translate "Rezepturartikel" %}</a></li>
-{% endblock pfad %}
-
 {% block neu %}{% translate "Neuer Rezepturartikel" %}{% endblock neu %}
 
 {% block kopf_knoepfe %}

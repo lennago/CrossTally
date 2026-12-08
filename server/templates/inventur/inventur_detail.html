@@ -7,17 +7,11 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            {% if lauf %}
-            <li class="breadcrumb-item"><a href="{{ lauf.get_absolute_url }}">{{ lauf }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ inventur.haus.name }}</li>
-            {% else %}
-            <li class="breadcrumb-item active" aria-current="page">{{ inventur }}</li>
-            {% endif %}
-        </ol>
-    </nav>
+    {% if lauf %}
+    {% include "components/breadcrumbs.html" with aktuell=inventur.haus.name %}
+    {% else %}
+    {% include "components/breadcrumbs.html" with aktuell=inventur %}
+    {% endif %}
 
     {# If other houses count the same inventory on the same day, this page     #}
     {# stands as a tab under the run.                                          #}

@@ -6,15 +6,8 @@
 {% block content %}
 <div class="container py-4 max-breite-46">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ inventur.get_absolute_url }}">{{ inventur }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Zählende" %}</li>
-        </ol>
-    </nav>
+    {% translate "Zählende" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
     <div class="kopfleiste bg-body py-2 mb-1">
         <h1 class="h3 mb-0">{% translate "Zählende zuordnen" %}</h1>
