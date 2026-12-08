@@ -5,14 +5,21 @@ location in a hidden field. A page that comes back after a rejected main
 form keeps the rows as sent.
 """
 
-from decimal import Decimal
-
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, bereich
-from organisation.models import Haus, Ort
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bereich,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    ware,
+    warengruppe,
+)
+from organisation.models import Ort
 
-from .models import Basiseinheit, Dimension, Erwartung, Gebinde, Ware, Warengruppe
+from .models import Erwartung
 
 #: What a ticked location says when the article would get no row there.
 OHNE_GEBINDE = "Ohne Gebinde bekäme der Artikel hier keine Zeile."
@@ -24,17 +31,15 @@ class Orte(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
         cls.lager = bereich(cls.haus, "Lager")
-        cls.lager_a = Ort.objects.create(bereich=cls.lager, name="Lager A")
-        cls.lager_c = Ort.objects.create(bereich=cls.lager, name="Lager C")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.ware = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        Gebinde.objects.create(ware=cls.ware, name="Karton", faktor_in_basiseinheit=Decimal("12"))
-        cls.waage = Ware.objects.create(
-            name="Ware W", basiseinheit=Basiseinheit.objects.get(name="kg"), abwiegbar=True
-        )
+        cls.lager_a = bestand.ort(cls.lager, "Lager A")
+        cls.lager_c = bestand.ort(cls.lager, "Lager C")
+        cls.gruppe = warengruppe("Warengruppe G")
+        stueck = einheit()
+        cls.ware = ware("Ware N", stueck)
+        gebinde_anlegen(cls.ware, "Karton", 12)
+        cls.waage = ware("Ware W", einheit("KILOGRAMM"), abwiegbar=True)
 
     def senden(self, *zeilen: tuple[Ort, list[str]], **abweichend):
         daten = {
@@ -68,7 +73,7 @@ class Orte(AngemeldeteSeiten):
         Until 10/2026 the second row came back under "Lager B", by its
         position, while it still sent Lager C.
         """
-        Ort.objects.create(bereich=self.lager, name="Lager B")
+        bestand.ort(self.lager, "Lager B")
 
         antwort = self.senden(
             (self.lager_a, ["Karton"]), (self.lager_c, ["Karton"]), warengruppe=""

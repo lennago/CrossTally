@@ -8,15 +8,18 @@ browser itself (sessionStorage, scrolling) is checked by no Django test.
 from django.test import SimpleTestCase
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, skript
-from katalog.models import Warengruppe
+from django_project.testing import (
+    AngemeldeteSeiten,
+    skript,
+    warengruppe,
+)
 
 
 class SkriptWirdEingebunden(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.gruppe = warengruppe("Warengruppe G")
 
     def test_auf_jeder_seite(self):
         """It is in 'base.html', because every page should remember its state."""

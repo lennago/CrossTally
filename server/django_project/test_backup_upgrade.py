@@ -11,13 +11,12 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 
+from django_project.testing import ImBackupOrdner, Strom
 from inventur.models import Artentscheidung, Inventur
 from katalog.models import Hausartikel, Inventurart
 
 from . import backup
 from .backup_upgrade import umschreiben
-from .test_admin_site import ImBackupOrdner
-from .test_encryption import Strom
 
 ZEIT = "2026-09-01T10:00:00Z"
 

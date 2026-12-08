@@ -12,17 +12,19 @@ from accounts.models import CustomUser
 from django_project.form_fields import wahlmenge
 from django_project.testing import (
     AngemeldeteSeiten,
-    bereich,
+    KatalogBestand,
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
     jahresinventur,
     monatsinventur,
     skript,
+    ware_zusammenfuehren,
 )
-from organisation.models import Haus, Ort
 
-from .forms import WareFilterForm, WareForm
+from .forms import RezepturartikelForm, WareFilterForm, WareForm
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
     Dimension,
     Erwartung,
@@ -33,7 +35,6 @@ from .models import (
     Rezepturkomponente,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 
 
@@ -43,15 +44,13 @@ class GebindeSortierung(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.sammel = Ware.objects.create(name="Artikel C 0,5", basiseinheit=cls.stueck)
+        cls.stueck = bestand.einheit()
+        cls.sammel = bestand.ware("Artikel C 0,5", cls.stueck)
 
     def gebinde(self, *namen):
         """Per product every quantity occurs only once. Hence ascending."""
         return [
-            Gebinde.objects.create(
-                ware=self.sammel, name=name, faktor_in_basiseinheit=Decimal(nummer)
-            )
+            gebinde_anlegen(self.sammel, name, Decimal(nummer))
             for nummer, name in enumerate(namen, start=1)
         ]
 
@@ -71,11 +70,9 @@ class GebindeSortierung(AngemeldeteSeiten):
 
     def test_abwiegen_belegt_keine_position(self):
         """Since it is a tick on the product, it does not count in the order."""
-        gramm = Basiseinheit.objects.get(name="g")
-        nachos = Ware.objects.create(name="Artikel N lose", basiseinheit=gramm, abwiegbar=True)
-        erstes = Gebinde.objects.create(
-            ware=nachos, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
+        gramm = bestand.einheit("GRAMM")
+        nachos = bestand.ware("Artikel N lose", gramm, abwiegbar=True)
+        erstes = gebinde_anlegen(nachos, "Karton", 5)
         self.assertEqual(erstes.sortierung, 1)
 
     def test_ziehen_schreibt_die_neue_reihenfolge(self):
@@ -173,13 +170,13 @@ class GebindeSortierung(AngemeldeteSeiten):
 
     def test_vorgaben_folgen_der_reihenfolge_des_gebindes(self):
         kasten, flasche = self.gebinde("Kasten", "Flasche(n)")
-        haus = Haus.objects.create(name="Kino Süd")
-        ort = Ort.objects.create(name="Theke", bereich=bereich(haus))
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.sammel,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G2"),
-            artikelnummer="301001",
+        haus = bestand.haus("Kino Süd")
+        ort = bestand.ort(haus, "Theke")
+        artikel = hausartikel(
+            haus,
+            self.sammel,
+            "301001",
+            warengruppe=bestand.warengruppe("Warengruppe G2"),
             name="Artikel C 0,5",
         )
         erwartung = Erwartung.objects.create(ort=ort, artikel=artikel)
@@ -203,29 +200,19 @@ class AbgeleiteterAktivZustand(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino West")
-        cls.zweites = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe U")
-        cls.sammel = Ware.objects.create(
-            name="Artikel F 0,33", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino West")
+        cls.zweites = bestand.haus("Kino Nord")
+        cls.gruppe = bestand.warengruppe("Warengruppe U")
+        cls.sammel = bestand.ware("Artikel F 0,33")
+        cls.hier = hausartikel(
+            cls.haus, cls.sammel, "400001", warengruppe=cls.gruppe, name="Artikel F Kino West"
         )
-        cls.hier = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer="400001",
-            name="Artikel F Kino West",
-        )
-        cls.dort = Hausartikel.objects.create(
-            haus=cls.zweites,
-            ware=cls.sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer="400002",
-            name="Artikel F Kino Nord",
+        cls.dort = hausartikel(
+            cls.zweites, cls.sammel, "400002", warengruppe=cls.gruppe, name="Artikel F Kino Nord"
         )
 
     def test_ohne_hausartikel_inaktiv(self):
-        leer = Ware.objects.create(name="Nie geführt", basiseinheit=self.sammel.basiseinheit)
+        leer = bestand.ware("Nie geführt", self.sammel.basiseinheit)
         self.assertFalse(leer.aktiv)
 
     def test_aktiv_solange_ein_haus_die_ware_fuehrt(self):
@@ -248,12 +235,8 @@ class AbgeleiteterAktivZustand(AngemeldeteSeiten):
         self.assertFalse(Ware.objects.get(pk=self.sammel.pk).aktiv)
 
     def test_einstellen_laesst_gebinde_und_rezeptur_stehen(self):
-        Gebinde.objects.create(
-            ware=self.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("12")
-        )
-        zaehl = Rezepturartikel.objects.create(
-            name="Menü", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
+        gebinde_anlegen(self.sammel, "Kasten", 12)
+        zaehl = Rezepturartikel.objects.create(name="Menü", basiseinheit=bestand.einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=zaehl, ware=self.sammel, menge_in_basiseinheit=Decimal("1")
         )
@@ -280,19 +263,19 @@ class WarengruppeArt(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost3")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.suess = Warengruppe.objects.create(name="Warengruppe U")
+        cls.haus = bestand.haus("Kino Ost3")
+        cls.stueck = bestand.einheit()
+        cls.suess = bestand.warengruppe("Warengruppe U")
         cls.nummer = 0
 
     def ware(self, name, warengruppe=None, haus=None):
         type(self).nummer += 1
-        sammel = Ware.objects.create(name=name, basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=haus or self.haus,
-            ware=sammel,
+        sammel = bestand.ware(name, self.stueck)
+        hausartikel(
+            haus or self.haus,
+            sammel,
+            f"{800000 + self.nummer}",
             warengruppe=warengruppe or self.suess,
-            artikelnummer=f"{800000 + self.nummer}",
             name=name,
         )
         return sammel
@@ -315,20 +298,18 @@ class WarengruppeArt(AngemeldeteSeiten):
 
     def test_andere_gruppen_bleiben_unberuehrt(self):
         self.ware("Ware G")
-        fremd = self.ware(
-            "Artikel B", warengruppe=Warengruppe.objects.create(name="Warengruppe G7")
-        )
+        fremd = self.ware("Artikel B", warengruppe=bestand.warengruppe("Warengruppe G7"))
         self.umstellen(jahresinventur().pk)
         self.assertEqual(self.arten(fremd), {"Monatsinventur"})
 
     def test_dieselbe_ware_in_einer_anderen_gruppe_behaelt_dort_ihre_art(self):
         """The group hangs on the house article, as the type does."""
         geteilt = self.ware("Artikel N")
-        Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Süd4"),
-            ware=geteilt,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe M"),
-            artikelnummer="101810",
+        hausartikel(
+            bestand.haus("Kino Süd4"),
+            geteilt,
+            "101810",
+            warengruppe=bestand.warengruppe("Warengruppe M"),
             name="Artikel N lokal",
         )
         antwort = self.umstellen(jahresinventur().pk)
@@ -365,8 +346,8 @@ class GebinderegelnImFormular(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gramm = Basiseinheit.objects.get(name="g")
+        cls.stueck = bestand.einheit()
+        cls.gramm = bestand.einheit("GRAMM")
 
     def ware_daten(self, name, einheit, **abweichend):
         return {
@@ -446,7 +427,7 @@ class GebinderegelnImFormular(AngemeldeteSeiten):
     def test_die_ware_erlaubt_die_leere_waage_trotzdem(self):
         """Without assignment does not mean without possibility."""
         schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
-        ware = Ware.objects.create(name="Artikel N lose", basiseinheit=self.gramm, abwiegbar=True)
+        ware = bestand.ware("Artikel N lose", self.gramm, abwiegbar=True)
         ware.behaelter.set([schale])
         self.assertCountEqual(Behaelter.zur_wahl_fuer(ware), [schale, Behaelter.ohne_behaelter()])
 
@@ -468,7 +449,7 @@ class GebinderegelnImFormular(AngemeldeteSeiten):
         self.assertEqual(Ware.objects.get(name="Artikel C 1l").gebinde.count(), 2)
 
     def test_hausartikelformular_weist_doppelte_menge_ab(self):
-        haus = Haus.objects.create(name="Kino Ost4")
+        haus = bestand.haus("Kino Ost4")
         antwort = self.client.post(
             reverse("hausartikel_add", args=[haus.pk]),
             {
@@ -498,7 +479,7 @@ class GebinderegelnImFormular(AngemeldeteSeiten):
         self.assertFalse(Hausartikel.objects.filter(artikelnummer="910001").exists())
 
     def test_importplan_weist_doppelte_menge_ab(self):
-        haus = Haus.objects.create(name="Kino Süd5")
+        haus = bestand.haus("Kino Süd5")
         inhalt = (
             "artikelnummer;name;warengruppe;gebinde;anzahl;einheit;haus\n"
             "101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Süd5"
@@ -534,22 +515,16 @@ class AbwiegenAusDerListe(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kg = Basiseinheit.objects.get(name="kg")
-        cls.haus = Haus.objects.create(name="Kino Ost9")
-        cls.gruppe = Warengruppe.objects.create(name="Kino9")
+        cls.stueck = bestand.einheit()
+        cls.kg = bestand.einheit("KILOGRAMM")
+        cls.haus = bestand.haus("Kino Ost9")
+        cls.gruppe = bestand.warengruppe("Kino9")
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
 
-        cls.nachos = Ware.objects.create(name="Artikel N lose", basiseinheit=cls.kg)
-        cls.cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
+        cls.nachos = bestand.ware("Artikel N lose", cls.kg)
+        cls.cola = bestand.ware("Artikel C 0,33", cls.stueck)
         for nummer, ware in (("990001", cls.nachos), ("990002", cls.cola)):
-            Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware,
-                warengruppe=cls.gruppe,
-                artikelnummer=nummer,
-                name=ware.name,
-            )
+            hausartikel(cls.haus, ware, nummer, warengruppe=cls.gruppe, name=ware.name)
 
     def schalten(self, ware, wert, weiter=None):
         return self.client.post(
@@ -634,10 +609,6 @@ class AbwiegenAusDerListe(AngemeldeteSeiten):
         antwort = self.schalten(self.nachos, "nein")
         self.assertEqual(list(get_messages(antwort.wsgi_request)), [])
 
-    def test_fremdes_ziel_wird_verworfen(self):
-        antwort = self.schalten(self.nachos, "ja", "https://example.com/phish")
-        self.assertRedirects(antwort, self.nachos.get_absolute_url())
-
 
 class UmrechnungenImFormular(AngemeldeteSeiten):
     """One field per foreign dimension. Containers belong to weighing, the grams do too."""
@@ -645,10 +616,10 @@ class UmrechnungenImFormular(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kg = Basiseinheit.objects.get(name="kg")
-        cls.liter = Basiseinheit.objects.get(name="Liter")
-        cls.ml = Basiseinheit.objects.get(name="Milliliter")
+        cls.stueck = bestand.einheit()
+        cls.kg = bestand.einheit("KILOGRAMM")
+        cls.liter = bestand.einheit("LITER")
+        cls.ml = bestand.einheit("MILLILITER")
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
 
     def daten(self, einheit, **abweichend):
@@ -667,10 +638,10 @@ class UmrechnungenImFormular(AngemeldeteSeiten):
 
     def test_gewicht_bleibt_solange_eine_anteilige_rezeptur_es_braucht(self):
         """A share in percent converts through the grams per litre. Emptying the field fails."""
-        sirup = Ware.objects.create(name="Sirup S", basiseinheit=self.liter)
+        sirup = bestand.ware("Sirup S", self.liter)
         sirup.umrechnungen_setzen({Dimension.MASSE: Decimal("1250")})
         mischung = Rezepturartikel.objects.create(
-            name="Mischung S", basiseinheit=Basiseinheit.objects.get(name="g"), anteilig=True
+            name="Mischung S", basiseinheit=bestand.einheit("GRAMM"), anteilig=True
         )
         Rezepturkomponente.objects.create(
             rezepturartikel=mischung, ware=sirup, menge_in_basiseinheit=Decimal("100")
@@ -686,10 +657,10 @@ class UmrechnungenImFormular(AngemeldeteSeiten):
 
     def test_die_warenseite_zeigt_den_anteil_einer_gewogenen_rezeptur_in_prozent(self):
         """Until 10/2026 it said "50 kg je g" where the recipe page said "50 %"."""
-        sirup = Ware.objects.create(name="Sirup S", basiseinheit=self.liter)
+        sirup = bestand.ware("Sirup S", self.liter)
         sirup.umrechnungen_setzen({Dimension.MASSE: Decimal("1250")})
         mischung = Rezepturartikel.objects.create(
-            name="Mischung S", basiseinheit=Basiseinheit.objects.get(name="g"), anteilig=True
+            name="Mischung S", basiseinheit=bestand.einheit("GRAMM"), anteilig=True
         )
         Rezepturkomponente.objects.create(
             rezepturartikel=mischung, ware=sirup, menge_in_basiseinheit=Decimal("50")
@@ -719,7 +690,7 @@ class UmrechnungenImFormular(AngemeldeteSeiten):
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_gespeicherte_faktoren_stehen_im_formular_und_ein_leeres_feld_loescht(self):
-        flasche = Ware.objects.create(name="Flasche 0,5", basiseinheit=self.stueck)
+        flasche = bestand.ware("Flasche 0,5", self.stueck)
         flasche.umrechnungen_setzen(
             {Dimension.VOLUMEN: Decimal("500"), Dimension.MASSE: Decimal("520")}
         )
@@ -752,13 +723,13 @@ class UmrechnungenImFormular(AngemeldeteSeiten):
 
     def test_die_nullen_der_spalte_stehen_nicht_im_formular(self):
         """The column hands a stored 500 back as 500.000000000000. The field says 500."""
-        flasche = Ware.objects.create(name="Flasche 0,5", basiseinheit=self.stueck)
+        flasche = bestand.ware("Flasche 0,5", self.stueck)
         flasche.umrechnungen_setzen({Dimension.VOLUMEN: Decimal("500")})
         self.assertIn('value="500"', str(WareForm(instance=flasche)["faktor_VOLUMEN"]))
 
     def test_ein_faktor_mit_zwoelf_stellen_laesst_sich_wieder_speichern(self):
         """After a change of unit a factor may carry twelve places. Saving the form keeps it."""
-        dose = Ware.objects.create(name="Ware D", basiseinheit=self.stueck)
+        dose = bestand.ware("Ware D", self.stueck)
         dose.umrechnungen_setzen({Dimension.MASSE: Decimal("333.333333333333")})
         gezeigt = WareForm(instance=dose)["faktor_MASSE"]
         self.assertIn('value="333,333333333333"', str(gezeigt))
@@ -809,21 +780,15 @@ class AbwiegenFiltern(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        kg = Basiseinheit.objects.get(name="kg")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.haus = Haus.objects.create(name="Kino Ost7")
-        gruppe = Warengruppe.objects.create(name="Kino7")
+        kg = bestand.einheit("KILOGRAMM")
+        stueck = bestand.einheit()
+        cls.haus = bestand.haus("Kino Ost7")
+        gruppe = bestand.warengruppe("Kino7")
 
-        cls.nachos = Ware.objects.create(name="Artikel N lose", basiseinheit=kg, abwiegbar=True)
-        cls.cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
+        cls.nachos = bestand.ware("Artikel N lose", kg, abwiegbar=True)
+        cls.cola = bestand.ware("Artikel C 0,33", stueck)
         for nummer, ware in (("970001", cls.nachos), ("970002", cls.cola)):
-            Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=nummer,
-                name=ware.name,
-            )
+            hausartikel(cls.haus, ware, nummer, warengruppe=gruppe, name=ware.name)
 
     def namen(self, adresse, schluessel, **parameter):
         antwort = self.client.get(adresse, parameter)
@@ -872,11 +837,11 @@ class Warenfamilien(TestCase):
         cls.user = CustomUser.objects.create_superuser(
             username="chefin", password="geheim", email="chefin@example.org"
         )
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kg = Basiseinheit.objects.get(name="kg")
-        cls.eis_lose = Ware.objects.create(name="Artikel V lose", basiseinheit=cls.kg)
-        cls.eis_stiel = Ware.objects.create(name="Ware am Stiel", basiseinheit=cls.stueck)
-        cls.cola = Ware.objects.create(name="Artikel C", basiseinheit=cls.stueck)
+        cls.stueck = bestand.einheit()
+        cls.kg = bestand.einheit("KILOGRAMM")
+        cls.eis_lose = bestand.ware("Artikel V lose", cls.kg)
+        cls.eis_stiel = bestand.ware("Ware am Stiel", cls.stueck)
+        cls.cola = bestand.ware("Artikel C", cls.stueck)
 
     def setUp(self):
         self.client.force_login(self.user)
@@ -1090,9 +1055,9 @@ class FilterDerWarenliste(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe A")
-        cls.a, cls.b, cls.c = (Haus.objects.create(name=name) for name in "ABC")
+        cls.stueck = bestand.einheit()
+        cls.gruppe = bestand.warengruppe("Warengruppe A")
+        cls.a, cls.b, cls.c = (bestand.haus(name) for name in "ABC")
         cls.limo = Warenfamilie.objects.create(name="Warenfamilie L")
         cls.eis = Warenfamilie.objects.create(name="Warenfamilie E")
         cls.kein = Warenfamilie.nicht_zaehlbar()
@@ -1100,15 +1065,9 @@ class FilterDerWarenliste(AngemeldeteSeiten):
         nummern = iter(range(101001, 101100))
 
         def ware(name, familie, *haeuser):
-            sammel = Ware.objects.create(name=name, basiseinheit=cls.stueck, warenfamilie=familie)
+            sammel = bestand.ware(name, cls.stueck, warenfamilie=familie)
             for haus in haeuser:
-                Hausartikel.objects.create(
-                    haus=haus,
-                    ware=sammel,
-                    warengruppe=cls.gruppe,
-                    artikelnummer=str(next(nummern)),
-                    name=name,
-                )
+                hausartikel(haus, sammel, str(next(nummern)), warengruppe=cls.gruppe, name=name)
             return sammel
 
         cls.ab = ware("In A und B", cls.limo, cls.a, cls.b)
@@ -1181,17 +1140,15 @@ class NichtZaehlbarInDerWarenfamilie(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.haus = Haus.objects.create(name="Kino West")
-        cls.pfand = Ware.objects.create(name="Artikel P", basiseinheit=cls.stueck)
-        cls.kg = Ware.objects.create(
-            name="Posten G", basiseinheit=Basiseinheit.objects.get(name="kg")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.pfand,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe J"),
-            artikelnummer="901001",
+        cls.stueck = bestand.einheit()
+        cls.haus = bestand.haus("Kino West")
+        cls.pfand = bestand.ware("Artikel P", cls.stueck)
+        cls.kg = bestand.ware("Posten G", bestand.einheit("KILOGRAMM"))
+        cls.artikel = hausartikel(
+            cls.haus,
+            cls.pfand,
+            "901001",
+            warengruppe=bestand.warengruppe("Warengruppe J"),
             name="Artikel P",
         )
 
@@ -1231,3 +1188,74 @@ class WareFilterZaehlt(TestCase):
         """Otherwise with "discontinued only" the hint that filtering is on would be missing."""
         self.assertFalse(WareFilterForm({}).ist_eingeschraenkt)
         self.assertTrue(WareFilterForm({"status": "eingestellt"}).ist_eingeschraenkt)
+
+
+class WareImBestand(KatalogBestand):
+    """Creating and merging a product, and the units it may count in."""
+
+    def test_zusammenfuehren(self):
+        antwort = ware_zusammenfuehren(
+            self.client, reverse("ware_merge", args=[self.sammel.pk]), {"quelle": self.sammel2.pk}
+        )
+        self.assertRedirects(antwort, self.sammel.get_absolute_url())
+        self.assertFalse(Ware.objects.filter(pk=self.sammel2.pk).exists())
+
+    def test_ware_anlegen_ohne_gebinde(self):
+        daten = {
+            "name": "Artikel F 0,33",
+            "basiseinheit": self.stueck.pk,
+            "inventurart": "",
+        } | self.leeres_formset("gebinde")
+        antwort = self.client.post(reverse("ware_add"), daten)
+        self.assertEqual(antwort.status_code, 302)
+        self.assertTrue(Ware.objects.filter(name="Artikel F 0,33").exists())
+
+    def test_ware_anlegen_mit_gebinde(self):
+        daten = (
+            {
+                "name": "Artikel S 0,33",
+                "basiseinheit": self.stueck.pk,
+                "inventurart": "",
+            }
+            | self.leeres_formset("gebinde")
+            | {"gebinde-0-name": "Kasten", "gebinde-0-faktor_in_basiseinheit": "24"}
+        )
+        self.client.post(reverse("ware_add"), daten)
+        neu = Ware.objects.get(name="Artikel S 0,33")
+        self.assertEqual(neu.gebinde.get().name, "Kasten")
+
+    def test_detailseite_nennt_die_einheit(self):
+        antwort = self.client.get(reverse("rezepturartikel_detail", args=[self.zaehl.pk]))
+        # Shown is the short form, stored is "Stück(e)".
+        self.assertContains(antwort, "wird in Stk. gezählt")
+
+    def test_einheitenauswahl_bietet_nur_stueck_und_gramm(self):
+        einheiten = wahlmenge(RezepturartikelForm(), "basiseinheit")
+        self.assertCountEqual(einheiten.values_list("name", flat=True), ["Stück(e)", "g"])
+
+    def test_dimension_steht_an_jeder_einheit(self):
+        """The scripts show and hide by it. They must not have to guess."""
+        gerendert = str(RezepturartikelForm()["basiseinheit"])
+        self.assertIn('data-dimension="MASSE"', gerendert)
+        self.assertIn('data-dimension="STUECK"', gerendert)
+
+    def test_wareformular_markiert_die_dimensionen(self):
+        gerendert = str(WareForm()["basiseinheit"])
+        for dimension in ("MASSE", "STUECK", "VOLUMEN"):
+            with self.subTest(dimension=dimension):
+                self.assertIn(f'data-dimension="{dimension}"', gerendert)
+
+    def test_kilogramm_kommt_nicht_durch(self):
+        # 'cls.gramm' is the gram. Here the kilogram is meant.
+        kilo = bestand.einheit("KILOGRAMM")
+        daten = (
+            {"name": "In Kilo", "basiseinheit": kilo.pk}
+            | self.leeres_formset("komponenten")
+            | {
+                "komponenten-0-ware": self.sammel.pk,
+                "komponenten-0-menge_in_basiseinheit": "1",
+            }
+        )
+        antwort = self.client.post(reverse("rezepturartikel_add"), daten)
+        self.assertEqual(antwort.status_code, 200)
+        self.assertFalse(Rezepturartikel.objects.filter(name="In Kilo").exists())

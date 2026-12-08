@@ -14,17 +14,24 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import gesehene_staende, inventur_anlegen, jahresinventur
+from django_project.testing import (
+    InventurSeiten,
+    bestand,
+    gebinde_anlegen,
+    gesehene_staende,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    ort,
+)
 from katalog.models import (
     Artikelstatus,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
-    Ware,
     Warengruppe,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .closing import klaeren
 from .closing.decisions import WECHSEL_PRAEFIX, Entscheidungen, abschliessen
@@ -37,7 +44,6 @@ from .models import (
     Zaehlposition,
 )
 from .services import notizen_speichern
-from .test_views import InventurSeiten
 
 
 class AbfragenWachsenNichtMitDenZeilen(InventurSeiten):
@@ -49,17 +55,15 @@ class AbfragenWachsenNichtMitDenZeilen(InventurSeiten):
     def gezaehlter_artikel(self, mit_soll: bool) -> Hausartikel:
         """Counted unexpectedly, optionally without target. So it sits in several closing blocks."""
         self.nummer += 1
-        ware = Ware.objects.create(name=f"Ware {self.nummer}", basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
+        artikel = hausartikel(
+            self.haus,
+            ware,
+            str(self.nummer),
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer=str(self.nummer),
             name=ware.name,
         )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
+        karton = gebinde_anlegen(ware, "Karton", 10)
         Zaehlposition.objects.create(
             inventur=self.inv,
             ort=self.ort,
@@ -82,7 +86,7 @@ class AbfragenWachsenNichtMitDenZeilen(InventurSeiten):
     def erwarteter_artikel(self, art=None, menge=None) -> Hausartikel:
         """Expected at the location. Uncounted: block four. Counted in a foreign type: five."""
         self.nummer += 1
-        ware = Ware.objects.create(name=f"Ware {self.nummer}", basiseinheit=self.stueck)
+        ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
         artikel = Hausartikel.objects.create(
             haus=self.haus,
             ware=ware,
@@ -91,9 +95,7 @@ class AbfragenWachsenNichtMitDenZeilen(InventurSeiten):
             name=ware.name,
             **({"inventurart": art} if art is not None else {}),
         )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
+        karton = gebinde_anlegen(ware, "Karton", 10)
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=self.ort, artikel=artikel), gebinde=karton
         )
@@ -182,17 +184,15 @@ class ArtwechselImAbschluss(InventurSeiten):
         artikel = []
         for _ in range(anzahl):
             self.nummer += 1
-            ware = Ware.objects.create(name=f"Ware {self.nummer}", basiseinheit=self.stueck)
-            satz = Hausartikel.objects.create(
-                haus=self.haus,
-                ware=ware,
+            ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
+            satz = hausartikel(
+                self.haus,
+                ware,
+                str(self.nummer),
                 warengruppe=self.artikel.warengruppe,
-                artikelnummer=str(self.nummer),
                 name=ware.name,
             )
-            karton = Gebinde.objects.create(
-                ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-            )
+            karton = gebinde_anlegen(ware, "Karton", 10)
             ErwartungGebinde.objects.create(
                 erwartung=Erwartung.objects.create(ort=self.ort, artikel=satz), gebinde=karton
             )
@@ -244,12 +244,12 @@ class SollklaerungFragtNichtJeZeile(InventurSeiten):
                 (Artikelstatus.AKTIV, "name"),
             ):
                 self.nummer += 1
-                ware = Ware.objects.create(name=f"Ware {self.nummer}", basiseinheit=self.stueck)
-                artikel = Hausartikel.objects.create(
-                    haus=self.haus,
-                    ware=ware,
+                ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
+                artikel = hausartikel(
+                    self.haus,
+                    ware,
+                    str(self.nummer),
                     warengruppe=gruppe,
-                    artikelnummer=str(self.nummer),
                     name=ware.name,
                     status=status,
                 )
@@ -299,17 +299,11 @@ class RohdatenInDerVerwaltung(InventurSeiten):
         gruppe = Warengruppe.objects.get(name="Warengruppe G")
         for _ in range(anzahl):
             self.nummer += 1
-            ware = Ware.objects.create(name=f"Ware {self.nummer}", basiseinheit=self.stueck)
-            artikel = Hausartikel.objects.create(
-                haus=self.haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=str(self.nummer),
-                name=ware.name,
+            ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
+            artikel = hausartikel(
+                self.haus, ware, str(self.nummer), warengruppe=gruppe, name=ware.name
             )
-            karton = Gebinde.objects.create(
-                ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-            )
+            karton = gebinde_anlegen(ware, "Karton", 10)
             Zaehlposition.objects.create(
                 inventur=self.inv, ort=self.ort, artikel=artikel, gebinde=karton, unerwartet=True
             )
@@ -366,7 +360,7 @@ class RohdatenInDerVerwaltung(InventurSeiten):
         bereich = Bereich.objects.create(name="Lager", haus=self.zweites)
         for monat in range(2, 7):
             inventur_anlegen(self.zweites, stichtag=date(2026, monat, 1))
-            Ort.objects.create(name=f"Regal {monat}", bereich=bereich)
+            ort(bereich, f"Regal {monat}")
         for name, adresse in self.adressen().items():
             with self.subTest(seite=name):
                 self.assertEqual(self.abfragen(adresse), wenige[name])
@@ -397,18 +391,16 @@ class DieArtenEinmalJeSeite(InventurSeiten):
     def test_abschluss_mit_einem_artikel_einer_fremden_art(self):
         """Counted in a type the inventory does not count: the clarification names the targets."""
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
-        ware = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        ware = bestand.ware("Ware N", self.stueck)
+        artikel = hausartikel(
+            self.haus,
+            ware,
+            "101900",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101900",
             name="Ware N",
             inventurart=jahresinventur(),
         )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
+        karton = gebinde_anlegen(ware, "Karton", 10)
         Zaehlposition.objects.create(
             inventur=inventur,
             ort=self.ort,
@@ -434,11 +426,11 @@ class NotizenEinerSeiteUnterEinerSperre(InventurSeiten):
         self.inv = self.inventur(status=Inventurstatus.ZAEHLUNG)
         gruppe = Warengruppe.objects.get(name="Warengruppe G")
         self.artikel = [
-            Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(name=f"Ware {i}", basiseinheit=self.stueck),
+            hausartikel(
+                self.haus,
+                bestand.ware(f"Ware {i}", self.stueck),
+                f"1015{i:02d}",
                 warengruppe=gruppe,
-                artikelnummer=f"1015{i:02d}",
                 name=f"Ware {i}",
             )
             for i in range(10)

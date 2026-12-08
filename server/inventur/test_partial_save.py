@@ -13,9 +13,10 @@ from unittest import mock
 
 from django.urls import reverse
 
+from django_project.testing import DifferenzVonHand
+
 from .models import Inventur
 from .services import bemerkungsstand, vermerk_aendern
-from .test_manual_difference import DifferenzVonHand
 from .views.review import BEMERKUNGSSTAND_KOPF, NICHT_GESPEICHERT_KOPF, InventurPruefenView
 
 

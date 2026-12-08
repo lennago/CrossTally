@@ -9,7 +9,7 @@ stays only at the end, the clarification activated an article before it
 locked, and a change of the types took rows out before it locked.
 'ZuerstGesperrt' reads the order off the queries and runs everywhere. The
 classes after it force each overlap on PostgreSQL with two connections
-('test_merge_race.Nebeneinander').
+('django_project.testing.Nebeneinander').
 """
 
 from decimal import Decimal
@@ -19,35 +19,37 @@ from django.db import connection
 from django.db.models import ProtectedError
 from django.test import TestCase
 
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG
-from django_project.testing import gesehene_staende, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    STICHTAG,
+    ZUSAMMENFUEHREN_HAELT,
+    MitBestand,
+    Nebeneinander,
+    abfragen_waehrend,
+    bestand,
+    erste_abfrage,
+    gebinde_anlegen,
+    gesehene_staende,
+    hausartikel,
+    inventur_anlegen,
+    laufende_inventur,
+    monatsinventur,
+)
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as entscheidungen_modul
 from inventur.closing.questions import klaeren
 from inventur.models import Inventur, Inventurstatus, Sollgrund, Sollzeile, Zaehlposition
 from inventur.services import inventuren_anlegen
 from inventur.services.clarification import sollzeile_aktivieren
-from inventur.test_merge_race import (
-    ZUSAMMENFUEHREN_HAELT,
-    MitBestand,
-    Nebeneinander,
-    erste_abfrage,
-)
 from katalog import ort_split_merge
 from katalog.models import (
     Artikel,
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Inventurart,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Haus, Ort
 
 
 class MehrBestand(MitBestand):
@@ -55,17 +57,9 @@ class MehrBestand(MitBestand):
 
     def zweites_haus(self) -> tuple[Haus, Hausartikel]:
         """Kino West carries the product too, its article created later, with the higher number."""
-        haus = Haus.objects.create(name="Kino West")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        haus = bestand.haus("Kino West")
+        ort = bestand.ort(haus, "Thekenfront", "Theke")
+        artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=self.kasten
         )
@@ -73,20 +67,9 @@ class MehrBestand(MitBestand):
 
     def ware_n(self, ort: Ort, **felder) -> Hausartikel:
         """A second product in cartons of 12, expected at 'ort'."""
-        ware = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101002",
-            name="Ware N",
-            **felder,
-        )
+        ware = bestand.ware("Ware N")
+        karton = gebinde_anlegen(ware, "Karton", 12)
+        artikel = hausartikel(self.haus, ware, "101002", name="Ware N", **felder)
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=karton
         )
@@ -94,9 +77,7 @@ class MehrBestand(MitBestand):
 
     def gezaehlt(self) -> Inventur:
         """A running inventory with two crates at the counter."""
-        inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
-        inventur.zaehlpositionen_anlegen()
-        inventur.zaehlung_starten()
+        inventur = laufende_inventur(self.haus)
         inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
         return inventur
 
@@ -159,15 +140,15 @@ class ZuerstGesperrt(MehrBestand, TestCase):
             lambda: abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
         )
 
-        bestand = erste_abfrage(abfragen, Inventur, gesperrt=True)
+        inventur_zuerst = erste_abfrage(abfragen, Inventur, gesperrt=True)
         artikel = erste_abfrage(abfragen, Artikel, gesperrt=True)
         zeilen = erste_abfrage(abfragen, Zaehlposition, gesperrt=True)
-        self.assertLess(bestand, artikel)
+        self.assertLess(inventur_zuerst, artikel)
         self.assertLess(artikel, zeilen, "die Zeilen vor den Artikeln, anders als beim Umhängen")
         self.assertEqual(Inventur.objects.get().status, Inventurstatus.ABGESCHLOSSEN)
 
     def test_orte_zusammenfuehren_sperrt_beide_orte_zuerst(self):
-        lager = Ort.objects.create(name="Lager", bereich=self.ort.bereich)
+        lager = bestand.ort(self.ort.bereich, "Lager")
         self.ware_n(lager)
         abfragen = abfragen_waehrend(
             lambda: ort_split_merge.zusammenfuehren(self.ort, lager, "Thekenfront")
@@ -294,7 +275,7 @@ class OrteZusammenfuehrenWaehrendDesAnlegens(MehrBestand, Nebeneinander):
 
     def setUp(self):
         super().setUp()
-        self.lager = Ort.objects.create(name="Lager", bereich=self.ort.bereich)
+        self.lager = bestand.ort(self.ort.bereich, "Lager")
         self.artikel_n = self.ware_n(self.lager)
 
     def orte_zusammenfuehren(self):

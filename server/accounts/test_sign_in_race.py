@@ -8,7 +8,7 @@ after the sign-out had read, the sign-in outlived it, refused while the
 account was off and valid again once it was switched on. Now it locks the
 account's row too and asks once more. One side is held, in a forced order,
 until the other one waits for a lock or is done
-('test_sign_out_race.Nebeneinander'). Runs in the CI, which tests against
+('django_project.testing.KontenNebeneinander'). Runs in the CI, which tests against
 PostgreSQL.
 """
 
@@ -26,13 +26,11 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from accounts import account_update
 from accounts import views as konto_ansichten
 from accounts.models import CustomUser, Sitzung
-from accounts.test_notification import formular
-from accounts.test_sign_out_race import Nebeneinander
-from api.tests import adresse
+from django_project.testing import KontenNebeneinander, adresse, formular
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class AnmeldenUndDeaktivierenGleichzeitig(Nebeneinander):
+class AnmeldenUndDeaktivierenGleichzeitig(KontenNebeneinander):
     def setUp(self):
         super().setUp()
         self.browser = Client(raise_request_exception=False)

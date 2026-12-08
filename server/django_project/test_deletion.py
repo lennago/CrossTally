@@ -11,7 +11,10 @@ from django.test import SimpleTestCase
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.views.generic import DeleteView
 
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    bestand,
+    inventur_anlegen,
+)
 from inventur.models import Inventur, Inventurstatus
 from katalog.models import Behaelter
 from organisation.models import Haus
@@ -47,9 +50,7 @@ class DeleteAnDenRegelnVorbei(AngemeldeteSeiten):
     """The three cases that got through on 2026-09-18."""
 
     def test_fuehrungskraft_loescht_keine_abgeschlossene_inventur(self):
-        inventur = inventur_anlegen(
-            Haus.objects.create(name="Kino Ost"), stichtag=date(2026, 1, 31)
-        )
+        inventur = inventur_anlegen(bestand.haus("Kino Ost"), stichtag=date(2026, 1, 31))
         inventur.zaehlung_starten()
         inventur.abschliessen()
         self.client.force_login(fuehrungskraft(email="leitung@example.org"))
@@ -66,7 +67,7 @@ class DeleteAnDenRegelnVorbei(AngemeldeteSeiten):
         self.assertTrue(Behaelter.objects.filter(pk=ohne.pk).exists())
 
     def test_geschuetztes_haus_wird_nicht_zum_serverfehler(self):
-        haus = Haus.objects.create(name="Kino Süd")
+        haus = bestand.haus("Kino Süd")
         antwort = self.client.delete(reverse("haus_delete", args=[haus.pk]))
         self.assertEqual(antwort.status_code, 405)
         self.assertTrue(Haus.objects.filter(pk=haus.pk).exists())

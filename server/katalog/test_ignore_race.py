@@ -23,24 +23,23 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
-from rest_framework.test import APIClient
 
-from accounts.models import CustomUser
 from api.serializers import counting
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, adresse
-from django_project.testing import administrator, inventur_anlegen
-from inventur.models import Inventur, Zaehlposition
-from inventur.test_merge_race import MitBestand, Nebeneinander, erste_abfrage
-from organisation.models import Haus
+from django_project.testing import (
+    MitZaehlung,
+    Nebeneinander,
+    abfragen_waehrend,
+    administrator,
+    erste_abfrage,
+    haus,
+    hausartikel,
+)
+from inventur.models import Zaehlposition
 
 from . import hausartikel_status
 from .models import (
     Artikel,
     Artikelstatus,
-    Basiseinheit,
-    Behaelter,
-    Erwartung,
     Hausartikel,
     Ware,
     Warenfamilie,
@@ -48,88 +47,6 @@ from .models import (
 
 #: What a refused ignore says about a counted article ('Hausartikel.pruefe_ignorierbar').
 SCHON_GEZAEHLT = "ist in einer laufenden Inventur schon gezählt"
-
-
-class MitZaehlung(MitBestand):
-    """The crate of Artikel C and the scale of Ware N in a running count, one counter assigned."""
-
-    inventur: Inventur
-    konto: CustomUser
-    lose: Ware
-    schale: Behaelter
-    lose_artikel: Hausartikel
-    kastenzeile: Zaehlposition
-    waage: Zaehlposition
-
-    def zaehlung_anlegen(self) -> None:
-        self.bestand_anlegen()
-        self.lose = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="g"), abwiegbar=True
-        )
-        self.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
-        self.lose.behaelter.add(self.schale)
-        self.lose_artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.lose,
-            warengruppe=self.artikel.warengruppe,
-            artikelnummer="101002",
-            name="Ware N",
-        )
-        Erwartung.objects.create(ort=self.ort, artikel=self.lose_artikel, wiegen_erwartet=True)
-        self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
-        self.inventur.zaehlpositionen_anlegen()
-        self.konto = CustomUser.objects.create_user(
-            username="erste", password="geheim", email="erste@example.org"
-        )
-        self.konto.haeuser.add(self.haus)
-        self.inventur.zaehlende.add(self.konto)
-        self.inventur.zaehlung_starten()
-        self.kastenzeile = self.inventur.zaehlpositionen.get(gebinde=self.kasten)
-        self.waage = self.inventur.zaehlpositionen.get(gebinde__isnull=True)
-
-    def client_der_app(self) -> APIClient:
-        client = APIClient(raise_request_exception=False)
-        client.force_authenticate(self.konto)
-        return client
-
-    def menge(self):
-        return self.client_der_app().patch(
-            adresse("zaehlposition-detail", self.kastenzeile.pk),
-            {"eingabemenge": "7"},
-            format="json",
-        )
-
-    def wiegung(self):
-        return self.client_der_app().post(
-            adresse("wiegung-list"),
-            {
-                "zaehlposition": self.waage.pk,
-                "brutto_gramm": "1250",
-                "behaelter": self.schale.pk,
-                "kennung": "7b0c2f8e-6a8e-4f62-9a3c-0b8f2f1d9a11",
-            },
-            format="json",
-        )
-
-    def ignorieren(self, ware: Ware):
-        return lambda: Ware.objects.get(pk=ware.pk).ignorieren()
-
-    def ware_wechseln(self) -> None:
-        """Artikel C hangs on the other product now. Its crate is foreign to it."""
-        artikel = Hausartikel.objects.get(pk=self.artikel.pk)
-        artikel.ware = Ware.objects.get(pk=self.ziel.pk)
-        artikel.save()
-
-    def zeile(self, zeile: Zaehlposition) -> tuple[bool, Decimal | None, int]:
-        """Whether the row counts, its number and how many weighings it holds."""
-        frisch = Zaehlposition.objects.get(pk=zeile.pk)
-        return frisch.aktiv, frisch.eingabemenge, frisch.wiegungen.count()
-
-    def stand(self, ware: Ware, artikel: Hausartikel) -> tuple[bool, str]:
-        """Whether the product lies in "Not countable", and the status of its article."""
-        familie = Ware.objects.get(pk=ware.pk).warenfamilie_id
-        status = Hausartikel.objects.get(pk=artikel.pk).status
-        return familie == Warenfamilie.nicht_zaehlbar().pk, status
 
 
 class ErstGesperrt(MitZaehlung, TestCase):
@@ -162,11 +79,11 @@ class ErstGesperrt(MitZaehlung, TestCase):
         its rows by number, could hold a row of the second article while
         waiting for one of the first.
         """
-        Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Süd"),
-            ware=self.ware,
+        hausartikel(
+            haus("Kino Süd"),
+            self.ware,
+            "102001",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="102001",
             name="Artikel C",
         )
 

@@ -30,7 +30,7 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext, ngettext, npgettext, pgettext
 
-from .test_admin_site import benutzer
+from django_project.testing import benutzer
 
 KATALOG = settings.BASE_DIR / "locale"
 
@@ -322,7 +322,7 @@ class VorlagenOhneFestenText(SimpleTestCase):
         return gefunden
 
     def test_kein_text_steht_neben_der_uebersetzung(self):
-        from .test_csp import eigene_vorlagen  # noqa: PLC0415
+        from django_project.testing import eigene_vorlagen  # noqa: PLC0415
 
         # The help exists per language as a whole page and does not go through gettext.
         # The application name and the version are not sentences.

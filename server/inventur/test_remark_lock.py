@@ -11,7 +11,7 @@ goes on beside the lock, as for the closing and the app. An inventory deleted
 while a remark was on its way ended in a server error as well.
 
 'ZuerstOhneSchluessel' and 'Geloescht' run everywhere. 'NebenDerWare' forces
-the overlap on PostgreSQL with two connections ('test_merge_race.Nebeneinander').
+the overlap on PostgreSQL with two connections ('django_project.testing.Nebeneinander').
 """
 
 from http import HTTPStatus
@@ -22,14 +22,20 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, adresse
-from django_project.testing import fuehrungskraft, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    MitBestand,
+    Nebeneinander,
+    abfragen_waehrend,
+    adresse,
+    erste_abfrage,
+    fuehrungskraft,
+    inventur_anlegen,
+)
 from katalog.models import Artikelstatus, Hausartikel, Ware, Warenfamilie
 
 from .models import Inventur, Inventurnotiz, Inventurstatus
 from .services import notes, notizen_speichern, vermerk_aendern
-from .test_merge_race import MitBestand, Nebeneinander, erste_abfrage
 
 
 class Laufend(MitBestand):

@@ -12,20 +12,24 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    warengruppe,
+)
 
-from .models import Artikelstatus, Basiseinheit, Hausartikel, Ware, Warengruppe
+from .models import Artikelstatus, Hausartikel, Ware
 
 
 class Eindeutigkeit(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.anderes = Haus.objects.create(name="Kino Süd")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.anderes = bestand.haus("Kino Süd")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
         cls.cola = cls.artikel("101001", "Artikel C")
 
     @classmethod

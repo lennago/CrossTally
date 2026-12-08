@@ -11,20 +11,25 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, jahresinventur, monatsinventur
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    hausartikel,
+    jahresinventur,
+    monatsinventur,
+    warengruppe,
+)
+from organisation.models import Ort
 
 from .forms import HausartikelForm, ZaehllisteFormSet
 from .models import (
-    Basiseinheit,
-    Dimension,
     Erwartung,
     Hausartikel,
     Inventurart,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
-    Warengruppe,
     neue_art_ans_ende,
 )
 from .ware_merge import zusammenfuehren
@@ -44,15 +49,15 @@ class Grundlage(AngemeldeteSeiten):
         super().setUpTestData()
         cls.monat = monatsinventur()
         cls.jahr = jahresinventur()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.nord = bestand.haus("Kino Nord")
+        cls.ost = bestand.haus("Kino Ost")
         cls.theke = cls.ort(cls.nord, "Theke")
         cls.lager = cls.ort(cls.nord, "Lager")
         cls.ost_theke = cls.ort(cls.ost, "Theke")
 
-        cls.cola = Ware.objects.create(name="Artikel C", basiseinheit=cls.stueck)
+        cls.cola = bestand.ware("Artikel C", cls.stueck)
         cls.cola_nord = cls.artikel(cls.cola, cls.nord, "101001")
         cls.cola_ost = cls.artikel(cls.cola, cls.ost, "101001")
         cls.d = cls.artikel(cls.ware("Ware D"), cls.nord, "101002")
@@ -74,17 +79,15 @@ class Grundlage(AngemeldeteSeiten):
 
     @classmethod
     def ort(cls, haus, name) -> Ort:
-        return Ort.objects.create(name=name, bereich=Bereich.objects.create(name=name, haus=haus))
+        return bestand.ort(haus, name, name)
 
     @classmethod
     def ware(cls, name) -> Ware:
-        return Ware.objects.create(name=name, basiseinheit=cls.stueck)
+        return bestand.ware(name, cls.stueck)
 
     @classmethod
     def artikel(cls, ware, haus, nummer) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus, ware=ware, warengruppe=cls.gruppe, artikelnummer=nummer, name=ware.name
-        )
+        return hausartikel(haus, ware, nummer, warengruppe=cls.gruppe, name=ware.name)
 
     def abschnitte(self, ort) -> list[tuple[str, list[str]]]:
         """The sections as the page shows them: per type the names of its rows."""

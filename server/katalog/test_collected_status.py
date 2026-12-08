@@ -10,13 +10,17 @@ from itertools import count, product
 
 from django.test import TestCase
 
+from django_project.testing import (
+    bestand,
+    einheit,
+    hausartikel,
+    warengruppe,
+)
 from organisation.models import Haus
 
 from .models import (
     SICHTBAR,
     Artikelstatus,
-    Basiseinheit,
-    Hausartikel,
     Ware,
     Warengruppe,
 )
@@ -27,14 +31,12 @@ STATUS = (Artikelstatus.AKTIV, Artikelstatus.INAKTIV, Artikelstatus.EINGESTELLT)
 class SammelstatusInPythonUndSql(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haeuser = [
-            Haus.objects.create(name=name) for name in ("Kino Nord", "Kino Ost", "Kino Süd")
-        ]
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.haeuser = [bestand.haus(name) for name in ("Kino Nord", "Kino Ost", "Kino Süd")]
+        cls.stueck = einheit()
         cls.nummern = count(101001)
         cls.waren: list[Ware] = []
         cls.gruppen: list[Warengruppe] = []
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         # Per product one house article per status, each in a house of its own:
         # a house carries a product only once.
         for auswahl in product((False, True), repeat=len(STATUS)):
@@ -45,7 +47,7 @@ class SammelstatusInPythonUndSql(TestCase):
             cls.waren.append(ware)
         # Per group also an ignored one: it must not count.
         for auswahl in product((False, True), repeat=len(STATUS) + 1):
-            gruppe = Warengruppe.objects.create(name=f"Warengruppe {len(cls.gruppen)}")
+            gruppe = warengruppe(f"Warengruppe {len(cls.gruppen)}")
             for status, dabei in zip(STATUS, auswahl, strict=False):
                 if dabei:
                     ware = cls.ware(f"Ware G{gruppe.pk} {status}")
@@ -58,16 +60,12 @@ class SammelstatusInPythonUndSql(TestCase):
 
     @classmethod
     def ware(cls, name: str) -> Ware:
-        return Ware.objects.create(name=name, basiseinheit=cls.stueck)
+        return bestand.ware(name, cls.stueck)
 
     @classmethod
     def hausartikel(cls, haus: Haus, ware: Ware, gruppe: Warengruppe, status: str) -> None:
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=gruppe,
-            artikelnummer=str(next(cls.nummern)),
-            name=ware.name,
+        artikel = hausartikel(
+            haus, ware, str(next(cls.nummern)), warengruppe=gruppe, name=ware.name
         )
         if status != Artikelstatus.AKTIV:
             artikel.status_setzen(status)

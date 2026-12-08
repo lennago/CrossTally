@@ -9,13 +9,16 @@ wrong.
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    hausartikel,
+    ort,
+    warengruppe,
+)
 
 from .models import (
-    Basiseinheit,
-    Dimension,
-    Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
@@ -30,11 +33,11 @@ class Regal(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.limos = Warengruppe.objects.create(name="Warengruppe Limo")
-        cls.anderes = Warengruppe.objects.create(name="Warengruppe W")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ost = bestand.haus("Kino Ost")
+        cls.stueck = einheit()
+        cls.limos = warengruppe("Warengruppe Limo")
+        cls.anderes = warengruppe("Warengruppe W")
 
         cls.saft = cls.artikel("101001", "Apfelsaft", cls.limos)
         cls.zitrone = cls.artikel("101002", "Zitronenlimo", cls.limos)
@@ -47,13 +50,7 @@ class Regal(AngemeldeteSeiten):
         ware_satz, _ = Ware.objects.get_or_create(
             name=ware or name, defaults={"basiseinheit": cls.stueck, "warenfamilie": familie}
         )
-        return Hausartikel.objects.create(
-            haus=haus or cls.haus,
-            ware=ware_satz,
-            warengruppe=gruppe,
-            artikelnummer=nummer,
-            name=name,
-        )
+        return hausartikel(haus or cls.haus, ware_satz, nummer, warengruppe=gruppe, name=name)
 
     def namen(self, **parameter):
         antwort = self.client.get(self.liste, parameter)
@@ -85,7 +82,7 @@ class HausartikelNachRelevanz(Regal):
         self.assertEqual(self.namen(q="77"), ["Tüte 77 g", "Becher"])
 
     def test_die_nummer_kommt_vor_der_gruppe(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe 1015")
+        gruppe = warengruppe("Warengruppe 1015")
         self.artikel("101900", "Deckel", gruppe)
         self.artikel("101500", "Strohhalm", self.anderes)
         self.assertEqual(self.namen(q="1015"), ["Strohhalm", "Deckel"])
@@ -156,9 +153,7 @@ class AuswahlreiterNachRelevanz(Regal):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
+        cls.ort = ort(cls.haus, "Thekenfront", "Theke")
         cls.auswahl = reverse("zaehlliste", args=[cls.ort.pk])
 
     def test_die_hausartikel_kommen_nach_relevanz(self):
@@ -200,7 +195,7 @@ class WarenNachRelevanz(Regal):
         self.assertEqual(self.namen(q="limo").count("Brause"), 1)
 
     def test_die_nummer_eines_hauses_kommt_vor_der_gruppe(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe 1015")
+        gruppe = warengruppe("Warengruppe 1015")
         self.artikel("101900", "Deckel", gruppe)
         self.artikel("101500", "Strohhalm", self.anderes)
         self.assertEqual(self.namen(q="1015"), ["Strohhalm", "Deckel"])
@@ -214,7 +209,7 @@ class WarenNachRelevanz(Regal):
 
 class KurzeListenNachRelevanz(Regal):
     def test_warengruppen_erst_was_so_beginnt(self):
-        Warengruppe.objects.create(name="Limo und Saft")
+        warengruppe("Limo und Saft")
         self.artikel("101010", "Schorle", Warengruppe.objects.get(name="Limo und Saft"))
         antwort = self.client.get(reverse("warengruppe_list"), {"q": "limo"})
         self.assertEqual(

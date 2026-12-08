@@ -12,12 +12,11 @@ by its row, so the renewal asks there.
 from http import HTTPStatus
 
 from django.test import TestCase
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser
-from api.tests import adresse
+from django_project.testing import erneuerung
 
 
 def ohne_passwort(name: str) -> CustomUser:
@@ -34,10 +33,6 @@ def ohne_passwort(name: str) -> CustomUser:
     return konto
 
 
-def erneuern(refresh: str):
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh}, format="json")
-
-
 class UmbenanntesKonto(TestCase):
     def setUp(self):
         self.anna = ohne_passwort("anna")
@@ -51,13 +46,13 @@ class UmbenanntesKonto(TestCase):
     def test_das_token_erneuert_nicht_als_wer_den_namen_jetzt_traegt(self):
         self.namen_tauschen()
 
-        antwort = erneuern(self.handy)
+        antwort = erneuerung(self.handy)
 
         self.assertEqual(antwort.status_code, HTTPStatus.UNAUTHORIZED)
         self.assertFalse(OutstandingToken.objects.filter(user=self.berta).exists())
 
     def test_ohne_umbenennen_erneuert_es_wie_bisher(self):
-        antwort = erneuern(self.handy)
+        antwort = erneuerung(self.handy)
 
         self.assertEqual(antwort.status_code, HTTPStatus.OK)
         self.assertEqual(

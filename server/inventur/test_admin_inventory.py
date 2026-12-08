@@ -17,13 +17,18 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
 from django_project.form_fields import wahlmenge
-from django_project.testing import inventur_anlegen, jahresinventur
-from inventur.test_admin import formular
-from inventur.test_merge_race import erste_abfrage
-from katalog.models import Basiseinheit, Hausartikel, Ware, Warengruppe
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    abfragen_waehrend,
+    bestand,
+    erste_abfrage,
+    formular_der_seite,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    ort,
+)
 
 from .models import (
     Inventur,
@@ -45,21 +50,11 @@ class Grundlage(TestCase):
         cls.admin = CustomUser.objects.create_superuser(
             username="ada", password="geheim", email="ada@example.org"
         )
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.anderes_haus = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
+        cls.haus = haus("Kino Ost")
+        cls.anderes_haus = haus("Kino Süd")
+        cls.ort = ort(cls.haus, "Thekenfront", "Theke")
+        ware = bestand.ware("Artikel C 0,33")
+        cls.artikel = hausartikel(cls.haus, ware, "101001", name="Artikel C 0,33 Flasche")
         cls.zoe, cls.nele, cls.kim = (
             CustomUser.objects.create_user(username=name, password="x", email=f"{name}@example.org")
             for name in ("zoe", "nele", "kim")
@@ -84,7 +79,7 @@ class Grundlage(TestCase):
 
     def seite(self) -> dict[str, list[str]]:
         antwort = self.client.get(self.adresse("inventur_change", self.inventur.pk))
-        return formular(antwort, "inventur_form")
+        return formular_der_seite(antwort, "inventur_form")
 
     def senden(self, daten: dict[str, list[str]], **weiter):
         return self.client.post(
@@ -221,7 +216,7 @@ class SoGeschrieben(Grundlage):
         self.assertEqual(set(angeboten), {self.zoe, self.nele, self.kim})
         for konto in (self.admin, self.ina):
             with self.subTest(konto=konto.username):
-                daten = formular(seite, "inventur_form")
+                daten = formular_der_seite(seite, "inventur_form")
                 daten["zaehlende"] = [str(self.zoe.pk), str(konto.pk)]
 
                 antwort = self.senden(daten)

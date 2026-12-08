@@ -14,19 +14,24 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.messages import get_messages
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
 from django.urls import reverse
 
 from accounts.models import CustomUser
 from django_project.testing import (
-    AngemeldeteSeiten,
+    STICHTAG,
+    InventurSeiten,
+    bestand,
+    datei,
+    gebinde_anlegen,
+    gesehen,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
+    warengruppe,
 )
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
@@ -38,7 +43,7 @@ from katalog.models import (
     Warenfamilie,
     Warengruppe,
 )
-from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
+from organisation.models import Erscheinungsbild, Ort
 
 from .closing import NEUE_WERTE
 from .closing import klaeren as klaeren_echt
@@ -59,52 +64,6 @@ from .services import (
     zaehlstand,
 )
 from .views import InventurDeleteView
-
-STICHTAG = date(2026, 1, 31)
-
-
-def gesehen(inventur: Inventur) -> dict[str, str]:
-    """What the check list of 'inventur' sends at closing: what its numbers and remarks show."""
-    return {"zaehlstand": zaehlstand(inventur), "bemerkungsstand": bemerkungsstand(inventur)}
-
-
-def datei(inhalt: str, name: str = "soll.csv") -> SimpleUploadedFile:
-    return SimpleUploadedFile(name, inhalt.encode("utf-8"), content_type="text/csv")
-
-
-class InventurSeiten(AngemeldeteSeiten):
-    """Shared setup: a house, a location, a product with pack."""
-
-    @classmethod
-    def setUpTestData(cls):
-        super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.zweites = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
-        erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.artikel)
-        ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=cls.kasten)
-
-    def inventur(self, status=Inventurstatus.VORBEREITUNG, haus=None, **abweichend) -> Inventur:
-        """An inventory including its count positions, optionally already in the count."""
-        inventur = inventur_anlegen(haus or self.haus, stichtag=STICHTAG, **abweichend)
-        inventur.zaehlpositionen_anlegen()
-        if status != Inventurstatus.VORBEREITUNG:
-            inventur.zaehlung_starten()
-        return inventur
 
 
 class SeitenRendern(InventurSeiten):
@@ -194,11 +153,11 @@ def sued_fuehrt_artikel_c(seiten: InventurSeiten) -> Hausartikel:
     A house can only be chosen when it carries an active article of the
     chosen types. It then gets its inventory, but no rows.
     """
-    return Hausartikel.objects.create(
-        haus=seiten.zweites,
-        ware=seiten.ware,
+    return hausartikel(
+        seiten.zweites,
+        seiten.ware,
+        "101001",
         warengruppe=seiten.artikel.warengruppe,
-        artikelnummer="101001",
         name="Artikel C 0,33 Flasche",
     )
 
@@ -968,11 +927,11 @@ class NotizenAusEinerAelterenSeite(InventurSeiten):
     def test_die_uebrigen_zeilen_sind_gespeichert(self):
         """Only the row someone else wrote in stays. The page sends all its rows at once."""
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
-        zweiter = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel C 0,5", basiseinheit=self.stueck),
+        zweiter = hausartikel(
+            self.haus,
+            bestand.ware("Artikel C 0,5", self.stueck),
+            "101003",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101003",
             name="Artikel C 0,5 Flasche",
         )
         vermerk_aendern(inventur, self.artikel.pk, text="Regal hinten", text_vorher="")
@@ -1140,20 +1099,20 @@ class SeltenereZeilen(InventurSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.gramm = Basiseinheit.objects.get(name="g")
-        cls.nachos = Ware.objects.create(name="Artikel N", basiseinheit=cls.gramm, abwiegbar=True)
-        cls.nacho_artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.nachos,
+        cls.gramm = bestand.einheit("GRAMM")
+        cls.nachos = bestand.ware("Artikel N", cls.gramm, abwiegbar=True)
+        cls.nacho_artikel = hausartikel(
+            cls.haus,
+            cls.nachos,
+            "200002",
             warengruppe=cls.artikel.warengruppe,
-            artikelnummer="200002",
             name="Artikel N lose",
         )
         cls.schale = Behaelter.objects.create(name="Schale 250 g", tara=Decimal("250"))
         cls.nachos.behaelter.add(cls.schale)
 
         cls.portion = Rezepturartikel.objects.create(
-            name="Portion N", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
+            name="Portion N", basiseinheit=bestand.einheit()
         )
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.portion,
@@ -1196,14 +1155,14 @@ class SeltenereZeilen(InventurSeiten):
         The quantity of the row is computed in the house's unit. The label
         next to it has to say the same, otherwise 2200 g read as 2200 kg.
         """
-        kg = Basiseinheit.objects.get(name="kg")
-        sahne = Ware.objects.create(name="Ware S", basiseinheit=kg)
-        sack = Gebinde.objects.create(ware=sahne, name="Sack", faktor_in_basiseinheit="2.2")
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=sahne,
+        kg = bestand.einheit("KILOGRAMM")
+        sahne = bestand.ware("Ware S", kg)
+        sack = gebinde_anlegen(sahne, "Sack", "2.2")
+        artikel = hausartikel(
+            self.haus,
+            sahne,
+            "200003",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="200003",
             name="Ware S Sack",
             basiseinheit=self.gramm,
         )
@@ -1233,25 +1192,17 @@ def zwei_waren_in_der_zaehlliste(cls) -> tuple[Gebinde, Hausartikel]:
 
     Returns the second pack of "Artikel C" and the "Artikel A".
     """
-    einzeln = Gebinde.objects.create(
-        ware=cls.ware, name="Einzeln", faktor_in_basiseinheit=Decimal("1")
-    )
+    einzeln = gebinde_anlegen(cls.ware, "Einzeln")
     # On the product "Einzeln" comes before "Kasten".
     Gebinde.neu_sortieren(cls.ware.pk, [einzeln.pk, cls.kasten.pk])
     cola = Erwartung.objects.get(ort=cls.ort, artikel=cls.artikel)
     ErwartungGebinde.objects.create(erwartung=cola, gebinde=einzeln)
 
-    ware_a = Ware.objects.create(name="Artikel A", basiseinheit=cls.stueck)
-    artikel_a = Hausartikel.objects.create(
-        haus=cls.haus,
-        ware=ware_a,
-        warengruppe=cls.artikel.warengruppe,
-        artikelnummer="101003",
-        name="Artikel A",
+    ware_a = bestand.ware("Artikel A", cls.stueck)
+    artikel_a = hausartikel(
+        cls.haus, ware_a, "101003", warengruppe=cls.artikel.warengruppe, name="Artikel A"
     )
-    karton = Gebinde.objects.create(
-        ware=ware_a, name="Karton", faktor_in_basiseinheit=Decimal("12")
-    )
+    karton = gebinde_anlegen(ware_a, "Karton", 12)
     # In the counting list behind "Artikel C", although it comes first in the alphabet.
     ErwartungGebinde.objects.create(
         erwartung=Erwartung.objects.create(ort=cls.ort, artikel=artikel_a), gebinde=karton
@@ -1399,8 +1350,8 @@ class Pruefansicht(InventurSeiten):
         Two products in kilograms and grams flow together into the lead unit.
         What has no family stands last and on its own.
         """
-        kg = Basiseinheit.objects.get(name="kg")
-        gramm = Basiseinheit.objects.get(name="g")
+        kg = bestand.einheit("KILOGRAMM")
+        gramm = bestand.einheit("GRAMM")
         familie = Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=kg)
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         gruppe = self.artikel.warengruppe
@@ -1409,11 +1360,11 @@ class Pruefansicht(InventurSeiten):
         ):
             Sollbestand.objects.create(
                 inventur=inventur,
-                hausartikel=Hausartikel.objects.create(
-                    haus=self.haus,
-                    ware=Ware.objects.create(name=name, basiseinheit=einheit, warenfamilie=familie),
+                hausartikel=hausartikel(
+                    self.haus,
+                    bestand.ware(name, einheit, warenfamilie=familie),
+                    str(nummer),
                     warengruppe=gruppe,
-                    artikelnummer=str(nummer),
                     name=name,
                 ),
                 menge_basiseinheit=Decimal(soll),
@@ -1490,20 +1441,14 @@ class Pruefansicht(InventurSeiten):
     def test_nur_noch_nicht_gezaehlte_und_nur_mit_notiz(self):
         """Artikel C stays uncounted. Ware N is counted and carries a note."""
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
-        ware = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
-        andere = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.artikel.warengruppe,
-            artikelnummer="101002",
-            name="Ware N",
+        ware = bestand.ware("Ware N", self.stueck)
+        andere = hausartikel(
+            self.haus, ware, "101002", warengruppe=self.artikel.warengruppe, name="Ware N"
         )
         inventur.zaehlpositionen.create(
             ort=self.ort,
             artikel=andere,
-            gebinde=Gebinde.objects.create(
-                ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-            ),
+            gebinde=gebinde_anlegen(ware, "Karton", 10),
             eingabemenge=Decimal("1"),
             unerwartet=True,
         )
@@ -1597,25 +1542,19 @@ class Pruefansicht(InventurSeiten):
         The numbers run against it. Sorted by number, as without a search, the
         row found through its group would come first.
         """
-        gruppe = Warengruppe.objects.create(name="Warengruppe Limo")
+        gruppe = warengruppe("Warengruppe Limo")
         for nummer, name, wo in (
             ("101011", "Apfelsaft", gruppe),
             ("101012", "Zitronenlimo", self.artikel.warengruppe),
             ("101013", "Limo Orange", self.artikel.warengruppe),
         ):
-            artikel = Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(name=name, basiseinheit=self.stueck),
-                warengruppe=wo,
-                artikelnummer=nummer,
-                name=name,
+            artikel = hausartikel(
+                self.haus, bestand.ware(name, self.stueck), nummer, warengruppe=wo, name=name
             )
             Erwartung.objects.create(ort=self.ort, artikel=artikel)
             ErwartungGebinde.objects.create(
                 erwartung=artikel.erwartet_an.get(),
-                gebinde=Gebinde.objects.create(
-                    ware=artikel.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-                ),
+                gebinde=gebinde_anlegen(artikel.ware, "Kasten", 20),
             )
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         adresse = reverse("inventur_pruefen", args=[inventur.pk])
@@ -1644,11 +1583,11 @@ class Pruefansicht(InventurSeiten):
         """A submit carries only the visible rows. The rest stays."""
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         # Own product: per house only one house article per product may be active.
-        anderer = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel C light 0,33", basiseinheit=self.stueck),
+        anderer = hausartikel(
+            self.haus,
+            bestand.ware("Artikel C light 0,33", self.stueck),
+            "101002",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="101002",
             name="Artikel C light",
         )
         Inventurnotiz.objects.create(inventur=inventur, hausartikel=anderer, text="bleibt")
@@ -1662,11 +1601,11 @@ class Pruefansicht(InventurSeiten):
 
     def test_fremdes_haus_wird_abgewiesen(self):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
-        fremd = Hausartikel.objects.create(
-            haus=self.zweites,
-            ware=self.ware,
+        fremd = hausartikel(
+            self.zweites,
+            self.ware,
+            "301003",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="301003",
             name="Artikel C Kino Süd",
         )
         self.client.post(

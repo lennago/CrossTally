@@ -14,9 +14,16 @@ from decimal import Decimal
 import pandas as pd
 from django.test import TestCase
 
-from organisation.models import Haus
+from django_project.testing import (
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    ware,
+    warengruppe,
+)
 
-from .models import GEBINDENAME_LAENGE, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import GEBINDENAME_LAENGE, Gebinde
 from .services import NEU, als_daten, ausfuehren, gebinde_lesen, planen
 
 SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
@@ -43,26 +50,16 @@ class Grundlage(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.ware = Ware.objects.create(name="Ware N", basiseinheit=cls.stueck)
-        Hausartikel.objects.create(
-            haus=cls.ost,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="102001",
-            name="Ware N",
-        )
+        cls.nord = haus("Kino Nord")
+        cls.ost = haus("Kino Ost")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.ware = ware("Ware N", cls.stueck)
+        hausartikel(cls.ost, cls.ware, "102001", warengruppe=cls.gruppe, name="Ware N")
 
     def gebinde(self, name: str, menge: int, aktiv: bool = True) -> Gebinde:
-        return Gebinde.objects.create(
-            ware=self.ware,
-            name=name,
-            faktor_in_basiseinheit=Decimal(menge),
-            ist_einzeln=name == "Einzeln",
-            aktiv=aktiv,
+        return gebinde_anlegen(
+            self.ware, name, Decimal(menge), ist_einzeln=name == "Einzeln", aktiv=aktiv
         )
 
     def planzeile(self, gebinde: str, anzahl: float):

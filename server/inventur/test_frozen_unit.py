@@ -23,10 +23,20 @@ from django.urls import reverse
 from django.utils import timezone
 
 from django_project.backup_upgrade import umschreiben
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, monatsinventur
-from katalog.models import Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from django_project.testing import (
+    AngemeldeteSeiten,
+    alles_loeschen,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    monatsinventur,
+    ware,
+    warengruppe,
+)
+from katalog.models import Hausartikel, Warengruppe
 from katalog.services import AKTUALISIEREN, als_daten, ausfuehren, planen
-from katalog.test_dumpdata import alles_loeschen
 from katalog.ware_merge import zusammenfuehren
 from katalog.ware_unit_change import einheit_wechseln
 from organisation.models import Bereich, Haus, Ort
@@ -44,10 +54,6 @@ from .services import ergebniszeilen
 SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
 
 
-def einheit(name: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(name=name)
-
-
 class Grundlage:
     """Ware N in kg. Kino Nord counts it in pieces of half a kilo, 10 pieces at closing."""
 
@@ -57,23 +63,21 @@ class Grundlage:
 
     @classmethod
     def grundlage(cls) -> None:
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = bestand.ort(bereich, "Trockenlager")
 
     def aufbauen(self) -> None:
-        self.ware = Ware.objects.create(name="Ware N", basiseinheit=einheit("kg"))
-        self.karton = Gebinde.objects.create(
-            ware=self.ware, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        self.ware = ware("Ware N", einheit("KILOGRAMM"))
+        self.karton = gebinde_anlegen(self.ware, "Karton", 5)
+        self.artikel = hausartikel(
+            self.haus,
+            self.ware,
+            "101001",
             warengruppe=self.gruppe,
-            artikelnummer="101001",
             name="Ware N Stück",
-            basiseinheit=einheit("Stück(e)"),
+            basiseinheit=einheit(),
             faktor_zur_ware=Decimal("0.5"),
         )
         self.abgeschlossen = self.abschliessen(date(2026, 1, 31))
@@ -112,21 +116,19 @@ class Einfrieren(Grundlage, TestCase):
     def test_der_abschluss_haelt_einheit_und_faktor_fest(self):
         ergebnis = self.abgeschlossen.ergebnisse.get()
         self.assertEqual(ergebnis.gesamtmenge_basiseinheit, Decimal("10"))
-        self.assertEqual(
-            (ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit("Stück(e)"), Decimal("0.5"))
-        )
+        self.assertEqual((ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit(), Decimal("0.5")))
         self.assertEqual(self.blatt(), ("10 Stk., Soll 10 Stk.", "5 kg, Soll 5 kg"))
 
     def test_ein_spaeterer_wechsel_der_einheit_laesst_das_ergebnis_stehen(self):
         """The house counts in kg from now on. Its January stays 10 pieces, worth 5 kg."""
-        self.artikel.basiseinheit = einheit("kg")
+        self.artikel.basiseinheit = einheit("KILOGRAMM")
         self.artikel.faktor_zur_ware = None
         self.artikel.full_clean()
         self.artikel.save()
 
         self.assertEqual(self.blatt(), ("10 Stk., Soll 10 Stk.", "5 kg, Soll 5 kg"))
         zeile = ergebniszeilen(self.abgeschlossen)[0]
-        self.assertEqual((zeile.ist_text, zeile.einheit), ("10", einheit("Stück(e)")))
+        self.assertEqual((zeile.ist_text, zeile.einheit), ("10", einheit()))
         bloecke, _ = familien_ueber_inventuren([self.abgeschlossen])
         (summe,) = [z for block in bloecke for z in block.alle_zeilen if z.ware == self.ware]
         self.assertEqual(summe.ist, Decimal("5"))
@@ -154,7 +156,9 @@ class Einfrieren(Grundlage, TestCase):
         bericht = ausfuehren([als_daten(plan[0]) | {"vorgehen": AKTUALISIEREN}], self.haus)
 
         self.assertEqual(bericht.artikel_geaendert, ["101001 Ware N Stück"])
-        self.assertEqual(Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit("kg"))
+        self.assertEqual(
+            Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit("KILOGRAMM")
+        )
         self.assertEqual(self.blatt(), ("10 Stk., Soll 10 Stk.", "5 kg, Soll 5 kg"))
 
 
@@ -169,7 +173,7 @@ class DieWareLerntDazu(Grundlage, TestCase):
         self.aufbauen()
 
     def test_die_ware_wechselt_nach_gramm(self):
-        einheit_wechseln(self.ware, einheit("g"))
+        einheit_wechseln(self.ware, einheit("GRAMM"))
 
         ergebnis = self.abgeschlossen.ergebnisse.get()
         self.assertEqual(ergebnis.faktor_zur_ware, Decimal("500"))
@@ -177,16 +181,16 @@ class DieWareLerntDazu(Grundlage, TestCase):
 
     def test_auch_ein_ergebnis_in_einer_frueheren_einheit_des_hauses(self):
         """The house counts in kg now, the result stays in pieces and converts along."""
-        self.artikel.basiseinheit, self.artikel.faktor_zur_ware = einheit("kg"), None
+        self.artikel.basiseinheit, self.artikel.faktor_zur_ware = einheit("KILOGRAMM"), None
         self.artikel.save()
 
-        einheit_wechseln(self.ware, einheit("g"))
+        einheit_wechseln(self.ware, einheit("GRAMM"))
 
         self.assertEqual(self.abgeschlossen.ergebnisse.get().faktor_zur_ware, Decimal("500"))
         self.assertEqual(self.blatt(), ("10 Stk., Soll 10 Stk.", "5000 g, Soll 5000 g"))
 
     def test_zusammengefuehrt_in_eine_ware_in_gramm(self):
-        ziel = Ware.objects.create(name="Ware M", basiseinheit=einheit("g"))
+        ziel = ware("Ware M", einheit("GRAMM"))
 
         zusammenfuehren(self.ware, ziel, faktor=Decimal("1000"))
 
@@ -216,7 +220,7 @@ class EinheitWartetAufDenAbschluss(Grundlage, AngemeldeteSeiten):
         self.laufend = inventur_anlegen(self.haus, stichtag=date(2026, 2, 28))
 
     def wechseln(self):
-        self.artikel.basiseinheit = einheit("kg")
+        self.artikel.basiseinheit = einheit("KILOGRAMM")
         self.artikel.faktor_zur_ware = None
         self.artikel.full_clean()
 
@@ -283,7 +287,7 @@ class EinheitWartetAufDenAbschluss(Grundlage, AngemeldeteSeiten):
                 "ean": "",
                 "ware": self.ware.pk,
                 "neuer_ware": "",
-                "basiseinheit": einheit("kg").pk,
+                "basiseinheit": einheit("KILOGRAMM").pk,
                 "faktor_zur_ware": "",
                 "inventurart": monatsinventur().pk,
                 "warengruppe": self.gruppe.pk,
@@ -299,9 +303,7 @@ class EinheitWartetAufDenAbschluss(Grundlage, AngemeldeteSeiten):
             },
         )
         self.assertContains(antwort, "bis zum Abschluss bleibt das Haus bei dieser Einheit.")
-        self.assertEqual(
-            Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit("Stück(e)")
-        )
+        self.assertEqual(Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit())
 
     def test_der_importplan_sagt_es(self):
         Sollbestand.objects.create(
@@ -333,9 +335,7 @@ class EinheitWartetAufDenAbschluss(Grundlage, AngemeldeteSeiten):
         antwort = self.client.post(adresse, daten)
 
         self.assertContains(antwort, "bis zum Abschluss bleibt das Haus bei dieser Einheit.")
-        self.assertEqual(
-            Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit("Stück(e)")
-        )
+        self.assertEqual(Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit())
 
     def test_am_formular_vorbei_bleibt_der_satz(self):
         Sollbestand.objects.create(
@@ -351,9 +351,7 @@ class EinheitWartetAufDenAbschluss(Grundlage, AngemeldeteSeiten):
         bericht = ausfuehren([als_daten(plan[0]) | {"vorgehen": AKTUALISIEREN}], self.haus)
 
         self.assertIn("bis zum Abschluss bleibt das Haus", " ".join(bericht.fehler))
-        self.assertEqual(
-            Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit("Stück(e)")
-        )
+        self.assertEqual(Hausartikel.objects.get(pk=self.artikel.pk).basiseinheit, einheit())
 
 
 class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
@@ -370,23 +368,17 @@ class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = bestand.ort(bereich, "Trockenlager")
 
     def setUp(self):
         super().setUp()
-        lose = Ware.objects.create(name="Ware G", basiseinheit=einheit("g"))
-        beutel = Gebinde.objects.create(
-            ware=lose, name="Beutel", faktor_in_basiseinheit=Decimal("500")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=lose,
-            warengruppe=self.gruppe,
-            artikelnummer="101201",
-            name="Ware G lose",
+        lose = ware("Ware G", einheit("GRAMM"))
+        beutel = gebinde_anlegen(lose, "Beutel", 500)
+        self.artikel = hausartikel(
+            self.haus, lose, "101201", warengruppe=self.gruppe, name="Ware G lose"
         )
         self.stichtag = date(2026, 1, 31)
         self.inventur = inventur_anlegen(self.haus, stichtag=self.stichtag)
@@ -396,10 +388,10 @@ class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
         self.inventur.zaehlung_starten()
         self.inventur.abschliessen()
         # A run is two houses or more. Alone, its page leads to the inventory.
-        nebenan = inventur_anlegen(Haus.objects.create(name="Kino Ost"), stichtag=self.stichtag)
+        nebenan = inventur_anlegen(bestand.haus("Kino Ost"), stichtag=self.stichtag)
         nebenan.zaehlung_starten()
         nebenan.abschliessen()
-        self.stueckware = Ware.objects.create(name="Ware S", basiseinheit=einheit("Stück(e)"))
+        self.stueckware = ware("Ware S")
 
     def aendern(self, **felder):
         for name, wert in felder.items():
@@ -417,11 +409,11 @@ class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
 
     def test_ueber_die_einheit_des_artikels(self):
         """The house counts in kg now, at 4 pieces per kg: 500 g are 2 pieces, not 2000."""
-        self.aendern(basiseinheit=einheit("kg"), faktor_zur_ware=None)
+        self.aendern(basiseinheit=einheit("KILOGRAMM"), faktor_zur_ware=None)
         self.aendern(ware=self.stueckware, faktor_zur_ware=Decimal("4"))
 
         ergebnis = self.inventur.ergebnisse.get()
-        self.assertEqual((ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit("g"), None))
+        self.assertEqual((ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit("GRAMM"), None))
         self.assertEqual(ergebnis.faktor_zur_ware_wirksam, Decimal("0.004"))
         for bericht, zeile in self.zeilen().items():
             with self.subTest(bericht):
@@ -434,7 +426,7 @@ class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
         Nobody said what a piece weighs, neither before nor after. Until
         10/2026 the report said 500 pieces.
         """
-        self.aendern(ware=self.stueckware, basiseinheit=einheit("Stück(e)"), faktor_zur_ware=None)
+        self.aendern(ware=self.stueckware, basiseinheit=einheit(), faktor_zur_ware=None)
 
         ergebnis = self.inventur.ergebnisse.get()
         self.assertIsNone(ergebnis.faktor_zur_ware_wirksam)
@@ -494,9 +486,7 @@ class AltesBackup(Grundlage, TestCase):
             call_command("loaddata", str(pfad), verbosity=0)
 
         ergebnis = Inventurergebnis.objects.get(pk=9001)
-        self.assertEqual(
-            (ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit("Stück(e)"), Decimal("0.5"))
-        )
+        self.assertEqual((ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit(), Decimal("0.5")))
 
     def test_ein_ganzes_backup_mit_den_ergebnissen_vor_den_artikeln(self):
         """So 'dumpdata' writes it, and the receiver would not find the article yet.
@@ -529,5 +519,5 @@ class AltesBackup(Grundlage, TestCase):
             call_command("loaddata", str(pfad), verbosity=0)
 
         ergebnis = Inventurergebnis.objects.get()
-        self.assertEqual(ergebnis.einheit, einheit("Stück(e)"))
+        self.assertEqual(ergebnis.einheit, einheit())
         self.assertEqual(ergebnis.faktor_zur_ware, Decimal("0.5"))

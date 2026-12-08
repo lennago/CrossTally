@@ -15,7 +15,6 @@ from contextlib import contextmanager
 from unittest import mock
 
 from django.contrib.auth.hashers import make_password
-from django.contrib.messages import get_messages
 from django.core import mail
 from django.db import connection
 from django.test import Client, TestCase
@@ -24,12 +23,20 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CustomUser
-from django_project.testing import administrator, formular_der_seite, fuehrungskraft
-from organisation.models import Haus
+from django_project.testing import (
+    PASSWORT,
+    administrator,
+    bestand,
+    formular,
+    formular_der_seite,
+    fuehrungskraft,
+    konto_anlegen,
+    meldungen,
+    verwaltungsformular,
+)
 
 from .forms import RollenbeschriftungMixin
 from .notification import Kontostand
-from .test_notification import PASSWORT, formular, konto_anlegen, verwaltungsformular
 
 NEU = "ganz-anderes-Passwort-47"
 
@@ -63,10 +70,6 @@ def nach_dem_lesen(tun: Callable[[], object]) -> Iterator[None]:
 
     with mock.patch.object(Kontostand, "aus_der_datenbank", lesen):
         yield
-
-
-def meldungen(antwort) -> list[str]:
-    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
 
 
 class Grundlage(TestCase):
@@ -155,7 +158,7 @@ class AufDerWebsite(Grundlage):
         self.pruefe_anderes_bleibt()
 
     def test_was_das_formular_aendert_wird_geschrieben(self):
-        haus = Haus.objects.create(name="Kino Nord")
+        haus = bestand.haus("Kino Nord")
 
         antwort = self.bearbeiten(
             username="nela",
@@ -281,8 +284,8 @@ class SeiteVonVorher(TestCase):
 
     def setUp(self):
         self.nele = konto_anlegen()
-        self.kino_nord = Haus.objects.create(name="Kino Nord")
-        self.kino_sued = Haus.objects.create(name="Kino Süd")
+        self.kino_nord = bestand.haus("Kino Nord")
+        self.kino_sued = bestand.haus("Kino Süd")
         self.nele.haeuser.add(self.kino_nord)
         self.chef = administrator(email="chef@example.com")
         self.client.force_login(self.chef)

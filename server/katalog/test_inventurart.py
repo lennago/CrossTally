@@ -14,22 +14,20 @@ from django.urls import reverse
 
 from django_project.testing import (
     AngemeldeteSeiten,
+    bestand,
+    einheit,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
+    warengruppe,
 )
-from organisation.models import Haus
 
 from .forms import HausartikelForm
 from .models import (
-    Basiseinheit,
-    Dimension,
     Hausartikel,
     Inventurart,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
     Zaehlumfang,
     arten_je_artikel,
     arten_je_haus,
@@ -43,15 +41,15 @@ class Grundlage(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.andere_gruppe = Warengruppe.objects.create(name="Warengruppe H")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.nord = bestand.haus("Kino Nord")
+        cls.ost = bestand.haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.andere_gruppe = warengruppe("Warengruppe H")
+        cls.stueck = einheit()
         cls.monat = monatsinventur()
         cls.jahr = jahresinventur()
-        cls.cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.ware_d = Ware.objects.create(name="Ware D", basiseinheit=cls.stueck)
+        cls.cola = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.ware_d = bestand.ware("Ware D", cls.stueck)
         cls.cola_nord = cls.artikel(cls.cola, cls.nord, "101001")
         cls.cola_ost = cls.artikel(cls.cola, cls.ost, "101001", gruppe=cls.andere_gruppe)
         cls.d_nord = cls.artikel(cls.ware_d, cls.nord, "101002")
@@ -108,16 +106,16 @@ class Vorschlag(Grundlage):
 
     def test_ein_neuer_artikel_zaehlt_wie_die_uebrigen_seiner_ware(self):
         self.cola_nord.inventurart_setzen(self.jahr, ganze_ware=True)
-        sued = Haus.objects.create(name="Kino Süd")
+        sued = bestand.haus("Kino Süd")
         self.assertEqual(self.neu(self.cola, sued).inventurart, self.jahr)
 
     def test_sind_sie_uneins_gilt_die_erste(self):
         self.cola_nord.inventurart_setzen(self.jahr)
-        sued = Haus.objects.create(name="Kino Süd")
+        sued = bestand.haus("Kino Süd")
         self.assertEqual(self.neu(self.cola, sued).inventurart, self.monat)
 
     def test_eine_neue_ware_kommt_in_die_erste(self):
-        ware = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
+        ware = bestand.ware("Ware N", self.stueck)
         self.assertEqual(self.neu(ware, self.nord).inventurart, self.monat)
 
 
@@ -328,9 +326,9 @@ class KnoepfeInDenListen(Grundlage):
         )
         self.ware_d.ignorieren()
         self.assertEqual(self.knopf_der_art(self.client.get(self.ware_d.get_absolute_url())), "–")
-        liste = self.client.get(reverse("ware_list"), {"familie": self.ware_d.warenfamilie_id})
+        liste = self.client.get(reverse("ware_list"), {"familie": str(self.ware_d.warenfamilie_id)})
         self.assertEqual(self.knopf_der_art(liste), "–")
-        leer = Warengruppe.objects.create(name="Warengruppe L")
+        leer = warengruppe("Warengruppe L")
         self.assertEqual(self.knopf_der_art(self.client.get(leer.get_absolute_url())), "–")
 
 
@@ -418,7 +416,7 @@ class Formulare(Grundlage):
 
     def test_beim_anlegen_gilt_ohne_wahl_die_art_der_ware(self):
         self.cola.inventurart_setzen(self.jahr)
-        sued = Haus.objects.create(name="Kino Süd")
+        sued = bestand.haus("Kino Süd")
         daten = self.daten(self.cola_nord, inventurart="", artikelnummer="301001")
         form = HausartikelForm(daten, haus=sued)
         self.assertTrue(form.is_valid(), form.errors)
@@ -460,17 +458,15 @@ class Formulare(Grundlage):
 class Zusammenfuehren(Grundlage):
     def test_die_artikel_der_aufgeloesten_ware_nehmen_die_art_der_bleibenden(self):
         self.ware_d.inventurart_setzen(self.jahr)
-        andere = Ware.objects.create(name="Ware D2", basiseinheit=self.stueck)
+        andere = bestand.ware("Ware D2", self.stueck)
         d_ost = self.artikel(andere, self.ost, "101002")
         zusammenfuehren(andere, self.ware_d)
         self.assertEqual(self.art_von(d_ost), self.jahr)
 
     def test_ist_die_bleibende_gemischt_behalten_sie_ihre(self):
         self.cola_ost.inventurart_setzen(self.jahr)
-        andere = Ware.objects.create(name="Artikel C2", basiseinheit=self.stueck)
+        andere = bestand.ware("Artikel C2", self.stueck)
         becher = Inventurart.objects.create(name="Becherinventur")
-        c2 = self.artikel(
-            andere, Haus.objects.create(name="Kino Süd"), "101005", inventurart=becher
-        )
+        c2 = self.artikel(andere, bestand.haus("Kino Süd"), "101005", inventurart=becher)
         zusammenfuehren(andere, self.cola)
         self.assertEqual(self.art_von(c2), becher)

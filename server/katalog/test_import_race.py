@@ -22,24 +22,29 @@ import pandas as pd
 from django.db import connection, transaction
 from django.test import TestCase
 
-from django_project.testing import gesehene_staende, inventur_anlegen
+from django_project.testing import (
+    SPALTEN,
+    Nebeneinander,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    gesehene_staende,
+    hausartikel,
+    inventur_anlegen,
+    warengruppe,
+)
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.models import Inventurstatus
-from inventur.test_merge_race import Nebeneinander
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Haus
 
 from .models import (
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Ware,
-    Warengruppe,
 )
 from .services import AKTIV, AKTUALISIEREN, als_daten, ausfuehren, planen
 from .services import apply as anwenden
-from .test_import_kept_unit import SPALTEN
 
 
 class Bestand:
@@ -50,20 +55,14 @@ class Bestand:
     artikel_b: Hausartikel
 
     def bestand_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Nord")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=self.haus)
-        )
-        stueck = Basiseinheit.objects.get(kennung="STUECK")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        self.haus = bestand.haus("Kino Nord")
+        ort = bestand.ort(self.haus, "Thekenfront", "Theke")
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
         for nummer, name in (("101001", "Artikel A"), ("101002", "Artikel B")):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck)
-            kasten = Gebinde.objects.create(
-                ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-            )
-            artikel = Hausartikel.objects.create(
-                haus=self.haus, ware=ware, warengruppe=gruppe, artikelnummer=nummer, name=name
-            )
+            ware = bestand.ware(name, stueck)
+            kasten = gebinde_anlegen(ware, "Kasten", 20)
+            artikel = hausartikel(self.haus, ware, nummer, warengruppe=gruppe, name=name)
             ErwartungGebinde.objects.create(
                 erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=kasten
             )
@@ -179,11 +178,11 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
         self.assertEqual(self.namen(), ["Artikel A", "Artikel B"])
 
     def test_ein_inzwischen_geloeschter_ist_keine_fehlerseite(self):
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel D", basiseinheit=self.artikel_a.basiseinheit),
+        hausartikel(
+            self.haus,
+            bestand.ware("Artikel D", self.artikel_a.basiseinheit),
+            "101004",
             warengruppe=self.artikel_a.warengruppe,
-            artikelnummer="101004",
             name="Artikel D",
         )
         zeilen = self.plan(("101004", "Artikel D neu"))
@@ -201,13 +200,11 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
         zeilen = self.plan(("101005", "Artikel E"), vorgehen=AKTIV)
 
         def zwilling():
-            Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(
-                    name="Artikel E", basiseinheit=self.artikel_a.basiseinheit
-                ),
+            hausartikel(
+                self.haus,
+                bestand.ware("Artikel E", self.artikel_a.basiseinheit),
+                "101005",
                 warengruppe=self.artikel_a.warengruppe,
-                artikelnummer="101005",
                 name="Artikel E",
             )
 
@@ -228,13 +225,11 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
         zeilen = self.plan(("101005", "Artikel E"), vorgehen=AKTIV)
 
         def gefuehrt():
-            Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(
-                    name="Artikel E", basiseinheit=self.artikel_a.basiseinheit
-                ),
+            hausartikel(
+                self.haus,
+                bestand.ware("Artikel E", self.artikel_a.basiseinheit),
+                "101006",
                 warengruppe=self.artikel_a.warengruppe,
-                artikelnummer="101006",
                 name="Artikel E",
             )
 
@@ -249,19 +244,15 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
 
     def test_eine_gewaehlte_ware_inzwischen_im_haus_gefuehrt(self):
         """Changing a row's product meets the same index."""
-        gewaehlt = Ware.objects.create(name="Ware W", basiseinheit=self.artikel_a.basiseinheit)
+        gewaehlt = bestand.ware("Ware W", self.artikel_a.basiseinheit)
         zeilen = [
             zeile | {"ware": gewaehlt} if zeile["artikelnummer"] == "101002" else zeile
             for zeile in self.umbenennen()
         ]
 
         def gefuehrt():
-            Hausartikel.objects.create(
-                haus=self.haus,
-                ware=gewaehlt,
-                warengruppe=self.artikel_a.warengruppe,
-                artikelnummer="101007",
-                name="Ware W",
+            hausartikel(
+                self.haus, gewaehlt, "101007", warengruppe=self.artikel_a.warengruppe, name="Ware W"
             )
 
         with self.vor_der_sperre(gefuehrt):
@@ -278,11 +269,11 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
         stueck = self.artikel_a.basiseinheit
 
         def vergeben():
-            Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(name="Ware X", basiseinheit=stueck),
+            hausartikel(
+                self.haus,
+                bestand.ware("Ware X", stueck),
+                "101005",
                 warengruppe=self.artikel_a.warengruppe,
-                artikelnummer="101005",
                 name="Ware X",
             )
 
@@ -296,7 +287,7 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
         )
 
     def test_eine_inzwischen_geloeschte_ware(self):
-        gewaehlt = Ware.objects.create(name="Ware W", basiseinheit=self.artikel_a.basiseinheit)
+        gewaehlt = bestand.ware("Ware W", self.artikel_a.basiseinheit)
         zeilen = [
             zeile | {"ware": gewaehlt}
             for zeile in self.plan(("101005", "Artikel E"), vorgehen=AKTIV)

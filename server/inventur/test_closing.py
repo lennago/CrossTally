@@ -16,10 +16,19 @@ from django.db import IntegrityError
 from django.urls import reverse
 from django.utils import translation
 
-from django_project.testing import gesehene_staende, jahresinventur, monatsinventur
+from django_project.testing import (
+    Klaerung,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    gesehen,
+    gesehene_staende,
+    hausartikel,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
@@ -27,10 +36,8 @@ from katalog.models import (
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
     Warengruppe,
 )
-from organisation.models import Bereich, Ort
 
 from .closing import (
     DEM_ARTIKEL,
@@ -56,53 +63,12 @@ from .models import (
     Zaehlposition,
 )
 from .services import bemerkungsstand, zaehlstand
-from .test_views import InventurSeiten, gesehen
 from .views import review as pruefliste
 
 
 #: The switch of the fourth block into a type.
 def nach(art) -> str:
     return f"{WECHSEL_PRAEFIX}{art.pk}"
-
-
-class Klaerung(InventurSeiten):
-    """The basis: Artikel C is expected at the counter in the crate."""
-
-    def setUp(self):
-        super().setUp()
-        self.inv = self.inventur(status=Inventurstatus.ZAEHLUNG)
-        self.kasten_vorgabe = ErwartungGebinde.objects.get()
-        self.flasche = Gebinde.objects.create(
-            ware=self.ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-        )
-
-    def zaehlen(self, menge="2"):
-        self.inv.zaehlpositionen.update(eingabemenge=Decimal(menge))
-
-    def nicht_aktiv(self, name, nummer, status=Artikelstatus.INAKTIV):
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer=nummer,
-            name=name,
-            status=status,
-        )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
-        return artikel, karton
-
-    def unerwartet(self, artikel, gebinde=None, menge="3", ort=None):
-        return Zaehlposition.objects.create(
-            inventur=self.inv,
-            ort=ort or self.ort,
-            artikel=artikel,
-            gebinde=gebinde,
-            eingabemenge=Decimal(menge),
-            unerwartet=True,
-        )
 
 
 class MehrAlsEinErgebnisFasst(Klaerung):
@@ -120,9 +86,7 @@ class MehrAlsEinErgebnisFasst(Klaerung):
 
     def setUp(self):
         super().setUp()
-        lager = Ort.objects.create(
-            name="Trockenlager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        lager = bestand.ort(self.haus, "Trockenlager", "Lager")
         erwartung = Erwartung.objects.create(ort=lager, artikel=self.artikel)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=self.kasten)
         self.inv.zaehlpositionen_anlegen()
@@ -395,9 +359,7 @@ class Antworten(Klaerung):
         bring a weighing row to exactly this location (until 10/2026).
         """
         self.zaehlen()
-        lager = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        lager = bestand.ort(self.haus, "Lager", "Lager")
         self.unerwartet(self.artikel, self.kasten, ort=lager)
         (eintrag,) = klaeren(self.inv).neue_erwartungen
 
@@ -411,9 +373,7 @@ class Antworten(Klaerung):
     def im_lager_gefunden(self):
         """Counted in the store, where nobody expected the article. The closing's question."""
         self.zaehlen()
-        lager = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        lager = bestand.ort(self.haus, "Lager", "Lager")
         self.unerwartet(self.artikel, self.kasten, ort=lager)
         (eintrag,) = klaeren(self.inv).neue_erwartungen
         return lager, eintrag
@@ -468,9 +428,7 @@ class Antworten(Klaerung):
 
     def test_unerwarteter_artikel_kommt_ans_ende_der_zaehlliste(self):
         self.zaehlen()
-        lager = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        lager = bestand.ort(self.haus, "Lager", "Lager")
         vorhanden = Erwartung.objects.create(
             ort=lager, artikel=self.nicht_aktiv("Artikel W", "301002")[0]
         )
@@ -534,11 +492,11 @@ class WasNichtGeht(Klaerung):
     def test_eingestellten_satz_mit_vergebener_ware_gibt_es_nicht_zurueck(self):
         """Its product has long been carried by another row. Page and server lock the tick."""
         self.zaehlen()
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        alt = hausartikel(
+            self.haus,
+            self.ware,
+            "101009",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="101009",
             name="Artikel C alt",
             status=Artikelstatus.EINGESTELLT,
         )
@@ -615,7 +573,7 @@ class WasNichtGeht(Klaerung):
     def test_eine_portion_ohne_gefuehrte_zutat_wird_nicht_aufgenommen(self):
         """Its ingredient is carried nowhere in the house. The page says it, the closing too."""
         self.zaehlen()
-        ware = Ware.objects.create(name="Ware M", basiseinheit=self.stueck)
+        ware = bestand.ware("Ware M", self.stueck)
         portion = Rezepturartikel.objects.create(name="Portion M", basiseinheit=self.stueck)
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=ware, menge_in_basiseinheit=Decimal("1")
@@ -794,11 +752,11 @@ class Seiten(Klaerung):
         self.unerwartet(artikel, karton)
         self.unerwartet(self.artikel, self.flasche)
         # An article with target but without any row. It stays uncounted.
-        eistee = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel E", basiseinheit=self.stueck),
+        eistee = hausartikel(
+            self.haus,
+            bestand.ware("Artikel E", self.stueck),
+            "301006",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="301006",
             name="Artikel E",
         )
         Sollbestand.objects.create(
@@ -988,12 +946,12 @@ class GezaehltOhneSoll(Klaerung):
         block 5 asks about it. Until 09/2026 the page reported "target set", and
         the row froze without a difference nonetheless.
         """
-        becher_ware = Ware.objects.create(name="Artikel M", basiseinheit=self.stueck)
-        becher = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=becher_ware,
+        becher_ware = bestand.ware("Artikel M", self.stueck)
+        becher = hausartikel(
+            self.haus,
+            becher_ware,
+            "400001",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="400001",
             name="Artikel M",
             inventurart=jahresinventur(),
         )
@@ -1054,13 +1012,13 @@ class FremderBehaelter(Klaerung):
     def setUp(self):
         super().setUp()
         self.zaehlen()
-        gramm = Basiseinheit.objects.get(name="g")
-        self.nachos_ware = Ware.objects.create(name="Artikel N", basiseinheit=gramm, abwiegbar=True)
-        self.nachos = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.nachos_ware,
+        gramm = einheit("GRAMM")
+        self.nachos_ware = bestand.ware("Artikel N", gramm, abwiegbar=True)
+        self.nachos = hausartikel(
+            self.haus,
+            self.nachos_ware,
+            "250001",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="250001",
             name="Artikel N",
         )
         self.wanne = Behaelter.objects.create(name="Wanne", tara=Decimal("900"))
@@ -1156,18 +1114,16 @@ class WiegenJeOrt(Klaerung):
     def setUp(self):
         super().setUp()
         self.zaehlen()
-        gramm = Basiseinheit.objects.get(name="g")
-        self.nachos_ware = Ware.objects.create(name="Artikel N", basiseinheit=gramm, abwiegbar=True)
-        self.nachos = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.nachos_ware,
+        gramm = einheit("GRAMM")
+        self.nachos_ware = bestand.ware("Artikel N", gramm, abwiegbar=True)
+        self.nachos = hausartikel(
+            self.haus,
+            self.nachos_ware,
+            "250001",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="250001",
             name="Artikel N",
         )
-        self.karton = Gebinde.objects.create(
-            ware=self.nachos_ware, name="Karton", faktor_in_basiseinheit=Decimal("5000")
-        )
+        self.karton = gebinde_anlegen(self.nachos_ware, "Karton", 5000)
         self.erwartung = Erwartung.objects.create(
             ort=self.ort, artikel=self.nachos, wiegen_erwartet=True
         )
@@ -1319,9 +1275,7 @@ class WiegenJeOrt(Klaerung):
         self.assertEqual(klaeren(self.inv).neue_erwartungen, [])
 
     def test_nur_als_karton_gefunden_wird_ohne_wiegen_aufgenommen(self):
-        lager = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        lager = bestand.ort(self.haus, "Lager", "Lager")
         self.wiegen()
         self.unerwartet(self.nachos, self.karton, ort=lager)
         (eintrag,) = klaeren(self.inv).neue_erwartungen
@@ -1332,9 +1286,7 @@ class WiegenJeOrt(Klaerung):
         self.assertFalse(Erwartung.objects.get(ort=lager, artikel=self.nachos).wiegen_erwartet)
 
     def test_auf_der_waage_gefunden_wird_mit_wiegen_aufgenommen(self):
-        lager = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        lager = bestand.ort(self.haus, "Lager", "Lager")
         self.wiegen()
         position = self.unerwartet(self.nachos, ort=lager, menge="0")
         self.wiegen(position)
@@ -1354,13 +1306,13 @@ class WiegenJeOrt(Klaerung):
 class BehaelterAmModell(Klaerung):
     def test_eine_wiegung_nimmt_nur_was_zur_wahl_steht(self):
         """The same rule as at the API, for the administration too."""
-        gramm = Basiseinheit.objects.get(name="g")
-        ware = Ware.objects.create(name="Artikel N", basiseinheit=gramm, abwiegbar=True)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        gramm = einheit("GRAMM")
+        ware = bestand.ware("Artikel N", gramm, abwiegbar=True)
+        artikel = hausartikel(
+            self.haus,
+            ware,
+            "250001",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="250001",
             name="Artikel N",
         )
         position = Zaehlposition.objects.create(

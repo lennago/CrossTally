@@ -27,9 +27,20 @@ export const ACCOUNT = {
 //: How many articles a test moves past at most to find a fitting one.
 export const SKIP_LIMIT = 8;
 
-/** The German text behind a key: the demo and the app start in German. */
-export function text(key) {
-    return TEXTS[key].de;
+/**
+ * The German text behind a key: the demo and the app start in German.
+ *
+ * Filled like the app's 't()', so a test does not spell out a sentence the
+ * app may reword. An entry with singular and plural decides by 'n'.
+ */
+export function text(key, values) {
+    const version = TEXTS[key].de;
+    const chosen =
+        typeof version === "string" ? version : values?.n === 1 ? version.one : version.many;
+    if (!values) return chosen;
+    return chosen.replace(/\{(\w+)\}/g, (whole, name) =>
+        name in values ? String(values[name]) : whole,
+    );
 }
 
 /** The titles of the rows, as the list shows them. */

@@ -13,20 +13,14 @@ from http import HTTPStatus
 from unittest import mock
 from urllib.parse import urlencode
 
-from django.contrib.messages import get_messages
 from django.urls import reverse
+
+from django_project.testing import STICHTAG, DifferenzVonHand, LaufSeiten, meldungen
 
 from .closing import NEUE_BEMERKUNGEN, Entscheidungen, NeueBemerkungen, abschliessen
 from .models import Inventur, Inventurnotiz, Inventurstatus, Sollbestand, Zaehlposition
 from .services import bemerkungsstand, notizen_speichern, vermerk_aendern, zaehlstand
-from .test_manual_difference import DifferenzVonHand
-from .test_run import LaufSeiten
-from .test_views import STICHTAG
 from .views.review import BEMERKUNGSSTAND_KOPF
-
-
-def meldungen(antwort) -> list[str]:
-    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
 
 
 class WasDerStandSieht(DifferenzVonHand):

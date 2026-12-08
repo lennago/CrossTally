@@ -14,23 +14,28 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    hausartikel,
+    warengruppe,
+)
 from katalog.forms import HausartikelForm
-from katalog.models import Artikelstatus, Basiseinheit, Hausartikel, Ware, Warengruppe
+from katalog.models import Artikelstatus, Hausartikel, Ware
 from katalog.ware_merge import zusammenfuehren
-from organisation.models import Haus
 
 
 class Rundreise(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.nord = bestand.haus("Kino Nord")
+        cls.ost = bestand.haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
 
     def setUp(self):
-        self.ware = Ware.objects.create(name="Ware Z", basiseinheit=self.stueck)
+        self.ware = bestand.ware("Ware Z", self.stueck)
         self.alt = self.hausartikel(self.nord, "101001", Artikelstatus.EINGESTELLT)
         Hausartikel.objects.filter(pk=self.alt.pk).update(
             gueltig_bis=timezone.now() - timedelta(days=90)
@@ -40,13 +45,8 @@ class Rundreise(TestCase):
         self.saison = self.hausartikel(self.ost, "102002", Artikelstatus.INAKTIV)
 
     def hausartikel(self, haus, nummer, status=Artikelstatus.AKTIV) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=f"Ware Z {nummer}",
-            status=status,
+        return hausartikel(
+            haus, self.ware, nummer, warengruppe=self.gruppe, name=f"Ware Z {nummer}", status=status
         )
 
     def stand(self) -> dict[str, tuple[str, str, int | None]]:
@@ -94,14 +94,8 @@ class Rundreise(TestCase):
 
         It needs neither number nor product. Until 10/2026 the whole way back failed on it.
         """
-        andere = Ware.objects.create(name="Ware Q", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=andere,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Ware Q",
-        )
+        andere = bestand.ware("Ware Q", self.stueck)
+        hausartikel(self.nord, andere, "101001", warengruppe=self.gruppe, name="Ware Q")
         self.ware.ignorieren()
 
         self.ware.wieder_aufnehmen()
@@ -135,11 +129,11 @@ class Rundreise(TestCase):
 
     def fremd(self, nummer: str) -> Hausartikel:
         """A carried article of another product that took the number in Kino Nord."""
-        return Hausartikel.objects.create(
-            haus=self.nord,
-            ware=Ware.objects.create(name="Ware Q", basiseinheit=self.stueck),
+        return hausartikel(
+            self.nord,
+            bestand.ware("Ware Q", self.stueck),
+            nummer,
             warengruppe=self.gruppe,
-            artikelnummer=nummer,
             name="Ware Q",
         )
 
@@ -188,11 +182,11 @@ class Rundreise(TestCase):
 
     def test_eine_von_anfang_an_ignorierte_zeile_hat_kein_gedaechtnis(self):
         self.ware.ignorieren()
-        pfand = Hausartikel.objects.create(
-            haus=self.ost,
-            ware=self.ware,
+        pfand = hausartikel(
+            self.ost,
+            self.ware,
+            "102010",
             warengruppe=self.gruppe,
-            artikelnummer="102010",
             name="Ware Z 102010",
             status=Artikelstatus.IGNORIERT,
         )
@@ -211,26 +205,22 @@ class ZweiWarenMitGedaechtnis(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.nord = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
 
     def setUp(self):
         super().setUp()
-        self.ziel = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
-        self.quelle = Ware.objects.create(name="Ware Q", basiseinheit=self.stueck)
+        self.ziel = bestand.ware("Ware P", self.stueck)
+        self.quelle = bestand.ware("Ware Q", self.stueck)
         self.bleibt = self.hausartikel(self.ziel, "101001")
         self.geht = self.hausartikel(self.quelle, "101002")
         self.ziel.ignorieren()
         self.quelle.ignorieren()
 
     def hausartikel(self, ware, nummer) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=self.nord,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=f"{ware.name} {nummer}",
+        return hausartikel(
+            self.nord, ware, nummer, warengruppe=self.gruppe, name=f"{ware.name} {nummer}"
         )
 
     def stand(self) -> dict[str, tuple[str, int | None]]:
@@ -286,30 +276,24 @@ class BearbeitenEinerIgnoriertenZeile(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.nord = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
 
     def setUp(self):
-        self.ware = Ware.objects.create(name="Ware Z", basiseinheit=self.stueck)
-        self.alt = Hausartikel.objects.create(
-            haus=self.nord,
-            ware=self.ware,
+        self.ware = bestand.ware("Ware Z", self.stueck)
+        self.alt = hausartikel(
+            self.nord,
+            self.ware,
+            "101001",
             warengruppe=self.gruppe,
-            artikelnummer="101001",
             name="Ware Z 101001",
             status=Artikelstatus.EINGESTELLT,
         )
         self.ware.ignorieren()
         self.alt.refresh_from_db()
-        self.andere = Ware.objects.create(name="Ware Q", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=self.andere,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Ware Q",
-        )
+        self.andere = bestand.ware("Ware Q", self.stueck)
+        hausartikel(self.nord, self.andere, "101001", warengruppe=self.gruppe, name="Ware Q")
 
     def formular(self, **abweichend) -> HausartikelForm:
         daten = {

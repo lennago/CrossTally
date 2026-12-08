@@ -20,9 +20,13 @@ from accounts import views as konto_ansichten
 from accounts.admin import CustomUserAdmin
 from accounts.forms import NurGeaendertesMixin
 from accounts.models import CustomUser
-from accounts.test_notification import formular, verwaltungsformular
-from accounts.test_sign_out_race import Nebeneinander
-from django_project.testing import administrator, fuehrungskraft
+from django_project.testing import (
+    KontenNebeneinander,
+    administrator,
+    formular,
+    fuehrungskraft,
+    verwaltungsformular,
+)
 
 
 def befoerdern(konto: CustomUser) -> None:
@@ -85,7 +89,7 @@ class DieRolleKommtDazwischen(TestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class BefoerdertWaehrendEineFuehrungskraftSchreibt(Nebeneinander):
+class BefoerdertWaehrendEineFuehrungskraftSchreibt(KontenNebeneinander):
     """The promotion in the administration holds the account: the manager's step waits for it."""
 
     def setUp(self):

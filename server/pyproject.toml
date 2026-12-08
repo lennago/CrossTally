@@ -85,7 +85,7 @@ omit = [
     ".venv/*",
     "manage.py",
     "django_project/settings.py",
-    "django_project/testing.py",
+    "django_project/testing/*",
     "django_project/test_runner.py",
 ]
 
@@ -93,6 +93,9 @@ omit = [
 # 97 % in 10/2026. The bar below leaves room for a small step back, not for
 # a feature without tests.
 fail_under = 95
+# The abstract methods of base classes are never run: a subclass that forgets
+# one fails in its own tests. Counted, they led the list of the weakest modules.
+exclude_also = ["raise NotImplementedError"]
 skip_empty = true
 skip_covered = true
 show_missing = true

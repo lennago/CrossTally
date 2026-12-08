@@ -16,20 +16,26 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    bestand,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikel,
     Artikelstatus,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
     Warenfamilie,
 )
 
 from .checks import pruefe_nicht_aktiv
 from .master_data import artikel_des_hauses
-from .tests import STICHTAG, ApiGrundlagen
 
 
 class AngebotUndPruefung(ApiGrundlagen):
@@ -65,16 +71,16 @@ class AngebotUndPruefung(ApiGrundlagen):
     @classmethod
     def neue_ware(cls, name, status=Artikelstatus.AKTIV):
         familie = Warenfamilie.nicht_zaehlbar() if status == Artikelstatus.IGNORIERT else None
-        return Ware.objects.create(name=name, basiseinheit=cls.stueck, warenfamilie=familie)
+        return bestand.ware(name, cls.stueck, warenfamilie=familie)
 
     @classmethod
     def hausartikel(cls, ware, status=Artikelstatus.EINGESTELLT, art=None, *, name="", nummer=""):
         cls.nummer += 1
-        return Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
+        return hausartikel(
+            cls.haus,
+            ware,
+            nummer or str(cls.nummer),
             warengruppe=cls.gruppe,
-            artikelnummer=nummer or str(cls.nummer),
             name=name or ware.name,
             status=status,
             inventurart=art or monatsinventur(),

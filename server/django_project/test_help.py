@@ -17,7 +17,9 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import get_resolver, reverse
 
 from accounts.models import CustomUser
-from organisation.models import Haus
+from django_project.testing import (
+    bestand,
+)
 
 from .help import DATEINAMEN, FORMULARENDUNGEN, GRUNDSPRACHE, kandidaten
 from .testing import AngemeldeteSeiten
@@ -80,7 +82,7 @@ class Seitenleiste(AngemeldeteSeiten):
         self.assertContains(antwort, "Leergewicht des Behälters")
 
     def test_der_text_kennt_den_kontext_der_seite(self):
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         antwort = self.client.get(reverse("hausartikel_list", args=[haus.pk]))
         self.assertContains(antwort, "Was Kino Ost führt, mit der Nummer")
 

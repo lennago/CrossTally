@@ -12,19 +12,23 @@ from decimal import Decimal
 from django import forms
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, monatsinventur, skript
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    haus,
+    monatsinventur,
+    skript,
+    warengruppe,
+)
 
 from .forms import WareEinstellungenForm
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
     Dimension,
-    Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 
 PRAEFIX = "einstellungen"
@@ -52,27 +56,19 @@ class EinstellungenDerWare(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.nord = haus("Kino Nord")
+        cls.ost = haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
 
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.andere = Ware.objects.create(name="Ware N", basiseinheit=cls.stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.nord,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C klein",
+        cls.ware = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.andere = bestand.ware("Ware N", cls.stueck)
+        cls.artikel = bestand.hausartikel(
+            cls.nord, cls.ware, "101001", warengruppe=cls.gruppe, name="Artikel C klein"
         )
-        cls.im_osten = Hausartikel.objects.create(
-            haus=cls.ost,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="102001",
-            name="Artikel C Flasche",
+        cls.im_osten = bestand.hausartikel(
+            cls.ost, cls.ware, "102001", warengruppe=cls.gruppe, name="Artikel C Flasche"
         )
 
     def adresse(self) -> str:
@@ -321,12 +317,8 @@ class EinstellungenDerWare(AngemeldeteSeiten):
     def test_zurueck_aus_nicht_zaehlbar_scheitert_am_belegten_platz(self):
         """The rule of the product looks at the house article as it is saved now."""
         self.ware.ignorieren()
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=self.andere,
-            warengruppe=self.gruppe,
-            artikelnummer="101002",
-            name="Ware N",
+        bestand.hausartikel(
+            self.nord, self.andere, "101002", warengruppe=self.gruppe, name="Ware N"
         )
         # The number typed here belongs to another article of the house. While
         # the article is ignored that is no obstacle. Active it would be one.

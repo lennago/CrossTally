@@ -14,7 +14,14 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    warengruppe,
+)
 from organisation.models import Haus
 
 from .models import Artikelstatus, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
@@ -27,14 +34,9 @@ SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit
 
 
 def ware_mit(name: str, einheit: Basiseinheit, *gebinde: tuple[str, int]) -> Ware:
-    ware = Ware.objects.create(name=name, basiseinheit=einheit)
+    ware = bestand.ware(name, einheit)
     for bezeichnung, menge in gebinde:
-        Gebinde.objects.create(
-            ware=ware,
-            name=bezeichnung,
-            faktor_in_basiseinheit=Decimal(menge),
-            ist_einzeln=bezeichnung == "Einzeln",
-        )
+        gebinde_anlegen(ware, bezeichnung, Decimal(menge), ist_einzeln=bezeichnung == "Einzeln")
     return ware
 
 
@@ -57,20 +59,14 @@ class Grundlage:
 
     @classmethod
     def grundlage(cls) -> None:
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.nord = haus("Kino Nord")
+        cls.ost = haus("Kino Ost")
+        cls.stueck = bestand.einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
 
     def cola_in_ost(self) -> Ware:
         cola = ware_mit("Cola 0,5", self.stueck, ("Kasten", 24), ("Einzeln", 1), ("Palette", 120))
-        Hausartikel.objects.create(
-            haus=self.ost,
-            ware=cola,
-            warengruppe=self.gruppe,
-            artikelnummer="102001",
-            name="Cola 0,5",
-        )
+        hausartikel(self.ost, cola, "102001", warengruppe=self.gruppe, name="Cola 0,5")
         return cola
 
 
@@ -144,13 +140,7 @@ class UeberDieSeite(Grundlage, AngemeldeteSeiten):
 
     def test_wie_der_hinweis_es_sagt_eingestellt_mit_der_ware(self):
         """The plan itself advises it for an outdated number: discontinued, product chosen."""
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=self.cola,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Cola 0,5",
-        )
+        hausartikel(self.nord, self.cola, "101001", warengruppe=self.gruppe, name="Cola 0,5")
         plan = self.hochladen(
             "101001;Cola 0,5;Warengruppe G;Kiste(n);24;Stück(e);Kino Nord",
             "101099;Cola 0,5;Warengruppe G;Kiste(n);24;Stück(e);Kino Nord",
@@ -196,12 +186,12 @@ class UeberDieSeite(Grundlage, AngemeldeteSeiten):
         The field showed the box of 5 kg as 10 pieces. Read back with a
         quarter kilo per piece, until 10/2026 that was a second box of 2.5 kg.
         """
-        ware = ware_mit("Ware K", Basiseinheit.objects.get(name="kg"), ("Karton", 5))
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=ware,
+        ware = ware_mit("Ware K", bestand.einheit("KILOGRAMM"), ("Karton", 5))
+        hausartikel(
+            self.nord,
+            ware,
+            "101005",
             warengruppe=self.gruppe,
-            artikelnummer="101005",
             name="Ware K",
             basiseinheit=self.stueck,
             faktor_zur_ware=Decimal("0.5"),
@@ -231,12 +221,12 @@ class UeberDieSeite(Grundlage, AngemeldeteSeiten):
 
     def test_die_hinterlegte_umrechnung_steht_im_feld(self):
         """The hint says what the house's row carries, and the field holds it already."""
-        ware = ware_mit("Ware K", Basiseinheit.objects.get(name="kg"), ("Karton", 5))
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=ware,
+        ware = ware_mit("Ware K", bestand.einheit("KILOGRAMM"), ("Karton", 5))
+        hausartikel(
+            self.nord,
+            ware,
+            "101005",
             warengruppe=self.gruppe,
-            artikelnummer="101005",
             name="Ware K",
             basiseinheit=self.stueck,
             faktor_zur_ware=Decimal("0.5"),
@@ -285,12 +275,8 @@ class UeberDieSeite(Grundlage, AngemeldeteSeiten):
     def test_aendern_mit_umgewaehlter_ware_im_konflikt(self):
         """A conflict changed onto another product: neither product loses a pack."""
         limo = ware_mit("Limo 0,5", self.stueck, ("Kasten", 20))
-        artikel = Hausartikel.objects.create(
-            haus=self.nord,
-            ware=self.cola,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Cola 0,5",
+        artikel = hausartikel(
+            self.nord, self.cola, "101001", warengruppe=self.gruppe, name="Cola 0,5"
         )
         plan = self.hochladen(
             "101001;Cola 0,5;Warengruppe G;Kiste(n);24;Stück(e);Kino Nord",
@@ -441,13 +427,7 @@ class AmFormularVorbei(Grundlage, TestCase):
         """
         cola = self.cola_in_ost()
         Gebinde.objects.filter(ware=cola, name="Palette").update(aktiv=False)
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=cola,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Cola 0,5",
-        )
+        hausartikel(self.nord, cola, "101001", warengruppe=self.gruppe, name="Cola 0,5")
         (satz,) = self.planen(
             self.zeile("101001", "Cola 0,5", "Kasten", 24.0),
             self.zeile("101001", "Cola 0,5", "Palette", 120.0),

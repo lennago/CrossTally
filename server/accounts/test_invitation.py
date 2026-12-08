@@ -11,11 +11,15 @@ from django.utils import timezone
 
 from accounts.models import CustomUser, Passkey
 from django_project.mail import mail_moeglich
-from django_project.testing import administrator, fuehrungskraft
-from organisation.models import Haus
+from django_project.testing import (
+    administrator,
+    formular,
+    fuehrungskraft,
+    haus,
+    verwaltungsformular,
+)
 
 from .invitation import einladungs_token, einladungslink
-from .test_notification import formular, verwaltungsformular
 
 PASSWORT = "ziemlich-geheim-2026"
 
@@ -38,7 +42,7 @@ class EinladungBeimAnlegen(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.chefin = fuehrungskraft(email="chefin@example.com", first_name="Carla", last_name="C")
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def setUp(self):
         self.client.force_login(self.chefin)
@@ -501,7 +505,7 @@ class DeaktivierenEntwertetDieEinladung(TestCase):
             password=None,
             is_active=False,
         )
-        self.nele.haeuser.add(Haus.objects.create(name="Kino Nord"))
+        self.nele.haeuser.add(haus("Kino Nord"))
 
     def link(self) -> str:
         browser = self.client_class()

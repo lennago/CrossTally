@@ -10,10 +10,8 @@ commits ended in a server error. SQLite locks nothing: 'ErstGesperrt' reads
 the lock off the queries, 'Gleichzeitig' forces the overlap on PostgreSQL.
 """
 
-import threading
-from decimal import Decimal
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import Client, TestCase
@@ -22,56 +20,18 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ORT_WEG
-from api.test_closing_race import _bis_jemand_wartet
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, adresse
-from django_project.testing import fuehrungskraft, inventur_anlegen
-from inventur.models import Zaehlposition
-from katalog.models import (
-    Basiseinheit,
-    Erwartung,
-    ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
+from django_project.testing import (
+    STICHTAG,
+    Lauf,
+    MitLager,
+    abfragen_waehrend,
+    adresse,
+    fuehrungskraft,
+    gleichzeitig,
+    inventur_anlegen,
 )
-from organisation.models import Bereich, Haus, Ort
-
-
-class MitLager:
-    """A counter expected at the counter, and a store area with a cold room nobody expects it in."""
-
-    haus: Haus
-    lager: Bereich
-    kuehlraum: Ort
-    artikel: Hausartikel
-    kasten: Gebinde
-
-    def lager_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Ost")
-        theke = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=self.haus)
-        )
-        self.lager = Bereich.objects.create(name="Lager", haus=self.haus)
-        self.kuehlraum = Ort.objects.create(name="Kühlraum", bereich=self.lager)
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
-        ErwartungGebinde.objects.create(
-            erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel),
-            gebinde=self.kasten,
-        )
+from inventur.models import Zaehlposition
+from organisation.models import Bereich, Ort
 
 
 class ErstGesperrt(MitLager, TestCase):
@@ -105,7 +65,7 @@ class ErstGesperrt(MitLager, TestCase):
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
 class Gleichzeitig(MitLager, APITransactionTestCase):
-    """Both orders, the first side held while it holds its lock ('_bis_jemand_wartet')."""
+    """Both orders, the first side held while it holds its lock ('gleichzeitig')."""
 
     serialized_rollback = True
 
@@ -142,40 +102,15 @@ class Gleichzeitig(MitLager, APITransactionTestCase):
         client.force_login(self.chef)
         return client.post(reverse("bereich_delete", args=[self.lager.pk]))
 
-    def gleichzeitig(self, *, app_zuerst: bool) -> dict:
+    def gleichzeitig(self, *, app_zuerst: bool) -> Lauf:
         """The new row is held right before it is written, the area right before it is deleted."""
-        ziel, name = (Zaehlposition, "save") if app_zuerst else (Bereich, "delete")
-        echt = getattr(ziel, name)
-        gehalten = threading.Event()
-        fertig = {"app": threading.Event(), "website": threading.Event()}
-        ergebnis: dict = {}
-        warten_auf = fertig["website"] if app_zuerst else fertig["app"]
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("app", self.anlegen, app_zuerst)),
-                threading.Thread(target=laufen, args=("website", self.loeschen, not app_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        return ergebnis
+        if app_zuerst:
+            return gleichzeitig(
+                self.anlegen, self.loeschen, (Zaehlposition, "save"), namen=("app", "website")
+            )
+        return gleichzeitig(
+            self.loeschen, self.anlegen, (Bereich, "delete"), namen=("website", "app")
+        )
 
     def test_das_loeschen_wartet_auf_die_neue_zeile(self):
         """The row came first: the area stays, and the page says what holds it."""

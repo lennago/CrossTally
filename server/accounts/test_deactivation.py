@@ -9,17 +9,16 @@ from http import HTTPStatus
 
 from django.test import Client, TestCase
 from django.urls import reverse
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser
-from accounts.test_notification import formular, verwaltungsformular
-from api.tests import adresse
-from django_project.testing import administrator, fuehrungskraft
-
-
-def erneuern(refresh: str):
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh}, format="json")
+from django_project.testing import (
+    administrator,
+    erneuerung,
+    formular,
+    fuehrungskraft,
+    verwaltungsformular,
+)
 
 
 class DeaktivierenMeldetUeberallAb(TestCase):
@@ -32,7 +31,7 @@ class DeaktivierenMeldetUeberallAb(TestCase):
             last_name="Zähler",
         )
         # A phone that has renewed once, and a browser with a website session.
-        self.handy = erneuern(str(RefreshToken.for_user(self.zoe))).data["refresh"]
+        self.handy = erneuerung(str(RefreshToken.for_user(self.zoe))).data["refresh"]
         self.browser = Client()
         self.browser.force_login(self.zoe)
         self.assertTrue(self.angemeldet())
@@ -46,7 +45,7 @@ class DeaktivierenMeldetUeberallAb(TestCase):
         wieder_einschalten()
         self.zoe.refresh_from_db()
         self.assertTrue(self.zoe.is_active)
-        self.assertEqual(erneuern(self.handy).status_code, HTTPStatus.UNAUTHORIZED)
+        self.assertEqual(erneuerung(self.handy).status_code, HTTPStatus.UNAUTHORIZED)
         self.assertFalse(self.angemeldet())
 
     def test_auf_der_website(self):
@@ -82,5 +81,5 @@ class DeaktivierenMeldetUeberallAb(TestCase):
         verwaltung.post(
             reverse("user_edit", args=[self.zoe.pk]), formular(self.zoe, last_name="Zaunkönig")
         )
-        self.assertEqual(erneuern(self.handy).status_code, HTTPStatus.OK)
+        self.assertEqual(erneuerung(self.handy).status_code, HTTPStatus.OK)
         self.assertTrue(self.angemeldet())

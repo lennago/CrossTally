@@ -7,7 +7,7 @@ under the lock the write takes on the account's row. Whichever comes second
 waits for the other: two confirmations change the address once, and a
 confirmation behind a new password finds its row gone. One side is held,
 in a forced order, until the other one waits for a lock or is done
-('Nebeneinander.gleichzeitig').
+('KontenNebeneinander.gleichzeitig').
 """
 
 from http import HTTPStatus
@@ -20,15 +20,14 @@ from django.urls import reverse
 
 from accounts import email_change
 from accounts.models import Adresswechsel, CustomUser
-from accounts.test_email_change import link_aus
-from accounts.test_sign_out_race import Nebeneinander
+from django_project.testing import KontenNebeneinander, link_aus
 
 NEU = "zoe.neu@example.org"
 NEUES_PASSWORT = "ganz-anderes-Passwort-47"
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class BestaetigenNebeneinander(Nebeneinander):
+class BestaetigenNebeneinander(KontenNebeneinander):
     def setUp(self):
         super().setUp()
         browser = Client()

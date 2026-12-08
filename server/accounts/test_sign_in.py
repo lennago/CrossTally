@@ -26,16 +26,7 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from accounts.models import CustomUser, Sitzung
 from accounts.sign_out import ueberall_abmelden
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import adresse
-
-PASSWORT = "ziemlich-geheim-2026"
-
-
-def zaehlerin() -> CustomUser:
-    return CustomUser.objects.create_user(
-        username="zoe", email="zoe@example.com", password=PASSWORT, first_name="Z", last_name="Z"
-    )
+from django_project.testing import PASSWORT, abfragen_waehrend, adresse, zaehlerin
 
 
 def dazwischen(tun: Callable[[CustomUser], None]):
@@ -70,7 +61,7 @@ def wieder_einschalten(konto: CustomUser) -> None:
 
 class InDerApp(TestCase):
     def setUp(self):
-        self.zoe = zaehlerin()
+        self.zoe = zaehlerin(PASSWORT)
 
     def anmelden(self, tun: Callable[[CustomUser], None]):
         with mock.patch("rest_framework_simplejwt.serializers.authenticate", dazwischen(tun)):
@@ -123,7 +114,7 @@ class InDerApp(TestCase):
 
 class AufDerWebsite(TestCase):
     def setUp(self):
-        self.zoe = zaehlerin()
+        self.zoe = zaehlerin(PASSWORT)
         self.browser = Client()
 
     def anmelden(self, tun: Callable[[CustomUser], None]):

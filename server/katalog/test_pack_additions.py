@@ -4,8 +4,13 @@ from decimal import Decimal
 
 from django.test import TestCase
 
+from django_project.testing import (
+    gebinde_anlegen,
+    ware,
+)
+
 from .forms import INAKTIV_LASSEN, WIEDER_AKTIVIEREN
-from .models import Basiseinheit, Gebinde, Ware
+from .models import Gebinde
 from .pack_additions import (
     BLEIBT_INAKTIV,
     MENGE_BELEGT,
@@ -18,15 +23,9 @@ from .pack_additions import (
 class GebindeErgaenzen(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.ware = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.karton = Gebinde.objects.create(
-            ware=cls.ware, name="Karton", faktor_in_basiseinheit=Decimal("12"), aktiv=False
-        )
+        cls.ware = ware("Ware N")
+        cls.kasten = gebinde_anlegen(cls.ware, "Kasten", 20)
+        cls.karton = gebinde_anlegen(cls.ware, "Karton", 12, aktiv=False)
 
     def arten(self, ergebnis) -> list[tuple[str, str]]:
         return [(ereignis.art, ereignis.gebinde.name) for ereignis in ergebnis.ereignisse]

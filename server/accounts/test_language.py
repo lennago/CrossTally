@@ -6,7 +6,11 @@ from django.urls import reverse
 from django.utils import translation
 
 from accounts.models import CustomUser, Sitzung, Sprache
-from django_project.testing import administrator, inventur_anlegen
+from django_project.testing import (
+    administrator,
+    haus,
+    inventur_anlegen,
+)
 
 
 class SprachwahlAmKonto(TestCase):
@@ -93,12 +97,8 @@ class MeldungenSprechenDieSpracheDesKontos(TestCase):
     def test_die_meldung_kommt_in_der_sprache_des_kontos_an(self):
         from datetime import date  # noqa: PLC0415
 
-        from organisation.models import Haus  # noqa: PLC0415
-
         self.client.force_login(administrator(sprache=Sprache.ENGLISCH))
-        inventur = inventur_anlegen(
-            Haus.objects.create(name="Kino Ost"), stichtag=date(2026, 1, 31)
-        )
+        inventur = inventur_anlegen(haus("Kino Ost"), stichtag=date(2026, 1, 31))
         inventur.zaehlung_starten()
         antwort = self.client.get(reverse("inventur_sollbestand", args=[inventur.pk]), follow=True)
         self.assertContains(antwort, "The target stock is clarified during preparation")

@@ -13,15 +13,54 @@ from unittest import mock
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from django_project.testing import inventur_anlegen
-from inventur.models import Inventur, Inventurnotiz, Zaehlposition
-from katalog.models import Gebinde, Hausartikel, Ware
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    adresse,
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+)
+from inventur.models import Inventur, Inventurnotiz, Wiegung, Zaehlposition
+from katalog.models import (
+    Hausartikel,
+)
 
 from .serializers import GebindeSerializer
-from .tests import STICHTAG, ApiGrundlagen, adresse
 
 
 class AbfragenWachsenNichtMitDenZeilen(ApiGrundlagen):
+    """The app's sync must not cost a query per row.
+
+    Since the house article has a unit of its own, every row fetched it
+    separately: 165 queries for the count positions of the demo, until 09/2026.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.anmelden()
+        self.nummer = 101100
+
+    def neue_zeile(self):
+        """An unexpected row for an own product, as from the app."""
+        self.nummer += 1
+        ware = bestand.ware(f"Ware {self.nummer}", self.stueck)
+        artikel = hausartikel(
+            self.haus, ware, str(self.nummer), warengruppe=self.gruppe, name=f"Ware {self.nummer}"
+        )
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
+        rsp = self.client.post(
+            adresse("zaehlposition-list"),
+            {
+                "inventur": self.inventur.pk,
+                "ort": self.lager.pk,
+                "artikel": artikel.pk,
+                "gebinde": kasten.pk,
+            },
+        )
+        self.assertEqual(rsp.status_code, 201, rsp.data)
+
     def abfragen(self, url: str) -> int:
         with CaptureQueriesContext(connection) as gezaehlt:
             rsp = self.client.get(url)
@@ -37,17 +76,9 @@ class AbfragenWachsenNichtMitDenZeilen(ApiGrundlagen):
 
     def artikel_mit_zeile(self, nummer: int) -> Hausartikel:
         """Counted unexpectedly, with a note: that is a row of the check list."""
-        ware = Ware.objects.create(name=f"Ware {nummer}", basiseinheit=self.stueck)
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=str(nummer),
-            name=ware.name,
-        )
+        ware = bestand.ware(f"Ware {nummer}", self.stueck)
+        karton = gebinde_anlegen(ware, "Karton", 10)
+        artikel = hausartikel(self.haus, ware, str(nummer), warengruppe=self.gruppe, name=ware.name)
         Zaehlposition.objects.create(
             inventur=self.inventur,
             ort=self.lager,
@@ -146,3 +177,39 @@ class AbfragenWachsenNichtMitDenZeilen(ApiGrundlagen):
             abfrage for abfrage in gezaehlt if "organisation_erscheinungsbild" in abfrage["sql"]
         ]
         self.assertEqual(len(erscheinungsbild), 1)
+
+    def test_zaehlpositionen_und_inventur(self):
+        rsp = self.client.post(
+            adresse("zaehlposition-list"),
+            {"inventur": self.inventur.pk, "ort": self.lager.pk, "artikel": self.portion.pk},
+        )
+        self.assertEqual(rsp.status_code, 201, rsp.data)
+        for ziel in (
+            f"{adresse('zaehlposition-list')}?inventur={self.inventur.pk}",
+            adresse("inventur-detail", self.inventur.pk),
+        ):
+            with self.subTest(ziel):
+                wenige = self.abfragen(ziel)
+                for _ in range(4):
+                    self.neue_zeile()
+                self.assertEqual(self.abfragen(ziel), wenige)
+
+    def test_wiegungen(self):
+        rsp = self.client.post(
+            adresse("zaehlposition-list"),
+            {"inventur": self.inventur.pk, "ort": self.theke.pk, "artikel": self.nachos.pk},
+        )
+        self.assertEqual(rsp.status_code, 201, rsp.data)
+        position = Zaehlposition.objects.get(pk=rsp.data["id"])
+
+        def wiegen():
+            Wiegung.objects.create(
+                zaehlposition=position, brutto_gramm=Decimal("900"), behaelter=self.schale
+            )
+
+        wiegen()
+        ziel = f"{adresse('wiegung-list')}?zaehlposition={position.pk}"
+        wenige = self.abfragen(ziel)
+        for _ in range(4):
+            wiegen()
+        self.assertEqual(self.abfragen(ziel), wenige)

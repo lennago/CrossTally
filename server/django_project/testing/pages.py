@@ -1,4 +1,4 @@
-"""What the tests of all apps share.
+"""Pages: an account that gets everywhere, signed in, and what a page or script shows.
 
 Almost every page test starts the same: create an account that gets
 everywhere and sign it in. That stands here once, so the test classes start
@@ -11,13 +11,15 @@ Accounts are created through 'CustomUser.objects', not through
 import re
 from html.parser import HTMLParser
 from http import HTTPStatus
+from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
+from django.contrib.messages import get_messages
 from django.http import HttpResponseBase
 from django.test import Client, TestCase
 
 from accounts.models import CustomUser
-from organisation.models import Bereich
 
 
 def administrator(username: str = "chef", **abweichend) -> CustomUser:
@@ -29,49 +31,6 @@ def administrator(username: str = "chef", **abweichend) -> CustomUser:
 def fuehrungskraft(username: str = "leitung", **abweichend) -> CustomUser:
     """May use the web interface, but not the administration."""
     return administrator(username, is_superuser=False, **abweichend)
-
-
-def bereich(haus, name: str = "Allgemein") -> Bereich:
-    """A location needs an area. Where it does not matter, this one will do."""
-    return Bereich.objects.get_or_create(haus=haus, name=name)[0]
-
-
-def monatsinventur():
-    """The type every database starts with, the monthly inventory of the migration."""
-    from katalog.models import Inventurart  # noqa: PLC0415  (the catalog lies above)
-
-    return Inventurart.erste()
-
-
-def jahresinventur():
-    """A second type, for what is only counted once a year. Created on first use."""
-    from katalog.models import Inventurart  # noqa: PLC0415  (the catalog lies above)
-
-    return Inventurart.objects.get_or_create(name="Jahresinventur")[0]
-
-
-def inventur_anlegen(haus, *arten, **felder):
-    """An inventory as most tests need it: without count positions, counting the given types.
-
-    Without types it counts the first one, the monthly inventory. Creating
-    with positions goes through 'inventur.services.inventuren_anlegen'.
-    """
-    from inventur.models import Inventur  # noqa: PLC0415  (the inventory lies above)
-
-    inventur = Inventur.objects.create(haus=haus, **felder)
-    inventur.inventurarten.set(arten or [monatsinventur()])
-    return inventur
-
-
-def gesehene_staende(inventur) -> dict[str, str]:
-    """The states a page would carry now, for closing through the service.
-
-    Closing demands both ('inventur.closing.abschliessen'). A test that only
-    wants to close passes what is there now.
-    """
-    from inventur.services import bemerkungsstand, zaehlstand  # noqa: PLC0415  (lies above)
-
-    return {"gesehen": zaehlstand(inventur), "bemerkungen": bemerkungsstand(inventur)}
 
 
 def ware_zusammenfuehren(client: Client, adresse: str, daten: dict) -> HttpResponseBase:
@@ -229,3 +188,19 @@ class AngemeldeteSeiten(TestCase):
 
     def setUp(self):
         self.client.force_login(self.user)
+
+
+def meldungen(antwort) -> list[str]:
+    """The messages the page queued for the next one, as text."""
+    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
+
+
+def eigene_vorlagen() -> list[Path]:
+    """All templates of the project, the shared ones and those of our own apps."""
+    ordner = [Path(pfad) for pfad in settings.TEMPLATES[0]["DIRS"]]
+    ordner += [
+        Path(app.path) / "templates"
+        for app in apps.get_app_configs()
+        if Path(app.path).is_relative_to(settings.BASE_DIR) and ".venv" not in Path(app.path).parts
+    ]
+    return sorted(datei for pfad in ordner if pfad.is_dir() for datei in pfad.rglob("*.html"))

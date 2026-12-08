@@ -22,14 +22,24 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.checks import BEHAELTER_WEG
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    LoeschenNebeneinander,
+    abfragen_waehrend,
+    adresse,
+    bestand,
+    einheit,
+    erste_abfrage,
+    geschuetzt,
+    hausartikel,
+    inventur_anlegen,
+    loeschseite,
+    ort,
+)
 from inventur.models import Wiegung, Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Haus
 
-from .models import Basiseinheit, Behaelter, Hausartikel, Ware, Warengruppe
-from .test_admin_delete import Nebeneinander, geschuetzt, loeschseite
+from .models import Behaelter
 
 
 class MitSchale:
@@ -42,20 +52,10 @@ class MitSchale:
     waage: Zaehlposition
 
     def schale_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Ost")
-        kuehlraum = Ort.objects.create(
-            name="Kühlraum", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel N", basiseinheit=Basiseinheit.objects.get(name="g"), abwiegbar=True
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101002",
-            name="Artikel N lose",
-        )
+        self.haus = bestand.haus("Kino Ost")
+        kuehlraum = ort(self.haus, "Kühlraum", "Lager")
+        ware = bestand.ware("Artikel N", einheit("GRAMM"), abwiegbar=True)
+        artikel = hausartikel(self.haus, ware, "101002", name="Artikel N lose")
         # A bowl of the house: the app offers it, and it hangs on no product.
         self.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         self.schale.haeuser.add(self.haus)
@@ -93,21 +93,6 @@ class MitSchale:
         return client.post(reverse("behaelter_delete", args=[self.schale.pk]))
 
 
-def erste_sperre(test, abfragen, modell) -> int:
-    """The place of the first query that locks 'modell'."""
-    stelle = next(
-        (
-            stelle
-            for stelle, (art, sperre, *_rest) in enumerate(abfragen)
-            if art is modell and sperre
-        ),
-        None,
-    )
-    test.assertIsNotNone(stelle, f"{modell.__name__} nicht gesperrt")
-    assert stelle is not None
-    return stelle
-
-
 class ErstGesperrt(MitSchale, TestCase):
     def setUp(self):
         self.schale_anlegen()
@@ -118,8 +103,8 @@ class ErstGesperrt(MitSchale, TestCase):
         abfragen = abfragen_waehrend(lambda: antworten.append(self.wiegen()()))
 
         self.assertEqual(antworten[0].status_code, HTTPStatus.CREATED, antworten[0].data)
-        zeile = erste_sperre(self, abfragen, Zaehlposition)
-        behaelter = erste_sperre(self, abfragen, Behaelter)
+        zeile = erste_abfrage(abfragen, Zaehlposition, gesperrt=True)
+        behaelter = erste_abfrage(abfragen, Behaelter, gesperrt=True)
         self.assertLess(zeile, behaelter)
         _modell, _sperre, ohne_schluessel, reihenfolge, sql = abfragen[behaelter]
         self.assertTrue(ohne_schluessel, "FOR UPDATE statt FOR NO KEY UPDATE")
@@ -140,7 +125,7 @@ class ErstGesperrt(MitSchale, TestCase):
 
                 self.assertEqual(antworten[0].status_code, HTTPStatus.FOUND)
                 self.assertFalse(Behaelter.objects.filter(pk=self.schale.pk).exists())
-                gesperrt = erste_sperre(self, abfragen, Behaelter)
+                gesperrt = erste_abfrage(abfragen, Behaelter, gesperrt=True)
                 _modell, _sperre, ohne_schluessel, reihenfolge, sql = abfragen[gesperrt]
                 self.assertFalse(ohne_schluessel, "ohne Schlüssel, aber er wird gelöscht")
                 self.assertEqual(reihenfolge, ("pk",))
@@ -156,7 +141,7 @@ class ErstGesperrt(MitSchale, TestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(MitSchale, Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(MitSchale, LoeschenNebeneinander, APITransactionTestCase):
     """A weighing in the bowl and deleting the bowl, both orders. Runs in the CI as well."""
 
     serialized_rollback = True

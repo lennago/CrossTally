@@ -11,7 +11,6 @@ new row of the app into the middle of a rename on PostgreSQL.
 
 import sys
 from datetime import datetime
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
@@ -24,23 +23,28 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    LoeschenNebeneinander,
+    abfragen_waehrend,
+    adresse,
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    ort,
+    ware,
+)
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 from .models import (
     Artikel,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
     Ware,
-    Warengruppe,
 )
-from .test_admin_delete import Nebeneinander
 
 
 class DieAppErfaehrtEs(ApiGrundlagen):
@@ -187,7 +191,7 @@ HIER = sys.modules[__name__]
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     """A new row of the app while its product or its location gets a new name, both orders.
 
     The rename runs as a page saves the model, in one transaction. Runs in
@@ -197,23 +201,13 @@ class Gleichzeitig(Nebeneinander, APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        self.ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        theke = ort(bereich, "Thekenfront")
+        self.lager = ort(bereich, "Trockenlager")
+        self.ware = ware("Artikel C")
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel),
             gebinde=self.kasten,

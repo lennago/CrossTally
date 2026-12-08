@@ -31,9 +31,13 @@ from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
 from accounts.session_store import SessionStore
 from accounts.sign_out import sitzungen_beenden
-from accounts.test_passkey import Authenticator
-from accounts.test_sign_out import schluessel, zaehlerin
-from django_project.testing import administrator
+from django_project.testing import (
+    Authenticator,
+    administrator,
+    schluessel,
+    sitzungsschluessel,
+    zaehlerin,
+)
 
 #: The migration that moved the open sessions, for its two functions.
 UMZUG = import_module("accounts.migrations.0003_sitzungen_mit_konto")
@@ -49,10 +53,6 @@ def angemeldet(konto: CustomUser) -> Client:
     browser = Client()
     browser.force_login(konto)
     return browser
-
-
-def sitzungsschluessel(browser: Client) -> str:
-    return browser.cookies[settings.SESSION_COOKIE_NAME].value
 
 
 def zeile(browser: Client) -> Sitzung:

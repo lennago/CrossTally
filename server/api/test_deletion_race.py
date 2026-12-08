@@ -13,10 +13,8 @@ error. Deleting a pack that count positions hang on was one even without a
 second device. The overlap is forced on PostgreSQL in 'GleichzeitigGeloescht'.
 """
 
-import threading
-from decimal import Decimal
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import Client
@@ -25,22 +23,31 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ARTIKEL_WEG, GEBINDE_WEG, ORT_WEG, zahl
-from api.test_closing_race import _bis_jemand_wartet
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    Lauf,
+    abfragen_waehrend,
+    adresse,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    gleichzeitig,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    warengruppe,
+)
 from inventur.models import Zaehlposition
 from katalog.models import (
     Artikel,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 
 def seite_der_ware(client, ware: Ware, loeschen: set[int]):
@@ -152,46 +159,34 @@ class GleichzeitigGeloescht(APITransactionTestCase):
     """A new row of the app and the website deleting its pack, article or location, both orders.
 
     The side that holds the lock first finishes. Each side waits until the
-    other one waits for a lock ('test_closing_race._bis_jemand_wartet'). Runs
+    other one waits for a lock ('django_project.testing.gleichzeitig'). Runs
     in the CI, which tests against PostgreSQL.
     """
 
     serialized_rollback = True
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Ost")
+        self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        self.vitrine = Ort.objects.create(name="Vitrine", bereich=bereich)
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=stueck)
-        kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        theke = bestand.ort(bereich, "Thekenfront")
+        self.lager = bestand.ort(bereich, "Trockenlager")
+        self.vitrine = bestand.ort(bereich, "Vitrine")
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
+        self.ware = bestand.ware("Artikel C", stueck)
+        kasten = gebinde_anlegen(self.ware, "Kasten", 20)
         # Nobody counted on the pallet yet: the product page may delete it.
-        self.palette = Gebinde.objects.create(
-            ware=self.ware, name="Palette", faktor_in_basiseinheit=Decimal("480")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
+        self.palette = gebinde_anlegen(self.ware, "Palette", 480)
+        self.artikel = hausartikel(
+            self.haus, self.ware, "101001", warengruppe=gruppe, name="Artikel C"
         )
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel), gebinde=kasten
         )
         # Expected nowhere: its page may delete it.
-        ware_n = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        self.karton = Gebinde.objects.create(
-            ware=ware_n, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
-        self.ware_n = Hausartikel.objects.create(
-            haus=self.haus, ware=ware_n, warengruppe=gruppe, artikelnummer="101002", name="Ware N"
-        )
+        ware_n = bestand.ware("Ware N", stueck)
+        self.karton = gebinde_anlegen(ware_n, "Karton", 12)
+        self.ware_n = hausartikel(self.haus, ware_n, "101002", warengruppe=gruppe, name="Ware N")
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
         self.inventur.zaehlpositionen_anlegen()
         self.konto = CustomUser.objects.create_user(
@@ -232,44 +227,15 @@ class GleichzeitigGeloescht(APITransactionTestCase):
 
         return schicken
 
-    def gleichzeitig(self, app, website, halt, *, app_zuerst: bool) -> dict:
+    def gleichzeitig(self, app, website, halt, *, app_zuerst: bool) -> Lauf:
         """Runs both in two threads, the first one held while it holds its lock.
 
         The new row is held right before it is written ('Zaehlposition.save'),
         the website where 'halt' names, before it deletes.
         """
-        ziel, name = (Zaehlposition, "save") if app_zuerst else halt
-        gehalten = threading.Event()
-        fertig = {"app": threading.Event(), "website": threading.Event()}
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        warten_auf = fertig["website"] if app_zuerst else fertig["app"]
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("app", app, app_zuerst)),
-                threading.Thread(target=laufen, args=("website", website, not app_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        return ergebnis
+        if app_zuerst:
+            return gleichzeitig(app, website, (Zaehlposition, "save"), namen=("app", "website"))
+        return gleichzeitig(website, app, halt, namen=("website", "app"))
 
     def pruefe_abgelehnt(self, antwort, feld: str, meldung):
         self.assertEqual(antwort.status_code, HTTPStatus.BAD_REQUEST)

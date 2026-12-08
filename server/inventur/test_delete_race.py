@@ -12,7 +12,7 @@ a server error.
 
 SQLite locks nothing. The order of the locks is read off the queries in
 'test_admin_inventory' and 'test_merge_race.ErstGesperrt', the overlap is
-forced here on PostgreSQL with two connections ('test_merge_race.Nebeneinander').
+forced here on PostgreSQL with two connections ('django_project.testing.Nebeneinander').
 """
 
 from http import HTTPStatus
@@ -23,12 +23,15 @@ from django.test import Client
 from django.urls import reverse
 
 from api.serializers import counting
-from api.tests import STICHTAG
-from django_project.testing import administrator, fuehrungskraft
+from django_project.testing import (
+    STICHTAG,
+    MitZaehlung,
+    Nebeneinander,
+    administrator,
+    fuehrungskraft,
+)
 from inventur.admin import InventurAdmin
 from inventur.models import Inventur, Wiegung, Zaehlposition
-from inventur.test_merge_race import Nebeneinander
-from katalog.test_ignore_race import MitZaehlung
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")

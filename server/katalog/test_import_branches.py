@@ -10,23 +10,24 @@ from decimal import Decimal
 import pandas as pd
 from django.test import TestCase
 
-from django_project.testing import inventur_anlegen
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    bestand,
+    gebinde_anlegen,
+    inventur_anlegen,
+    warengruppe,
+)
 
 from .forms import BaseImportFormSet, ImportFormSet
 from .models import (
     GEBINDENAME_LAENGE,
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 from .services import (
     AKTIV,
@@ -57,11 +58,11 @@ def zeile(nummer: str, name: str, gebinde="Karton", anzahl=12.0, einheit="STUECK
 class Grundlage(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.kg = Basiseinheit.objects.get(name="kg")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ost = bestand.haus("Kino Ost")
+        cls.stueck = bestand.einheit()
+        cls.kg = bestand.einheit("KILOGRAMM")
+        cls.gruppe = warengruppe("Warengruppe G")
 
     def plan(self, *zeilen: dict):
         return planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)[0]
@@ -101,16 +102,11 @@ class Grundlage(TestCase):
         return " ".join(formset.forms[zeile].errors.get(feld, []))
 
     def ware(self, name: str, einheit=None, **felder) -> Ware:
-        return Ware.objects.create(name=name, basiseinheit=einheit or self.stueck, **felder)
+        return bestand.ware(name, einheit or self.stueck, **felder)
 
     def hausartikel(self, ware: Ware, nummer: str, name: str, haus=None, **felder) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus or self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=name,
-            **felder,
+        return bestand.hausartikel(
+            haus or self.haus, ware, nummer, name=name, warengruppe=self.gruppe, **felder
         )
 
 
@@ -225,12 +221,8 @@ class AmFormularVorbei(Grundlage):
         """Saving refuses it under the rows' lock. Asked only there, it took the import back."""
         ware = self.ware("Ware N")
         artikel = self.hausartikel(ware, "101001", "Ware N")
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=self.haus)
-        )
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
+        ort = bestand.ort(self.haus, "Thekenfront", "Theke")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=kasten
         )
@@ -336,8 +328,8 @@ class AmFormularVorbei(Grundlage):
         10/2026 the pack was skipped here, and the quantity from the file was lost.
         """
         ware = self.ware("Ware N")
-        Gebinde.objects.create(ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("6"))
-        Gebinde.objects.create(ware=ware, name="Karton 12", faktor_in_basiseinheit=Decimal("10"))
+        gebinde_anlegen(ware, "Karton", 6)
+        gebinde_anlegen(ware, "Karton 12", 10)
         (satz,) = self.plan(zeile("101001", "Artikel X", anzahl=12.0))
         self.assertIsNone(satz.gebinde_von)
 
@@ -362,7 +354,7 @@ class AmFormularVorbei(Grundlage):
         """With the quantity attached it would be too long. PostgreSQL rejected it until 10/2026."""
         ware = self.ware("Ware N")
         lang = "L" * GEBINDENAME_LAENGE
-        Gebinde.objects.create(ware=ware, name=lang, faktor_in_basiseinheit=Decimal("6"))
+        gebinde_anlegen(ware, lang, 6)
         (satz,) = self.plan(zeile("101001", "Artikel X", gebinde=lang, anzahl=12.0))
 
         ausfuehren([als_daten(satz) | {"ware": ware}], self.haus)

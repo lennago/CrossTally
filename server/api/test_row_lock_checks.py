@@ -14,11 +14,11 @@ from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock
 
+from django_project.testing import ApiGrundlagen, adresse
 from inventur.models import GEWOGEN, Wiegung, Zaehlposition
 from katalog.models import Rezepturartikel, Ware
 
 from .serializers import counting as counting_serializers
-from .tests import ApiGrundlagen, adresse
 
 
 class UnterDerSperreDerZeile(ApiGrundlagen):

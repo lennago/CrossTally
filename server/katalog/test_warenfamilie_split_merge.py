@@ -9,9 +9,12 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+)
 
-from .models import Basiseinheit, Dimension, Ware, Warenfamilie
+from .models import Dimension, Warenfamilie
 from .warenfamilie_split_merge import aufteilen, waren_ohne_faktor, zusammenfuehren
 
 
@@ -19,10 +22,10 @@ class Familien(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gramm = Basiseinheit.objects.get(name="g")
-        cls.kilo = Basiseinheit.objects.get(name="kg")
-        cls.liter = Basiseinheit.objects.get(name="Liter")
+        cls.stueck = bestand.einheit()
+        cls.gramm = bestand.einheit("GRAMM")
+        cls.kilo = bestand.einheit("KILOGRAMM")
+        cls.liter = bestand.einheit("LITER")
 
         # Warenfamilie N: portions in pieces, loose goods in kg. A kilogram
         # of the loose goods is seven portions.
@@ -33,7 +36,7 @@ class Familien(AngemeldeteSeiten):
 
     @staticmethod
     def ware(name, einheit, familie=None, umrechnungen=None):
-        satz = Ware.objects.create(name=name, basiseinheit=einheit, warenfamilie=familie)
+        satz = bestand.ware(name, einheit, warenfamilie=familie)
         if umrechnungen:
             satz.umrechnungen_setzen(
                 {dimension: Decimal(wert) for dimension, wert in umrechnungen.items()}
@@ -88,7 +91,9 @@ class Aufteilen(Familien):
         )
         self.assertRedirects(antwort, self.nachos.get_absolute_url())
         self.lose.refresh_from_db()
-        self.assertEqual(self.lose.warenfamilie.name, "Lose Ware")
+        familie = self.lose.warenfamilie
+        assert familie is not None
+        self.assertEqual(familie.name, "Lose Ware")
 
     def test_namen_muessen_frei_und_verschieden_sein(self):
         Warenfamilie.objects.create(name="Warenfamilie E")

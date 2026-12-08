@@ -8,11 +8,10 @@ and even then both answers read the stored count before either wrote it:
 both got a token pair. Now the first answer deletes the row of its question
 ('Passkeyfrage'), and the second finds none. The first side is held until
 the other one waits for a lock or is done
-('api.test_closing_race._bis_jemand_wartet'). Runs in the CI, which tests
+('django_project.testing.gleichzeitig'). Runs in the CI, which tests
 against PostgreSQL.
 """
 
-import threading
 from http import HTTPStatus
 from unittest import mock, skipUnless
 
@@ -22,11 +21,8 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from accounts import passkey as website_passkey
 from accounts.passkey import user_handle
-from accounts.test_sign_out_race import MitEchtemSchluessel, Nebeneinander
 from api import passkey as api_passkey
-from api.test_closing_race import _bis_jemand_wartet
-
-from .tests import adresse
+from django_project.testing import KontenNebeneinander, MitEchtemSchluessel, Wettlauf, adresse
 
 
 def anmelden(koerper: dict):
@@ -36,7 +32,7 @@ def anmelden(koerper: dict):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class ZweiAntwortenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
+class ZweiAntwortenGleichzeitig(MitEchtemSchluessel, KontenNebeneinander):
     """The phone answers, and a copy of its request arrives beside it."""
 
     def setUp(self):
@@ -87,36 +83,17 @@ class ZweiAntwortenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
         """
         koerper = self.ohne_zaehler()
         echt = api_passkey.frage_beantworten
-        gehalten, fertig = threading.Event(), threading.Event()
-        ergebnis: dict = {}
+        wettlauf = Wettlauf()
 
         def offen_gehalten(challenge: bytes) -> bool:
-            if gehalten.is_set():
+            if wettlauf.gehalten:
                 return echt(challenge)
             with transaction.atomic():
                 beantwortet = echt(challenge)
-                gehalten.set()
-                _bis_jemand_wartet(fertig)
+                wettlauf.anhalten()
             return beantwortet
 
-        def laufen(seite: str) -> None:
-            if seite == "danach":
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = anmelden(koerper)
-            finally:
-                if seite == "danach":
-                    fertig.set()
-                connection.close()
-
         with mock.patch.object(api_passkey, "frage_beantworten", side_effect=offen_gehalten):
-            faeden = [
-                threading.Thread(target=laufen, args=(seite,)) for seite in ("zuerst", "danach")
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
+            ergebnis = wettlauf.laufen(lambda: anmelden(koerper), lambda: anmelden(koerper))
 
-        self.assertTrue(gehalten.is_set(), "ohne Halt prüft der Test nichts")
         self.pruefe_einmal(ergebnis)

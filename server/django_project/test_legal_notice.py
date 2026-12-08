@@ -11,10 +11,8 @@ from django.urls import reverse
 
 from accounts.models import CustomUser, Sprache
 from api.serializers import IchSerializer
-from django_project.testing import administrator
+from django_project.testing import administrator, betreiber
 from organisation.models import Erscheinungsbild
-
-from .test_privacy import betreiber
 
 TEXT = "## Angaben\n\nBeispiel GmbH\n\n- Musterweg 1, 10101 Musterstadt\n- <post@example.org>"
 

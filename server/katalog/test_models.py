@@ -19,8 +19,18 @@ from django.db.models import ProtectedError
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone, translation
 
-from django_project.testing import bereich, inventur_anlegen, jahresinventur, monatsinventur
-from organisation.models import Haus, Ort
+from django_project.testing import (
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+    ort,
+    ware,
+    warengruppe,
+)
 
 from .models import (
     OHNE_WARENGRUPPE,
@@ -45,28 +55,6 @@ from .models import (
     menge_mit_vorzeichen,
     portion_abgekuerzt,
 )
-
-
-def einheit(name: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(name=name)
-
-
-def ware(name: str, einheitenname: str = "Stück(e)", umrechnungen=None, **abweichend) -> Ware:
-    """A product, with 'umrechnungen' as its factors per foreign dimension."""
-    satz = Ware.objects.create(name=name, basiseinheit=einheit(einheitenname), **abweichend)
-    if umrechnungen:
-        satz.umrechnungen_setzen(umrechnungen)
-    return satz
-
-
-def hausartikel(haus: Haus, ware: Ware, nummer="101001", **abweichend):
-    vorgaben = {
-        "name": ware.name,
-        "warengruppe": Warengruppe.objects.get_or_create(name="Warengruppe G")[0],
-    }
-    return Hausartikel.objects.create(
-        haus=haus, ware=ware, artikelnummer=nummer, **(vorgaben | abweichend)
-    )
 
 
 class MengeKurzTests(SimpleTestCase):
@@ -115,8 +103,8 @@ class BasiseinheitTests(TestCase):
         The name stays the key. It is no longer displayed, but every existing
         backup addresses the unit by it.
         """
-        self.assertEqual(einheit("kg").natural_key(), ("kg",))
-        self.assertEqual(Basiseinheit.objects.get_by_natural_key("kg"), einheit("kg"))
+        self.assertEqual(einheit("KILOGRAMM").natural_key(), ("kg",))
+        self.assertEqual(Basiseinheit.objects.get_by_natural_key("kg"), einheit("KILOGRAMM"))
 
     def test_jede_einheit_hat_ihre_kennung(self):
         """The id is language-independent. The import matches against it."""
@@ -155,7 +143,7 @@ class BasiseinheitTests(TestCase):
 
     def test_hinter_einer_zahl_steht_die_portion_in_der_mehrzahl(self):
         """Only exactly one portion is singular. The short forms fit behind every number."""
-        portion = einheit("Portion")
+        portion = einheit("PORTION")
         faelle = (
             # Quantity, German, English
             ("130", "130 Portionen", "130 portions"),
@@ -172,12 +160,12 @@ class BasiseinheitTests(TestCase):
                     self.assertEqual(portion.mit_menge(Decimal(menge)), englisch)
         with translation.override("de"):
             self.assertEqual(portion.mit_menge(Decimal("3"), menge_mit_vorzeichen), "+3 Portionen")
-            self.assertEqual(einheit("Stück(e)").mit_menge(Decimal("130")), "130 Stk.")
-            self.assertEqual(einheit("kg").mit_menge(Decimal("1")), "1 kg")
+            self.assertEqual(einheit().mit_menge(Decimal("130")), "130 Stk.")
+            self.assertEqual(einheit("KILOGRAMM").mit_menge(Decimal("1")), "1 kg")
 
     def test_auf_dem_papier_ist_die_portion_kurz(self):
         """In a PDF it stands like "Stk." behind every number, one portion or a hundred."""
-        portion = einheit("Portion")
+        portion = einheit("PORTION")
         faelle = (
             # Quantity, German, English
             ("130", "130 Port.", "130 port."),
@@ -193,7 +181,7 @@ class BasiseinheitTests(TestCase):
                         self.assertEqual(portion.mit_menge(Decimal(menge)), englisch)
             with translation.override("de"):
                 self.assertEqual(portion.mit_menge(Decimal("3"), menge_mit_vorzeichen), "+3 Port.")
-                self.assertEqual(einheit("Stück(e)").mit_menge(Decimal("130")), "130 Stk.")
+                self.assertEqual(einheit().mit_menge(Decimal("130")), "130 Stk.")
         # After the block the screen has the whole word again.
         with translation.override("de"):
             self.assertEqual(portion.mit_menge(Decimal("130")), "130 Portionen")
@@ -205,12 +193,8 @@ class FestesGebindeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.cola = ware("Artikel C 0,33")
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.flasche = Gebinde.objects.create(
-            ware=cls.cola, name="Flasche(n)", faktor_in_basiseinheit=Decimal("1")
-        )
+        cls.kasten = gebinde_anlegen(cls.cola, "Kasten", 20)
+        cls.flasche = gebinde_anlegen(cls.cola, "Flasche(n)")
 
     def test_anzahl_mal_faktor(self):
         faelle = (
@@ -352,23 +336,17 @@ class GebinderegelnTests(TestCase):
         cls.nachos = ware("Artikel N", "kg")
 
     def test_name_je_ware_eindeutig(self):
-        Gebinde.objects.create(ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        gebinde_anlegen(self.cola, "Kasten", 20)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Gebinde.objects.create(
-                ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("6")
-            )
+            gebinde_anlegen(self.cola, "Kasten", 6)
 
     def test_gleicher_name_bei_anderer_ware_geht(self):
-        Gebinde.objects.create(ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
-        Gebinde.objects.create(
-            ware=ware("Artikel F 0,33"),
-            name="Kasten",
-            faktor_in_basiseinheit=Decimal("20"),
-        )
+        gebinde_anlegen(self.cola, "Kasten", 20)
+        gebinde_anlegen(ware("Artikel F 0,33"), "Kasten", 20)
 
     def test_menge_je_ware_nur_einmal(self):
         """A "Kasten" and a "Kiste" of 20 each could not be told apart when counting."""
-        Gebinde.objects.create(ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        gebinde_anlegen(self.cola, "Kasten", 20)
         doppelt = Gebinde(ware=self.cola, name="Kiste", faktor_in_basiseinheit=Decimal("20"))
         with self.assertRaises(ValidationError) as fehler:
             doppelt.full_clean()
@@ -377,10 +355,10 @@ class GebinderegelnTests(TestCase):
     def test_abwiegen_geht_in_jeder_einheit(self):
         """The scale delivers grams. The rest is done by the conversion into grams."""
         self.cola.umrechnungen_setzen({Dimension.MASSE: Decimal("4.5")})
-        for ware in (self.cola, self.nachos):
-            with self.subTest(ware=ware.name):
-                ware.abwiegbar = True
-                ware.full_clean()
+        for satz in (self.cola, self.nachos):
+            with self.subTest(ware=satz.name):
+                satz.abwiegbar = True
+                satz.full_clean()
 
     def test_eigene_dimension_hat_keinen_faktor(self):
         """A gram weighs a gram, anything else would be a calculation error."""
@@ -410,15 +388,13 @@ class KonkretTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
         cls.cola = ware("Artikel C 0,33")
         cls.artikel = hausartikel(cls.haus, cls.cola)
         cls.rezepturartikel = Rezepturartikel.objects.create(
-            name="Portion N", basiseinheit=einheit("Stück(e)")
+            name="Portion N", basiseinheit=einheit()
         )
-        cls.gebinde = Gebinde.objects.create(
-            ware=cls.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        cls.gebinde = gebinde_anlegen(cls.cola, "Kasten", 20)
 
     def test_artikel_findet_seine_auspraegung(self):
         kern = Artikel.objects.get(pk=self.artikel.pk)
@@ -446,7 +422,7 @@ class KonkretTests(TestCase):
         self.cola.save()
         self.assertTrue(Hausartikel.objects.get(pk=self.artikel.pk).abwiegbare_ware)
         self.assertTrue(Artikel.objects.get(pk=self.artikel.pk).abwiegbare_ware)
-        gewogen = Rezepturartikel.objects.create(name="Portion M", basiseinheit=einheit("g"))
+        gewogen = Rezepturartikel.objects.create(name="Portion M", basiseinheit=einheit("GRAMM"))
         self.assertTrue(gewogen.wird_gewogen)
         self.assertFalse(Artikel.objects.get(pk=gewogen.pk).abwiegbare_ware)
         self.assertFalse(Artikel.objects.create(name="Verwaister Kern").abwiegbare_ware)
@@ -455,7 +431,7 @@ class KonkretTests(TestCase):
 class HausartikelTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
         cls.cola = ware("Artikel C 0,33")
 
     def hausartikel_mit_nummer(self, nummer: str) -> Hausartikel:
@@ -504,7 +480,7 @@ class HausartikelTests(TestCase):
 
     def test_dieselbe_nummer_in_zwei_haeusern(self):
         hausartikel(self.haus, self.cola)
-        hausartikel(Haus.objects.create(name="Kino Süd"), self.cola)
+        hausartikel(bestand.haus("Kino Süd"), self.cola)
         self.assertEqual(Hausartikel.objects.filter(artikelnummer="101001").count(), 2)
 
     def test_das_datum_folgt_dem_status(self):
@@ -592,12 +568,10 @@ class AusscheidenTests(TestCase):
     @classmethod
     def setUpTestData(cls):
 
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ort = ort(cls.haus, "Theke")
         cls.cola = ware("Artikel C 0,33")
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.cola, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-        )
+        cls.kasten = gebinde_anlegen(cls.cola, "Kasten", 24)
         cls.inventur = inventur_anlegen(cls.haus, stichtag="2026-09-30")
 
     def setUp(self):
@@ -651,7 +625,7 @@ class AusscheidenTests(TestCase):
 
     def test_die_familie_der_ware_bestimmt_ignoriert_in_beide_richtungen(self):
         """Applies in every house that carries the product. Artikel P is nowhere a product."""
-        anderes = hausartikel(Haus.objects.create(name="Kino Süd"), self.cola)
+        anderes = hausartikel(bestand.haus("Kino Süd"), self.cola)
         self.cola.warenfamilie = Warenfamilie.nicht_zaehlbar()
         self.cola.full_clean()
         self.cola.save()
@@ -723,7 +697,7 @@ class NichtZaehlbarTests(TestCase):
         self.assertIsNone(ware("Posten S", "Liter").nicht_summierbar_in(kein))
 
     def test_gehoert_in_keine_rezeptur(self):
-        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit())
         with self.assertRaises(ValidationError):
             Rezepturkomponente(
                 rezepturartikel=portion,
@@ -737,8 +711,8 @@ class WarenstatusTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.kino_nord = Haus.objects.create(name="Kino Nord")
-        cls.kino_sued = Haus.objects.create(name="Kino Süd")
+        cls.kino_nord = bestand.haus("Kino Nord")
+        cls.kino_sued = bestand.haus("Kino Süd")
 
     def setUp(self):
         self.cola = ware("Artikel C 0,33")
@@ -764,9 +738,7 @@ class WarenstatusTests(TestCase):
         self.assertEqual(ware("Neu").warenstatus, Artikelstatus.AKTIV)
 
     def test_einstellen_trifft_alle_haeuser(self):
-        Erwartung.objects.create(
-            ort=Ort.objects.create(name="Theke", bereich=bereich(self.kino_sued)), artikel=self.dort
-        )
+        Erwartung.objects.create(ort=ort(self.kino_sued, "Theke"), artikel=self.dort)
         self.cola.status_setzen(Artikelstatus.EINGESTELLT)
         for artikel in (self.hier, self.dort):
             artikel.refresh_from_db()
@@ -806,7 +778,7 @@ class ZaehlpflichtTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
         cls.monatlich = hausartikel(cls.haus, ware("Artikel C 0,33"))
         cls.jaehrlich = hausartikel(
             cls.haus, ware("Ware D"), nummer="101002", inventurart=jahresinventur()
@@ -816,7 +788,7 @@ class ZaehlpflichtTests(TestCase):
 
     def test_art_und_haus(self):
         """An article is due where its type is counted, and only in its own house."""
-        fremd = Haus.objects.create(name="Kino Süd")
+        fremd = bestand.haus("Kino Süd")
         faelle = (
             ("Monatsware im Monat", self.monatlich, self.monat, self.haus.pk, True),
             ("Monatsware mit allen Arten", self.monatlich, self.alle, self.haus.pk, True),
@@ -842,12 +814,10 @@ class RezepturartikelTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
         cls.karton = ware("Posten N")
         cls.nachos = ware("Artikel N", "kg")
-        cls.portion = Rezepturartikel.objects.create(
-            name="Portion N", basiseinheit=einheit("Stück(e)")
-        )
+        cls.portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.portion, ware=cls.karton, menge_in_basiseinheit=Decimal("1")
         )
@@ -858,7 +828,7 @@ class RezepturartikelTests(TestCase):
         )
 
     def test_wird_in_stueck_gezaehlt(self):
-        self.assertEqual(self.portion.basiseinheit, einheit("Stück(e)"))
+        self.assertEqual(self.portion.basiseinheit, einheit())
 
     def test_verfuegbar_nur_wenn_jede_komponente_da_ist(self):
         self.assertFalse(self.portion.verfuegbar_in(self.haus.pk))
@@ -868,14 +838,14 @@ class RezepturartikelTests(TestCase):
         self.assertTrue(self.portion.verfuegbar_in(self.haus.pk))
 
     def test_alle_haeuser_auf_einmal_wie_je_haus(self):
-        zweites = Haus.objects.create(name="Kino Süd")
+        zweites = bestand.haus("Kino Süd")
         hausartikel(self.haus, self.karton)
         hausartikel(self.haus, self.nachos, nummer="101002")
         hausartikel(zweites, self.karton, nummer="101003")
         self.assertEqual(self.portion.verfuegbar_in_haeusern(), {self.haus.pk})
         hausartikel(zweites, self.nachos, nummer="101004").deaktivieren()
         self.assertEqual(self.portion.verfuegbar_in_haeusern(), {self.haus.pk})
-        leer = Rezepturartikel.objects.create(name="Leer", basiseinheit=einheit("Stück(e)"))
+        leer = Rezepturartikel.objects.create(name="Leer", basiseinheit=einheit())
         self.assertEqual(leer.verfuegbar_in_haeusern(), set())
 
     def test_inaktive_komponente_zaehlt_nicht(self):
@@ -885,7 +855,7 @@ class RezepturartikelTests(TestCase):
         self.assertFalse(self.portion.verfuegbar_in(self.haus.pk))
 
     def test_ohne_rezeptur_nicht_verfuegbar(self):
-        leer = Rezepturartikel.objects.create(name="Leer", basiseinheit=einheit("Stück(e)"))
+        leer = Rezepturartikel.objects.create(name="Leer", basiseinheit=einheit())
         self.assertFalse(leer.verfuegbar_in(self.haus.pk))
         self.assertFalse(leer.aufloesbar_in(self.haus.pk))
 
@@ -911,7 +881,7 @@ class RezepturartikelTests(TestCase):
         self.assertFalse(self.portion.umfang_passt(monat, self.haus.pk))
         self.assertTrue(self.portion.umfang_passt(jahr, self.haus.pk))
         # A house that carries none of them has nothing due.
-        self.assertFalse(self.portion.umfang_passt(jahr, Haus.objects.create(name="Kino Süd").pk))
+        self.assertFalse(self.portion.umfang_passt(jahr, bestand.haus("Kino Süd").pk))
 
     def test_zaehlpflicht_folgt_den_komponenten(self):
         """Due as soon as one ingredient is, and only where every one is available."""
@@ -931,7 +901,7 @@ class RezepturartikelTests(TestCase):
 
     def test_name_nur_einmal(self):
         with self.assertRaises(ValidationError):
-            Rezepturartikel(name="Portion N", basiseinheit=einheit("Stück(e)")).full_clean()
+            Rezepturartikel(name="Portion N", basiseinheit=einheit()).full_clean()
 
     def test_komponente_je_ware_nur_einmal(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -966,12 +936,14 @@ class GewogenerRezepturartikelTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
         cls.erdnuesse = ware("Ware E", "g")
         cls.cashews = ware("Posten C", "g")
         cls.eimer = Behaelter.objects.create(name="Eimer", tara=Decimal("300"))
 
-        cls.mischung = Rezepturartikel.objects.create(name="Mischung N", basiseinheit=einheit("g"))
+        cls.mischung = Rezepturartikel.objects.create(
+            name="Mischung N", basiseinheit=einheit("GRAMM")
+        )
         cls.mischung.behaelter.set([cls.eimer])
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.mischung,
@@ -988,7 +960,7 @@ class GewogenerRezepturartikelTests(TestCase):
         self.assertTrue(self.mischung.wird_gewogen)
 
     def test_stueck_heisst_abzaehlen(self):
-        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit())
         self.assertFalse(portion.wird_gewogen)
         self.assertEqual(portion.in_basiseinheit(Decimal("7")), Decimal("7"))
 
@@ -1020,7 +992,7 @@ class GewogenerRezepturartikelTests(TestCase):
         self.assertEqual(self.mischung.mengen_je_ware(Decimal("1000"))[dip], Decimal("0.6000"))
 
     def test_behaelter_nur_beim_wiegen(self):
-        self.mischung.basiseinheit = einheit("Stück(e)")
+        self.mischung.basiseinheit = einheit()
         with self.assertRaises(ValidationError):
             self.mischung.full_clean()
 
@@ -1041,8 +1013,8 @@ class AbgeleiteterAktivZustandTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
         cls.cola = ware("Artikel C 0,33")
         cls.artikel = hausartikel(cls.haus, cls.cola, warengruppe=cls.gruppe)
 
@@ -1055,7 +1027,7 @@ class AbgeleiteterAktivZustandTests(TestCase):
         self.assertFalse(Ware.objects.get(pk=self.cola.pk).aktiv)
 
     def test_ohne_artikel_inaktiv(self):
-        self.assertFalse(Warengruppe.objects.create(name="Leer").aktiv)
+        self.assertFalse(warengruppe("Leer").aktiv)
         self.assertFalse(ware("Nie geführt").aktiv)
 
     def test_deaktivieren_setzt_alle_artikel(self):
@@ -1069,7 +1041,7 @@ class AbgeleiteterAktivZustandTests(TestCase):
         self.assertEqual(self.gruppe.deaktivieren(), 0)
 
     def test_haeuser_der_warengruppe(self):
-        kino_sued = Haus.objects.create(name="Kino Süd")
+        kino_sued = bestand.haus("Kino Süd")
         hausartikel(kino_sued, self.cola, warengruppe=self.gruppe)
         self.assertEqual([haus.name for haus in self.gruppe.haeuser], ["Kino Nord", "Kino Süd"])
 
@@ -1079,8 +1051,8 @@ class WarengruppeArtTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe U")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe U")
         cls.eine = ware("Ware G")
         cls.andere = ware("Artikel L")
         hausartikel(cls.haus, cls.eine, warengruppe=cls.gruppe)
@@ -1117,15 +1089,13 @@ class SortierungTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ort = ort(cls.haus, "Theke")
         cls.cola = ware("Artikel C 0,33")
 
     def gebinde(self, *namen):
         return [
-            Gebinde.objects.create(
-                ware=self.cola, name=name, faktor_in_basiseinheit=Decimal(stelle + 1)
-            )
+            gebinde_anlegen(self.cola, name, Decimal(stelle + 1))
             for stelle, name in enumerate(namen)
         ]
 
@@ -1194,14 +1164,12 @@ class ErwartungTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.fremd = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
+        cls.haus = bestand.haus("Kino Nord")
+        cls.fremd = bestand.haus("Kino Süd")
+        cls.ort = ort(cls.haus, "Theke")
         cls.cola = ware("Artikel C 0,33")
         cls.artikel = hausartikel(cls.haus, cls.cola)
-        cls.gebinde = Gebinde.objects.create(
-            ware=cls.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        cls.gebinde = gebinde_anlegen(cls.cola, "Kasten", 20)
 
     def test_artikel_je_ort_nur_einmal(self):
         Erwartung.objects.create(ort=self.ort, artikel=self.artikel)
@@ -1209,12 +1177,12 @@ class ErwartungTests(TestCase):
             Erwartung.objects.create(ort=self.ort, artikel=self.artikel)
 
     def test_artikel_muss_zum_haus_passen(self):
-        fremder_ort = Ort.objects.create(name="Theke", bereich=bereich(self.fremd))
+        fremder_ort = ort(self.fremd, "Theke")
         with self.assertRaises(ValidationError):
             Erwartung(ort=fremder_ort, artikel=self.artikel).full_clean()
 
     def test_rezepturartikel_muss_sich_aufloesen_lassen(self):
-        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=portion,
             ware=ware("Artikel N", "kg"),
@@ -1225,16 +1193,12 @@ class ErwartungTests(TestCase):
 
     def test_vorgabe_muss_zum_artikel_gehoeren(self):
         erwartung = Erwartung.objects.create(ort=self.ort, artikel=self.artikel)
-        fremdes = Gebinde.objects.create(
-            ware=ware("Artikel F 0,33"),
-            name="Kasten",
-            faktor_in_basiseinheit=Decimal("20"),
-        )
+        fremdes = gebinde_anlegen(ware("Artikel F 0,33"), "Kasten", 20)
         with self.assertRaises(ValidationError):
             ErwartungGebinde(erwartung=erwartung, gebinde=fremdes).full_clean()
 
     def test_rezepturartikel_haben_keine_vorgaben(self):
-        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.cola, menge_in_basiseinheit=Decimal("1")
         )
@@ -1243,9 +1207,7 @@ class ErwartungTests(TestCase):
             ErwartungGebinde(erwartung=erwartung, gebinde=self.gebinde).full_clean()
 
     def test_vorgaben_folgen_der_reihenfolge_der_gebinde(self):
-        zweites = Gebinde.objects.create(
-            ware=self.cola, name="Flasche(n)", faktor_in_basiseinheit=Decimal("1")
-        )
+        zweites = gebinde_anlegen(self.cola, "Flasche(n)")
         erwartung = Erwartung.objects.create(ort=self.ort, artikel=self.artikel)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=zweites)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=self.gebinde)
@@ -1261,9 +1223,9 @@ class SchutzUndKaskadenTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ort = ort(cls.haus, "Theke")
+        cls.gruppe = warengruppe("Warengruppe G")
         cls.cola = ware("Artikel C 0,33")
         cls.artikel = hausartikel(cls.haus, cls.cola, warengruppe=cls.gruppe)
 
@@ -1281,7 +1243,7 @@ class SchutzUndKaskadenTests(TestCase):
 
     def test_ware_loeschen_nimmt_ihre_gebinde_mit(self):
         frei = ware("Ungenutzt")
-        Gebinde.objects.create(ware=frei, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        gebinde_anlegen(frei, "Kasten", 20)
         frei.delete()
         self.assertEqual(Gebinde.objects.filter(ware_id=frei.pk).count(), 0)
 
@@ -1296,7 +1258,7 @@ class SchutzUndKaskadenTests(TestCase):
         self.assertEqual(Erwartung.objects.count(), 0)
 
     def test_rezepturartikel_loeschen_nimmt_die_rezeptur_mit(self):
-        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.cola, menge_in_basiseinheit=Decimal("1")
         )
@@ -1328,13 +1290,13 @@ class StammdatenSprechenDieSpracheDesKontosTests(TestCase):
             self.assertEqual(str(behaelter.anzeigename), "No container (scale tared)")
 
     def test_ohne_warengruppe(self):
-        gruppe = Warengruppe.objects.create(name=OHNE_WARENGRUPPE)
+        gruppe = warengruppe(OHNE_WARENGRUPPE)
         with translation.override("en"):
             self.assertEqual(str(gruppe.anzeigename), "No article group")
 
     def test_jede_andere_bleibt_wie_sie_eingetragen_ist(self):
         """Product groups come from the inventory management system, families are maintained."""
-        gruppe = Warengruppe.objects.create(name="201 VK - Getränke")
+        gruppe = warengruppe("201 VK - Getränke")
         familie = Warenfamilie.objects.create(name="Limonaden", beschreibung="Sprudelndes.")
         behaelter = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         with translation.override("en"):
@@ -1361,31 +1323,19 @@ class EinzelstueckTests(TestCase):
         cls.sirup = ware("Artikel S", "Liter")
 
     def test_anzeigename_kommt_aus_der_sprache(self):
-        einzeln = Gebinde.objects.create(
-            ware=self.cola,
-            name="Einzeln",
-            ist_einzeln=True,
-            faktor_in_basiseinheit=Decimal("1"),
-        )
+        einzeln = gebinde_anlegen(self.cola, "Einzeln", ist_einzeln=True)
         self.assertEqual(einzeln.anzeigename, "Einzeln")
         with translation.override("en"):
             self.assertEqual(str(einzeln.anzeigename), "Single")
 
     def test_jeder_andere_name_bleibt_wie_er_eingetragen_ist(self):
-        kasten = Gebinde.objects.create(
-            ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(self.cola, "Kasten", 20)
         with translation.override("en"):
             self.assertEqual(kasten.anzeigename, "Kasten")
 
     def test_die_datenbank_laesst_nur_genau_eines_zu(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Gebinde.objects.create(
-                ware=self.cola,
-                name="Sixpack",
-                ist_einzeln=True,
-                faktor_in_basiseinheit=Decimal("6"),
-            )
+            gebinde_anlegen(self.cola, "Sixpack", 6, ist_einzeln=True)
 
     def test_es_gibt_es_nur_bei_stueckware(self):
         """A litre in a bottle is a pack and not a single piece."""
@@ -1401,14 +1351,14 @@ class EinzelstueckTests(TestCase):
 
     def test_die_kernregel_kennt_nur_stueck_und_genau_eines(self):
         stueck, liter = self.cola.basiseinheit, self.sirup.basiseinheit
-        for menge, einheit, erwartet in (
+        for menge, basis, erwartet in (
             (Decimal("1"), stueck, True),
             (Decimal("1.000"), stueck, True),
             (Decimal("6"), stueck, False),
             (Decimal("1"), liter, False),
         ):
-            with self.subTest(menge=menge, einheit=einheit.name):
-                self.assertEqual(Gebinde.kann_einzeln_sein(menge, einheit), erwartet)
+            with self.subTest(menge=menge, einheit=basis.name):
+                self.assertEqual(Gebinde.kann_einzeln_sein(menge, basis), erwartet)
 
 
 class GebindemengeEindeutigTests(TestCase):
@@ -1420,13 +1370,11 @@ class GebindemengeEindeutigTests(TestCase):
 
     def setUp(self):
         self.cola = ware("Artikel C 0,33")
-        Gebinde.objects.create(ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        gebinde_anlegen(self.cola, "Kasten", 20)
 
     def test_gleiche_menge_wird_von_der_datenbank_abgewiesen(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Gebinde.objects.create(
-                ware=self.cola, name="Kiste", faktor_in_basiseinheit=Decimal("20")
-            )
+            gebinde_anlegen(self.cola, "Kiste", 20)
 
     def test_clean_nennt_den_namen_der_die_menge_belegt(self):
         doppelt = Gebinde(ware=self.cola, name="Kiste", faktor_in_basiseinheit=Decimal("20"))
@@ -1435,15 +1383,11 @@ class GebindemengeEindeutigTests(TestCase):
         self.assertIn("„Kasten“", str(fehler.exception))
 
     def test_andere_menge_geht(self):
-        Gebinde.objects.create(ware=self.cola, name="Einzeln", faktor_in_basiseinheit=Decimal("1"))
+        gebinde_anlegen(self.cola, "Einzeln")
         self.assertEqual(self.cola.gebinde.count(), 2)
 
     def test_dieselbe_menge_bei_anderer_ware_geht(self):
-        Gebinde.objects.create(
-            ware=ware("Artikel F 0,33"),
-            name="Kasten",
-            faktor_in_basiseinheit=Decimal("20"),
-        )
+        gebinde_anlegen(ware("Artikel F 0,33"), "Kasten", 20)
         self.assertEqual(Gebinde.objects.filter(faktor_in_basiseinheit=20).count(), 2)
 
     def test_das_eigene_bleibt_bearbeitbar(self):
@@ -1458,17 +1402,9 @@ class KonkreteAuspraegung(TestCase):
     """'konkret()' is the path from the core table to the concrete form, and it is cheap."""
 
     def test_gibt_die_auspraegung_zurueck(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="1",
-            name="Artikel C Haussatz",
-        )
+        haus = bestand.haus("Kino Ost")
+        ware = bestand.ware("Artikel C")
+        artikel = hausartikel(haus, ware, "1", name="Artikel C Haussatz")
         kern = Artikel.objects.get(pk=artikel.pk)
 
         self.assertEqual(kern.konkret(), artikel)
@@ -1477,17 +1413,11 @@ class KonkreteAuspraegung(TestCase):
 
     def test_auf_einer_auspraegung_kostet_es_keine_abfrage(self):
         """Otherwise it would be a hundred queries in a list with a hundred rows."""
-        haus = Haus.objects.create(name="Kino Süd")
-        ware = Ware.objects.create(
-            name="Artikel F", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
+        haus = bestand.haus("Kino Süd")
+        ware = bestand.ware("Artikel F")
         artikel = Hausartikel.objects.select_related("ware").get(
-            pk=Hausartikel.objects.create(
-                haus=haus,
-                ware=ware,
-                warengruppe=Warengruppe.objects.create(name="Warengruppe L"),
-                artikelnummer="2",
-                name="Artikel F",
+            pk=hausartikel(
+                haus, ware, "2", warengruppe=warengruppe("Warengruppe L"), name="Artikel F"
             ).pk
         )
 
@@ -1511,7 +1441,7 @@ class AnteiligeRezepturTests(TestCase):
         cls.sirup_a = ware("Sirup A", "Liter", {Dimension.MASSE: Decimal("1250")})
         cls.sirup_b = ware("Sirup B", "Liter", {Dimension.MASSE: Decimal("1000")})
         cls.mischung = Rezepturartikel.objects.create(
-            name="Sirupmischung", basiseinheit=einheit("g"), anteilig=True
+            name="Sirupmischung", basiseinheit=einheit("GRAMM"), anteilig=True
         )
         for satz, anteil in ((cls.sirup_a, "60"), (cls.sirup_b, "40")):
             Rezepturkomponente.objects.create(
@@ -1565,7 +1495,7 @@ class AnteiligeRezepturTests(TestCase):
         self.assertIn("98,5 %, nicht 100 %", str(fehler.exception))
 
     def test_anteile_gibt_es_nur_beim_wiegen(self):
-        portion = Rezepturartikel(name="Portion P", basiseinheit=einheit("Stück(e)"), anteilig=True)
+        portion = Rezepturartikel(name="Portion P", basiseinheit=einheit(), anteilig=True)
         with self.assertRaises(ValidationError) as fehler:
             portion.full_clean()
         self.assertIn("anteilig", fehler.exception.message_dict)
@@ -1583,14 +1513,14 @@ class KurzformDerEinheit(TestCase):
     """
 
     def test_folgt_der_sprache(self):
-        stueck = Basiseinheit.objects.get(kennung=Einheitenkennung.STUECK)
+        stueck = einheit()
         with translation.override("de"):
             self.assertEqual(stueck.kurz, "Stk.")
         with translation.override("en"):
             self.assertEqual(stueck.kurz, "pcs")
 
     def test_fragt_django_nicht_je_aufruf(self):
-        stueck = Basiseinheit.objects.get(kennung=Einheitenkennung.STUECK)
+        stueck = einheit()
         with mock.patch.object(Basiseinheit, "get_kennung_display") as django:
             self.assertEqual(stueck.kurz, stueck.kurz)
         django.assert_not_called()

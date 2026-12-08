@@ -9,9 +9,8 @@ saving step has read the stored state under the account's lock. Runs in the
 CI, which tests against PostgreSQL.
 """
 
-import threading
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.contrib.auth.hashers import make_password
 from django.db import connection
@@ -19,12 +18,17 @@ from django.test import Client, TransactionTestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from api.test_closing_race import _bis_jemand_wartet
-from django_project.testing import administrator
+from django_project.testing import (
+    Lauf,
+    administrator,
+    formular,
+    gleichzeitig,
+    konto_anlegen,
+    verwaltungsformular,
+)
 
 from .forms import RollenbeschriftungMixin
 from .notification import Kontostand
-from .test_notification import formular, konto_anlegen, verwaltungsformular
 
 NEU = "ganz-anderes-Passwort-47"
 
@@ -37,54 +41,12 @@ class NebenDerAenderung(TransactionTestCase):
         self.nele = konto_anlegen()
         self.chef = administrator(email="chef@example.com")
 
-    def gleichzeitig(self, zuerst, danach, halt, *, nach_dem_aufruf: bool = False) -> dict:
+    def gleichzeitig(self, zuerst, danach, halt, *, nach_dem_aufruf: bool = False) -> Lauf:
         """Runs 'zuerst' until it reaches 'halt', then 'danach' beside it.
 
-        'zuerst' goes on once 'danach' waits for a lock or is done. A server
-        error comes back as the answer ('raise_request_exception=False').
+        A server error comes back as the answer ('raise_request_exception=False').
         """
-        ziel, name = halt
-        echt = getattr(ziel, name)
-        gehalten = threading.Event()
-        fertig = threading.Event()
-        ergebnis: dict = {}
-
-        def halten(*args, **kwargs):
-            if gehalten.is_set():
-                return echt(*args, **kwargs)
-            gehalten.set()
-            if not nach_dem_aufruf:
-                _bis_jemand_wartet(fertig)
-                return echt(*args, **kwargs)
-            gelesen = echt(*args, **kwargs)
-            _bis_jemand_wartet(fertig)
-            return gelesen
-
-        def laufen(seite, tun):
-            if seite == "danach":
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            except Exception as fehler:  # The test names it, the thread would hide it.
-                ergebnis[f"{seite}_fehler"] = fehler
-            finally:
-                if seite == "danach":
-                    fertig.set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("zuerst", zuerst)),
-                threading.Thread(target=laufen, args=("danach", danach)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        self.assertTrue(gehalten.is_set(), "ohne Halt prüft der Test nichts")
-        self.assertNotIn("zuerst_fehler", ergebnis)
-        self.assertNotIn("danach_fehler", ergebnis)
-        return ergebnis
+        return gleichzeitig(zuerst, danach, halt, nach_dem_aufruf=nach_dem_aufruf)
 
     def bearbeiten(self, adresse_name: str, daten: dict):
         """Signed in now, before the race: signing in writes the account's row."""
