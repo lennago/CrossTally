@@ -109,7 +109,7 @@
                                     {{ zeile.ware.errors }}
                                     {# Only needed if nothing existing is chosen above.     #}
                                     <div class="mt-1"
-                                        data-neu-wenn-leer="{{ zeile.ware.id_for_label }}">
+                                        data-zeigen-wenn-nicht="{{ zeile.ware.id_for_label }}">
                                         {{ zeile.neuer_ware }}
                                         {{ zeile.neuer_ware.errors }}
                                     </div>
@@ -195,7 +195,6 @@
 {% endblock content %}
 
 {% block extra_scripts %}
-{% include "components/script.html" with name="or_new" %}
 {% translate "1 {haus} = wie viele {ware}?" as umrechnung %}
 {% include "components/script.html" with name="import_plan" wert=umrechnung %}
 {% endblock extra_scripts %}

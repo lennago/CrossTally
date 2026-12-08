@@ -247,6 +247,8 @@
     {% include "components/script.html" with name="instant_actions" %}
     {% include "components/select_script.html" %}
     {% include "components/script.html" with name="expand" %}
+    {# On every page: a part of a form shows only while its field says so. #}
+    {% include "components/script.html" with name="show_when" %}
     {# After 'expand': the scroll position is only right once the groups are open. #}
     {% include "components/script.html" with name="view_state" %}
     {% block extra_scripts %}{% endblock extra_scripts %}

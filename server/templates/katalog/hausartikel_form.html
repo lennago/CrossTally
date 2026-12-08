@@ -41,7 +41,7 @@
     <div class="card-body">
         {{ form.warengruppe|as_crispy_field }}
 
-        <div data-neu-wenn-leer="{{ form.warengruppe.id_for_label }}">
+        <div data-zeigen-wenn-nicht="{{ form.warengruppe.id_for_label }}">
             <hr>
 
             <div class="text-body-secondary small mb-3">{% translate "Oder neu anlegen:" %}</div>
@@ -61,7 +61,7 @@
         {# product. The script hides it otherwise.                       #}
         {{ form.faktor_zur_ware|as_crispy_field }}
 
-        <div data-neu-wenn-leer="{{ form.ware.id_for_label }}">
+        <div data-zeigen-wenn-nicht="{{ form.ware.id_for_label }}">
             <hr>
 
             <div class="text-body-secondary small mb-3">{% translate "Oder neu anlegen:" %}</div>
@@ -77,8 +77,8 @@
         {% if form.geltung %}
         {# Asked only once the type changes: the script shows it then. #}
         {# Without script it stands there and is needed only then.     #}
-        <div data-geltung="{{ form.inventurart.id_for_label }}"
-            data-gespeichert="{{ form.initial.inventurart|default:'' }}">
+        <div data-zeigen-wenn="{{ form.inventurart.id_for_label }}"
+            data-zeigen-ausser="{{ form.initial.inventurart|default:'' }}">
             {{ form.geltung|as_crispy_field }}
         </div>
         {% endif %}
@@ -88,7 +88,8 @@
 {% if einstellungen %}
 {# The settings of the product the article has. If another one is    #}
 {# chosen above, the script hides the card and the server skips it.  #}
-<div class="card mb-3" data-einstellungen-der-ware="{{ einstellungen.instance.pk }}">
+<div class="card mb-3" data-zeigen-wenn="{{ form.ware.id_for_label }}"
+    data-zeigen-gleich="{{ einstellungen.instance.pk }}">
     <div class="card-header bg-body-tertiary">{% translate "Einstellungen der Ware" %}</div>
     <div class="card-body">
         <div class="alert alert-warning small" role="note">
@@ -200,20 +201,13 @@
 {% block abbrechen_url %}{% if weiter %}{{ weiter }}{% elif object %}{{ object.get_absolute_url }}{% else %}{% url 'hausartikel_list' haus.pk %}{% endif %}{% endblock abbrechen_url %}
 
 {% block extra_scripts %}
-{% include "components/script.html" with name="or_new" %}
 {% translate "1 {haus} = wie viele {ware}?" as umrechnung %}
 {% include "components/script.html" with name="house_unit" wert=umrechnung %}
 {% if not object %}
 {% include "components/script.html" with name="formset" %}
 {% include "components/script.html" with name="hausartikel_form" %}
 {% endif %}
-{# The question "this article or all" hides until the type changes. Only the #}
-{# edit form asks it (until 10/2026 the script was loaded only when creating). #}
-{% if form.geltung %}
-{% include "components/script.html" with name="type_scope" %}
-{% endif %}
 {% if einstellungen %}
 {% include "components/ware_form_script.html" with praefix=einstellungen.prefix %}
-{% include "components/script.html" with name="ware_settings" %}
 {% endif %}
 {% endblock extra_scripts %}

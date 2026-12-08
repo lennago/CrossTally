@@ -729,6 +729,13 @@ class ZaehlendeBeimAnlegen(InventurSeiten):
         )
         self.assertContains(antwort, "Außer dir gibt es keine Führungskraft.")
 
+    def test_die_liste_haengt_am_haken(self):
+        """Without the box the list counts for nothing, so the page shows it only with it."""
+        antwort = self.client.get(reverse("inventur_add"))
+        self.assertContains(antwort, 'id="id_zaehlende_fuer_alle"')
+        self.assertContains(antwort, 'data-zeigen-wenn="id_zaehlende_fuer_alle"')
+        self.assertContains(antwort, "js/show_when.js")
+
     def test_auch_der_dienst_traegt_keine_admins_ein(self):
         """The form does not offer them. Called directly, the service keeps the same rule."""
         [inventur] = inventuren_anlegen(
