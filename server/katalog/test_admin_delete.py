@@ -12,80 +12,50 @@ server error. 'ErstGesperrt' reads the lock off the queries on SQLite,
 """
 
 import itertools
-import threading
-from decimal import Decimal
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
-from rest_framework.test import APIClient, APITransactionTestCase
+from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ARTIKEL_WEG, GEBINDE_WEG, zahl
-from api.test_closing_race import _bis_jemand_wartet
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
-from inventur.models import Inventur, Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    LoeschenNebeneinander,
+    abfragen_waehrend,
+    alle_loeschen,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    geschuetzt,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    loeschseite,
+    ort,
+    warengruppe,
+    zuerst_gesperrt,
+)
+from inventur.models import Zaehlposition
+from organisation.models import Bereich
 
 from .admin import HausartikelAdmin
 from .models import (
     Artikel,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Rezepturartikel,
     Ware,
-    Warengruppe,
 )
 
 #: Numbers for the articles created along the way, each one new.
 NUMMERN = itertools.count(901)
-
-
-def geschuetzt(antwort) -> bool:
-    """Whether the administration answered that PROTECT holds what it was to delete.
-
-    The delete page and the action name it in 'protected', an inline in the
-    error of its formset.
-    """
-    if antwort.status_code != HTTPStatus.OK:
-        return False
-    kontext = antwort.context
-    if "protected" in kontext:
-        return bool(kontext["protected"])
-    return any(
-        fehler.code == "deleting_protected"
-        for satz in kontext["inline_admin_formsets"]
-        for fehler in satz.formset.non_form_errors().as_data()
-    )
-
-
-def loeschseite(client, satz):
-    """The delete page of the administration, confirmed."""
-    meta = type(satz)._meta
-    return client.post(
-        reverse(f"admin:{meta.app_label}_{meta.model_name}_delete", args=[satz.pk]),
-        {"post": "yes"},
-    )
-
-
-def alle_loeschen(client, *saetze):
-    """The action "Delete selected", confirmed, as the page sends it after asking."""
-    meta = type(saetze[0])._meta
-    return client.post(
-        reverse(f"admin:{meta.app_label}_{meta.model_name}_changelist"),
-        {
-            "action": "delete_selected",
-            "_selected_action": [str(satz.pk) for satz in saetze],
-            "post": "yes",
-        },
-    )
 
 
 def formular_der_ware(client, ware: Ware, loeschen: set[int]):
@@ -116,20 +86,6 @@ def formular_der_ware(client, ware: Ware, loeschen: set[int]):
     return client.post(reverse("admin:katalog_ware_change", args=[ware.pk]), daten)
 
 
-def zuerst_gesperrt(test, abfragen, modell, *, ohne_schluessel: bool) -> None:
-    """'modell' locked by number and alone, before PROTECT looks at the count positions."""
-    gesperrt = [
-        stelle for stelle, (art, sperre, *_rest) in enumerate(abfragen) if art is modell and sperre
-    ]
-    test.assertTrue(gesperrt, f"{modell.__name__} nicht gesperrt")
-    _art, _sperre, ohne, reihenfolge, sql = abfragen[gesperrt[0]]
-    test.assertEqual(ohne, ohne_schluessel)
-    test.assertEqual(reihenfolge, ("pk",))
-    test.assertNotIn("JOIN", sql.upper())
-    geschaut = next(stelle for stelle, (art, *_rest) in enumerate(abfragen) if art is Zaehlposition)
-    test.assertLess(gesperrt[0], geschaut)
-
-
 class ErstGesperrt(ApiGrundlagen):
     """Each way of the administration to delete, read off its queries."""
 
@@ -151,9 +107,7 @@ class ErstGesperrt(ApiGrundlagen):
         """A new row locks its article, not its pack: so the product's articles, without the key."""
         for wie in (loeschseite, alle_loeschen):
             with self.subTest(wie.__name__):
-                flasche = Gebinde.objects.create(
-                    ware=self.ware, name="Glas", faktor_in_basiseinheit=Decimal("2")
-                )
+                flasche = gebinde_anlegen(self.ware, "Glas", 2)
                 antwort, abfragen = self.loeschen(lambda: wie(self.verwaltung, flasche))
 
                 self.assertEqual(antwort.status_code, HTTPStatus.FOUND)
@@ -163,11 +117,11 @@ class ErstGesperrt(ApiGrundlagen):
     def hausartikel(self) -> Hausartikel:
         """One more house article nobody expects, with a number of its own."""
         nummer = f"101{next(NUMMERN)}"
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name=f"Ware {nummer}", basiseinheit=self.stueck),
+        return hausartikel(
+            self.haus,
+            bestand.ware(f"Ware {nummer}", self.stueck),
+            nummer,
             warengruppe=self.gruppe,
-            artikelnummer=nummer,
             name=f"Ware {nummer}",
         )
 
@@ -239,84 +193,8 @@ class ErstGesperrt(ApiGrundlagen):
         self.assertFalse([eintrag for eintrag in abfragen if eintrag[1]])
 
 
-class Nebeneinander:
-    """Two threads: the app's new row and the administration, the first one held at its lock.
-
-    Each side waits until the other one waits for a lock or is done
-    ('test_closing_race._bis_jemand_wartet'), as 'api.test_deletion_race' does
-    for the website. The new row is held right before it is written
-    ('Zaehlposition.save'), the administration where 'halt' names.
-    """
-
-    konto: CustomUser
-    chef: CustomUser
-    inventur: Inventur
-
-    def neue_zeile(self, ort: Ort, artikel: Hausartikel, gebinde: Gebinde):
-        """What the app sends for a row nobody expected."""
-
-        def senden():
-            client = APIClient(raise_request_exception=False)
-            client.force_authenticate(self.konto)
-            return client.post(
-                adresse("zaehlposition-list"),
-                {
-                    "inventur": self.inventur.pk,
-                    "ort": ort.pk,
-                    "artikel": artikel.pk,
-                    "gebinde": gebinde.pk,
-                    "eingabemenge": "2",
-                },
-                format="json",
-            )
-
-        return senden
-
-    def in_der_verwaltung(self, senden):
-        def schicken():
-            client = Client(raise_request_exception=False)
-            client.force_login(self.chef)
-            return senden(client)
-
-        return schicken
-
-    def gleichzeitig(self, app, verwaltung, halt, *, app_zuerst: bool) -> dict:
-        ziel, name = (Zaehlposition, "save") if app_zuerst else halt
-        gehalten = threading.Event()
-        fertig = {"app": threading.Event(), "verwaltung": threading.Event()}
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        warten_auf = fertig["verwaltung"] if app_zuerst else fertig["app"]
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("app", app, app_zuerst)),
-                threading.Thread(target=laufen, args=("verwaltung", verwaltung, not app_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        return ergebnis
-
-
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     """A new row of the app and the administration deleting its pack or article, both orders.
 
     Runs in the CI, which tests against PostgreSQL.
@@ -325,38 +203,26 @@ class Gleichzeitig(Nebeneinander, APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Ost")
+        self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=stueck)
-        kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        theke = ort(bereich, "Thekenfront")
+        self.lager = ort(bereich, "Trockenlager")
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
+        self.ware = bestand.ware("Artikel C", stueck)
+        kasten = gebinde_anlegen(self.ware, "Kasten", 20)
         # Nobody counted on the pallet yet: the administration may delete it.
-        self.palette = Gebinde.objects.create(
-            ware=self.ware, name="Palette", faktor_in_basiseinheit=Decimal("480")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
+        self.palette = gebinde_anlegen(self.ware, "Palette", 480)
+        self.artikel = hausartikel(
+            self.haus, self.ware, "101001", warengruppe=gruppe, name="Artikel C"
         )
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel), gebinde=kasten
         )
         # Expected nowhere: the administration may delete it.
-        ware_n = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        self.karton = Gebinde.objects.create(
-            ware=ware_n, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
-        self.ware_n = Hausartikel.objects.create(
-            haus=self.haus, ware=ware_n, warengruppe=gruppe, artikelnummer="101002", name="Ware N"
-        )
+        ware_n = bestand.ware("Ware N", stueck)
+        self.karton = gebinde_anlegen(ware_n, "Karton", 12)
+        self.ware_n = hausartikel(self.haus, ware_n, "101002", warengruppe=gruppe, name="Ware N")
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
         self.inventur.zaehlpositionen_anlegen()
         self.konto = CustomUser.objects.create_user(

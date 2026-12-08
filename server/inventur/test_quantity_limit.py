@@ -12,10 +12,10 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 
+from django_project.testing import InventurGrundlagen, einheit
 from katalog.models import Behaelter, Hausartikel, Rezepturartikel, Rezepturkomponente
 
 from .models import Wiegung, Zaehlposition
-from .test_models import InventurGrundlagen, einheit
 
 #: Ten million portions of 140 g each.
 PORTIONEN_ZU_VIEL = (

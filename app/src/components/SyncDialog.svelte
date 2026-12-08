@@ -18,12 +18,13 @@
         quantityConflicts,
         rejectedJobs,
         resolveQuantityConflict,
+        submit,
     } from "../services/sync.js";
     import { counting, loadFromStorage, refresh } from "../services/counting.svelte.js";
     import { addQuantities, formatQuantity } from "../services/numbers.js";
     import { locale, t } from "../services/language.svelte.js";
 
-    let { close } = $props();
+    let { onclose } = $props();
 
     let jobs = $state([]);
     let rejected = $state([]);
@@ -39,7 +40,7 @@
     }
 
     async function resolve(conflict, choice) {
-        await resolveQuantityConflict(conflict.id, choice);
+        if (await resolveQuantityConflict(conflict.id, choice)) await submit();
         await loadFromStorage();
         await load();
     }
@@ -86,7 +87,7 @@
     }
 </script>
 
-<Dialog label={t("sync.title")} closeText={t("sync.close")} {close}>
+<Dialog label={t("sync.title")} closeText={t("sync.close")} {onclose}>
     <p class="small status">
         {counting.online ? t("sync.online") : t("sync.offline")} ·
         {t("sync.last", { time: timeText(counting.lastSynced) })}

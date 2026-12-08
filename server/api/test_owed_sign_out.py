@@ -22,8 +22,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import adresse
+from django_project.testing import abfragen_waehrend, adresse, erneuern
 
 
 def konto(name: str) -> CustomUser:
@@ -38,12 +37,6 @@ def konto(name: str) -> CustomUser:
 
 def kennung(token: RefreshToken) -> str:
     return str(token[api_settings.JTI_CLAIM])
-
-
-def erneuern(token: RefreshToken) -> int:
-    """The status of a renewal with this refresh token, asked as the app asks."""
-    rsp = APIClient().post(adresse("token_erneuern"), {"refresh": str(token)}, format="json")
-    return rsp.status_code
 
 
 class GeschuldeteAbmeldung(TestCase):
@@ -70,7 +63,7 @@ class GeschuldeteAbmeldung(TestCase):
 
         self.assertEqual(self.abmelden(jti=kennung(token)).status_code, 204)
 
-        self.assertEqual(erneuern(token), 401)
+        self.assertEqual(erneuern(str(token)), 401)
         self.assertFalse(self.sitzung_offen())
 
     def test_ein_fremdes_token_bleibt(self):
@@ -80,7 +73,7 @@ class GeschuldeteAbmeldung(TestCase):
         self.assertEqual(self.abmelden(jti=kennung(fremd)).status_code, 204)
 
         self.assertFalse(BlacklistedToken.objects.exists())
-        self.assertEqual(erneuern(fremd), 200)
+        self.assertEqual(erneuern(str(fremd)), 200)
 
     def test_sitzung_behalten_laesst_die_sitzung_stehen(self):
         """Someone signed in on the website after the sign-out the app owes, on purpose."""
@@ -89,7 +82,7 @@ class GeschuldeteAbmeldung(TestCase):
         rsp = self.abmelden(jti=kennung(token), sitzung_behalten=True)
 
         self.assertEqual(rsp.status_code, 204)
-        self.assertEqual(erneuern(token), 401)
+        self.assertEqual(erneuern(str(token)), 401)
         self.assertTrue(self.sitzung_offen())
 
     def test_nur_ein_echtes_ja_behaelt_die_sitzung(self):
@@ -135,7 +128,7 @@ class GeschuldeteAbmeldung(TestCase):
                 )
                 self.assertEqual(rsp.status_code, 204)
                 self.assertFalse(self.sitzung_offen())
-        self.assertEqual(erneuern(token), 200)
+        self.assertEqual(erneuern(str(token)), 200)
 
     def test_ein_halbes_zeichen_im_token_endet_nicht_in_einem_fehler(self):
         """A token is ASCII. One with a lone surrogate raised past 'TokenError' (until 10/2026)."""
@@ -192,7 +185,7 @@ class NachgeholtOhneSitzung(TestCase):
 
         self.assertEqual(self.nachholen({"jti": kennung(token)}).status_code, 204)
 
-        self.assertEqual(erneuern(token), 401)
+        self.assertEqual(erneuern(str(token)), 401)
 
     def test_ein_token_eines_anderen_kontos_ebenso(self):
         """Who names the id held the token. There is no account to compare it with."""
@@ -200,7 +193,7 @@ class NachgeholtOhneSitzung(TestCase):
 
         self.assertEqual(self.nachholen({"jti": kennung(fremd)}).status_code, 204)
 
-        self.assertEqual(erneuern(fremd), 401)
+        self.assertEqual(erneuern(str(fremd)), 401)
 
     def test_eine_unbekannte_kennung_bekommt_dieselbe_antwort(self):
         rsp = self.nachholen({"jti": "101" + "0" * 29})
@@ -245,7 +238,7 @@ class NachgeholtOhneSitzung(TestCase):
             with self.subTest(koerper=koerper):
                 self.assertEqual(self.nachholen(koerper).status_code, 400)
         self.assertFalse(BlacklistedToken.objects.exists())
-        self.assertEqual(erneuern(token), 200)
+        self.assertEqual(erneuern(str(token)), 200)
 
     def test_nur_json(self):
         """A form from a foreign page reaches no endpoint without a preflight here either."""
@@ -258,7 +251,7 @@ class NachgeholtOhneSitzung(TestCase):
         )
 
         self.assertEqual(rsp.status_code, 400)
-        self.assertEqual(erneuern(token), 200)
+        self.assertEqual(erneuern(str(token)), 200)
 
     def test_eine_offene_sitzung_verlangt_kein_csrf_und_bleibt(self):
         """Without authentication a parallel website session asks for no CSRF value.
@@ -277,7 +270,7 @@ class NachgeholtOhneSitzung(TestCase):
         )
 
         self.assertEqual(rsp.status_code, 204)
-        self.assertEqual(erneuern(token), 401)
+        self.assertEqual(erneuern(str(token)), 401)
         self.assertEqual(browser.get(adresse("ich")).status_code, 200)
 
     def test_sperrt_das_konto_bevor_es_das_token_sperrt(self):

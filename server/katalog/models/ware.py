@@ -1,7 +1,8 @@
 """The product across all houses, its packs and its containers."""
 
 from collections.abc import Callable
-from decimal import Decimal
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
@@ -17,6 +18,7 @@ from django_project.renaming import umbenennen
 from organisation.models import Haus
 
 from .base import (
+    ARTIKELNAME_LAENGE,
     GEFUEHRT,
     OHNE_BEHAELTER,
     SICHTBAR,
@@ -52,8 +54,9 @@ if TYPE_CHECKING:
         Zaehlposition,
     )
 
-    from .artikel import Hausartikel, Rezepturartikel, Rezepturkomponente
+    from .artikel import Hausartikel
     from .inventurart import Inventurart
+    from .rezeptur import Rezepturartikel, Rezepturkomponente
 
 #: The loose single unit. It carries no name from the house but one from the
 #: language. Which pack is meant is said by 'Gebinde.ist_einzeln'.
@@ -61,8 +64,8 @@ EINZELN = pgettext_lazy("Gebinde", "Einzeln")
 
 
 #: Under this name it is stored. The name stays, because sort order and
-#: uniqueness hang on it. It is no longer displayed. 'scripts.normalize'
-#: carries it once more without Django, a test keeps both together.
+#: uniqueness hang on it. It is no longer displayed. The import gives it to
+#: a loose single unit from the file ('formats.winticket.normalize').
 EINZELN_NAME = "Einzeln"
 
 
@@ -90,6 +93,10 @@ class WareManager(NachNameManager):
         return self.get_queryset().mit_statuszahlen()
 
 
+#: Containers belong to the scale. The assignment is a table of its own, saved
+#: only after the product, so the form and the row action check it, both with this.
+BEHAELTER_NUR_BEIM_WIEGEN = _("Die Ware wird nicht abgewogen. Behälter gibt es nur beim Wiegen.")
+
 #: The message for a product or article that would be carried in portions.
 EINHEIT_NUR_FUER_FAMILIEN = _(
     "In dieser Einheit summieren nur Warenfamilien. Eine Ware wird in Stück, Gramm oder "
@@ -110,7 +117,9 @@ class Ware(AusHausartikeln):
     out, 'save()' updates the house articles.
     """
 
-    name = models.CharField(max_length=200, unique=True, verbose_name=_("Name"))
+    hausartikel_feld = "ware"
+
+    name = models.CharField(max_length=ARTIKELNAME_LAENGE, unique=True, verbose_name=_("Name"))
     basiseinheit = models.ForeignKey(
         Basiseinheit,
         on_delete=models.PROTECT,
@@ -508,7 +517,10 @@ class Ware(AusHausartikeln):
             zurueck.aufnehmen(self)
 
     def clean(self) -> None:
-        """Two rules on this product.
+        """Three rules on this product.
+
+        A change of family has to be allowed ('pruefe_familienwechsel'). A unit
+        that exists only for families is none for a product.
 
         **The product family has to be able to sum this product**: if its
         dimension deviates from the lead unit, the product needs its factor to
@@ -643,12 +655,6 @@ class Ware(AusHausartikeln):
         # The prefetched rows would otherwise still show the old state.
         self._prefetched_objects_cache = {}  # pyright: ignore[reportAttributeAccessIssue]
 
-    def waehlbare_behaelter(self):
-        """The assigned containers plus "without container"."""
-        return Behaelter.objects.filter(
-            models.Q(waren=self) | models.Q(immer_erlaubt=True)
-        ).distinct()
-
     def in_basiseinheit(self, brutto: Decimal, behaelter=None) -> Decimal:
         """Converts a gross weight in grams into the base unit of this product.
 
@@ -746,7 +752,7 @@ def _zeilen_der_artikel_sperren(ware: Ware):
     """For a new name of the product: its articles, then their rows ('zaehlpositionen_sperren').
 
     A new row of the app locks its article before it reads article and
-    product ('api.serializers.counting.gesperrter_artikel'). It then waits
+    product ('api.locks.gesperrter_artikel'). It then waits
     for the rename and reads the new name.
     """
     from .artikel import zaehlpositionen_sperren  # noqa: PLC0415  (artikel.py imports this module)
@@ -758,7 +764,7 @@ def _zeilen_des_gebindes_sperren(gebinde: Gebinde):
     """For a new name of the pack: the articles of its product, then the rows counted in it.
 
     The articles, because a new row of the app locks its article before it
-    reads its pack ('api.serializers.counting.aktuelles_gebinde'). Of the
+    reads its pack ('api.locks.aktuelles_gebinde'). Of the
     product as stored: merging moves a pack onto the product that stays and
     renames it in one save, and the articles of the one that goes are
     locked already. Those of the other one would come after the rows the
@@ -777,10 +783,67 @@ def _zeilen_des_gebindes_sperren(gebinde: Gebinde):
 GEBINDENAME_LAENGE = 100
 
 #: What the column of a pack holds: ten digits, three of them after the point
-#: ('Gebinde.faktor_in_basiseinheit'). PostgreSQL rejects more, and SQLite
-#: would store it and fail when reading. The import, the merge and the change
-#: of unit check against it.
-GEBINDE_HOECHSTMENGE = Decimal("1e7")
+#: ('Gebinde.faktor_in_basiseinheit').
+GEBINDE_STELLEN_GESAMT = 10
+GEBINDE_NACHKOMMASTELLEN = 3
+
+#: The precision of a pack quantity. Below it, it would be lost when saving.
+GEBINDE_STELLEN = Decimal(1).scaleb(-GEBINDE_NACHKOMMASTELLEN)
+
+#: The first quantity the column no longer holds. PostgreSQL rejects more,
+#: and SQLite would store it and fail when reading.
+GEBINDE_HOECHSTMENGE = Decimal(1).scaleb(GEBINDE_STELLEN_GESAMT - GEBINDE_NACHKOMMASTELLEN)
+
+#: Why a converted pack quantity does not fit ('gebindemengen_umrechnen').
+MENGE_ZU_KLEIN = "zu_klein"
+MENGE_ZU_GROSS = "zu_gross"
+MENGE_DOPPELT = "doppelt"
+
+
+def gebindemenge_gerundet(menge: Decimal) -> Decimal:
+    """A pack quantity to the places its column stores."""
+    return menge.quantize(GEBINDE_STELLEN, rounding=ROUND_HALF_UP)
+
+
+@dataclass(frozen=True)
+class Gebindemenge[T]:
+    """A pack's quantity after a conversion, and why the column would not take it."""
+
+    #: Whatever the caller named the pack by: its name, or the pack itself.
+    gebinde: T
+    menge: Decimal
+    #: None if it fits, otherwise one of 'MENGE_ZU_KLEIN', 'MENGE_ZU_GROSS', 'MENGE_DOPPELT'.
+    grund: str | None = None
+    #: With 'MENGE_DOPPELT' the pack that holds the same quantity already.
+    wie: T | None = None
+
+
+def gebindemengen_umrechnen[T](mengen: dict[T, Decimal], faktor: Decimal) -> list[Gebindemenge[T]]:
+    """The quantities of a product's packs in another unit, each checked against its column.
+
+    The import, the change of unit and the merge convert packs. A quantity
+    can round to nothing, grow past the column (a sack of 20,000 kg is
+    20,000,000 g), or fall on the quantity of another pack of the product.
+    The database would stop each, the first two with a numeric overflow
+    under PostgreSQL, the third at the unique index: both an error page
+    until 10/2026. What to say about it is the caller's: the import leaves
+    the pack out, the change of unit refuses. A pack that does not fit
+    occupies no quantity.
+    """
+    ergebnis: list[Gebindemenge[T]] = []
+    belegt: dict[Decimal, T] = {}
+    for gebinde, menge in mengen.items():
+        neu = gebindemenge_gerundet(menge * faktor)
+        if neu < GEBINDE_STELLEN:
+            ergebnis.append(Gebindemenge(gebinde, neu, MENGE_ZU_KLEIN))
+        elif neu >= GEBINDE_HOECHSTMENGE:
+            ergebnis.append(Gebindemenge(gebinde, neu, MENGE_ZU_GROSS))
+        elif neu in belegt:
+            ergebnis.append(Gebindemenge(gebinde, neu, MENGE_DOPPELT, belegt[neu]))
+        else:
+            belegt[neu] = gebinde
+            ergebnis.append(Gebindemenge(gebinde, neu))
+    return ergebnis
 
 
 class Gebinde(Sortiert):
@@ -812,9 +875,9 @@ class Gebinde(Sortiert):
     )
     aktiv = models.BooleanField(default=True, verbose_name=_("aktiv"))
     faktor_in_basiseinheit = models.DecimalField(
-        max_digits=10,
-        decimal_places=3,
-        validators=[MinValueValidator(Decimal("0.001"))],
+        max_digits=GEBINDE_STELLEN_GESAMT,
+        decimal_places=GEBINDE_NACHKOMMASTELLEN,
+        validators=[MinValueValidator(GEBINDE_STELLEN)],
         verbose_name=_("Menge je Gebinde"),
         help_text=_("Menge in Basiseinheit je Gebinde, z. B. Kasten = 20."),
     )
@@ -911,14 +974,29 @@ class Gebinde(Sortiert):
                 }
             )
 
+    @staticmethod
+    def kann_einzeln_sein(menge: Decimal, einheit: Basiseinheit) -> bool:
+        """The core rule of the loose single unit: only piece goods, only exactly one.
+
+        A litre in a bottle is a pack. Which name marks the single unit is up
+        to each caller, and on purpose differently: the import takes only
+        'EINZELN_NAME' ('services.apply._ist_einzeln'), a change of unit also
+        keeps the one that already was the single unit
+        ('ware_unit_change.gebinde_umrechnen'), and the backfill after an old
+        backup knows the older spelling ('einzelstuecke_nachtragen'). 'clean()'
+        and the constraint hold the same rule for what is saved.
+        """
+        return menge == 1 and einheit.kennung == Einheitenkennung.STUECK
+
     @classmethod
     def einzelstuecke_nachtragen(cls) -> int:
         """Sets the switch where the name means the loose single unit.
 
         Needed after restoring a backup older than the switch
         ('django_project/backup.py'). There the single unit still stands as a
-        name, and on an English interface it would stay German. The rule: only
-        piece goods, only the quantity 1. A litre in a bottle is a pack.
+        name, and on an English interface it would stay German. The rule is
+        'kann_einzeln_sein' as a filter, and the name may also be the spelling
+        from before the switch.
         """
         gefunden = cls.objects.filter(
             ware__basiseinheit__kennung=Einheitenkennung.STUECK,
@@ -952,7 +1030,7 @@ class Gebinde(Sortiert):
 
         Both are unique per product, so the row cannot become a second pack
         under either. The house article form takes the pack that is there
-        ('NeueGebindeMixin.gebinde_anlegen'), and before that it asks with the
+        ('pack_additions.gebinde_ergaenzen'), and before that it asks with the
         same lookup whether that pack is inactive ('NeuesGebindeForm'). The
         name comes first, as it always did.
         """
@@ -1067,7 +1145,7 @@ class Behaelter(models.Model):
         """The containers that can be assigned to a product.
 
         "Without container" is not among them: it is available at every weighing
-        anyway, because 'waehlbare_behaelter()' always adds it. Ticking it would
+        anyway, because 'zur_wahl_fuer()' always adds it. Ticking it would
         be a decision that does not exist, and an unticked box would suggest it
         was then not available.
         """

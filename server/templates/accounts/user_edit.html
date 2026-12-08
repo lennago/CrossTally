@@ -1,9 +1,9 @@
 {% extends "components/form_page.html" %}
 {% load i18n %}
+{% load crispy_forms_tags %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'user_list' %}">{% translate "Benutzer" %}</a></li>
-{% endblock pfad %}
+{# The houses' boxes are drawn by crispy, which leaves out what they showed. #}
+{% block felder %}{{ form|crispy }}{{ form.gezeigt_versteckt }}{% endblock felder %}
 
 {% block extra_scripts %}
 {% include "components/script.html" with name="role_choice" %}

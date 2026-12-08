@@ -29,12 +29,18 @@ from django.utils import timezone, translation
 from rest_framework.test import APIClient
 
 from accounts.models import CustomUser, Passkey
-from accounts.test_notification import formular
-from accounts.test_passkey import Authenticator
 from api.checks import pruefe_nicht_aktiv
-from api.serializers import IchSerializer, erwartete_mengen
+from api.rows import erwartete_mengen
+from api.serializers import IchSerializer
 from django_project import backup
-from django_project.testing import skript
+from django_project.testing import (
+    Authenticator,
+    bestand,
+    einheit,
+    formular,
+    gesehene_staende,
+    skript,
+)
 from inventur import closing, services
 from inventur.evaluation import familien_eines_laufs, warengruppen_einer_inventur
 from inventur.forms import ohne_artikel_der_arten
@@ -50,6 +56,7 @@ from inventur.pdf import pdf_html
 from inventur.views import Lauf
 from katalog.family_tree import flach
 from katalog.formats.winticket import WinTicket
+from katalog.formats.winticket.loader import artikel_lesen
 from katalog.forms import (
     WIEDER_AKTIVIEREN,
     BaseZaehllisteFormSet,
@@ -92,8 +99,6 @@ from katalog.ware_unit_change import einheit_wechseln
 from organisation.forms import MailtextForm
 from organisation.mail_texts import Mailart
 from organisation.models import STANDARDNAME, Erscheinungsbild, Haus, Mailtext, Ort
-from scripts.loader import get_artikel_und_warengruppen
-from scripts.normalize import STUECK
 
 from . import branding, builder, catalog, count_sheet, houses, inventories, names_en, users
 from .files import BESCHREIBUNGEN, datei
@@ -393,7 +398,7 @@ class DemoBestand(TestCase):
         self.assertEqual(fruchtgummi.basiseinheit.name, "kg")
         self.assertEqual(mischung.verteilen(Decimal("1000"))[fruchtgummi], Decimal("0.5"))
 
-        einheit_wechseln(fruchtgummi, Basiseinheit.objects.get(name="g"))
+        einheit_wechseln(fruchtgummi, einheit("GRAMM"))
 
         mischung = Rezepturartikel.objects.get(pk=mischung.pk)
         anteile = {k.ware.name: k.menge_in_basiseinheit for k in mischung.komponenten.all()}
@@ -680,7 +685,7 @@ class DemoBestand(TestCase):
     def test_abschliessen_geht_ohne_antwort(self):
         """Without a tick nothing changes, closing happens nonetheless."""
         nord = self.laufende(NORD)
-        bericht = closing.abschliessen(nord, closing.Entscheidungen())
+        bericht = closing.abschliessen(nord, closing.Entscheidungen(), **gesehene_staende(nord))
         nord.refresh_from_db()
         self.assertEqual(nord.status, Inventurstatus.ABGESCHLOSSEN)
         self.assertGreater(bericht.eingefroren, 0)
@@ -1350,8 +1355,7 @@ class DemoBestand(TestCase):
     # -- The bundled exports ------------------------------------------------
 
     def tabelle(self, hausname: str, dateiname: str):
-        artikel, _ = get_artikel_und_warengruppen({hausname: str(datei(dateiname))})
-        return artikel
+        return artikel_lesen({hausname: str(datei(dateiname))})
 
     def test_alle_dateien_liegen_da(self):
         for name in BESCHREIBUNGEN:
@@ -1431,7 +1435,7 @@ class DemoBestand(TestCase):
         self.assertIn("Kanister", gebinde)
         self.assertNotIn("Kiste(n)", gebinde)
         # "Becher" is no unit. What cannot be recognised is counted.
-        self.assertEqual(set(tabelle["einheit"]) - {STUECK}, {"GRAMM", "KILOGRAMM", "LITER"})
+        self.assertEqual(set(tabelle["einheit"]) - {"STUECK"}, {"GRAMM", "KILOGRAMM", "LITER"})
 
     def test_stueckware_bekommt_das_lose_einzelstueck(self):
         haus = Haus.objects.get(name=WEST)
@@ -1587,7 +1591,7 @@ class Befehl(TestCase):
     """
 
     def test_weigert_sich_neben_vorhandenen_daten(self):
-        Haus.objects.create(name="Bestehendes Haus")
+        bestand.haus("Bestehendes Haus")
         with self.assertRaisesMessage(CommandError, "keine Demo"):
             call_command("demo", verbosity=0)
 
@@ -1615,7 +1619,7 @@ class Befehl(TestCase):
 
         Until 10/2026 it cleared whatever stood there and built the demo in its place.
         """
-        Haus.objects.create(name="Bestehendes Haus")
+        bestand.haus("Bestehendes Haus")
         with self.assertRaisesMessage(CommandError, "keine Demo"):
             call_command("demo", reset=True, noinput=True, verbosity=0)
         self.assertEqual(list(Haus.objects.values_list("name", flat=True)), ["Bestehendes Haus"])
@@ -1624,7 +1628,7 @@ class Befehl(TestCase):
 
     def test_eine_demo_baut_sie_nur_mit_reset_neu(self):
         kennzeichnen()
-        Haus.objects.create(name="Beim Ausprobieren angelegt")
+        bestand.haus("Beim Ausprobieren angelegt")
         with self.assertRaisesMessage(CommandError, "--reset"):
             call_command("demo", verbosity=0)
         self.assertEqual(Haus.objects.count(), 1)
@@ -1632,7 +1636,7 @@ class Befehl(TestCase):
     def test_ohne_terminal_bricht_das_zuruecksetzen_sauber_ab(self):
         """A cron job or a pipe has no answer. Until 10/2026 that was an EOFError traceback."""
         kennzeichnen()
-        Haus.objects.create(name="Beim Ausprobieren angelegt")
+        bestand.haus("Beim Ausprobieren angelegt")
         with (
             mock.patch("builtins.input", side_effect=EOFError),
             self.assertRaisesMessage(CommandError, "Abgebrochen"),
@@ -1672,7 +1676,7 @@ class OhneDebug(TestCase):
 
     def test_ein_eigener_bestand_bleibt_auch_mit_dem_schalter_unberuehrt(self):
         """The switch says what the server is for. It does not make a database in use the demo's."""
-        Haus.objects.create(name="Bestehendes Haus")
+        bestand.haus("Bestehendes Haus")
         with self.assertRaisesMessage(CommandError, "keine Demo"):
             call_command("demo", demo_server=True, reset=True, noinput=True, verbosity=0)
         self.assertEqual(list(Haus.objects.values_list("name", flat=True)), ["Bestehendes Haus"])
@@ -1690,7 +1694,7 @@ class BefehlBaut(TestCase):
     @classmethod
     def setUpTestData(cls):
         kennzeichnen()
-        Haus.objects.create(name="Beim Ausprobieren angelegt")
+        bestand.haus("Beim Ausprobieren angelegt")
         ausgabe = io.StringIO()
         call_command(
             "demo",
@@ -1891,7 +1895,7 @@ class Zaehlblatt(SimpleTestCase):
         return [(zeile.nummer, zeile.menge, zeile.name) for zeile in zeilen]
 
     def test_das_zaehlblatt_liest_sich_wie_die_csv(self):
-        for sprache in count_sheet.SPRACHEN:
+        for sprache in count_sheet.sprachen():
             with self.subTest(sprache=sprache):
                 aus_blatt = self.gelesen("sollbestand_kino_west.xlsx", sprache)
                 self.assertTrue(aus_blatt)
@@ -1899,7 +1903,7 @@ class Zaehlblatt(SimpleTestCase):
 
     def test_es_ist_das_blatt_das_aus_der_csv_entsteht(self):
         """Whoever changes the CSV rebuilds the sheet ('python -m demo.count_sheet')."""
-        for sprache in count_sheet.SPRACHEN:
+        for sprache in count_sheet.sprachen():
             with self.subTest(sprache=sprache):
                 mappe = openpyxl.load_workbook(datei("sollbestand_kino_west.xlsx", sprache))
                 erstes = mappe.active

@@ -37,8 +37,7 @@
         passkeys,
         removePasskey,
     } from "../services/api.js";
-    import { counting } from "../services/counting.svelte.js";
-    import { formErrors } from "../services/form_errors.js";
+    import { detailText, formErrors } from "../services/form_errors.js";
     import { locale, t } from "../services/language.svelte.js";
     import { alreadyExists, wasCancelled } from "../services/passkey.js";
 
@@ -46,7 +45,10 @@
         username,
         //: Whether the account signs in with a password. Without one a passkey confirms.
         hasPassword = true,
-        close,
+        //: The sign-in no longer applies: the frame leads to the login form.
+        //: Told upwards like 'onclose', so the dialog needs no shared state for it.
+        onsignedout,
+        onclose,
     } = $props();
 
     //: What the server wants where the device thought otherwise ('formErrors'):
@@ -55,29 +57,37 @@
     let asksPassword = $derived(passwordWanted ?? hasPassword);
     let keys = $state(null);
     let name = $state("");
-    let password = $state("");
-    //: The step on its way: "confirm" or "create", or none.
-    let step = $state("");
-    //: The server's confirmation for an account without a password, until a new key takes it.
-    let confirmed = $state(null);
-    let confirmButton = $state(null);
-    let createButton = $state(null);
     let created = $state("");
-    let error = $state("");
-    //: What the server says about the password, as a list of sentences.
-    let passwordErrors = $state([]);
     //: Which key's box is open: it asks before the key goes.
     let confirming = $state(null);
-    //: The removal's password, what the server says about it, and the box's line.
-    let removalPassword = $state("");
-    let removalErrors = $state([]);
-    let removalError = $state("");
-    //: The server's confirmation for the removal, for an account without a password.
-    let removalConfirmed = $state(null);
-    //: The removal's step on its way: "confirm" or "remove", or none.
-    let removalStep = $state("");
-    let removalConfirmButton = $state(null);
-    let removeButton = $state(null);
+
+    /**
+     * What one form needs to prove that the account is the person's: the
+     * password, or for an account without one the server's confirmation.
+     *
+     * The new key has one, the removal's box another, so the form for a new
+     * key keeps what was typed there. The rules are the same for both, so
+     * they are written once ('confirmFor', 'proofHolds', 'explain').
+     */
+    function freshProof() {
+        return {
+            password: "",
+            //: What the server says about the password, as a list of sentences.
+            errors: [],
+            //: The form's line.
+            line: "",
+            //: The server's confirmation, until the step it was for takes it.
+            confirmed: null,
+            //: The step on its way: "confirm", the form's own, or none.
+            step: "",
+            //: The buttons of both steps, for the focus ('onwards').
+            confirmButton: null,
+            goButton: null,
+        };
+    }
+
+    const creating = $state(freshProof());
+    const removing = $state(freshProof());
 
     onMount(() => void load());
 
@@ -85,52 +95,64 @@
         try {
             keys = await passkeys();
         } catch (cause) {
-            explain(cause);
+            explain(cause, creating);
             keys = [];
         }
     }
 
-    async function confirm() {
-        error = "";
-        created = "";
-        step = "confirm";
+    /** A passkey confirms, on a tap of its own: one tap, one question of the device. */
+    async function confirmFor(form) {
+        form.line = "";
+        if (form === creating) created = "";
+        form.step = "confirm";
         try {
-            confirmed = await confirmWithPasskey();
+            form.confirmed = await confirmWithPasskey();
         } catch (cause) {
-            explain(cause);
+            explain(cause, form);
         } finally {
-            step = "";
+            form.step = "";
         }
-        await onwards();
+        await onwards(form);
+    }
+
+    /**
+     * Whether the form may go: with the password always, without one only
+     * while the confirmation holds. Older than the server takes it, it is
+     * asked for once more, before anything goes out.
+     */
+    async function proofHolds(form) {
+        form.line = "";
+        form.errors = [];
+        if (asksPassword || confirmationHolds(form.confirmed)) return true;
+        if (form.confirmed) form.line = t("passkey.confirmation_expired");
+        form.confirmed = null;
+        await onwards(form);
+        return false;
+    }
+
+    /** The proof as the server takes it ('createPasskey', 'removePasskey'). */
+    function proofOf(form) {
+        return asksPassword ? { password: form.password } : { confirmation: form.confirmed };
     }
 
     async function create() {
-        error = "";
         created = "";
-        passwordErrors = [];
-        if (!asksPassword && !confirmationHolds(confirmed)) {
-            // Older than the server takes it: once more, before anything goes out.
-            if (confirmed) error = t("passkey.confirmation_expired");
-            confirmed = null;
-            await onwards();
-            return;
-        }
-        step = "create";
+        if (!(await proofHolds(creating))) return;
+        creating.step = "go";
         try {
-            const proof = asksPassword ? { password } : { confirmation: confirmed };
-            const key = await createPasskey(name.trim(), proof);
+            const key = await createPasskey(name.trim(), proofOf(creating));
             created = key.name;
             name = "";
-            password = "";
+            creating.password = "";
             // One confirmation, one key.
-            confirmed = null;
+            creating.confirmed = null;
             await load();
         } catch (cause) {
-            explain(cause);
+            explain(cause, creating);
         } finally {
-            step = "";
+            creating.step = "";
         }
-        await onwards();
+        await onwards(creating);
     }
 
     /**
@@ -139,51 +161,24 @@
      * The button of a step that is done goes, and the focus with it. The
      * dialog's keys hang on its element: Escape and Tab would not reach it.
      */
-    async function onwards() {
+    async function onwards(form) {
         await tick();
-        if (!asksPassword) (confirmed ? createButton : confirmButton)?.focus();
+        if (!asksPassword) (form.confirmed ? form.goButton : form.confirmButton)?.focus();
     }
 
     /** The box of this key, empty: what was typed or confirmed for another one goes. */
     function ask(key) {
         confirming = key.id;
-        removalPassword = "";
-        removalErrors = [];
-        removalError = "";
-        removalConfirmed = null;
-    }
-
-    async function confirmRemoval() {
-        removalError = "";
-        removalStep = "confirm";
-        try {
-            removalConfirmed = await confirmWithPasskey();
-        } catch (cause) {
-            explain(cause, true);
-        } finally {
-            removalStep = "";
-        }
-        await onwardsInBox();
+        Object.assign(removing, { password: "", errors: [], line: "", confirmed: null });
     }
 
     async function remove(key) {
-        error = "";
+        creating.line = "";
         created = "";
-        removalError = "";
-        removalErrors = [];
-        if (!asksPassword && !confirmationHolds(removalConfirmed)) {
-            // Older than the server takes it: once more, before anything goes out.
-            if (removalConfirmed) removalError = t("passkey.confirmation_expired");
-            removalConfirmed = null;
-            await onwardsInBox();
-            return;
-        }
-        removalStep = "remove";
+        if (!(await proofHolds(removing))) return;
+        removing.step = "go";
         try {
-            const proof = asksPassword
-                ? { password: removalPassword }
-                : { confirmation: removalConfirmed };
-            await removePasskey(key.id, proof);
+            await removePasskey(key.id, proofOf(removing));
             confirming = null;
             await load();
         } catch (cause) {
@@ -191,20 +186,14 @@
             if (cause?.status === 404) {
                 confirming = null;
                 await load();
-            } else explain(cause, true);
+            } else explain(cause, removing);
         } finally {
-            removalStep = "";
+            removing.step = "";
         }
     }
 
-    /** The focus to the box's next step, for an account without a password ('onwards'). */
-    async function onwardsInBox() {
-        await tick();
-        if (!asksPassword) (removalConfirmed ? removeButton : removalConfirmButton)?.focus();
-    }
-
-    /** What went wrong, sorted for its form: the new key's, or the removal's box ('removal'). */
-    function explain(caught, removal = false) {
+    /** What went wrong, sorted for its form: the new key's, or the removal's box. */
+    function explain(caught, form) {
         // What the confirmation with a passkey met stands inside.
         const fromConfirmation = caught instanceof NotConfirmed;
         const cause = fromConfirmation ? caught.cause : caught;
@@ -212,17 +201,18 @@
             fields: ["passwort", "bestaetigung"],
             shown: [asksPassword ? "passwort" : "bestaetigung"],
             lines: { 0: t("passkey.no_connection"), 429: t("error.locked") },
-            otherwise: cause?.data?.detail || t("passkey.failed"),
+            otherwise: detailText(cause) || t("passkey.failed"),
         });
         if (found.signedOut) {
-            counting.signedOut = true;
-            close();
+            onsignedout?.();
+            onclose();
             return;
         }
         if (found.reveal.includes("passwort")) passwordWanted = true;
         if (found.reveal.includes("bestaetigung")) passwordWanted = false;
         // Refused by the server, the confirmation is asked for anew.
-        const refused = found.errors.bestaetigung.length > 0;
+        if (found.errors.bestaetigung.length > 0) form.confirmed = null;
+        form.errors = found.errors.passwort;
         // The device's refusals carry no status: they are named here, the
         // confirmation's as the sign-in names them. The confirmation has no
         // field, so what the server says about it stands in the line.
@@ -230,15 +220,7 @@
         if (wasCancelled(cause) && fromConfirmation) line = t("confirm.cancelled");
         else if (wasCancelled(cause)) line = t("passkey.cancelled");
         else if (alreadyExists(cause)) line = t("passkey.exists");
-        if (removal) {
-            if (refused) removalConfirmed = null;
-            removalErrors = found.errors.passwort;
-            removalError = line;
-        } else {
-            if (refused) confirmed = null;
-            passwordErrors = found.errors.passwort;
-            error = line;
-        }
+        form.line = line;
     }
 
     function day(iso) {
@@ -246,7 +228,45 @@
     }
 </script>
 
-<Dialog label={t("passkey.title")} closeText={t("passkey.close")} {close}>
+<!-- The password, or the confirmation with a passkey, for one form. The
+     messages stand next to the label, not in it: otherwise they would become
+     part of the field's name. -->
+{#snippet proof(form, text)}
+    {#if asksPassword}
+        <div class="field">
+            <label>
+                {text.label}
+                <input
+                    type="password"
+                    bind:value={form.password}
+                    autocomplete="current-password"
+                    aria-invalid={form.errors.length > 0}
+                    aria-describedby="{text.id}-hint {text.id}-errors"
+                />
+            </label>
+            <p class="small" id="{text.id}-hint">{text.hint}</p>
+            <div id="{text.id}-errors" role="alert">
+                {#each form.errors as sentence, index (index)}
+                    <p class="error">{sentence}</p>
+                {/each}
+            </div>
+        </div>
+    {:else if form.confirmed}
+        <p class="done" role="status">{text.confirmed}</p>
+    {:else}
+        <p class="small">{text.confirmHint}</p>
+        <button
+            class="green"
+            disabled={form.step !== ""}
+            onclick={() => confirmFor(form)}
+            bind:this={form.confirmButton}
+        >
+            {form.step === "confirm" ? t("passkey.confirming") : t("passkey.confirm")}
+        </button>
+    {/if}
+{/snippet}
+
+<Dialog label={t("passkey.title")} closeText={t("passkey.close")} {onclose}>
     <div class="body">
         <p class="small">{t("passkey.hint")}</p>
 
@@ -271,56 +291,25 @@
                         {#if confirming === key.id}
                             <div class="confirm">
                                 <p role="alert">{t("passkey.remove_sure")}</p>
-                                {#if asksPassword}
-                                    <div class="field">
-                                        <label>
-                                            {t("passkey.remove_password")}
-                                            <input
-                                                type="password"
-                                                bind:value={removalPassword}
-                                                autocomplete="current-password"
-                                                aria-invalid={removalErrors.length > 0}
-                                                aria-describedby="passkey-remove-hint passkey-remove-errors"
-                                            />
-                                        </label>
-                                        <p class="small" id="passkey-remove-hint">
-                                            {t("passkey.remove_password_hint")}
-                                        </p>
-                                        <div id="passkey-remove-errors" role="alert">
-                                            {#each removalErrors as sentence, index (index)}
-                                                <p class="error">{sentence}</p>
-                                            {/each}
-                                        </div>
-                                    </div>
-                                {:else if removalConfirmed}
-                                    <p class="done" role="status">
-                                        {t("passkey.remove_confirmed")}
-                                    </p>
-                                {:else}
-                                    <p class="small">{t("passkey.remove_confirm_hint")}</p>
-                                    <button
-                                        class="green"
-                                        disabled={removalStep !== ""}
-                                        onclick={confirmRemoval}
-                                        bind:this={removalConfirmButton}
-                                    >
-                                        {removalStep === "confirm"
-                                            ? t("passkey.confirming")
-                                            : t("passkey.confirm")}
-                                    </button>
-                                {/if}
-                                {#if removalError}
-                                    <p class="error" role="alert">{removalError}</p>
+                                {@render proof(removing, {
+                                    id: "passkey-remove",
+                                    label: t("passkey.remove_password"),
+                                    hint: t("passkey.remove_password_hint"),
+                                    confirmed: t("passkey.remove_confirmed"),
+                                    confirmHint: t("passkey.remove_confirm_hint"),
+                                })}
+                                {#if removing.line}
+                                    <p class="error" role="alert">{removing.line}</p>
                                 {/if}
                                 <!-- Without a password it waits for the confirmation. -->
                                 <button
                                     class="delete"
-                                    disabled={removalStep !== "" ||
-                                        (!asksPassword && !removalConfirmed)}
+                                    disabled={removing.step !== "" ||
+                                        (!asksPassword && !removing.confirmed)}
                                     onclick={() => remove(key)}
-                                    bind:this={removeButton}
+                                    bind:this={removing.goButton}
                                 >
-                                    {removalStep === "remove"
+                                    {removing.step === "go"
                                         ? t("passkey.removing")
                                         : t("passkey.remove_confirm")}
                                 </button>
@@ -341,7 +330,7 @@
         {#if created}
             <p class="done" role="status">{t("passkey.created", { name: created })}</p>
         {/if}
-        {#if error}<p class="error" role="alert">{error}</p>{/if}
+        {#if creating.line}<p class="error" role="alert">{creating.line}</p>{/if}
 
         <label>
             {t("passkey.name")}
@@ -351,47 +340,22 @@
             <!-- Invisible, for the password manager: without the name it does
                  not know whose entry the password belongs to. -->
             <input type="text" autocomplete="username" value={username ?? ""} readonly hidden />
-            <!-- The messages stand next to the label, not in it: otherwise
-                 they would become part of the field's name. -->
-            <div class="field">
-                <label>
-                    {t("passkey.password")}
-                    <input
-                        type="password"
-                        bind:value={password}
-                        autocomplete="current-password"
-                        aria-invalid={passwordErrors.length > 0}
-                        aria-describedby="passkey-password-hint passkey-password-errors"
-                    />
-                </label>
-                <p class="small" id="passkey-password-hint">{t("passkey.password_hint")}</p>
-                <div id="passkey-password-errors" role="alert">
-                    {#each passwordErrors as sentence, index (index)}
-                        <p class="error">{sentence}</p>
-                    {/each}
-                </div>
-            </div>
-        {:else if confirmed}
-            <p class="done" role="status">{t("passkey.confirmed")}</p>
-        {:else}
-            <p class="small">{t("passkey.confirm_hint")}</p>
-            <button
-                class="green"
-                disabled={step !== ""}
-                onclick={confirm}
-                bind:this={confirmButton}
-            >
-                {step === "confirm" ? t("passkey.confirming") : t("passkey.confirm")}
-            </button>
         {/if}
+        {@render proof(creating, {
+            id: "passkey-password",
+            label: t("passkey.password"),
+            hint: t("passkey.password_hint"),
+            confirmed: t("passkey.confirmed"),
+            confirmHint: t("passkey.confirm_hint"),
+        })}
         <!-- Without a password it waits for the confirmation. -->
         <button
             class="green"
-            disabled={step !== "" || (!asksPassword && !confirmed)}
+            disabled={creating.step !== "" || (!asksPassword && !creating.confirmed)}
             onclick={create}
-            bind:this={createButton}
+            bind:this={creating.goButton}
         >
-            {step === "create" ? t("passkey.creating") : t("passkey.create")}
+            {creating.step === "go" ? t("passkey.creating") : t("passkey.create")}
         </button>
     </div>
 </Dialog>

@@ -17,11 +17,16 @@
      */
     import Dialog from "./Dialog.svelte";
     import { changePassword } from "../services/api.js";
-    import { counting } from "../services/counting.svelte.js";
     import { formErrors } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
 
-    let { username, close } = $props();
+    let {
+        username,
+        //: The sign-in no longer applies: the frame leads to the login form.
+        //: Told upwards like 'onclose', so the dialog needs no shared state for it.
+        onsignedout,
+        onclose,
+    } = $props();
 
     let oldPassword = $state("");
     let newPassword = $state("");
@@ -62,8 +67,8 @@
         if (found.signedOut) {
             // The sign-in no longer applies. The login form is the way on,
             // and after it this dialog should not stand there again.
-            counting.signedOut = true;
-            close();
+            onsignedout?.();
+            onclose();
             return;
         }
         oldErrors = found.errors.altes_passwort;
@@ -75,7 +80,7 @@
 <Dialog
     label={t("password.title")}
     closeText={changed ? t("password.close") : t("password.cancel")}
-    {close}
+    {onclose}
 >
     {#if changed}
         <p class="done" role="status">{t("password.changed")}</p>

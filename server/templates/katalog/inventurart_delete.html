@@ -3,10 +3,6 @@
 
 {% block art %}{% translate "Inventurart löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'inventurart_list' %}">{% translate "Inventurarten" %}</a></li>
-{% endblock pfad %}
-
 {% block folgen %}
 {% if hindernis %}
 <p class="mb-0">{{ hindernis }}</p>

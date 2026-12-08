@@ -13,20 +13,13 @@ to look again.
 
 from urllib.parse import urlencode
 
-from django.contrib.messages import get_messages
 from django.urls import reverse
 
-from .closing import WECHSEL_PRAEFIX
+from django_project.testing import STICHTAG, Klaerung, LaufSeiten, gesehen, meldungen
+
+from .closing import FELDER, OHNE_STAND, WECHSEL_PRAEFIX, Entscheidungen, NeueWerte, abschliessen
 from .models import Inventur, Inventurstatus
 from .services import bemerkungsstand, zaehlstand
-from .test_closing import Klaerung
-from .test_run import LaufSeiten
-from .test_views import STICHTAG, gesehen
-from .views.review import OHNE_STAND
-
-
-def meldungen(antwort) -> list[str]:
-    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
 
 
 class DiePruefliste(Klaerung):
@@ -61,6 +54,26 @@ class DiePruefliste(Klaerung):
         self.assertRedirects(antwort, self.inv.get_absolute_url())
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)
+
+
+class DerDienst(Klaerung):
+    """The service itself demands both: a new caller cannot freeze unseen by leaving one out."""
+
+    def setUp(self):
+        super().setUp()
+        self.zaehlen()
+
+    def test_ohne_einen_der_staende_friert_er_nicht_ein(self):
+        staende = {"gesehen": zaehlstand(self.inv), "bemerkungen": bemerkungsstand(self.inv)}
+        for fehlt in ("gesehen", "bemerkungen"):
+            with self.subTest(fehlt=fehlt):
+                with self.assertRaises(NeueWerte) as fehler:
+                    abschliessen(self.inv, Entscheidungen(), **(staende | {fehlt: None}))
+
+                self.assertEqual(fehler.exception.messages, [str(OHNE_STAND)])
+                self.inv.refresh_from_db()
+                self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG)
+                self.assertFalse(self.inv.ergebnisse.exists())
 
 
 class DieFragen(Klaerung):
@@ -100,7 +113,7 @@ class DieFragen(Klaerung):
     def test_eine_abgelehnte_antwort_behaelt_beide(self):
         """The page comes back with both, and its form sends to its own address."""
         adresse = f"{self.fragen}?{urlencode(self.abfrage())}"
-        falsch = {f"ungezaehlt_{self.artikel.pk}": f"{WECHSEL_PRAEFIX}0"}
+        falsch = {f"{FELDER['ungezaehlt']}{self.artikel.pk}": f"{WECHSEL_PRAEFIX}0"}
 
         antwort = self.client.post(adresse, gesehen(self.inv) | falsch)
 
@@ -132,7 +145,7 @@ class DerLauf(LaufSeiten):
             set(Inventur.objects.values_list("status", flat=True)), {Inventurstatus.ZAEHLUNG}
         )
         self.assertEqual(
-            self.meldungen(antwort),
+            meldungen(antwort),
             [
                 "Nicht abgeschlossen: Für Kino Ost, Kino Süd fehlt, welche Werte du gesehen hast. "
                 "Bitte prüfen und dann noch einmal „Alle abschließen“."
@@ -172,6 +185,4 @@ class DerLauf(LaufSeiten):
         self.assertEqual(
             (ost.status, sued.status), (Inventurstatus.ABGESCHLOSSEN, Inventurstatus.ZAEHLUNG)
         )
-        self.assertIn(
-            "Für Kino Süd fehlt, welche Werte du gesehen hast.", self.meldungen(antwort)[-1]
-        )
+        self.assertIn("Für Kino Süd fehlt, welche Werte du gesehen hast.", meldungen(antwort)[-1])

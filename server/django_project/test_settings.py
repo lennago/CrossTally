@@ -7,11 +7,10 @@ once more with the values of operation and questioned. That way it shows
 when a setting only looks as if it applied ('CONN_MAX_AGE' did that once).
 """
 
-import importlib.util
 import os
+import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -21,49 +20,10 @@ from django.core import mail
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail.backends.smtp import EmailBackend as SmtpBackend
 from django.test import SimpleTestCase, override_settings
-from environs import Env, EnvError
+from environs import EnvError
 
-EINSTELLUNGEN = Path(__file__).with_name("settings.py")
-
-#: What the probe keeps from the real environment: what Python itself needs.
-GEERBT = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "VIRTUAL_ENV", "PYTHONPATH", "SYSTEMROOT")
-
-
-def geladen(testlauf: str = "", datei: str | Path = EINSTELLUNGEN, **umgebung):
-    """'settings.py' freshly executed, with this environment on top.
-
-    'environs' reads the '.env' only for names missing from the environment.
-    What is set here therefore wins. 'testlauf' simulates a test run: "argv"
-    like 'manage.py test', "pipe" like the panel of VS Code. 'datei' is
-    another copy of the file, and with it another 'BASE_DIR'. It also takes
-    a 'str' because callers unpack dictionaries of strings, and pyright
-    checks those against every keyword.
-    """
-    vorgaben = {
-        "SECRET_KEY": "nur-fuer-den-test",
-        "BACKUP_KEY": "nur-fuer-den-test-und-lang-genug-dafuer",
-        "ADMIN_URL": "verwaltung/",
-        "DATABASE_URL": "sqlite:///test.sqlite3",
-    }
-    # From a fixed base, not from the developer's shell, and without the local
-    # '.env': both would decide what the settings of operation look like, and
-    # the test would pass or fail with them (until 10/2026 it did). Without the
-    # markers of a test run ('settings.TESTLAUF'): here the values of operation
-    # count, not the deviations of the suite.
-    basis = {name: os.environ[name] for name in GEERBT if name in os.environ}
-    if testlauf == "pipe":
-        basis["TEST_RUN_PIPE"] = "/run/probe"
-    argv = ["manage.py", "test"] if testlauf == "argv" else ["manage.py"]
-    with (
-        patch.dict(os.environ, basis | vorgaben | umgebung, clear=True),
-        patch.object(sys, "argv", argv),
-        patch.object(Env, "read_env", lambda *args, **kwargs: None),
-    ):
-        spec = importlib.util.spec_from_file_location("einstellungen_probe", datei)
-        assert spec is not None and spec.loader is not None
-        modul = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modul)
-    return modul
+from django_project.testing import EINSTELLUNGEN, geladen
+from django_project.validation import MAX_UPLOAD_MB
 
 
 class ImTestlauf(SimpleTestCase):
@@ -493,3 +453,40 @@ class Versionsskript(SimpleTestCase):
         for muster in ("**/*.sqlite3-*", "**/.env.*", "**/*.log"):
             with self.subTest(muster=muster):
                 self.assertIn(muster, ignoriert)
+
+
+CADDYFILE = EINSTELLUNGEN.parent.parent.parent / "Caddyfile"
+
+#: Caddy reads sizes as decimal ("MB") or binary ("MiB") units.
+EINHEITEN = {
+    "B": 1,
+    "KB": 1000,
+    "MB": 1000**2,
+    "GB": 1000**3,
+    "KIB": 1024,
+    "MIB": 1024**2,
+    "GIB": 1024**3,
+}
+
+
+class GrenzeImProxy(SimpleTestCase):
+    """The proxy's bound on a body sits above the largest upload Django accepts.
+
+    Below it, the proxy refused a file the page promises to take with a bare
+    413, and only in operation. A changed 'Caddyfile' also needs the proxy
+    container created anew, so it is better caught here.
+    """
+
+    def test_der_proxy_laesst_die_groesste_datei_samt_huelle_durch(self):
+        if not CADDYFILE.exists():
+            # In the image the repository root is not there.
+            self.skipTest("Caddyfile liegt hier nicht")
+        treffer = re.search(
+            r"request_body\s*\{\s*max_size\s+(\d+)\s*([KMG]?i?B)\b",
+            CADDYFILE.read_text(encoding="utf-8"),
+            re.IGNORECASE,
+        )
+        assert treffer, "max_size im request_body des Caddyfile nicht gefunden"
+        im_proxy = int(treffer[1]) * EINHEITEN[treffer[2].upper()]
+        # 'HoechstensGross' counts binary megabytes.
+        self.assertGreater(im_proxy, MAX_UPLOAD_MB * 1024 * 1024)

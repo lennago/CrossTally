@@ -23,6 +23,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.tokens import default_token_generator
 from django.db import connection
+from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.utils.encoding import force_bytes
@@ -31,25 +32,31 @@ from django.utils.http import urlsafe_base64_encode
 from accounts.email_change import token as email_token
 from accounts.models import CustomUser, Passkey
 from django_project.middleware import freie_praefixe
-from django_project.testing import inventur_anlegen, monatsinventur
+from django_project.testing import (
+    eigene_vorlagen,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    monatsinventur,
+    ort,
+    ware,
+    warengruppe,
+)
 from inventur.models import Wiegung
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
     Inventurart,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
     Warenfamilie,
-    Warengruppe,
 )
-from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
+from organisation.models import Bereich, Erscheinungsbild
 
-from .testing import AngemeldeteSeiten
+from .testing import AngemeldeteSeiten, stylesheet
 
 #: Reference point from the measurement of 2026-09-18: the pages average
 #: seven queries, the most expensive honest one 39.
@@ -69,6 +76,25 @@ ABBRECHEN = re.compile(r">\s*Abbrechen\s*</a>")
 #: A decimal as '<input type="number">'. Django gives a number field 'step'
 #: only for decimals, so the page number and other whole numbers stay allowed.
 DEZIMALZAHL_ALS_ZAHLENFELD = re.compile(r'<input\b(?=[^>]*\btype="number")(?=[^>]*\bstep=)[^>]*>')
+
+#: A breadcrumb bar as the pages render it: the '<nav>' around the steps.
+PFADLEISTE = re.compile(r'(<nav\b[^>]*>)\s*<ol class="breadcrumb\b')
+
+#: A bar written by a template itself: the 'nav', its list or one of its steps.
+EIGENE_LEISTE = re.compile(r'class="(?:pfadleiste|breadcrumb\b|breadcrumb-item\b)')
+
+#: How the stylesheet recognises that bar: a class ('.name') or an attribute
+#: ('[name="wert"]') right after 'nav'.
+PFAD_IM_STYLESHEET = re.compile(r"(?<![\w-])nav(\.[\w-]+|\[[^\]]+\])")
+
+
+def traegt(tag: str, haken: str) -> bool:
+    """Whether an opening tag carries the class or attribute a selector asks for."""
+    if haken.startswith("."):
+        klassen = re.search(r'\bclass="([^"]*)"', tag)
+        return bool(klassen) and haken[1:] in klassen.group(1).split()
+    return haken[1:-1] in tag
+
 
 #: Deliberately not loaded, with a reason.
 AUSGELASSEN = {
@@ -142,31 +168,26 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
         fassung.impressum = "Kino Nord GmbH, Musterweg 1, 10101 Musterstadt"
         fassung.save()
         fassung.aktivieren()
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        stueck = einheit()
+        cls.haus = haus("Kino Ost")
         cls.bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Thekenfront", bereich=cls.bereich)
-        cls.warengruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.ort = ort(cls.bereich, "Thekenfront")
+        cls.warengruppe = warengruppe("Warengruppe G")
         cls.warenfamilie = Warenfamilie.objects.create(name="Warenfamilie M", leiteinheit=stueck)
         cls.behaelter = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         cls.inventurart = Inventurart.objects.create(name="Wochenzählung Theke")
-        cls.ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=stueck, warenfamilie=cls.warenfamilie
-        )
-        cls.gebinde = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.hausartikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
+        cls.ware = ware("Artikel C 0,33", stueck, warenfamilie=cls.warenfamilie)
+        cls.gebinde = gebinde_anlegen(cls.ware, "Kasten", 20)
+        cls.hausartikel = hausartikel(
+            cls.haus,
+            cls.ware,
+            "101001",
             warengruppe=cls.warengruppe,
-            artikelnummer="101001",
             name="Artikel C 0,33 Flasche",
-            # In a type of its own, so the pages also show an inventory of two types.
             inventurart=cls.inventurart,
         )
         cls.rezepturartikel = Rezepturartikel.objects.create(
-            name="Mischung", basiseinheit=Basiseinheit.objects.get(name="g")
+            name="Mischung", basiseinheit=einheit("GRAMM")
         )
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.rezepturartikel,
@@ -286,14 +307,24 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             self.assertIn('class="kopfleiste ', seite, f"{adresse}: Kopf klebt nicht")
         if ABBRECHEN.search(seite):
             self.assertIn('class="fussleiste ', seite, f"{adresse}: Knöpfe kleben nicht")
+        # The filter card brings its scripts in their order
+        # ('components/list_filter_script.html'). A form that gains a multiple
+        # selection would otherwise show a menu whose "All" does nothing.
+        if '<form method="get" class="card card-body bg-body-tertiary mb-3" data-filter>' in seite:
+            mehrfach, live = seite.find("js/multi_select.js"), seite.find("js/live_filter.js")
+            self.assertTrue(0 <= mehrfach < live, f"{adresse}: Skripte des Filters fehlen")
+
+    def eigene_adressen(self):
+        """Every own page as (name, address), with None as address where data is missing."""
+        for name, pfad in muster():
+            if name in AUSGELASSEN or name.startswith("admin") or "format" in pfad:
+                continue
+            yield name, self.adresse(name, pfad)
 
     def test_jede_eigene_seite(self):
         ohne_daten = []
         geladen = 0
-        for name, pfad in muster():
-            if name in AUSGELASSEN or name.startswith("admin") or "format" in pfad:
-                continue
-            adresse = self.adresse(name, pfad)
+        for name, adresse in self.eigene_adressen():
             if adresse is None:
                 ohne_daten.append(name)
                 continue
@@ -311,6 +342,33 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             "Für diese Muster kennt der Test keine Daten. In 'setUpTestData' oder "
             "'ABWEICHEND' ergänzen, oder mit Grund in 'AUSGELASSEN' eintragen.",
         )
+
+    def test_brotkrumen_kleben_in_jeder_sprache(self):
+        """The stylesheet finds every breadcrumb bar, whatever the account's language.
+
+        Until 12/2026 it looked for the label a screen reader hears, and only
+        the English catalog translates that to "breadcrumb". On a German
+        interface the breadcrumbs scrolled away, and the header bar computed
+        without their height.
+        """
+        haken = set(PFAD_IM_STYLESHEET.findall(stylesheet("site.css")))
+        self.assertEqual(len(haken), 1, f"site.css sucht die Brotkrumen verschieden: {haken}")
+        (haken,) = haken
+        gefunden = 0
+        for sprache in ("de", "en"):
+            CustomUser.objects.filter(pk=self.user.pk).update(sprache=sprache)
+            for name, adresse in self.eigene_adressen():
+                if adresse is None:
+                    continue
+                antwort = self.client.get(adresse)
+                if "html" not in antwort.headers.get("Content-Type", ""):
+                    continue
+                for leiste in PFADLEISTE.findall(antwort.content.decode()):
+                    gefunden += 1
+                    with self.subTest(sprache=sprache, seite=name):
+                        self.assertTrue(traegt(leiste, haken), f"{adresse}: {leiste}")
+        # Without a single bar found the test would be green and worthless.
+        self.assertGreaterEqual(gefunden, 40)
 
     def geschuetzte_adressen(self) -> list[tuple[str, str]]:
         """Every own page the block closes: everything outside 'freie_praefixe'."""
@@ -401,3 +459,33 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
     def test_konten_kommen_in_den_daten_vor(self):
         """Otherwise 'user_detail' and relatives would run into a foreign account and fail."""
         self.assertTrue(CustomUser.objects.filter(pk=self.user.pk).exists())
+
+
+class EineLeisteEinBaustein(SimpleTestCase):
+    """Only 'components/breadcrumbs.html' writes a breadcrumb bar.
+
+    Until 12/2026 seven pages took the component and twenty-two wrote their own
+    bar. A change to the bar (its class for the stylesheet, the way back over
+    'von') then went through fifty files, and which page knew its path was only
+    visible in its view. Now the views hand in the stations as data.
+    """
+
+    BAUSTEIN = "components/breadcrumbs.html"
+
+    def test_keine_vorlage_baut_ihre_eigene_leiste(self):
+        eigene = [
+            datei.name
+            for datei in eigene_vorlagen()
+            if not datei.as_posix().endswith(self.BAUSTEIN)
+            and EIGENE_LEISTE.search(datei.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(eigene, [], "Diese Vorlagen bauen ihre Brotkrumen selbst.")
+
+    def test_der_test_erkennt_eine_eigene_leiste(self):
+        for text in (
+            '<nav class="pfadleiste" aria-label="x">',
+            '<ol class="breadcrumb small">',
+            '<li class="breadcrumb-item active">Neu</li>',
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(EIGENE_LEISTE.search(text))

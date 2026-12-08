@@ -31,9 +31,12 @@
      * Escape ('onclose'). Until 12/2026 it pushed the page down and stayed
      * open until someone found the name in the header bar again. The shade
      * behind it takes the tap, so it does not open the location beneath.
+     * For the keyboard it is a dialog like the others ('services/dialog.js'):
+     * the focus goes in, Tab stays inside, and it comes back to the button.
      */
     import { onMount } from "svelte";
 
+    import { modal } from "../services/dialog.js";
     import { feedbackLink } from "../services/feedback.js";
     import { unsavedCount, unsentCount } from "../services/storage.js";
     import { CHOICES, appearance, choose } from "../services/theme.svelte.js";
@@ -45,50 +48,48 @@
     } from "../services/language.svelte.js";
     import { APP_VERSION } from "../services/version.svelte.js";
 
-    //: Whether the "Privacy" page exists. The administration can empty it, then
-    //: the menu would point into nothing. An old state without the entry has it.
-    //: Its address follows the server's language ('/datenschutz/' or
-    //: '/privacy/'), and the server names it when signing in. An old state
-    //: without the entry takes the German path.
-    //: The legal notice likewise, except that it exists only where the
-    //: administration wrote one. An old state without the entry has none.
-    //: The same holds for the address for feedback.
+    //: 'me' is the account as the server described it. The menu reads its
+    //: name and its links from there itself.
     let {
-        username,
-        signOut,
+        me = null,
+        onsignout,
         unsent = 0,
-        sync,
-        changePassword,
-        changeEmail,
-        managePasskeys,
-        privacy = true,
-        privacyUrl = "/datenschutz/",
-        legalNotice = false,
-        legalNoticeUrl = "/impressum/",
-        feedbackAddress = "",
+        onsync,
+        onchangepassword,
+        onchangeemail,
+        onmanagepasskeys,
         online = true,
         onclose,
     } = $props();
 
+    let username = $derived(me?.benutzername);
+    //: Whether the "Privacy" page exists. The administration can empty it, then
+    //: the menu would point into nothing. An old state without the entry has it.
+    let privacy = $derived(me?.datenschutz !== false);
+    //: The address follows the server's language ('/datenschutz/' or
+    //: '/privacy/'), and the server names it when signing in. An old state
+    //: without the entry takes the German path.
+    let privacyUrl = $derived(me?.datenschutz_adresse || "/datenschutz/");
+    //: The legal notice likewise, except that it exists only where the
+    //: administration wrote one. An old state without the entry has none.
+    let legalNotice = $derived(me?.impressum === true);
+    let legalNoticeUrl = $derived(me?.impressum_adresse || "/impressum/");
+    //: The same holds for the address for feedback.
+    let feedbackAddress = $derived(me?.rueckmeldeadresse || "");
+
     let panel = $state(null);
 
     // A press anywhere but in the menu and on its button in the header closes
-    // it: on the shade, on the sync state, on the refresh button.
+    // it: on the shade, on the sync state, on the refresh button. Escape is
+    // the dialog's ('modal').
     $effect(() => {
         const outside = (event) => {
             if (panel?.contains(event.target)) return;
             if (event.target?.closest?.("[data-account-toggle]")) return;
             onclose?.();
         };
-        const escape = (event) => {
-            if (event.key === "Escape") onclose?.();
-        };
         document.addEventListener("click", outside, true);
-        document.addEventListener("keydown", escape);
-        return () => {
-            document.removeEventListener("click", outside, true);
-            document.removeEventListener("keydown", escape);
-        };
+        return () => document.removeEventListener("click", outside, true);
     });
 
     //: What waits in the storage, counted when the menu opens, for the mail.
@@ -130,13 +131,13 @@
     async function signOutAsked() {
         await countWaiting();
         if (counted > 0 || unsaved > 0) asked = true;
-        else signOut();
+        else onsignout();
     }
 
     async function syncNow() {
         syncing = true;
         try {
-            await sync();
+            await onsync();
         } finally {
             await countWaiting();
             syncing = false;
@@ -151,12 +152,20 @@
      */
     async function switchLanguage(choice) {
         const me = await chooseLanguage(choice);
-        if (me && sync) await sync();
+        if (me && onsync) await onsync();
     }
 </script>
 
 <div class="shade" aria-hidden="true"></div>
-<div class="menu" bind:this={panel}>
+<div
+    class="menu"
+    role="dialog"
+    aria-modal="true"
+    aria-label={t("header.account")}
+    tabindex="-1"
+    bind:this={panel}
+    use:modal={() => onclose?.()}
+>
     <div class="row">
         <p class="who">{t("account.who", { who: username ?? "?" })}</p>
         <button class="flat" onclick={signOutAsked}>{t("account.sign_out")}</button>
@@ -176,7 +185,7 @@
                     {syncing ? t("account.syncing") : t("account.sync_now")}
                 </button>
             {/if}
-            <button class="delete" onclick={signOut}>{t("account.sign_out_anyway")}</button>
+            <button class="delete" onclick={onsignout}>{t("account.sign_out_anyway")}</button>
         </div>
     {/if}
     <div class="choices" role="group" aria-label={t("appearance.title")}>
@@ -204,11 +213,11 @@
             </button>
         {/each}
     </div>
-    <button class="wide" onclick={changePassword}>{t("account.change_password")}</button>
-    <button class="wide" onclick={changeEmail}>{t("account.change_email")}</button>
+    <button class="wide" onclick={onchangepassword}>{t("account.change_password")}</button>
+    <button class="wide" onclick={onchangeemail}>{t("account.change_email")}</button>
     <!-- Only where the browser can: elsewhere the dialog could only say no. -->
-    {#if managePasskeys}
-        <button class="wide" onclick={managePasskeys}>{t("account.passkeys")}</button>
+    {#if onmanagepasskeys}
+        <button class="wide" onclick={onmanagepasskeys}>{t("account.passkeys")}</button>
     {/if}
     {#if feedbackHref}
         <a class="wide feedback" href={feedbackHref}>{t("account.feedback")}</a>

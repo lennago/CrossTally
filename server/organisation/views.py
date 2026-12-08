@@ -1,3 +1,12 @@
+"""The pages of houses, areas and locations.
+
+The models of 'organisation' know nothing of the catalog, which builds on
+them. The pages do: a house shows its articles, the list of houses their
+numbers per status and type, a location what is expected there. So this
+module imports 'katalog' openly, and a change at 'Hausartikel', 'Erwartung'
+or 'SICHTBAR' shows up here in ruff and pyright.
+"""
+
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q, QuerySet
@@ -15,7 +24,8 @@ from django.views.generic.edit import FormMixin
 
 from django_project.columns import SpaltenMixin
 from django_project.deletion import GeschuetztesLoeschen
-from django_project.navigation import HAEUSER, PfadMixin, Station
+from django_project.navigation import HAEUSER, PfadMixin, bereich_pfad, haus_pfad
+from katalog.models import SICHTBAR, Artikelstatus, Erwartung, Hausartikel, Inventurart
 
 from .forms import BereichForm, HausForm, OrtForm
 from .models import Bereich, Haus, Ort, orte_der_bereiche_sperren
@@ -45,15 +55,7 @@ def mit_artikelzahlen(queryset: QuerySet[Haus]) -> QuerySet[Haus]:
     Inactive and discontinued stand on their own: the discontinued were always
     part of the total, one just could not tell how much of it is over, in one
     of the houses a quarter.
-
-    The catalog is only fetched here: 'organisation' does not depend on
-    'katalog', and for a display number that should not change.
     """
-    from katalog.models import (  # noqa: PLC0415
-        SICHTBAR,
-        Artikelstatus,
-    )
-
     aktiv = Q(hausartikel__aktiv=True)
 
     def mit_status(status):
@@ -77,8 +79,6 @@ def arten_zahlen(haeuser) -> None:
     houses. Not as an annotation: there are as many types as someone
     creates, and one column each would not fit into the list.
     """
-    from katalog.models import Hausartikel, Inventurart  # noqa: PLC0415
-
     haeuser = list(haeuser)
     arten = list(Inventurart.objects.all())
     zahlen = {
@@ -127,7 +127,7 @@ class HausListView(SpaltenMixin, ListView):
         return kontext | {"haeuser": haeuser, "object_list": haeuser}
 
 
-class HausDetailView(FormMixin, DetailView):
+class HausDetailView(PfadMixin, FormMixin, DetailView):
     """Detail page of a house: areas with their locations, house articles, import.
 
     The embedded form creates a new area. Locations arise below it, because a
@@ -138,6 +138,7 @@ class HausDetailView(FormMixin, DetailView):
     form_class = BereichForm
     template_name = "organisation/haus_detail.html"
     context_object_name = "haus"
+    grundpfad = (HAEUSER,)
 
     def get_queryset(self):
         # The numbers in the header as in the list: one query instead of five.
@@ -152,10 +153,6 @@ class HausDetailView(FormMixin, DetailView):
     VORSCHAU = 10
 
     def get_context_data(self, **kwargs):
-        # Imported late: 'organisation' does not depend on 'katalog', here it is
-        # only about displaying the articles of this house.
-        from katalog.models import SICHTBAR, Hausartikel  # noqa: PLC0415
-
         artikel = Hausartikel.objects.filter(haus=self.object, status__in=SICHTBAR)
         zahlen = {
             name: getattr(self.object, name)
@@ -196,23 +193,26 @@ class HausDetailView(FormMixin, DetailView):
         return redirect(self.get_success_url())
 
 
-class HausCreateView(CreateView):
+class HausCreateView(PfadMixin, CreateView):
     model = Haus
     form_class = HausForm
     template_name = "organisation/haus_form.html"
+    grundpfad = (HAEUSER,)
 
 
-class HausUpdateView(UpdateView):
+class HausUpdateView(PfadMixin, UpdateView):
     model = Haus
     form_class = HausForm
     template_name = "organisation/haus_form.html"
     context_object_name = "haus"
+    grundpfad = (HAEUSER,)
 
 
-class HausDeleteView(GeschuetztesLoeschen, DeleteView):
+class HausDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     model = Haus
     template_name = "organisation/haus_delete.html"
     context_object_name = "haus"
+    grundpfad = (HAEUSER,)
     success_url = reverse_lazy("haus_list")
     schutz_meldung = _(
         "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}. Artikelhistorie "
@@ -240,8 +240,7 @@ class BereichDetailView(PfadMixin, FormMixin, DetailView):
         return super().get_initial() | {"bereich": self.object}
 
     def standard_pfad(self):
-        haus = self.object.haus
-        return [HAEUSER, Station(haus.name, haus.get_absolute_url())]
+        return haus_pfad(self.object.haus)
 
     def pfad_kennung(self):
         return f"bereich:{self.object.pk}"
@@ -263,7 +262,7 @@ class BereichDetailView(PfadMixin, FormMixin, DetailView):
         return redirect(self.get_success_url())
 
 
-class BereichUpdateView(UpdateView):
+class BereichUpdateView(PfadMixin, UpdateView):
     model = Bereich
     form_class = BereichForm
     template_name = "organisation/bereich_form.html"
@@ -272,11 +271,14 @@ class BereichUpdateView(UpdateView):
     def get_queryset(self):
         return Bereich.objects.select_related("haus")
 
+    def standard_pfad(self):
+        return haus_pfad(self.object.haus)
+
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"haus": self.object.haus}
 
 
-class BereichDeleteView(GeschuetztesLoeschen, DeleteView):
+class BereichDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     """With the area its locations vanish, and with them the expectations.
 
     That is why the template names beforehand what hangs on it. Count
@@ -297,13 +299,16 @@ class BereichDeleteView(GeschuetztesLoeschen, DeleteView):
             Prefetch("orte", queryset=orte_mit_erwartungszahl())
         )
 
+    def standard_pfad(self):
+        return haus_pfad(self.object.haus)
+
     def get_success_url(self):
         return self.object.haus.get_absolute_url()
 
     def form_valid(self, form):
         """Its locations locked before PROTECT looks, as the page of a location does.
 
-        A new row of the app locks its location ('api.serializers.counting.ort_sperren'),
+        A new row of the app locks its location ('api.locks.ort_sperren'),
         not the area. One created first is then seen and becomes the message,
         one that comes later waits and finds the location gone. Until 10/2026 a
         row created in the same moment landed on a location the area took
@@ -322,8 +327,6 @@ def ort_mit_zaehlliste() -> QuerySet[Ort]:
     The descent to 'hausartikel'/'rezepturartikel' is loaded along, so
     'Artikel.konkret()' in the template triggers no query per row.
     """
-    from katalog.models import Erwartung  # noqa: PLC0415
-
     return Ort.objects.select_related("bereich__haus").prefetch_related(
         Prefetch(
             "erwartungen",
@@ -348,18 +351,13 @@ class OrtDetailView(PfadMixin, DetailView):
         return ort_mit_zaehlliste()
 
     def standard_pfad(self):
-        bereich = self.object.bereich
-        return [
-            HAEUSER,
-            Station(bereich.haus.name, bereich.haus.get_absolute_url()),
-            Station(bereich.name, bereich.get_absolute_url()),
-        ]
+        return bereich_pfad(self.object.bereich)
 
     def pfad_kennung(self):
         return f"ort:{self.object.pk}"
 
 
-class OrtUpdateView(UpdateView):
+class OrtUpdateView(PfadMixin, UpdateView):
     """Only the location itself: name and area.
 
     **Which** articles occur here and in which order they are counted is in
@@ -375,11 +373,14 @@ class OrtUpdateView(UpdateView):
     def get_queryset(self):
         return Ort.objects.select_related("bereich__haus")
 
+    def standard_pfad(self):
+        return bereich_pfad(self.object.bereich)
+
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"haus": self.object.bereich.haus}
 
 
-class OrtDeleteView(GeschuetztesLoeschen, DeleteView):
+class OrtDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     model = Ort
     template_name = "organisation/ort_delete.html"
     context_object_name = "ort"
@@ -392,6 +393,9 @@ class OrtDeleteView(GeschuetztesLoeschen, DeleteView):
 
     def get_queryset(self):
         return Ort.objects.select_related("bereich__haus")
+
+    def standard_pfad(self):
+        return bereich_pfad(self.object.bereich)
 
     def get_success_url(self):
         return self.object.bereich.get_absolute_url()

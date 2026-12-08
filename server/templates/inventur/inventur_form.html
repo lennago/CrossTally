@@ -4,10 +4,6 @@
 
 {% block title %}{% translate "Neue Inventur" %}{% endblock title %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-{% endblock pfad %}
-
 {% block neu %}{% translate "Neue Inventur" %}{% endblock neu %}
 
 {% block unterzeile %}
@@ -24,7 +20,7 @@
 <fieldset class="mb-3">
     <legend class="form-label mb-1">{{ form.inventurarten.label }}</legend>
     <div class="form-check" data-alle-zeile hidden>
-        <input class="form-check-input" type="checkbox" id="alle-arten" data-alle="inventurarten">
+        <input class="form-check-input" type="checkbox" id="alle-arten" data-alle-gruppe="inventurarten">
         <label class="form-check-label fw-semibold" for="alle-arten">{% translate "Alle" %}</label>
     </div>
     {% for eintrag in form.inventurarten %}
@@ -46,7 +42,7 @@
 <fieldset class="mb-3">
     <legend class="form-label mb-1">{{ form.haeuser.label }}</legend>
     <div class="form-check" data-alle-zeile hidden>
-        <input class="form-check-input" type="checkbox" id="alle-haeuser" data-alle="haeuser">
+        <input class="form-check-input" type="checkbox" id="alle-haeuser" data-alle-gruppe="haeuser">
         <label class="form-check-label fw-semibold" for="alle-haeuser">{% translate "Alle" %}</label>
     </div>
     {% for eintrag in form.haeuser %}
@@ -67,7 +63,7 @@
 {# The list only counts with the box. The script hides it while the box is   #}
 {# empty. Without the script it stays visible, and the server ignores it.     #}
 {{ form.zaehlende_fuer_alle|as_crispy_field }}
-<fieldset class="mb-3" data-zaehlende-wahl>
+<fieldset class="mb-3" data-zeigen-wenn="{{ form.zaehlende_fuer_alle.id_for_label }}">
     <legend class="form-label mb-1">{{ form.zaehlende.label }}</legend>
     {% for titel, eintraege, leertext in form.zaehlende_gruppen %}
     <div class="card mb-2">

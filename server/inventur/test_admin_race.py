@@ -10,7 +10,7 @@ result went without it.
 
 SQLite locks nothing. The order of the locks is read off the queries in
 'test_admin.ZaehlpositionInDerVerwaltung', the overlap is forced here on
-PostgreSQL with two connections, in both orders ('test_merge_race.Nebeneinander').
+PostgreSQL with two connections, in both orders ('django_project.testing.Nebeneinander').
 """
 
 from decimal import Decimal
@@ -20,12 +20,15 @@ from django.db import connection
 from django.test import Client
 from django.urls import reverse
 
-from api.tests import STICHTAG
-from django_project.testing import administrator, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    Nebeneinander,
+    administrator,
+    formular_der_seite,
+    inventur_anlegen,
+)
 from inventur.admin import ZaehlpositionAdmin
 from inventur.models import Inventur, Inventurergebnis, Inventurstatus, Zaehlposition
-from inventur.test_admin import formular
-from inventur.test_merge_race import Nebeneinander
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
@@ -44,7 +47,7 @@ class VerwaltungNebenDemAbschluss(Nebeneinander):
         self.adresse = reverse("admin:inventur_zaehlposition_change", args=[zeile.pk])
         client = Client()
         client.force_login(self.admin)
-        seite = formular(client.get(self.adresse), "zaehlposition_form")
+        seite = formular_der_seite(client.get(self.adresse), "zaehlposition_form")
         self.daten = {**seite, "eingabemenge": "3", "_save": "1"}
 
     def in_der_verwaltung(self):

@@ -17,10 +17,9 @@ from http import HTTPStatus
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from api.test_review_list import PruefGrundlagen
+from django_project.testing import DifferenzVonHand, PruefGrundlagen
 
 from .services import NOTIZ_HOECHSTLAENGE, bemerkungsstand, vermerk_aendern
-from .test_manual_difference import DifferenzVonHand
 from .views.review import BEMERKUNGSSTAND_KOPF, NICHT_GESPEICHERT_KOPF
 
 #: What the app hears for a longer note, at the field.

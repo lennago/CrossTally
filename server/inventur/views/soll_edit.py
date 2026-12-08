@@ -7,6 +7,8 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic.detail import SingleObjectMixin
 
+from django_project.navigation import inventur_pfad
+
 from ..forms import SollPflegeForm
 from ..models import Inventur, Inventurstatus
 from ..services import OHNE_SOLL_VON_HAND, soll_von_hand_speichern, sollpflege
@@ -49,7 +51,7 @@ class SollPflegeView(SingleObjectMixin, View):
         return render(
             request,
             self.template_name,
-            {"inventur": inventur, "form": form},
+            {"inventur": inventur, "form": form, "pfad": inventur_pfad(inventur)},
         )
 
     def get(self, request, *args, **kwargs):

@@ -286,6 +286,22 @@ def umrechnung(
     return angabe if angabe and angabe > 0 else None
 
 
+def faktor_nach_wechsel(
+    einheit: Basiseinheit, neu: Basiseinheit, bisher: Decimal, faktor: Decimal
+) -> Decimal | None:
+    """What one unit of a house or a result is in the product's new unit, as it is written.
+
+    'bisher' is what it was in the old unit ('umrechnung'), 'faktor' how many
+    new units one old unit is. The change of unit, the merge and the frozen
+    results all follow this. None in the new unit's dimension: there the
+    units compute it themselves. Rounded only where the column can hold it
+    ('faktor_gerundet'), so the check before writing can say what is too large.
+    """
+    if einheit.dimension == neu.dimension:
+        return None
+    return faktor_gerundet(bisher * faktor)
+
+
 def einheit_kurz(kennung: str) -> Beschriftung:
     """The short form for an id, even without a record behind it.
 

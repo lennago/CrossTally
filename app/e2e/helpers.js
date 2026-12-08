@@ -14,6 +14,9 @@
 import { expect } from "@playwright/test";
 
 import { TEXTS } from "../src/texts.js";
+import { HEADING, ROW, apiHeaders, fillWebsiteLogin, inventories, rowTitled } from "./paths.js";
+
+export { rowTitled };
 
 //: The demo's counter, see DEMO.md. The stock is invented and the password public.
 export const ACCOUNT = {
@@ -24,14 +27,25 @@ export const ACCOUNT = {
 //: How many articles a test moves past at most to find a fitting one.
 export const SKIP_LIMIT = 8;
 
-/** The German text behind a key: the demo and the app start in German. */
-export function text(key) {
-    return TEXTS[key].de;
+/**
+ * The German text behind a key: the demo and the app start in German.
+ *
+ * Filled like the app's 't()', so a test does not spell out a sentence the
+ * app may reword. An entry with singular and plural decides by 'n'.
+ */
+export function text(key, values) {
+    const version = TEXTS[key].de;
+    const chosen =
+        typeof version === "string" ? version : values?.n === 1 ? version.one : version.many;
+    if (!values) return chosen;
+    return chosen.replace(/\{(\w+)\}/g, (whole, name) =>
+        name in values ? String(values[name]) : whole,
+    );
 }
 
 /** The titles of the rows, as the list shows them. */
 export function rowTitles(page) {
-    return page.locator("button.row .text strong").allInnerTexts();
+    return page.locator(`${ROW} .text strong`).allInnerTexts();
 }
 
 /** The heading of the entry form: the article's name. */
@@ -68,23 +82,15 @@ export async function signIn(page, account = ACCOUNT) {
     await page.getByLabel(text("login.password")).fill(account.password);
     // Exact: "Mit Passkey anmelden" also contains the word.
     await page.getByRole("button", { name: text("login.button"), exact: true }).click();
-    await expect(page.locator("button.row").first()).toBeVisible();
+    await expect(page.locator(ROW).first()).toBeVisible();
 }
 
 /** Sign in on the website, for the pages the app does not have. */
 export async function signInWebsite(page, account) {
-    await page.goto("/accounts/login/");
-    await page.fill("input[name=username]", account.username);
-    await page.fill("input[name=password]", account.password);
+    await fillWebsiteLogin(page, account);
     // The navigation bar carries forms of its own (language, colours) before this one.
     await page.getByRole("button", { name: "Anmelden", exact: true }).click();
     await expect(page).not.toHaveURL(/\/accounts\/login\//);
-}
-
-async function token(request) {
-    const answer = await request.post("/api/v1/token/", { data: ACCOUNT });
-    expect(answer.ok()).toBeTruthy();
-    return (await answer.json()).access;
 }
 
 /**
@@ -94,9 +100,9 @@ async function token(request) {
  * Read through the API, with the headers to change the row with.
  */
 export async function inventoryAndRow(request) {
-    const headers = { Authorization: `Bearer ${await token(request)}` };
-    const inventories = await (await request.get("/api/v1/inventuren/", { headers })).json();
-    const inventory = inventories.find((entry) => entry.haus === "Kino Ost");
+    const headers = await apiHeaders(request, ACCOUNT);
+    const listed = await (await request.get("/api/v1/inventuren/", { headers })).json();
+    const inventory = listed.find((entry) => entry.haus === "Kino Ost");
     const detail = await (
         await request.get(`/api/v1/inventuren/${inventory.id}/`, { headers })
     ).json();
@@ -111,9 +117,8 @@ export async function inventoryAndRow(request) {
  * the cup inventory of Kino Nord takes the difference by hand.
  */
 export async function runningInventory(request, house, types) {
-    const headers = { Authorization: `Bearer ${await token(request)}` };
-    const inventories = await (await request.get("/api/v1/inventuren/", { headers })).json();
-    return inventories.find((entry) => entry.haus === house && entry.arten_anzeige === types);
+    const listed = await inventories(request, ACCOUNT);
+    return listed.find((entry) => entry.haus === house && entry.arten_anzeige === types);
 }
 
 /**
@@ -142,16 +147,11 @@ export function populatedRow(page) {
     const review = page.getByText(text("review.entry"), { exact: true });
     const locked = new RegExp(`· ${text("inventories.locked")}$`);
     return page
-        .locator("button.row")
+        .locator(ROW)
         .filter({ hasNot: empty })
         .filter({ hasNot: review })
         .filter({ hasNotText: locked })
         .first();
-}
-
-/** The row with exactly this title. */
-export function rowTitled(page, title) {
-    return page.locator("button.row").filter({ has: page.getByText(title, { exact: true }) });
 }
 
 /**
@@ -162,11 +162,11 @@ export function rowTitled(page, title) {
  * every step, and the list builds once the state from the storage is there.
  */
 export async function descend(page, row = populatedRow(page)) {
-    const heading = page.locator("header.header strong");
+    const heading = page.locator(HEADING);
     const before = await heading.innerText();
     await row.click();
     await expect(heading).not.toHaveText(before);
-    await expect(page.locator("button.row").first()).toBeVisible();
+    await expect(page.locator(ROW).first()).toBeVisible();
     return heading.innerText();
 }
 
@@ -187,7 +187,7 @@ export async function openArticles(page) {
  * scale. The test moves on like a counter would, a few times at most.
  */
 export async function openArticleWhere(page, fits, what) {
-    await page.locator("button.row").first().click();
+    await page.locator(ROW).first().click();
     const heading = articleHeading(page);
     for (let skipped = 0; skipped < SKIP_LIMIT; skipped += 1) {
         await expect(heading).toBeVisible();

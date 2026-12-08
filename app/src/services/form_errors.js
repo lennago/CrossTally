@@ -48,3 +48,33 @@ export function formErrors(
         line: atField ? "" : (lines[cause?.status] ?? otherwise),
     };
 }
+
+/**
+ * What the server names as its reason ('detail'), as one sentence, or "".
+ *
+ * The server sends it as a text or as a list of them. Shown as it came, a
+ * list stood in the sentence with its commas.
+ */
+export function detailText(cause) {
+    const detail = cause?.data?.detail;
+    if (detail == null) return "";
+    return [detail]
+        .flat(2)
+        .map((entry) => String(entry))
+        .join(" ");
+}
+
+/**
+ * Turn the server's response into a sentence someone can read, for a job
+ * the sync window lists as refused.
+ *
+ * Where it names its reason ('detail'), that is the sentence. The rest of
+ * such an answer is meant for the app: "status ZAEHLUNG true" would
+ * otherwise stand before the reason.
+ */
+export function reasonText(error) {
+    const data = error?.data;
+    if (!data) return String(error?.message ?? error);
+    if (typeof data === "string") return data;
+    return detailText(error) || detailText({ data: { detail: Object.values(data) } });
+}

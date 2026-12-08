@@ -14,7 +14,7 @@ import App from "./App.svelte";
 import { close } from "./services/counting.svelte.js";
 import { apply } from "./services/language.svelte.js";
 import { db, remembered } from "./services/storage.js";
-import { findButton, respond } from "./test_support.js";
+import { clearStorage, findButton, respond } from "./test_support.js";
 
 const ZOE = {
     id: 1,
@@ -47,19 +47,12 @@ let target;
 let app;
 
 beforeEach(async () => {
-    await Promise.all([
-        db.state.clear(),
-        db.inventories.clear(),
-        db.positions.clear(),
-        db.masterData.clear(),
-        db.queue.clear(),
-    ]);
+    await clearStorage();
     await db.state.bulkPut([
         { key: "me", value: ZOE },
         { key: "access_token", value: "a-old" },
         { key: "refresh_token", value: "r-old" },
     ]);
-    close();
     apply("de");
     target = document.createElement("div");
     document.body.append(target);

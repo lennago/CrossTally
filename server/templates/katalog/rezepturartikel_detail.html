@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{{ rezepturartikel.name }}{% endblock title %}
 
@@ -8,25 +9,22 @@
 
     {% include "components/breadcrumbs.html" with aktuell=rezepturartikel.name %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{{ rezepturartikel.name }}</h1>
-            <div class="text-body-secondary small">
-                {% translate "vorbereitete Ware" %} ·
-                {% if rezepturartikel.wird_gewogen %}
-                {% blocktranslate with einheit=rezepturartikel.basiseinheit.kurz %}wird in {{ einheit }} gewogen{% endblocktranslate %}
-                {% else %}
-                {% blocktranslate with einheit=rezepturartikel.basiseinheit.kurz %}wird in {{ einheit }} gezählt{% endblocktranslate %}
-                {% endif %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">{{ rezepturartikel.name }}</h1>
+        <div class="text-body-secondary small">
+            {% translate "vorbereitete Ware" %} ·
+            {% if rezepturartikel.wird_gewogen %}
+            {% blocktranslate with einheit=rezepturartikel.basiseinheit.kurz %}wird in {{ einheit }} gewogen{% endblocktranslate %}
+            {% else %}
+            {% blocktranslate with einheit=rezepturartikel.basiseinheit.kurz %}wird in {{ einheit }} gezählt{% endblocktranslate %}
+            {% endif %}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'rezepturartikel_edit' rezepturartikel.pk %}"
-                class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-            <a href="{% url 'rezepturartikel_delete' rezepturartikel.pk %}"
-                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-        </div>
-    </div>
+    {% knoepfe %}
+        <a href="{% url 'rezepturartikel_edit' rezepturartikel.pk %}"
+            class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+        <a href="{% url 'rezepturartikel_delete' rezepturartikel.pk %}"
+            class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
+    {% endkopfleiste %}
 
     <div class="card mb-4">
         <div class="card-header bg-body-tertiary d-flex justify-content-between">

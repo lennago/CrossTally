@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n mengen %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate with name=ort.name %}Zählliste {{ name }}{% endblocktranslate %}{% endblock title %}
 
@@ -9,28 +10,25 @@
     {% translate "Zählliste" as aktuell %}
     {% include "components/breadcrumbs.html" with aktuell=aktuell %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">
-    {% blocktranslate with name=ort.name %}Zählliste {{ name }}{% endblocktranslate %}
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">
+{% blocktranslate with name=ort.name %}Zählliste {{ name }}{% endblocktranslate %}
 </h1>
-            <div class="text-body-secondary small">
-                {{ ort.haus.name }} · {{ ort.bereich.name }}
-            </div>
+        <div class="text-body-secondary small">
+            {{ ort.haus.name }} · {{ ort.bereich.name }}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            {# Fetches the list anew without throwing away what is typed in it:   #}
-            {# a pack created in another tab appears in its row, the ticks stay  #}
-            {# ('soft_reload.js'). Without script the button does nothing.       #}
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-neu-laden hidden
-                title="{% translate 'Neue Gebinde und Änderungen vom Server holen. Was hier eingetragen ist, bleibt.' %}">
-                {% translate "Aktualisieren" %}
-            </button>
-            <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Ort bearbeiten" %}
-            </a>
-        </div>
-    </div>
+    {% knoepfe %}
+        {# Fetches the list anew without throwing away what is typed in it:   #}
+        {# a pack created in another tab appears in its row, the ticks stay  #}
+        {# ('soft_reload.js'). Without script the button does nothing.       #}
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-neu-laden hidden
+            title="{% translate 'Neue Gebinde und Änderungen vom Server holen. Was hier eingetragen ist, bleibt.' %}">
+            {% translate "Aktualisieren" %}
+        </button>
+        <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Ort bearbeiten" %}
+        </a>
+    {% endkopfleiste %}
 
     {# Two real addresses instead of collapsible panes: the selection tab       #}
     {# brings filters and paging, and those belong in the address.              #}
@@ -92,16 +90,16 @@
                                     <button type="button" class="btn btn-sm btn-outline-secondary fw-normal dropdown-toggle"
                                         data-bs-toggle="dropdown" aria-expanded="false">{% translate "Alle Zeilen" %}</button>
                                     <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><button type="button" class="dropdown-item" data-alle="gebinde" data-richtung="an">{% translate "Alle Gebinde anwählen" %}</button></li>
-                                        <li><button type="button" class="dropdown-item" data-alle="gebinde" data-richtung="ab"
+                                        <li><button type="button" class="dropdown-item" data-alle-haken="gebinde" data-richtung="an">{% translate "Alle Gebinde anwählen" %}</button></li>
+                                        <li><button type="button" class="dropdown-item" data-alle-haken="gebinde" data-richtung="ab"
                                             data-frage="{% translate 'Alle Gebinde abwählen? Die eingetragenen Standardmengen gehen dabei verloren.' %}">{% translate "Alle Gebinde abwählen" %}</button></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><button type="button" class="dropdown-item" data-alle="einzeln" data-richtung="an">{% translate "Überall „Einzeln“ anwählen" %}</button></li>
-                                        <li><button type="button" class="dropdown-item" data-alle="einzeln" data-richtung="ab"
+                                        <li><button type="button" class="dropdown-item" data-alle-haken="einzeln" data-richtung="an">{% translate "Überall „Einzeln“ anwählen" %}</button></li>
+                                        <li><button type="button" class="dropdown-item" data-alle-haken="einzeln" data-richtung="ab"
                                             data-frage="{% translate 'Überall „Einzeln“ abwählen? Die dort eingetragenen Standardmengen gehen verloren.' %}">{% translate "Überall „Einzeln“ abwählen" %}</button></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><button type="button" class="dropdown-item" data-alle="wiegen" data-richtung="an">{% translate "Überall Wiegen anwählen" %}</button></li>
-                                        <li><button type="button" class="dropdown-item" data-alle="wiegen" data-richtung="ab">{% translate "Überall Wiegen abwählen" %}</button></li>
+                                        <li><button type="button" class="dropdown-item" data-alle-haken="wiegen" data-richtung="an">{% translate "Überall Wiegen anwählen" %}</button></li>
+                                        <li><button type="button" class="dropdown-item" data-alle-haken="wiegen" data-richtung="ab">{% translate "Überall Wiegen abwählen" %}</button></li>
                                     </ul>
                                 </div>
                             </div>
@@ -217,28 +215,7 @@
                         {# the dragged order go along.                               #}
                         <td class="text-end">
                             <div class="d-flex justify-content-end gap-2">
-                                <div class="btn-group btn-group-sm">
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="ganz_hoch" value="{{ erwartung.pk }}"
-                                        title="{% translate 'Ganz nach oben' %}" aria-label="{% translate 'Ganz nach oben' %}"
-                                        {% if forloop.first %}disabled{% endif %}>
-                                        <span class="pfeil-bis-rand oben">{% translate "&uarr;" %}</span>
-                                    </button>
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="hoch" value="{{ erwartung.pk }}" title="{% translate 'Nach oben' %}"
-                                        aria-label="{% translate 'Nach oben' %}"
-                                        {% if forloop.first %}disabled{% endif %}>{% translate "&uarr;" %}</button>
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="runter" value="{{ erwartung.pk }}" title="{% translate 'Nach unten' %}"
-                                        aria-label="{% translate 'Nach unten' %}"
-                                        {% if forloop.last %}disabled{% endif %}>{% translate "&darr;" %}</button>
-                                    <button class="btn btn-outline-secondary" type="submit"
-                                        name="ganz_runter" value="{{ erwartung.pk }}"
-                                        title="{% translate 'Ganz nach unten' %}" aria-label="{% translate 'Ganz nach unten' %}"
-                                        {% if forloop.last %}disabled{% endif %}>
-                                        <span class="pfeil-bis-rand unten">{% translate "&darr;" %}</span>
-                                    </button>
-                                </div>
+                                {% include "components/move_buttons.html" with wert=erwartung.pk bezeichnung=artikel.warenname erste=forloop.first letzte=forloop.last rand=True %}
                                 <button class="btn btn-sm btn-outline-danger" type="submit"
                                     name="entfernen" value="{{ erwartung.pk }}"
                                     title="{% translate 'Aus der Zählliste nehmen' %}"
@@ -278,12 +255,11 @@
 
 {% block extra_scripts %}
 {% if reiter == "auswahl" %}
-{% include "components/script.html" with name="multi_select" %}
-{% include "components/script.html" with name="live_filter" %}
+{% include "components/list_filter_script.html" %}
 {% else %}
 {% include "components/sortable_script.html" %}
 {% include "components/script.html" with name="zaehlliste" %}
 {% endif %}
 {% translate "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden." as nicht_aktualisiert %}
-{% include "components/soft_reload_script.html" with wert=nicht_aktualisiert %}
+{% include "components/soft_reload_script.html" with fehlgeschlagen=nicht_aktualisiert %}
 {% endblock extra_scripts %}

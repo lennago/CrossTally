@@ -10,12 +10,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { changePassword, removePasskey, signOut, fromSession, get } from "./api.js";
 import { SIGN_OUT_OWED, db, remember, remembered } from "./storage.js";
 import { fetchInventories } from "./sync.js";
-import { respond, responds } from "../test_support.js";
+// Names its waiting choice for the clearing ('PENDING_KEYS'), as in the app.
+import "./theme.svelte.js";
+import { clearStorage, respond, responds } from "../test_support.js";
 
 const ZOE = { id: 7, benutzername: "zoe", vorname: "Zoe" };
 
 beforeEach(async () => {
-    await Promise.all([db.state.clear(), db.inventories.clear(), db.positions.clear()]);
+    await clearStorage();
     document.cookie = "csrftoken=abc";
 });
 
@@ -125,6 +127,7 @@ it("clears the choices that still wait for the account on sign-out", async () =>
     localStorage.setItem("theme_pending", "dark");
     localStorage.setItem("language_pending", "en");
     localStorage.setItem("theme", "dark");
+    localStorage.setItem("other_pending", "fremd");
 
     await signOut(false);
 
@@ -132,6 +135,8 @@ it("clears the choices that still wait for the account on sign-out", async () =>
     expect(localStorage.getItem("language_pending")).toBeNull();
     // What the browser shows stays until the next account says otherwise.
     expect(localStorage.getItem("theme")).toBe("dark");
+    // A key of something else under the same origin is not the app's.
+    expect(localStorage.getItem("other_pending")).toBe("fremd");
     localStorage.clear();
 });
 
@@ -859,6 +864,21 @@ it("stores the tokens the change of the password brings", async () => {
     expect(JSON.parse(options.body)).toEqual({ altes_passwort: "alt", neues_passwort: "neu" });
     expect(await remembered("access_token")).toBe("a-new");
     expect(await remembered("refresh_token")).toBe("r-new");
+});
+
+/**
+ * Every pair goes into the storage the same way: a refresh token only where
+ * one came, as after a renewal. An answer with only the access token keeps
+ * the one held, instead of storing none.
+ */
+it("keeps the refresh token where the answer brings only the access token", async () => {
+    await withToken();
+    globalThis.fetch = () => respond({ access: "a-new" });
+
+    await changePassword("alt", "neu");
+
+    expect(await remembered("access_token")).toBe("a-new");
+    expect(await remembered("refresh_token")).toBe("r");
 });
 
 it("leaves the tokens alone when the change is rejected", async () => {

@@ -17,8 +17,13 @@ from decimal import Decimal
 from django.test import Client
 from django.urls import reverse
 
-from api.test_review_list import PruefGrundlagen
-from django_project.testing import fuehrungskraft, jahresinventur
+from django_project.testing import (
+    PruefGrundlagen,
+    fuehrungskraft,
+    hausartikel,
+    jahresinventur,
+    ware,
+)
 from katalog.models import Artikelstatus, Hausartikel, Ware
 
 from .closing import Entscheidungen, NeueBemerkungen, abschliessen
@@ -30,13 +35,9 @@ class Grundlage(PruefGrundlagen):
     """Ware P went into "Not countable". Its old remark lies on it, stored past the services."""
 
     def setUp(self):
-        pfand = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
-        self.ignoriert = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=pfand,
-            warengruppe=self.gruppe,
-            artikelnummer="101005",
-            name="Ware P",
+        pfand = ware("Ware P", self.stueck)
+        self.ignoriert = hausartikel(
+            self.haus, pfand, "101005", warengruppe=self.gruppe, name="Ware P"
         )
         Zaehlposition.objects.create(inventur=self.inventur, ort=self.theke, artikel=self.ignoriert)
         pfand.ignorieren()
@@ -138,11 +139,11 @@ class AndereZeilen(Grundlage):
 
     def test_ausserhalb_der_arten_bleibt_der_vermerk(self):
         """Not counted in this inventory, but no product of "Not countable": it stays."""
-        jahr = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware J", basiseinheit=self.stueck),
+        jahr = hausartikel(
+            self.haus,
+            ware("Ware J", self.stueck),
+            "101006",
             warengruppe=self.gruppe,
-            artikelnummer="101006",
             name="Ware J",
             inventurart=jahresinventur(),
         )

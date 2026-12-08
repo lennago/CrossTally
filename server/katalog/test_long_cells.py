@@ -14,25 +14,35 @@ check, and there the text is longer.
 import gc
 import tracemalloc
 from collections.abc import Callable
-from decimal import Decimal
 
 import pandas as pd
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
-from organisation.models import Haus
-from scripts.transform import transform_artikelbestandsliste
+from django_project.testing import (
+    BLATT,
+    HAUPT,
+    SPALTEN,
+    AngemeldeteSeiten,
+    bestand,
+    blatt,
+    gebinde_anlegen,
+    grundmappe,
+    haus,
+    hausartikel,
+    importzeile,
+    inventur_anlegen,
+    mappenzeile,
+    umbauen,
+)
 
 from .formats import MAX_MELDUNGEN, Zeilenmeldungen, zitat
 from .formats.winticket import WinTicket
+from .formats.winticket.transform import transform_artikelbestandsliste
 from .formats.workbook import MAX_ZEICHEN
-from .models import GEBINDENAME_LAENGE, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import GEBINDENAME_LAENGE, Ware
 from .services import planen
-from .test_services import SPALTEN
-from .test_services import zeile as artikelzeile
-from .test_workbook_guard import BLATT, HAUPT, blatt, grundmappe, umbauen, zeile
 
 TEXTART = b"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"
 
@@ -54,7 +64,7 @@ def geteilte_mappe(texte: list[str], zeilen: list[list[int]]) -> SimpleUploadedF
     """A workbook as Excel writes it: every text once, each cell points at one by its number."""
     spalten = "ABCDEFGH"
     inhalt = "".join(
-        zeile(
+        mappenzeile(
             nummer,
             *(
                 f'<c r="{spalten[stelle]}{nummer}" t="s"><v>{text}</v></c>'
@@ -193,7 +203,7 @@ class AufDerSeite(AngemeldeteSeiten):
     """The page shows ten messages and counts the rest. The count of the file stands first."""
 
     def test_die_zahl_der_uebergangenen_zeilen_steht_vorn(self):
-        inventur = inventur_anlegen(Haus.objects.create(name="Kino Nord"))
+        inventur = inventur_anlegen(haus("Kino Nord"))
 
         antwort = self.client.post(
             inventur.get_absolute_url(),
@@ -215,7 +225,7 @@ class Artikelstamm(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def plan(self, *zeilen: dict):
         return planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)
@@ -245,9 +255,9 @@ class Artikelstamm(TestCase):
     def test_jede_meldung_zitiert_die_zelle_kurz(self):
         """A sum row is no number, one of 1000 digits is too long, the name is cut."""
         _plan, meldungen = self.plan(
-            artikelzeile("Summe " + "x" * 994, "Ware N", "Karton", 6),
-            artikelzeile("1" * 1000, "Ware M", "Karton", 6),
-            artikelzeile("101003", "N" * 150, "Karton", 6, warengruppe="W" * 101),
+            importzeile("Summe " + "x" * 994, "Ware N", "Karton", 6),
+            importzeile("1" * 1000, "Ware M", "Karton", 6),
+            importzeile("101003", "N" * 150, "Karton", 6, warengruppe="W" * 101),
         )
 
         self.assertEqual(
@@ -267,7 +277,7 @@ class Artikelstamm(TestCase):
         with a message, as for the other columns.
         """
         zeilen = [
-            artikelzeile(f"{101000 + i}", f"Ware {i}", LANG, menge)
+            importzeile(f"{101000 + i}", f"Ware {i}", LANG, menge)
             for i in range(150)
             for menge in (6, 12)
         ]
@@ -287,8 +297,8 @@ class Artikelstamm(TestCase):
 
     def test_der_hinweis_auf_zwei_mengen_zitiert_den_gebindenamen_kurz(self):
         (satz,), _meldungen = self.plan(
-            artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 6),
-            artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 12),
+            importzeile("101001", "Ware N", GEBINDE_AM_RAND, 6),
+            importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12),
         )
 
         self.assertIn(
@@ -298,16 +308,10 @@ class Artikelstamm(TestCase):
     def test_ein_langer_gebindename_im_konflikt_ebenso(self):
         """The house carries the article, and the file brings a quantity the product does not."""
         ware = self.ware()
-        Gebinde.objects.create(ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("6"))
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Ware N",
-        )
+        gebinde_anlegen(ware, "Karton", 6)
+        hausartikel(self.haus, ware, "101001", name="Ware N")
 
-        (satz,), _meldungen = self.plan(artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
+        (satz,), _meldungen = self.plan(importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
 
         self.assertIn(
             f"In der Datei steht „{'K' * 60}… = 12“. Diese Menge ist bei „Ware N“ nicht "
@@ -317,19 +321,15 @@ class Artikelstamm(TestCase):
 
     def test_ein_langer_gebindename_mit_der_menge_eines_inaktiven_ebenso(self):
         ware = self.ware()
-        Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("12"), aktiv=False
-        )
+        gebinde_anlegen(ware, "Karton", 12, aktiv=False)
 
-        (satz,), _meldungen = self.plan(artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
+        (satz,), _meldungen = self.plan(importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
 
         anfang = f"„{'K' * 60}… = 12“ hat die Menge des inaktiven Gebindes „Karton“."
         self.assertEqual([h for h in satz.hinweise if h.startswith(anfang)], [satz.hinweise[0]])
 
     def ware(self) -> Ware:
-        return Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(kennung="STUECK")
-        )
+        return bestand.ware("Ware N")
 
 
 class Infozeile(SimpleTestCase):

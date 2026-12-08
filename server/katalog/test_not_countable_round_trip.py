@@ -14,22 +14,28 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from django_project.testing import AngemeldeteSeiten
-from katalog.models import Artikelstatus, Basiseinheit, Hausartikel, Ware, Warengruppe
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    hausartikel,
+    warengruppe,
+)
+from katalog.forms import HausartikelForm
+from katalog.models import Artikelstatus, Hausartikel, Ware
 from katalog.ware_merge import zusammenfuehren
-from organisation.models import Haus
 
 
 class Rundreise(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.nord = bestand.haus("Kino Nord")
+        cls.ost = bestand.haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
 
     def setUp(self):
-        self.ware = Ware.objects.create(name="Ware Z", basiseinheit=self.stueck)
+        self.ware = bestand.ware("Ware Z", self.stueck)
         self.alt = self.hausartikel(self.nord, "101001", Artikelstatus.EINGESTELLT)
         Hausartikel.objects.filter(pk=self.alt.pk).update(
             gueltig_bis=timezone.now() - timedelta(days=90)
@@ -39,13 +45,8 @@ class Rundreise(TestCase):
         self.saison = self.hausartikel(self.ost, "102002", Artikelstatus.INAKTIV)
 
     def hausartikel(self, haus, nummer, status=Artikelstatus.AKTIV) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=f"Ware Z {nummer}",
-            status=status,
+        return hausartikel(
+            haus, self.ware, nummer, warengruppe=self.gruppe, name=f"Ware Z {nummer}", status=status
         )
 
     def stand(self) -> dict[str, tuple[str, str, int | None]]:
@@ -93,14 +94,8 @@ class Rundreise(TestCase):
 
         It needs neither number nor product. Until 10/2026 the whole way back failed on it.
         """
-        andere = Ware.objects.create(name="Ware Q", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=andere,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Ware Q",
-        )
+        andere = bestand.ware("Ware Q", self.stueck)
+        hausartikel(self.nord, andere, "101001", warengruppe=self.gruppe, name="Ware Q")
         self.ware.ignorieren()
 
         self.ware.wieder_aufnehmen()
@@ -134,11 +129,11 @@ class Rundreise(TestCase):
 
     def fremd(self, nummer: str) -> Hausartikel:
         """A carried article of another product that took the number in Kino Nord."""
-        return Hausartikel.objects.create(
-            haus=self.nord,
-            ware=Ware.objects.create(name="Ware Q", basiseinheit=self.stueck),
+        return hausartikel(
+            self.nord,
+            bestand.ware("Ware Q", self.stueck),
+            nummer,
             warengruppe=self.gruppe,
-            artikelnummer=nummer,
             name="Ware Q",
         )
 
@@ -187,11 +182,11 @@ class Rundreise(TestCase):
 
     def test_eine_von_anfang_an_ignorierte_zeile_hat_kein_gedaechtnis(self):
         self.ware.ignorieren()
-        pfand = Hausartikel.objects.create(
-            haus=self.ost,
-            ware=self.ware,
+        pfand = hausartikel(
+            self.ost,
+            self.ware,
+            "102010",
             warengruppe=self.gruppe,
-            artikelnummer="102010",
             name="Ware Z 102010",
             status=Artikelstatus.IGNORIERT,
         )
@@ -210,26 +205,22 @@ class ZweiWarenMitGedaechtnis(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.nord = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
 
     def setUp(self):
         super().setUp()
-        self.ziel = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
-        self.quelle = Ware.objects.create(name="Ware Q", basiseinheit=self.stueck)
+        self.ziel = bestand.ware("Ware P", self.stueck)
+        self.quelle = bestand.ware("Ware Q", self.stueck)
         self.bleibt = self.hausartikel(self.ziel, "101001")
         self.geht = self.hausartikel(self.quelle, "101002")
         self.ziel.ignorieren()
         self.quelle.ignorieren()
 
     def hausartikel(self, ware, nummer) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=self.nord,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=f"{ware.name} {nummer}",
+        return hausartikel(
+            self.nord, ware, nummer, warengruppe=self.gruppe, name=f"{ware.name} {nummer}"
         )
 
     def stand(self) -> dict[str, tuple[str, int | None]]:
@@ -272,3 +263,78 @@ class ZweiWarenMitGedaechtnis(AngemeldeteSeiten):
         aktiv = Hausartikel.objects.get(ware=self.ziel, status=Artikelstatus.AKTIV)
         eingestellt = Hausartikel.objects.get(ware=self.ziel, status=Artikelstatus.EINGESTELLT)
         self.assertEqual(eingestellt.zaehlt_als, aktiv)
+
+
+class BearbeitenEinerIgnoriertenZeile(TestCase):
+    """The edit form asks the model which status a row gets with the chosen product.
+
+    Until 12/2026 the form assumed every ignored row would come back active.
+    A discontinued old number, whose number another product had taken since,
+    was then refused with "already assigned", although it comes back
+    discontinued and needs neither number nor product.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.nord = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
+
+    def setUp(self):
+        self.ware = bestand.ware("Ware Z", self.stueck)
+        self.alt = hausartikel(
+            self.nord,
+            self.ware,
+            "101001",
+            warengruppe=self.gruppe,
+            name="Ware Z 101001",
+            status=Artikelstatus.EINGESTELLT,
+        )
+        self.ware.ignorieren()
+        self.alt.refresh_from_db()
+        self.andere = bestand.ware("Ware Q", self.stueck)
+        hausartikel(self.nord, self.andere, "101001", warengruppe=self.gruppe, name="Ware Q")
+
+    def formular(self, **abweichend) -> HausartikelForm:
+        daten = {
+            "quelle": self.alt.quelle,
+            "artikelnummer": self.alt.artikelnummer,
+            "name": self.alt.name,
+            "ean": "",
+            "basiseinheit": self.stueck.pk,
+            "inventurart": self.alt.inventurart_id,
+            "ware": self.andere.pk,
+            "warengruppe": self.gruppe.pk,
+        }
+        daten.update(abweichend)
+        return HausartikelForm(data=daten, instance=self.alt, haus=self.nord)
+
+    def test_ausgangslage(self):
+        self.assertEqual(
+            (self.alt.status, self.alt.status_vorher),
+            (Artikelstatus.IGNORIERT, Artikelstatus.EINGESTELLT),
+        )
+
+    def test_eingestellt_zurueck_braucht_keinen_platz(self):
+        form = self.formular()
+
+        self.assertEqual(form.status_danach({"ware": self.andere}), Artikelstatus.EINGESTELLT)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        self.alt.refresh_from_db()
+        self.assertEqual((self.alt.status, self.alt.status_vorher), (Artikelstatus.EINGESTELLT, ""))
+
+    def test_aktiv_zurueck_braucht_seine_nummer(self):
+        Hausartikel.objects.filter(pk=self.alt.pk).update(status_vorher=Artikelstatus.AKTIV)
+        self.alt.refresh_from_db()
+
+        form = self.formular()
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("bereits vergeben", str(form.errors["artikelnummer"]))
+
+    def test_mit_einer_nicht_zaehlbaren_ware_bleibt_sie_ignoriert(self):
+        form = self.formular(ware=self.ware.pk)
+
+        self.assertEqual(form.status_danach({"ware": self.ware}), Artikelstatus.IGNORIERT)
+        self.assertTrue(form.is_valid(), form.errors)

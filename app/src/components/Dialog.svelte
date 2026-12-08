@@ -23,7 +23,7 @@
         title = label,
         //: The text of the button in the header that closes the dialog.
         closeText,
-        close,
+        onclose,
         top = false,
         //: How high the search may get, in pixels, where the device names its visible viewport.
         height = null,
@@ -34,11 +34,11 @@
 {#snippet header()}
     <div class="header">
         <strong>{title}</strong>
-        <button class="flat" onclick={close}>{closeText}</button>
+        <button class="flat" onclick={onclose}>{closeText}</button>
     </div>
 {/snippet}
 
-<div class="overlay" class:top role="presentation" onclick={close}></div>
+<div class="overlay" class:top role="presentation" onclick={onclose}></div>
 
 {#if top}
     <div
@@ -57,7 +57,7 @@
         aria-modal="true"
         aria-label={label}
         tabindex="-1"
-        use:modal={close}
+        use:modal={onclose}
     >
         {@render header()}
         {@render children()}

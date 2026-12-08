@@ -4,13 +4,14 @@ from itertools import groupby
 
 from django.contrib import messages
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from django.views.generic import DeleteView, FormView, ListView
 
 from django_project.deletion import NurMitRueckfrage
+from django_project.navigation import INVENTUREN, PfadMixin
 from django_project.roles import ist_administrator
 
 from ..forms import (
@@ -77,7 +78,7 @@ class InventurListView(ListView):
         return bloecke
 
 
-class InventurCreateView(FormView):
+class InventurCreateView(PfadMixin, FormView):
     """A run arises: per chosen house an inventory including count positions.
 
     'FormView' and not 'CreateView': saved is not *one* row but one per
@@ -88,6 +89,7 @@ class InventurCreateView(FormView):
 
     form_class = InventurAnlegenForm
     template_name = "inventur/inventur_form.html"
+    grundpfad = (INVENTUREN,)
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "benutzer": self.request.user}
@@ -141,7 +143,7 @@ class InventurCreateView(FormView):
         return redirect(angelegt[0].lauf_url())
 
 
-class InventurDeleteView(NurMitRueckfrage, DeleteView):
+class InventurDeleteView(PfadMixin, NurMitRueckfrage, DeleteView):
     """Deleting takes count positions and target stocks along, hence the confirmation.
 
     A **closed** inventory is not deleted here at all, not by the
@@ -154,6 +156,7 @@ class InventurDeleteView(NurMitRueckfrage, DeleteView):
 
     model = Inventur
     template_name = "inventur/inventur_delete.html"
+    grundpfad = (INVENTUREN,)
     context_object_name = "inventur"
     success_url = reverse_lazy("inventur_list")
 
@@ -171,15 +174,9 @@ class InventurDeleteView(NurMitRueckfrage, DeleteView):
             # Read under the lock, not as the page loaded it: an inventory
             # closed in the meantime keeps its frozen results. The closing
             # locks the same row (until 10/2026 it went along). Without the
-            # key, as the closing and a new row of the app lock it: a merge
-            # of products that touched rows of this inventory twice checks
-            # their keys against it at its commit. With 'FOR UPDATE' that
-            # merge waited here while the delete waited for its rows, and
-            # PostgreSQL broke one of the two off (until 10/2026). The delete
-            # takes the full lock itself, at its end.
-            frisch = get_object_or_404(
-                Inventur.objects.select_for_update(no_key=True), pk=self.object.pk
-            )
+            # key, as every writer locks it ('Inventur.gesperrt_lesen'). The
+            # delete takes the full lock itself, at its end.
+            frisch = Inventur.gesperrt_lesen(self.object.pk)
             if not frisch.laeuft:
                 messages.error(
                     self.request,

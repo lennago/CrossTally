@@ -11,10 +11,13 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from accounts.models import CustomUser
+from django_project.testing import (
+    haus,
+    ort,
+)
 from inventur.views.sollbestand import _nummer
 from katalog.formats import FORMATE
 from katalog.models import nummer_sortierschluessel
-from organisation.models import Bereich, Haus, Ort
 
 from .testing import fuehrungskraft
 from .validation import ganzzahl
@@ -60,10 +63,7 @@ class HochgestellteZiffern(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.leitung = fuehrungskraft()
-        cls.ort = Ort.objects.create(
-            bereich=Bereich.objects.create(haus=Haus.objects.create(name="Kino Nord"), name="B"),
-            name="Theke",
-        )
+        cls.ort = ort(haus("Kino Nord"), "Theke", "B")
 
     def setUp(self):
         self.client.raise_request_exception = False

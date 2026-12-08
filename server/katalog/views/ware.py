@@ -11,7 +11,7 @@ from django.db.models import Min, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import ngettext, pgettext_lazy
+from django.utils.translation import ngettext
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -22,7 +22,7 @@ from django.views.generic import (
 )
 
 from django_project.deletion import GeschuetztesLoeschen
-from django_project.navigation import PfadMixin, liste
+from django_project.navigation import WAREN, PfadMixin, Station, haus_pfad
 from django_project.validation import ganzzahl
 from django_project.views import (
     GegliedertOhneSeiten,
@@ -41,6 +41,8 @@ from ..forms import (
     WareZusammenfuehrenForm,
 )
 from ..models import (
+    BEHAELTER_NUR_BEIM_WIEGEN,
+    FAKTOR_MINDESTENS,
     SICHTBAR,
     Artikelstatus,
     Behaelter,
@@ -55,7 +57,7 @@ from ..models import (
 )
 from ..ware_merge import Bericht, dubletten, gebindepaare, zusammenfuehren
 from ..ware_split import aufteilen as aufteilen_ware
-from ..ware_unit_change import FAKTOR_STELLEN, mengen_umrechnen
+from ..ware_unit_change import mengen_umrechnen
 from .base import SammelstatusView
 from .hausartikel import mit_weiteren_artikeln
 from .sorting import SortierenView
@@ -112,9 +114,7 @@ class WareDetailView(PfadMixin, DetailView):
     model = Ware
     template_name = "katalog/ware_detail.html"
     context_object_name = "ware"
-
-    def standard_pfad(self):
-        return [liste(pgettext_lazy("Liste aller Waren", "Waren"), "ware_list")]
+    grundpfad = (WAREN,)
 
     def pfad_kennung(self):
         return f"ware:{self.object.pk}"
@@ -141,18 +141,20 @@ class WareDetailView(PfadMixin, DetailView):
         }
 
 
-class WareCreateView(InlineFormsetMixin, CreateView):
+class WareCreateView(PfadMixin, InlineFormsetMixin, CreateView):
     model = Ware
     form_class = WareForm
     formset_classes = {"gebinde": GebindeFormSet}
     template_name = "katalog/ware_form.html"
+    grundpfad = (WAREN,)
 
 
-class WareUpdateView(InlineFormsetMixin, UpdateView):
+class WareUpdateView(PfadMixin, InlineFormsetMixin, UpdateView):
     model = Ware
     form_class = WareForm
     formset_classes = {"gebinde": GebindeFormSet}
     template_name = "katalog/ware_form.html"
+    grundpfad = (WAREN,)
 
     def form_valid(self, form):
         """Saved under a lock of the product's articles, as a new row of the app locks its own.
@@ -243,7 +245,7 @@ class WareUpdateView(InlineFormsetMixin, UpdateView):
                 "bisherige_einheit": form.bisherige_einheit.kurz,
                 # From the product's own conversion the factor comes in full
                 # precision ('bekannter_faktor'). Shown as the columns hold it.
-                "umrechnungsfaktor": menge_kurz(form.umrechnungsfaktor.quantize(FAKTOR_STELLEN)),
+                "umrechnungsfaktor": menge_kurz(form.umrechnungsfaktor.quantize(FAKTOR_MINDESTENS)),
                 "basiseinheit2": self.object.basiseinheit.kurz,
             },
         )
@@ -262,9 +264,10 @@ class WareUpdateView(InlineFormsetMixin, UpdateView):
             )
 
 
-class WareDeleteView(GeschuetztesLoeschen, DeleteView):
+class WareDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     model = Ware
     template_name = "katalog/ware_delete.html"
+    grundpfad = (WAREN,)
     success_url = reverse_lazy("ware_list")
     schutz_meldung = _(
         "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}. Hausartikel "
@@ -272,7 +275,7 @@ class WareDeleteView(GeschuetztesLoeschen, DeleteView):
     )
 
 
-class WareZusammenfuehrenView(FormView):
+class WareZusammenfuehrenView(PfadMixin, FormView):
     """Make two products one.
 
     The import creates separate products per house for deviating
@@ -311,6 +314,9 @@ class WareZusammenfuehrenView(FormView):
 
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"ziel": self.artikel}
+
+    def standard_pfad(self):
+        return [WAREN, Station(self.artikel.name, self.artikel.get_absolute_url())]
 
     def get_context_data(self, **kwargs):
         # 'ziel' is whoever stays, until the choice of this page's product.
@@ -459,6 +465,11 @@ class HausartikelZusammenfuehrenView(WareZusammenfuehrenView):
         )
         return self.hausartikel.ware
 
+    def standard_pfad(self):
+        """Started from a house article, the way back leads to it."""
+        artikel = self.hausartikel
+        return [*haus_pfad(artikel.haus), Station(artikel.name, artikel.get_absolute_url())]
+
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"hausartikel": self.hausartikel}
 
@@ -469,7 +480,7 @@ class HausartikelZusammenfuehrenView(WareZusammenfuehrenView):
         return self.hausartikel.get_absolute_url()
 
 
-class WareAufteilenView(AufteilenView):
+class WareAufteilenView(PfadMixin, AufteilenView):
     """One product becomes two, with the house articles distributed onto both.
 
     The reverse direction of merging. Needed where it turns out that a house
@@ -478,6 +489,7 @@ class WareAufteilenView(AufteilenView):
 
     form_class = WareAufteilenForm
     template_name = "katalog/ware_split.html"
+    grundpfad = (WAREN,)
     queryset = Ware.objects.select_related("basiseinheit")
     kontextname = "ware"
 
@@ -638,11 +650,7 @@ class WareBehaelterView(Zeilenaktion):
     def ausfuehren(self, satz: Ware) -> None:
         request, ware = self.request, satz
         if not ware.abwiegbar:
-            messages.error(
-                request,
-                _("„%(ware)s“ wird nicht abgewogen. Behälter haben dort keinen Zweck.")
-                % {"ware": ware.name},
-            )
+            messages.error(request, BEHAELTER_NUR_BEIM_WIEGEN)
             return
 
         # 'getlist' delivers text from the form. Anything that is not a number

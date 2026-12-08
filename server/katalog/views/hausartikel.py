@@ -18,7 +18,7 @@ from django.views.generic import (
 from django_project.deletion import GeschuetztesLoeschen
 from django_project.labels import Beschriftung
 from django_project.mixin_bases import ModellformularAnsichtBasis
-from django_project.navigation import HAEUSER, PfadMixin, Station
+from django_project.navigation import PfadMixin, haus_pfad, hausartikel_pfad
 from django_project.views import (
     GegliedertOhneSeiten,
     Zeilenaktion,
@@ -27,7 +27,6 @@ from django_project.views import (
 from organisation.models import Bereich, Haus
 
 from ..forms import (
-    WIEDER_AKTIVIEREN,
     HausartikelFilterForm,
     HausartikelForm,
     NeueGebindeFormSet,
@@ -47,6 +46,13 @@ from ..models import (
     Ware,
     geltung_fehlt,
     menge_kurz,
+)
+from ..pack_additions import (
+    MENGE_BELEGT,
+    NAME_BELEGT,
+    REAKTIVIERT,
+    Gebindeereignis,
+    gebinde_ergaenzen,
 )
 
 
@@ -70,7 +76,7 @@ def mit_weiteren_artikeln(queryset):
     )
 
 
-class HausartikelListView(GegliedertOhneSeiten, ListView):
+class HausartikelListView(PfadMixin, GegliedertOhneSeiten, ListView):
     """What a single house carries.
 
     Deliberately per house: a cross-house list of house articles would be
@@ -86,6 +92,9 @@ class HausartikelListView(GegliedertOhneSeiten, ListView):
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
         self.haus = get_object_or_404(Haus, pk=kwargs["haus_pk"])
+
+    def standard_pfad(self):
+        return haus_pfad(self.haus)
 
     def get_queryset(self):
         self.filterform = HausartikelFilterForm(self.request.GET, haus=self.haus)
@@ -121,8 +130,7 @@ class HausartikelDetailView(PfadMixin, DetailView):
     context_object_name = "hausartikel"
 
     def standard_pfad(self):
-        haus = self.object.haus
-        return [HAEUSER, Station(haus.name, haus.get_absolute_url())]
+        return haus_pfad(self.object.haus)
 
     def pfad_kennung(self):
         return f"hausartikel:{self.object.pk}"
@@ -250,82 +258,58 @@ class NeueGebindeMixin(ModellformularAnsichtBasis):
     def gebinde_anlegen(
         self, ware: Ware, zeilen, entscheidungen: dict[int, str] | None = None
     ) -> tuple[dict[str, Gebinde], int]:
-        """Creates the new packs. Returned are every name with its pack and how many arose.
+        """Adds the typed packs ('gebinde_ergaenzen') and says what happened on the way.
 
-        An existing name stays as it is. Under another quantity that is
-        reported: until 10/2026 the new pack vanished silently, and its
-        locations hung on the old one. An already taken quantity is not
-        created a second time (that would be the same crate under a second
-        name) and is reported too. A location that named it gets the pack
-        that holds the quantity. Until 10/2026 it got none and stood in the
-        counting list without a row.
-
-        An inactive pack is switched on or left as it is, as its row answered
-        ('entscheidungen', per pack). Either way a message says so, once per
-        pack: two rows can lead to the same one, by name and by quantity.
+        Returned are every name with its pack and how many arose.
         """
-        gebinde = {satz.name: satz for satz in ware.gebinde.all()}
-        beantwortet: set[int] = set()
-        neu = 0
-        for name, faktor in zeilen:
-            vorhanden = Gebinde.vorhandenes(ware, name, faktor)
-            if vorhanden is None:
-                gebinde[name] = Gebinde.objects.create(
-                    ware=ware, name=name, faktor_in_basiseinheit=faktor
-                )
-                neu += 1
-                continue
-            if vorhanden.name != name:
-                messages.warning(
-                    self.request,
-                    _(
-                        "„%(belegt)s“ steht bei „%(ware)s“ schon für diese Menge. "
-                        "„%(name)s“ wurde nicht angelegt."
-                    )
-                    % {"belegt": vorhanden.name, "ware": ware.name, "name": name},
-                )
-            elif vorhanden.faktor_in_basiseinheit != faktor:
-                messages.warning(
-                    self.request,
-                    _(
-                        "„%(name)s“ steht bei „%(ware)s“ schon für %(menge)s %(einheit)s. "
-                        "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt."
-                    )
-                    % {
-                        "name": name,
-                        "ware": ware.name,
-                        "menge": menge_kurz(vorhanden.faktor_in_basiseinheit),
-                        "einheit": ware.basiseinheit.kurz,
-                    },
-                )
-            if not vorhanden.aktiv and vorhanden.pk not in beantwortet:
-                self._inaktives_beantworten(vorhanden, (entscheidungen or {}).get(vorhanden.pk))
-                beantwortet.add(vorhanden.pk)
-            gebinde[name] = vorhanden
-        return gebinde, neu
+        ergebnis = gebinde_ergaenzen(ware, zeilen, entscheidungen)
+        for ereignis in ergebnis.ereignisse:
+            self._ereignis_melden(ware, ereignis)
+        return ergebnis.gebinde, ergebnis.angelegt
 
-    def _inaktives_beantworten(self, gebinde: Gebinde, antwort: str | None) -> None:
-        """Brings the pack back the way the button on the product's page does, or says it stays.
-
-        Without an answer it stays. That is only the case if the pack went
-        inactive between the check and the saving. The note then says it too.
-        """
-        if antwort == WIEDER_AKTIVIEREN:
-            gebinde.aktiv_setzen(True)
+    def _ereignis_melden(self, ware: Ware, ereignis: Gebindeereignis) -> None:
+        gebinde = ereignis.gebinde
+        if ereignis.art == MENGE_BELEGT:
+            messages.warning(
+                self.request,
+                _(
+                    "„%(belegt)s“ steht bei „%(ware)s“ schon für diese Menge. "
+                    "„%(name)s“ wurde nicht angelegt."
+                )
+                % {"belegt": gebinde.name, "ware": ware.name, "name": ereignis.name},
+            )
+        elif ereignis.art == NAME_BELEGT:
+            messages.warning(
+                self.request,
+                _(
+                    "„%(name)s“ steht bei „%(ware)s“ schon für %(menge)s %(einheit)s. "
+                    "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt."
+                )
+                % {
+                    "name": ereignis.name,
+                    "ware": ware.name,
+                    "menge": menge_kurz(gebinde.faktor_in_basiseinheit),
+                    "einheit": ware.basiseinheit.kurz,
+                },
+            )
+        elif ereignis.art == REAKTIVIERT:
             messages.success(
                 self.request,
                 _("Gebinde „%(satz)s“ ist jetzt %(inaktiv)s.")
                 % {"satz": gebinde.anzeigename, "inaktiv": _("aktiv")},
             )
-            return
-        messages.warning(
-            self.request,
-            _("„%(gebinde)s“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es wieder aktiv ist.")
-            % {"gebinde": gebinde.anzeigename},
-        )
+        else:
+            messages.warning(
+                self.request,
+                _(
+                    "„%(gebinde)s“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es "
+                    "wieder aktiv ist."
+                )
+                % {"gebinde": gebinde.anzeigename},
+            )
 
 
-class HausartikelCreateView(NeueGebindeMixin, CreateView):
+class HausartikelCreateView(PfadMixin, NeueGebindeMixin, CreateView):
     """Always created from a house: the house comes from the URL.
 
     On the same page, if needed, the product, its packs and the expectations
@@ -341,6 +325,9 @@ class HausartikelCreateView(NeueGebindeMixin, CreateView):
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
         self.haus = get_object_or_404(Haus, pk=kwargs["haus_pk"])
+
+    def standard_pfad(self):
+        return hausartikel_pfad(self.haus)
 
     def get_form_kwargs(self):
         return super().get_form_kwargs() | {"haus": self.haus}
@@ -520,7 +507,7 @@ class _EinstellungenUngueltig(Exception):
         super().__init__("Einstellungen der Ware ungültig")
 
 
-class HausartikelUpdateView(NeueGebindeMixin, UpdateView):
+class HausartikelUpdateView(PfadMixin, NeueGebindeMixin, UpdateView):
     """The house article, and on the same page the settings of its product.
 
     The settings ('WareEinstellungenForm') belong to the product the article
@@ -542,6 +529,9 @@ class HausartikelUpdateView(NeueGebindeMixin, UpdateView):
 
     #: The prefix of the product's settings in the form.
     EINSTELLUNGEN = "einstellungen"
+
+    def standard_pfad(self):
+        return hausartikel_pfad(self.object.haus)
 
     #: The product as stored, remembered by 'get_object'.
     bisherige_ware_id: int
@@ -757,7 +747,7 @@ class HausartikelStatusView(Zeilenaktion):
         )
 
 
-class HausartikelDeleteView(GeschuetztesLoeschen, DeleteView):
+class HausartikelDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     """What occurred in an inventory stays: results, target stocks and rows point to it."""
 
     model = Hausartikel
@@ -771,6 +761,9 @@ class HausartikelDeleteView(GeschuetztesLoeschen, DeleteView):
 
     def get_queryset(self):
         return super().get_queryset().select_related("haus")
+
+    def standard_pfad(self):
+        return haus_pfad(self.object.haus)
 
     def get_success_url(self):
         return self.object.haus.get_absolute_url()

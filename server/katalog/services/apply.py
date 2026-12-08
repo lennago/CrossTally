@@ -1,7 +1,7 @@
 """Step 2 of the import: execute what is in the form."""
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -15,12 +15,15 @@ from ..models import (
     FAKTOR_HOECHSTENS,
     FAKTOR_MINDESTENS,
     GEBINDE_HOECHSTMENGE,
+    GEBINDE_STELLEN,
     GEFUEHRT,
+    MENGE_DOPPELT,
+    MENGE_ZU_GROSS,
+    MENGE_ZU_KLEIN,
     OHNE_WARENGRUPPE,
     Artikelstatus,
     Basiseinheit,
     Dimension,
-    Einheitenkennung,
     Gebinde,
     Hausartikel,
     Inventurart,
@@ -30,20 +33,21 @@ from ..models import (
     artikel_sperren,
     braucht_faktor,
     einheit_kurz,
+    faktor_fehlt,
+    faktor_gerundet,
+    gebindemengen_umrechnen,
     neue_art_ans_ende,
     umrechnung,
 )
 from .base import (
     AKTIV,
     AKTUALISIEREN,
-    EINGESTELLT,
     EINHEIT,
     EINSTELLEN,
     ERSETZEN,
     FEHLT,
     FUEHREND,
     GEBINDE,
-    GEBINDE_STELLEN,
     IGNORIEREN,
     INAKTIV,
     KONFLIKT,
@@ -55,6 +59,7 @@ from .base import (
     freier_gebindename,
     menge_text,
 )
+from .checks import nicht_zaehlbar_verwehrt, noch_wie_geplant, passt_nicht_mehr
 from .planning import saetze_je_nummer
 
 
@@ -145,9 +150,7 @@ def ausfuehren(zeilen: list[dict], haus: Haus, quelle: str = STANDARD) -> Import
         if vorgehen == AKTUALISIEREN:
             geschrieben = _aktualisieren(zeile, ware, warengruppen, einheiten, bericht)
         else:
-            geschrieben = _anlegen(
-                zeile, ware, lauf, bericht, art_vorgabe=lauf.erste_art if ware_neu else None
-            )
+            geschrieben = _anlegen(zeile, ware, lauf, bericht, ware_neu=ware_neu)
         # Only for a row that was written: until 10/2026 a row that was not
         # adopted for lack of the conversion changed its product's packs anyway.
         if geschrieben and schreibt_gebinde(zeile):
@@ -178,15 +181,15 @@ def _einheit_der_zeile(
     faktor = umrechnung(einheit, wareneinheit, zeile.get("faktor_zur_ware"))
     if faktor is None:
         bericht.fehler.append(
-            _(
-                "%(nummer)s: Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. "
-                "Ohne die Umrechnung wurde die Zeile nicht übernommen."
-            )
+            _("%(nummer)s: %(meldung)s")
             % {
                 "nummer": zeile["artikelnummer"],
-                "name": ware.name,
-                "ware": wareneinheit.kurz,
-                "haus": einheit.kurz,
+                "meldung": faktor_fehlt(
+                    ware.name,
+                    wareneinheit.kurz,
+                    einheit.kurz,
+                    _("Ohne die Umrechnung wurde die Zeile nicht übernommen."),
+                ),
             }
         )
         return None, None
@@ -204,7 +207,7 @@ def _gebinde_uebernehmen(
     The field is in the row's unit, the product carries its quantities in its
     own. If the house counts in a different dimension, only **additions** are
     made: the plan may then not have been able to show the product's packs
-    ('_gebinde_vorbelegen'), and what it did not show the field must not
+    ('pack_field.gebinde_vorbelegen'), and what it did not show the field must not
     retire.
 
     The same holds for a product the field was not filled for ('gebinde_von'):
@@ -250,21 +253,18 @@ def _gebinde_in_ware(
     """The pack field in the product's unit. What the column does not hold is reported and left out.
 
     The field checks its quantities in the row's unit. In the product's they
-    can grow past the column ("Sack = 20000" in kg is 20,000,000 g) or two of
-    them can round to the same quantity. Until 10/2026 the first ended under
-    PostgreSQL in a numeric overflow and the second at the unique index, both
-    on the error page, and the whole import was rolled back.
+    can still outgrow the column or fall together ('gebindemengen_umrechnen').
+    Until 10/2026 that ended on the error page, and the whole import was rolled back.
     """
     gebinde: dict[str, Decimal] = {}
-    for name, menge in zeile["gebinde"].items():
-        in_ware = (menge * faktor).quantize(GEBINDE_STELLEN, rounding=ROUND_HALF_UP)
+    for umgerechnet in gebindemengen_umrechnen(zeile["gebinde"], faktor):
         werte = {
             "nummer": zeile["artikelnummer"],
-            "name": name,
+            "name": umgerechnet.gebinde,
             "ware": wareneinheit.kurz,
-            "menge": menge_text(in_ware),
+            "menge": menge_text(umgerechnet.menge),
         }
-        if in_ware < GEBINDE_STELLEN:
+        if umgerechnet.grund == MENGE_ZU_KLEIN:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s weniger als %(menge)s. So klein "
@@ -272,7 +272,7 @@ def _gebinde_in_ware(
                 )
                 % (werte | {"menge": menge_text(GEBINDE_STELLEN)})
             )
-        elif in_ware >= GEBINDE_HOECHSTMENGE:
+        elif umgerechnet.grund == MENGE_ZU_GROSS:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s %(menge)s. Ein Gebinde fasst "
@@ -280,16 +280,16 @@ def _gebinde_in_ware(
                 )
                 % (werte | {"grenze": menge_text(GEBINDE_HOECHSTMENGE - GEBINDE_STELLEN)})
             )
-        elif (gleich := next((n for n, m in gebinde.items() if m == in_ware), None)) is not None:
+        elif umgerechnet.grund == MENGE_DOPPELT:
             bericht.fehler.append(
                 _(
                     "%(nummer)s: „%(name)s“ fasste in %(ware)s dasselbe wie „%(gleich)s“ "
                     "(%(menge)s). Das Gebinde wurde übergangen."
                 )
-                % (werte | {"gleich": gleich})
+                % (werte | {"gleich": umgerechnet.wie})
             )
         else:
-            gebinde[name] = in_ware
+            gebinde[umgerechnet.gebinde] = umgerechnet.menge
     return gebinde
 
 
@@ -385,26 +385,22 @@ def _artikel_zuerst(zeilen: list[dict], haus: Haus) -> None:
 def _bestand_unter_der_sperre(zeilen: list[dict], haus: Haus) -> list[str]:
     """Why the plan no longer fits the stock, read once its articles are locked ('_artikel_zuerst').
 
-    The form measured it before any lock ('BaseImportFormSet._bestand_pruefen').
+    The form measured it before any lock ('checks.wie_eingeordnet').
     Between that and the locks someone may have deleted, discontinued or
     brought back a row the plan changes, given a new row's number to another
     carried one, or deleted a product a row chose. Until 10/2026 adopting
     wrote the plan regardless: a discontinued row was renamed as if it were
     carried, and a deleted row, a taken number or a deleted product ended in
-    a server error. Asked for the rows that write ('_wie_geplant'). Back
+    a server error. Asked for the rows that write ('checks.noch_wie_geplant'). Back
     come the messages, the first one saying that nothing was adopted. Empty
     while the plan fits.
     """
     schreibend = [zeile for zeile in zeilen if zeile.get("vorgehen") not in (None, "", UEBERGEHEN)]
     saetze = saetze_je_nummer(haus, {zeile["artikelnummer"] for zeile in schreibend})
     meldungen = [
-        _(
-            "Diese Zeile passt nicht mehr zu dem, was %(haus)s unter %(nummer)s hat. Bitte die "
-            "Datei neu einlesen."
-        )
-        % {"haus": haus, "nummer": zeile["artikelnummer"]}
+        passt_nicht_mehr(haus, zeile["artikelnummer"])
         for zeile in schreibend
-        if not _wie_geplant(zeile, saetze.get(zeile["artikelnummer"], []))
+        if not noch_wie_geplant(zeile, saetze.get(zeile["artikelnummer"], []))
     ]
     gewaehlt = {zeile["ware"].pk for zeile in schreibend if zeile.get("ware") is not None}
     noch_da = set(Ware.objects.filter(pk__in=gewaehlt).values_list("pk", flat=True))
@@ -424,21 +420,6 @@ def _bestand_unter_der_sperre(zeilen: list[dict], haus: Haus) -> list[str]:
         % {"haus": haus},
         *meldungen,
     ]
-
-
-def _wie_geplant(zeile: dict, saetze: list[Hausartikel]) -> bool:
-    """Whether what the house has under the row's number is still what the plan found there.
-
-    The row a plan row concerns still stands under its number, carried or
-    discontinued as the plan found it. A new row finds no carried one there
-    under another designation: the house carries a number once. A twin by
-    designation is left to the steps, which report it row by row as for
-    every path past the form ('_zwilling_melden').
-    """
-    if (pk := zeile.get("vorhanden_pk")) is None:
-        return not any(satz.status in GEFUEHRT and satz.name != zeile["name"] for satz in saetze)
-    satz = next((satz for satz in saetze if satz.pk == pk), None)
-    return satz is not None and (satz.status in GEFUEHRT) == (zeile.get("art") != EINGESTELLT)
 
 
 def _platz_machen(
@@ -541,11 +522,10 @@ def _ignorierte_ware(
 ) -> Ware | None:
     """The product in "Not countable" an ignored row hangs on.
 
-    The chosen or the one of the same name, otherwise a new one. A product a
-    house really carries is not ignored along with it: that would concern
-    every house, and the form already rejects the case. Here it remains a
-    message. What 'pruefe_familienwechsel' otherwise forbids (a product in a
-    recipe) applies here too: the import is no way around the rule.
+    The chosen or the one of the same name, otherwise a new one. Whether it
+    may go to "Not countable" is the form's rule ('checks.nicht_zaehlbar_verwehrt'),
+    asked once more under the lock and for the paths past the form. Here it
+    remains a message.
     """
     ware = zeile.get("ware") or (Ware.objects.filter(name=warename(zeile)).first())
     if ware is None:
@@ -559,22 +539,10 @@ def _ignorierte_ware(
         return ware
     if ware.warenfamilie_id == nicht_zaehlbar.pk:
         return ware
-    if ware.hausartikel.exclude(status=Artikelstatus.IGNORIERT).exists():
+    if meldungen := nicht_zaehlbar_verwehrt(ware, nicht_zaehlbar):
         bericht.fehler.append(
-            _(
-                "%(nummer)s: „%(name)s“ wird als Ware geführt. Die Zeile wurde nicht auf "
-                "nicht zählbar gesetzt. Dafür braucht sie eine eigene Bezeichnung."
-            )
-            % {"nummer": zeile["artikelnummer"], "name": ware.name}
-        )
-        return None
-    try:
-        ware.pruefe_familienwechsel(nicht_zaehlbar)
-    except ValidationError as fehler:
-        grund = " ".join(fehler.messages)
-        bericht.fehler.append(
-            _("%(nummer)s: „%(name)s“ %(grund)s")
-            % {"nummer": zeile["artikelnummer"], "name": ware.name, "grund": grund}
+            _("%(nummer)s: %(meldung)s")
+            % {"nummer": zeile["artikelnummer"], "meldung": " ".join(meldungen)}
         )
         return None
     nicht_zaehlbar.aufnehmen(ware)
@@ -621,11 +589,17 @@ def _anlegen(
     ware: Ware,
     lauf: Lauf,
     bericht: Importbericht,
-    art_vorgabe: int | None = None,
+    ware_neu: bool = False,
 ) -> bool:
-    """Creates the row's house article. Says whether it arose."""
+    """Creates the row's house article. Says whether it arose.
+
+    A product this run created carries no row yet, so it costs no question
+    about who carries it ('_ware_belegt_melden').
+    """
     status = STATUS_JE_VORGEHEN[status_der_zeile(zeile)]
     if _zwilling_melden(zeile, lauf.haus, bericht, lauf.vorhanden):
+        return False
+    if status in GEFUEHRT and not ware_neu and _ware_belegt_melden(zeile, ware, lauf.haus, bericht):
         return False
     einheit, faktor = _einheit_der_zeile(zeile, ware, lauf.einheiten, bericht)
     if einheit is None:
@@ -640,9 +614,9 @@ def _anlegen(
         status=status,
         basiseinheit=einheit,
         faktor_zur_ware=faktor,
-        # Empty: the rule decides ('Inventurart.vorschlag_fuer'). For a new
-        # product the caller already knows the answer.
-        inventurart_id=art_der_zeile(zeile) or art_vorgabe,
+        # Empty: the rule decides ('Inventurart.vorschlag_fuer'). A new
+        # product takes the first type of the run.
+        inventurart_id=art_der_zeile(zeile) or (lauf.erste_art if ware_neu else None),
     )
     lauf.vorhanden.add((zeile["artikelnummer"], zeile["name"]))
     beschriftung = f"{zeile['artikelnummer']} {zeile['name']}"
@@ -688,6 +662,34 @@ def _zwilling_melden(
     return True
 
 
+def _ware_belegt_melden(
+    zeile: dict, ware: Ware, haus: Haus, bericht: Importbericht, ausser: int | None = None
+) -> bool:
+    """A house carries a product only once (the partial unique index on house and product).
+
+    The form checks it before any lock. Asked again here, while the plan's
+    articles are locked, for a row carried in the house since: until 12/2026
+    that one ended the whole import at the index with an error page.
+    'ausser' is the row being changed itself.
+    """
+    inhaber = (
+        Hausartikel.objects.filter(haus=haus, ware=ware, status__in=GEFUEHRT)
+        .exclude(pk=ausser)
+        .first()
+    )
+    if inhaber is None:
+        return False
+    bericht.fehler.append(
+        _("%(nummer)s: %(meldung)s")
+        % {
+            "nummer": zeile["artikelnummer"],
+            "meldung": _("%(haus)s führt diese Ware schon unter %(nummer)s „%(name)s“.")
+            % {"haus": haus, "nummer": inhaber.artikelnummer, "name": inhaber.name},
+        }
+    )
+    return True
+
+
 def _aktualisieren(
     zeile: dict,
     ware: Ware,
@@ -722,6 +724,12 @@ def _aktualisieren(
                 "status": doppelt.get_status_display().lower(),
             }
         )
+        return False
+    if (
+        ware.pk != artikel.ware_id
+        and artikel.status in GEFUEHRT
+        and _ware_belegt_melden(zeile, ware, artikel.haus, bericht, ausser=artikel.pk)
+    ):
         return False
     artikel.ware = ware
     if not _einheit_setzen(artikel, zeile, ware, einheiten, bericht, bisher):
@@ -788,15 +796,15 @@ def _einheit_setzen(
     )
     if faktor is None:
         bericht.fehler.append(
-            _(
-                "%(nummer)s: Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s "
-                "geführt. Ohne die Umrechnung blieb der Satz, wie er war."
-            )
+            _("%(nummer)s: %(meldung)s")
             % {
                 "nummer": artikel.artikelnummer,
-                "name": ware.name,
-                "ware": ware.basiseinheit.kurz,
-                "haus": einheit_kurz(artikel.basiseinheit.kennung),
+                "meldung": faktor_fehlt(
+                    ware.name,
+                    ware.basiseinheit.kurz,
+                    einheit_kurz(artikel.basiseinheit.kennung),
+                    _("Ohne die Umrechnung blieb der Satz, wie er war."),
+                ),
             }
         )
         return False
@@ -834,7 +842,7 @@ def faktor_behalten(
     if getippt and datei is not None and datei.dimension == eigene.dimension:
         kandidaten.append(getippt * eigene.faktor_zur_referenz / datei.faktor_zur_referenz)
     for faktor in kandidaten:
-        gerundet = faktor.quantize(FAKTOR_MINDESTENS, rounding=ROUND_HALF_UP)
+        gerundet = faktor_gerundet(faktor)
         # What the column holds: six places before the point, twelve after.
         if FAKTOR_MINDESTENS <= gerundet < FAKTOR_HOECHSTENS:
             return gerundet
@@ -859,10 +867,10 @@ def _gebinde_sichern(
     positions hang on a pack, and an inventory from the year before last
     should stay readable. An inactive one comes back as soon as its quantity
     is in the field again: the plan puts it there under its own name when
-    the file carries it, with a hint ('_gebindefeld'), and the report counts it.
+    the file carries it, with a hint ('pack_field._gebindefeld'), and the report counts it.
 
     Packs hang on the product and apply across all houses. The field
-    therefore shows everything the product carries ('_gebinde_vorbelegen').
+    therefore shows everything the product carries ('pack_field.gebinde_vorbelegen').
     Whoever takes something away here takes it away from all houses. The
     quantities here are already in the product's unit. With 'nur_ergaenzen'
     nothing is retired. With 'fremd' the field was not filled for this
@@ -935,7 +943,7 @@ def _gebinde_anlegen(
 ) -> None:
     """A quantity the product does not carry yet becomes a pack, under a name that is free.
 
-    The plan proposes a free name itself ('_gebindefeld'). Here it is needed
+    The plan proposes a free name itself ('pack_field._gebindefeld'). Here it is needed
     where the plan could not show the product's packs, or where someone
     typed a taken one. Until 10/2026 the pack was skipped if the name with
     its quantity was taken as well, and the quantity from the file was lost.
@@ -961,10 +969,8 @@ def _gebinde_anlegen(
 def _ist_einzeln(ware: Ware, name: str, menge: Decimal) -> bool:
     """Whether this pack is the loose single unit.
 
-    There is one only for piece goods and only for exactly one. A one-litre
-    bottle rightly carries its name. The import assigns the name itself
-    ('scripts.normalize'), whoever enters it by hand means the same.
+    Beside the core rule ('Gebinde.kann_einzeln_sein') only the name counts
+    here. The import assigns it itself ('formats.winticket.normalize'),
+    whoever enters it by hand means the same.
     """
-    return (
-        name == EINZELN_NAME and menge == 1 and ware.basiseinheit.kennung == Einheitenkennung.STUECK
-    )
+    return name == EINZELN_NAME and Gebinde.kann_einzeln_sein(menge, ware.basiseinheit)

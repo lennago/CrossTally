@@ -30,7 +30,8 @@
      */
     import { onDestroy, tick } from "svelte";
 
-    import { forgetDraft, saveDraft, savedDraft } from "../services/draft_backup.js";
+    import { forgetDraft, sameTarget, saveDraft, savedDraft } from "../services/draft_backup.js";
+    import { detailText } from "../services/form_errors.js";
     import {
         addPack,
         applyDraft,
@@ -42,7 +43,7 @@
         scaleRemoved,
         validate,
         weighingExpected,
-    } from "../services/draft.svelte.js";
+    } from "../services/draft.js";
     import { formatQuantity, sum } from "../services/numbers.js";
     import { articles as articlesAt, inTabs, next, previous } from "../services/progress.js";
     import { guardBack } from "../services/route.svelte.js";
@@ -68,7 +69,7 @@
     import { t } from "../services/language.svelte.js";
     import { packName, unitText } from "../services/units.js";
 
-    let { locationId, articleId, done, toNext } = $props();
+    let { locationId, articleId, ondone, onnext } = $props();
 
     let article = $derived(articleFromMasterData(articleId));
     let location = $derived(locationFromMasterData(locationId));
@@ -142,14 +143,7 @@
         if (leftBehind || !checked) return;
         const where = target;
         void forgetDraft(where);
-        counting.drafts = counting.drafts.filter(
-            (entry) =>
-                !(
-                    entry.inventoryId === where.inventoryId &&
-                    entry.locationId === where.locationId &&
-                    entry.articleId === where.articleId
-                ),
-        );
+        counting.drafts = counting.drafts.filter((entry) => !sameTarget(entry, where));
     });
 
     // In the tabs of the list ('inTabs'): onwards stays in the article's tab.
@@ -214,7 +208,7 @@
             return true;
         } catch (cause) {
             error = t("error.failed", {
-                reason: cause?.data?.detail ?? cause.message ?? cause,
+                reason: detailText(cause) || (cause?.message ?? cause),
             });
             return false;
         } finally {
@@ -233,8 +227,8 @@
             }
             return;
         }
-        if (goal) toNext(goal.id);
-        else done();
+        if (goal) onnext(goal.id);
+        else ondone();
     }
 
     // The goal is fixed before saving: whoever removes all rows here

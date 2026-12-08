@@ -13,21 +13,26 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    gesehene_staende,
+    inventur_anlegen,
+    ort,
+    warengruppe,
+)
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 from .closing import Entscheidungen, abschliessen
 from .evaluation import (
@@ -65,37 +70,24 @@ class UnbequemerBestand(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
+        stueck = einheit()
         oben = Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=stueck)
         unten = Warenfamilie.objects.create(
             name="Warenfamilie S", leiteinheit=stueck, uebergeordnet=oben
         )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.cola = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=stueck, warenfamilie=unten
-        )
-        cls.ware_n = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="kg"), warenfamilie=oben
-        )
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.beutel = Gebinde.objects.create(
-            ware=cls.ware_n, name="Beutel", faktor_in_basiseinheit=Decimal("0.5")
-        )
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.cola = bestand.ware("Artikel C 0,33", stueck, warenfamilie=unten)
+        cls.ware_n = bestand.ware("Ware N", einheit("KILOGRAMM"), warenfamilie=oben)
+        cls.kasten = gebinde_anlegen(cls.cola, "Kasten", 20)
+        cls.beutel = gebinde_anlegen(cls.ware_n, "Beutel", Decimal("0.5"))
         cls.portion = Rezepturartikel.objects.create(name="Portion R", basiseinheit=stueck)
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.portion, ware=cls.cola, menge_in_basiseinheit=Decimal("0.5")
         )
 
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.sued = Haus.objects.create(name="Kino Süd")
-        cls.orte = {
-            haus.pk: Ort.objects.create(
-                name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-            )
-            for haus in (cls.nord, cls.sued)
-        }
+        cls.nord = bestand.haus("Kino Nord")
+        cls.sued = bestand.haus("Kino Süd")
+        cls.orte = {haus.pk: ort(haus, "Thekenfront", "Theke") for haus in (cls.nord, cls.sued)}
         cls.nord_cola = cls.artikel(cls.nord, "101001", cls.cola, cls.kasten)
         cls.nord_cola_alt = cls.artikel(
             cls.nord, "101009", cls.cola, name="Artikel C alt", status=Artikelstatus.EINGESTELLT
@@ -168,7 +160,7 @@ class UnbequemerBestand(AngemeldeteSeiten):
     def abgeschlossen(self) -> tuple[Inventur, Inventur]:
         """Both closed, read fresh: the frozen rows hang on the status."""
         for inventur in self.lauf():
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
         nord, sued = Inventur.objects.order_by("haus__name")
         return nord, sued
 
@@ -187,7 +179,7 @@ class UnbequemerBestand(AngemeldeteSeiten):
                         zahl(zeile.differenz_text),
                         zeile.hausartikel.name,
                     )
-                abschliessen(inventur, Entscheidungen())
+                abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
                 inventur.refresh_from_db()
                 blatt = [z for block in warengruppen_einer_inventur(inventur) for z in block.zeilen]
                 self.assertEqual(len(blatt), len(zeilen))
@@ -231,7 +223,7 @@ class UnbequemerBestand(AngemeldeteSeiten):
             (vorher.ist, vorher.je_haus), (Decimal("2.5"), [Decimal("-0.5"), Decimal("0.5")])
         )
 
-        self.nord_n.basiseinheit = Basiseinheit.objects.get(name="kg")
+        self.nord_n.basiseinheit = einheit("KILOGRAMM")
         self.nord_n.faktor_zur_ware = None
         self.nord_n.save()
 

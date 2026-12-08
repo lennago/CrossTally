@@ -8,15 +8,14 @@ over **all** templates instead of individual pages.
 """
 
 import re
-from pathlib import Path
 
-from django.apps import apps
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils.csp import CSP, build_policy
 
 from accounts.models import CustomUser
+from django_project.testing import eigene_vorlagen
 
 from .testing import administrator
 
@@ -31,17 +30,6 @@ EREIGNISATTRIBUT = re.compile(r"<[^>]*\son[a-z]+\s*=", re.I)
 INLINE_STIL = re.compile(r"<style\b", re.I)
 #: A 'style' attribute on any element.
 STIL_AM_ELEMENT = re.compile(r"<[a-zA-Z][^<>]*\sstyle\s*=", re.I)
-
-
-def eigene_vorlagen() -> list[Path]:
-    """All templates of the project, the shared ones and those of our own apps."""
-    ordner = [Path(pfad) for pfad in settings.TEMPLATES[0]["DIRS"]]
-    ordner += [
-        Path(app.path) / "templates"
-        for app in apps.get_app_configs()
-        if Path(app.path).is_relative_to(settings.BASE_DIR) and ".venv" not in Path(app.path).parts
-    ]
-    return sorted(datei for pfad in ordner if pfad.is_dir() for datei in pfad.rglob("*.html"))
 
 
 class Richtlinie(SimpleTestCase):

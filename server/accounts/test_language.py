@@ -6,7 +6,11 @@ from django.urls import reverse
 from django.utils import translation
 
 from accounts.models import CustomUser, Sitzung, Sprache
-from django_project.testing import administrator, inventur_anlegen
+from django_project.testing import (
+    administrator,
+    haus,
+    inventur_anlegen,
+)
 
 
 class SprachwahlAmKonto(TestCase):
@@ -15,6 +19,10 @@ class SprachwahlAmKonto(TestCase):
     def setUp(self):
         self.user = administrator()
         self.client.force_login(self.user)
+
+    def test_die_wahl_am_konto_sind_die_sprachen_der_anwendung(self):
+        """'LANGUAGES' is the one list. The choices repeat it only for the migration."""
+        self.assertEqual([(code, str(name)) for code, name in Sprache.choices], settings.LANGUAGES)
 
     def test_voreingestellt_ist_deutsch(self):
         self.assertEqual(self.user.sprache, Sprache.DEUTSCH)
@@ -89,12 +97,8 @@ class MeldungenSprechenDieSpracheDesKontos(TestCase):
     def test_die_meldung_kommt_in_der_sprache_des_kontos_an(self):
         from datetime import date  # noqa: PLC0415
 
-        from organisation.models import Haus  # noqa: PLC0415
-
         self.client.force_login(administrator(sprache=Sprache.ENGLISCH))
-        inventur = inventur_anlegen(
-            Haus.objects.create(name="Kino Ost"), stichtag=date(2026, 1, 31)
-        )
+        inventur = inventur_anlegen(haus("Kino Ost"), stichtag=date(2026, 1, 31))
         inventur.zaehlung_starten()
         antwort = self.client.get(reverse("inventur_sollbestand", args=[inventur.pk]), follow=True)
         self.assertContains(antwort, "The target stock is clarified during preparation")

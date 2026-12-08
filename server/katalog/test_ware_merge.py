@@ -15,16 +15,19 @@ from django.urls import reverse
 
 from django_project.testing import (
     AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
     inventur_anlegen,
     skript,
     ware_zusammenfuehren,
+    warengruppe,
 )
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
 
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Dimension,
     Erwartung,
     ErwartungGebinde,
@@ -34,7 +37,6 @@ from .models import (
     Rezepturkomponente,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 from .ware_merge import (
     GLEICH,
@@ -54,32 +56,21 @@ class Grundlagen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kino_ost = Haus.objects.create(name="Kino Ost")
-        cls.kino_sued = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=cls.kino_sued)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe O")
+        cls.stueck = einheit()
+        cls.kino_ost = bestand.haus("Kino Ost")
+        cls.kino_sued = bestand.haus("Kino Süd")
+        cls.ort = bestand.ort(cls.kino_sued, "Theke", "Theke")
+        cls.gruppe = warengruppe("Warengruppe O")
 
-        cls.ziel = Ware.objects.create(name="Posten S", basiseinheit=cls.stueck)
-        cls.quelle = Ware.objects.create(name="Posten S alt", basiseinheit=cls.stueck)
+        cls.ziel = bestand.ware("Posten S", cls.stueck)
+        cls.quelle = bestand.ware("Posten S alt", cls.stueck)
 
     def gebinde(self, ware, name, faktor, sortierung=1) -> Gebinde:
-        return Gebinde.objects.create(
-            ware=ware,
-            name=name,
-            faktor_in_basiseinheit=Decimal(faktor),
-            sortierung=sortierung,
-        )
+        return gebinde_anlegen(ware, name, Decimal(faktor), sortierung=sortierung)
 
     def hausartikel(self, ware, haus, nummer) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=f"{ware.name} {nummer}",
+        return hausartikel(
+            haus, ware, nummer, warengruppe=self.gruppe, name=f"{ware.name} {nummer}"
         )
 
     def seite(self) -> str:
@@ -221,14 +212,10 @@ class ZweiSchritte(Grundlagen):
         form again with what the conversion said, and no message claims a
         merge.
         """
-        quelle = Ware.objects.create(
-            name="Ware G", basiseinheit=Basiseinheit.objects.get(kennung="GRAMM")
-        )
+        quelle = bestand.ware("Ware G", einheit("GRAMM"))
         prise = self.gebinde(quelle, "Prise", "0.4")
         artikel = self.hausartikel(quelle, self.kino_sued, "101001")
-        ziel = Ware.objects.create(
-            name="Ware K", basiseinheit=Basiseinheit.objects.get(kennung="KILOGRAMM")
-        )
+        ziel = bestand.ware("Ware K", einheit("KILOGRAMM"))
         adresse = reverse("ware_merge", args=[ziel.pk])
         vorschau = self.client.post(adresse, {"quelle": quelle.pk})
 
@@ -561,7 +548,7 @@ class Dubletten(Grundlagen):
         self.flasche = self.gebinde(self.quelle, "Flasche", "1", sortierung=2)
         self.bleibt = self.hausartikel(self.ziel, self.kino_sued, "101001")
         self.geht = self.hausartikel(self.quelle, self.kino_sued, "101002")
-        self.lager = Ort.objects.create(name="Lager", bereich=self.ort.bereich)
+        self.lager = bestand.ort(self.ort.bereich, "Lager")
 
     def erwartung(self, artikel, ort, *vorgaben, wiegen=False) -> Erwartung:
         erwartung = Erwartung.objects.create(ort=ort, artikel=artikel, wiegen_erwartet=wiegen)
@@ -643,13 +630,7 @@ class Dubletten(Grundlagen):
     def test_eine_erwartung_mit_dem_einzelstueck_bricht_die_seite_nicht(self):
         """The loose single unit carries a lazy name. Joined into the label it broke the page."""
         Gebinde.objects.filter(pk=self.flasche.pk).delete()
-        einzeln = Gebinde.objects.create(
-            ware=self.quelle,
-            name="Einzeln",
-            ist_einzeln=True,
-            faktor_in_basiseinheit=Decimal("1"),
-            sortierung=3,
-        )
+        einzeln = gebinde_anlegen(self.quelle, "Einzeln", ist_einzeln=True, sortierung=3)
         mit_einzeln = self.erwartung(
             self.geht, self.lager, (self.kasten_quelle, None), (einzeln, "4")
         )
@@ -774,7 +755,7 @@ class Ketten(Grundlagen):
 
     def test_eine_dublette_zaehlt_nach_dem_zweiten_zusammenfuehren_als_die_bleibende(self):
         """Until 10/2026 A pointed at B and B at C. The target stock then asked about A again."""
-        dritte = Ware.objects.create(name="Posten S neu", basiseinheit=self.stueck)
+        dritte = bestand.ware("Posten S neu", self.stueck)
         a = self.hausartikel(self.quelle, self.kino_sued, "101001")
         b = self.hausartikel(self.ziel, self.kino_sued, "101002")
         c = self.hausartikel(dritte, self.kino_sued, "101003")
@@ -806,7 +787,7 @@ class VomHausartikel(Grundlagen):
         return self.adresse
 
     def test_die_auswahl_nennt_die_artikel_des_hauses(self):
-        anderswo = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
+        anderswo = bestand.ware("Ware N", self.stueck)
         self.hausartikel(anderswo, self.kino_ost, "102001")
         seite = self.client.get(self.adresse)
         self.assertEqual(seite.status_code, 200)
@@ -882,10 +863,10 @@ class AnteileInProzent(AngemeldeteSeiten):
 
     def setUp(self):
         super().setUp()
-        self.gramm = Basiseinheit.objects.get(name="g")
-        self.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        self.quelle = Ware.objects.create(name="Ware Q", basiseinheit=self.gramm)
-        andere = Ware.objects.create(name="Ware B", basiseinheit=self.gramm)
+        self.gramm = einheit("GRAMM")
+        self.stueck = einheit()
+        self.quelle = bestand.ware("Ware Q", self.gramm)
+        andere = bestand.ware("Ware B", self.gramm)
         self.mischung = Rezepturartikel.objects.create(
             name="Mischung M", basiseinheit=self.gramm, anteilig=True
         )
@@ -908,7 +889,7 @@ class AnteileInProzent(AngemeldeteSeiten):
         )
 
     def test_von_g_in_kg_bleibt_der_anteil(self):
-        ziel = Ware.objects.create(name="Ware P", basiseinheit=Basiseinheit.objects.get(name="kg"))
+        ziel = bestand.ware("Ware P", einheit("KILOGRAMM"))
 
         zusammenfuehren(self.quelle, ziel, faktor=Decimal("0.001"))
 
@@ -918,7 +899,7 @@ class AnteileInProzent(AngemeldeteSeiten):
         self.assertEqual(self.verteilt(ziel), Decimal("0.6"))
 
     def test_ohne_gewicht_der_bleibenden_haelt_es_auf(self):
-        ziel = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
+        ziel = bestand.ware("Ware P", self.stueck)
 
         antwort = self.ueber_die_seite(ziel, umrechnung="0,008")
 
@@ -931,7 +912,7 @@ class AnteileInProzent(AngemeldeteSeiten):
 
     def test_mit_gewicht_der_bleibenden_geht_es(self):
         """125 g per piece: 600 g of Ware Q in the mix are 4.8 pieces of Ware P."""
-        ziel = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
+        ziel = bestand.ware("Ware P", self.stueck)
         ziel.umrechnungen_setzen({Dimension.MASSE: Decimal("125")})
 
         antwort = self.ueber_die_seite(ziel, umrechnung="0,008")
@@ -944,7 +925,7 @@ class AnteileInProzent(AngemeldeteSeiten):
 
     def test_bleibt_die_gewogene_gibt_es_kein_hindernis(self):
         """From the page of the piece good, but Ware Q stays: its weight is in its unit."""
-        stueckware = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
+        stueckware = bestand.ware("Ware P", self.stueck)
 
         antwort = self.ueber_die_seite(stueckware, bleibt="anderer", umrechnung="125")
 

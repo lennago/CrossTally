@@ -11,9 +11,10 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
+from django_project.testing import DifferenzVonHand
+
 from .models import Inventur, Inventurnotiz, Inventurstatus, Sollbestand
 from .services import InventurAbgeschlossen, notizen_speichern, vermerk_aendern
-from .test_manual_difference import DifferenzVonHand
 
 
 class SchalterAmFrischenSatz(DifferenzVonHand):

@@ -26,8 +26,15 @@ from django.http import HttpResponseBase
 from django.test import RequestFactory, override_settings
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    warengruppe,
+)
 
 from .forms import (
     FELDER_JE_PLANZEILE,
@@ -36,7 +43,7 @@ from .forms import (
     ImportZeileForm,
     plan_zu_gross,
 )
-from .models import Artikelstatus, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import Artikelstatus, Hausartikel
 from .services import TEILE
 
 KOPF = "artikelnummer;name;warengruppe;gebinde;anzahl;einheit;haus"
@@ -175,28 +182,28 @@ class Grundlage(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        kilo = Basiseinheit.objects.get(name="kg")
-        ware_k = Ware.objects.create(name="Ware K", basiseinheit=kilo)
-        Gebinde.objects.create(ware=ware_k, name="Sack", faktor_in_basiseinheit=25)
+        cls.haus = haus("Kino Nord")
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
+        kilo = einheit("KILOGRAMM")
+        ware_k = bestand.ware("Ware K", kilo)
+        gebinde_anlegen(ware_k, "Sack", 25)
         for nummer, name, ware, status in (
             ("101001", "Artikel K", ware_k, Artikelstatus.AKTIV),
             ("101002", "Artikel U", None, Artikelstatus.AKTIV),
             ("101003", "Artikel E", None, Artikelstatus.EINGESTELLT),
             ("101004", "Artikel F", None, Artikelstatus.AKTIV),
         ):
-            Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware or Ware.objects.create(name=name, basiseinheit=stueck),
+            hausartikel(
+                cls.haus,
+                ware or bestand.ware(name, stueck),
+                nummer,
                 warengruppe=gruppe,
-                artikelnummer=nummer,
                 name=name,
                 status=status,
             )
-        ware_p = Ware.objects.create(name="Ware P", basiseinheit=stueck)
-        Gebinde.objects.create(ware=ware_p, name="Kasten", faktor_in_basiseinheit=24)
+        ware_p = bestand.ware("Ware P", stueck)
+        gebinde_anlegen(ware_p, "Kasten", 24)
 
     @property
     def adresse(self) -> str:

@@ -195,7 +195,8 @@ def arten_je_artikel(haus_id: int, artikel_ids: Iterable[int]) -> dict[int, list
     counting list marks by this, and the app sorts its tabs by it. Three
     queries for all.
     """
-    from .artikel import Hausartikel, Rezepturkomponente  # noqa: PLC0415  (a later module)
+    from .artikel import Hausartikel  # noqa: PLC0415  (a later module)
+    from .rezeptur import Rezepturkomponente  # noqa: PLC0415  (a later module)
 
     ids = set(artikel_ids)
     arten: dict[int, set[int]] = {
@@ -245,7 +246,7 @@ class Zaehlumfang:
         missing from the monthly inventory. 'artikel' is the path to the
         recipe article, empty for the recipe article itself.
         """
-        from .artikel import Rezepturkomponente  # noqa: PLC0415  (a later module of the package)
+        from .rezeptur import Rezepturkomponente  # noqa: PLC0415  (a later module of the package)
 
         zutaten = Rezepturkomponente.objects.filter(
             rezepturartikel_id=models.OuterRef(artikel or "pk"),

@@ -10,9 +10,7 @@ import re
 from datetime import date
 from decimal import Decimal
 from unittest import mock
-from urllib.parse import urlencode
 
-from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import SimpleTestCase
@@ -21,27 +19,32 @@ from django.urls import reverse
 from django.utils import timezone
 
 from django_project.testing import (
+    STICHTAG,
+    LaufSeiten,
+    bestand,
+    einheit,
+    gesehen,
+    gesehene_staende,
+    haus,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
+    meldungen,
     monatsinventur,
     oeffnet_neuen_tab,
 )
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
     Dimension,
-    Erwartung,
-    ErwartungGebinde,
     Hausartikel,
     Inventurart,
-    Ware,
     Warenfamilie,
     Warengruppe,
 )
 from katalog.templatetags.mengen import teile_zusammenhalten
-from organisation.models import Bereich, Haus, Ort
 
 from .closing import (
+    FELDER,
     GANZE_WARE,
     NUR_DIESER,
     WECHSEL_PRAEFIX,
@@ -64,78 +67,8 @@ from .models import (
     Zaehlposition,
 )
 from .pdf import pdf_html
-from .services import bemerkungsstand, vermerk_aendern, zaehlstand
-from .test_views import STICHTAG, InventurSeiten, gesehen
+from .services import vermerk_aendern, zaehlstand
 from .views import Lauf
-
-
-class LaufSeiten(InventurSeiten):
-    """Kino Ost and Kino Süd carry the same product, each house under its own number."""
-
-    @classmethod
-    def setUpTestData(cls):
-        super().setUpTestData()
-        cls.sued_ort = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Keller", haus=cls.zweites)
-        )
-        cls.sued_artikel = Hausartikel.objects.create(
-            haus=cls.zweites,
-            ware=cls.ware,
-            warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101002",
-            name="Artikel C 0,33 Flasche",
-        )
-        erwartung = Erwartung.objects.create(ort=cls.sued_ort, artikel=cls.sued_artikel)
-        ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=cls.kasten)
-
-    def lauf(self, status=Inventurstatus.ZAEHLUNG) -> tuple[Inventur, Inventur]:
-        return self.inventur(status=status), self.inventur(status=status, haus=self.zweites)
-
-    @staticmethod
-    def zaehlen(inventur: Inventur, kaesten: str = "2") -> None:
-        inventur.zaehlpositionen.update(eingabemenge=Decimal(kaesten))
-
-    @staticmethod
-    def adresse(name: str = "inventur_lauf", stichtag=STICHTAG) -> str:
-        return reverse(name, kwargs={"stichtag": stichtag.isoformat()})
-
-    @staticmethod
-    def meldungen(antwort) -> list[str]:
-        return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
-
-    def alle_abschliessen(self, gesehen: dict[str, str] | None = None):
-        """Sends "Close all" as the tab "Total" does, with both states of every house."""
-        if gesehen is None:
-            gesehen = self.staende()
-        return self.client.post(self.adresse("inventur_lauf_abschluss"), gesehen)
-
-    @staticmethod
-    def staende() -> dict[str, str]:
-        """The count state and the remarks' state per house, the latter without the notes' text."""
-        felder = {}
-        for inventur in Inventur.objects.filter(status=Inventurstatus.ZAEHLUNG):
-            felder[f"zaehlstand_{inventur.pk}"] = zaehlstand(inventur)
-            felder[f"bemerkungsstand_{inventur.pk}"] = bemerkungsstand(inventur, mit_notizen=False)
-        return felder
-
-    @staticmethod
-    def zwischenformular(inventur: Inventur) -> dict[str, str]:
-        """What the form of that page carries: the states it came with, as hidden fields."""
-        return {
-            "zaehlstand": zaehlstand(inventur),
-            "bemerkungsstand": bemerkungsstand(inventur, mit_notizen=False),
-        }
-
-    @staticmethod
-    def zwischenseite(inventur: Inventur) -> str:
-        """The page of a house with questions in the run, with the states it is compared with."""
-        ziel = reverse("inventur_abschluss", args=[inventur.pk])
-        abfrage = {
-            "lauf": 1,
-            "stand": zaehlstand(inventur),
-            "bemerkungen": bemerkungsstand(inventur, mit_notizen=False),
-        }
-        return f"{ziel}?{urlencode(abfrage)}"
 
 
 class Gesamtansicht(LaufSeiten):
@@ -193,7 +126,7 @@ class Gesamtansicht(LaufSeiten):
     def test_eine_differenz_die_auf_null_rundet_ist_nicht_gegenlaeufig(self):
         """Ost counts in kg at 4 bottles per kg. 0.1 kg missing are 0.4 bottles: "0 Stk."."""
         Hausartikel.objects.filter(pk=self.artikel.pk).update(
-            basiseinheit=Basiseinheit.objects.get(name="kg"), faktor_zur_ware=Decimal("4")
+            basiseinheit=einheit("KILOGRAMM"), faktor_zur_ware=Decimal("4")
         )
         ost, sued = self.lauf()
         ost.differenz_von_hand_setzen(True)
@@ -215,11 +148,11 @@ class Gesamtansicht(LaufSeiten):
 
     def zweiter_artikel_derselben_ware(self, ost: Inventur) -> Hausartikel:
         """A duplicate merged during the count: discontinued, its counted row stays."""
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        alt = hausartikel(
+            self.haus,
+            self.ware,
+            "101009",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101009",
             name="Artikel C alt",
             status=Artikelstatus.EINGESTELLT,
         )
@@ -248,7 +181,11 @@ class Gesamtansicht(LaufSeiten):
             with self.subTest(zustand):
                 if zustand == "abgeschlossen":
                     for inventur in (ost, sued):
-                        abschliessen(Inventur.objects.get(pk=inventur.pk), Entscheidungen())
+                        abschliessen(
+                            Inventur.objects.get(pk=inventur.pk),
+                            Entscheidungen(),
+                            **gesehene_staende(Inventur.objects.get(pk=inventur.pk)),
+                        )
                 (zeile,) = familien_eines_laufs(list(Lauf.aus_adresse("2026-01-31").inventuren))[
                     0
                 ].zeilen
@@ -316,7 +253,7 @@ class Gesamtansicht(LaufSeiten):
         ost, sued = self.lauf()
         self.zaehlen(ost, "1")
         self.zaehlen(sued, "2")
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
         antwort = self.client.get(self.adresse())
         self.assertEqual(antwort.context["bloecke"][0].zeilen[0].ist, Decimal("60"))
         self.assertContains(antwort, "1 noch offen")
@@ -370,7 +307,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.assertRedirects(antwort, self.adresse())
         ost.refresh_from_db()
         self.assertEqual(ost.status, Inventurstatus.ZAEHLUNG)
-        self.assertIn("Noch in der Vorbereitung: Kino Süd.", " ".join(self.meldungen(antwort)))
+        self.assertIn("Noch in der Vorbereitung: Kino Süd.", " ".join(meldungen(antwort)))
         # The button, not the word: the page's help always names "Close all".
         self.assertNotContains(
             self.client.get(self.adresse()), self.adresse("inventur_lauf_abschluss")
@@ -426,7 +363,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         )
         self.assertIn(
             "In Kino Ost kamen seit dem Laden der Seite neue Werte",
-            " ".join(self.meldungen(antwort)),
+            " ".join(meldungen(antwort)),
         )
 
     def test_ohne_gesehenen_stand_schliesst_nichts_ab(self):
@@ -454,27 +391,27 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.assertEqual(
             (ost.status, sued.status), (Inventurstatus.ABGESCHLOSSEN, Inventurstatus.ZAEHLUNG)
         )
-        self.assertIn("In Kino Süd kamen", " ".join(self.meldungen(antwort)))
+        self.assertIn("In Kino Süd kamen", " ".join(meldungen(antwort)))
 
     def test_ein_get_schliesst_nie_ab(self):
         """Back from the history or a second window: the page of a closed house only leads back."""
         ost, sued = self.lauf()
         self.zaehlen(ost)
         self.zaehlen(sued)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
 
         antwort = self.client.get(reverse("inventur_abschluss", args=[ost.pk]) + "?lauf=1")
 
         self.assertRedirects(antwort, self.adresse())
         sued.refresh_from_db()
         self.assertEqual(sued.status, Inventurstatus.ZAEHLUNG)
-        self.assertIn("schon abgeschlossen", " ".join(self.meldungen(antwort)))
+        self.assertIn("schon abgeschlossen", " ".join(meldungen(antwort)))
 
     def test_ein_get_auf_eine_vorbereitung_schliesst_nie_ab(self):
         ost, sued = self.lauf()
         self.zaehlen(ost)
         self.zaehlen(sued)
-        west = self.inventur(haus=Haus.objects.create(name="Kino West"))
+        west = self.inventur(haus=haus("Kino West"))
 
         antwort = self.client.get(reverse("inventur_abschluss", args=[west.pk]) + "?lauf=1")
 
@@ -488,7 +425,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         """After the answers of one house it goes on only as far as "Close all" would."""
         ost, sued = self.lauf()
         self.zaehlen(sued)  # Ost stays uncounted: that is a question.
-        self.inventur(haus=Haus.objects.create(name="Kino West"))
+        self.inventur(haus=haus("Kino West"))
 
         antwort = self.client.post(self.zwischenseite(ost), self.zwischenformular(ost))
 
@@ -498,7 +435,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.assertEqual(
             (ost.status, sued.status), (Inventurstatus.ABGESCHLOSSEN, Inventurstatus.ZAEHLUNG)
         )
-        self.assertIn("Noch in der Vorbereitung: Kino West.", " ".join(self.meldungen(antwort)))
+        self.assertIn("Noch in der Vorbereitung: Kino West.", " ".join(meldungen(antwort)))
 
     def test_neue_werte_unter_der_sperre_schliessen_nichts_ab(self):
         """The run compares early, for the message. Final is the comparison under the lock."""
@@ -506,11 +443,15 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.zaehlen(ost)
         self.zaehlen(sued)
 
-        with mock.patch("inventur.closing.decisions.zaehlstand", return_value="anders"):
+        # The early question passes, the one under the lock sees new numbers.
+        with (
+            mock.patch("inventur.views.run.ungesehen", return_value=None),
+            mock.patch("inventur.closing.decisions.zaehlstand", return_value="anders"),
+        ):
             antwort = self.alle_abschliessen()
 
         self.assertRedirects(antwort, self.adresse())
-        self.assertIn("In Kino Ost kamen", " ".join(self.meldungen(antwort)))
+        self.assertIn("In Kino Ost kamen", " ".join(meldungen(antwort)))
         self.assertEqual(
             set(Inventur.objects.values_list("status", flat=True)), {Inventurstatus.ZAEHLUNG}
         )
@@ -519,13 +460,13 @@ class GemeinsamerAbschluss(LaufSeiten):
         ost, sued = self.lauf()
         for inventur in (ost, sued):
             self.zaehlen(inventur)
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
 
         antwort = self.alle_abschliessen({})
 
         self.assertRedirects(antwort, self.adresse())
         self.assertEqual(
-            self.meldungen(antwort),
+            meldungen(antwort),
             ["Abgeschlossen wird aus der Zählung heraus. Offen ist keine Inventur mehr."],
         )
 
@@ -535,7 +476,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.zaehlen(sued)  # Ost stays uncounted: that is a question.
         self.assertRedirects(self.alle_abschliessen(), self.zwischenseite(ost))
         zwischenseite = self.zwischenseite(ost)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
 
         antwort = self.client.post(zwischenseite)
 
@@ -544,18 +485,18 @@ class GemeinsamerAbschluss(LaufSeiten):
             set(Inventur.objects.values_list("status", flat=True)),
             {Inventurstatus.ABGESCHLOSSEN},
         )
-        self.assertNotIn("nicht in der Zählung", " ".join(self.meldungen(antwort)))
+        self.assertNotIn("nicht in der Zählung", " ".join(meldungen(antwort)))
 
     def test_einzeln_auf_eine_abgeschlossene_schliesst_nichts_mehr(self):
         ost, _ = self.lauf()
         self.zaehlen(ost)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
 
         antwort = self.client.post(reverse("inventur_abschluss", args=[ost.pk]))
 
         self.assertRedirects(antwort, ost.get_absolute_url())
         self.assertEqual(
-            self.meldungen(antwort),
+            meldungen(antwort),
             [f"{ost} steht nicht in der Zählung. Abgeschlossen wird nur von dort."],
         )
 
@@ -568,12 +509,12 @@ class GemeinsamerAbschluss(LaufSeiten):
         ost, sued = self.lauf()
         self.zaehlen(ost)
         self.zaehlen(sued)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
         antwort = self.client.get(self.adresse("inventur_lauf_pdf"))
         self.assertRedirects(antwort, self.adresse())
         self.assertNotContains(self.client.get(self.adresse()), "PDF über alle Häuser")
 
-        abschliessen(sued, Entscheidungen())
+        abschliessen(sued, Entscheidungen(), **gesehene_staende(sued))
         seite = self.client.get(self.adresse())
         self.assertContains(seite, "PDF über alle Häuser")
         # Both open in a new tab. The run stays where it was.
@@ -597,14 +538,12 @@ class AbfragenDesBlattsUeberAlleHaeuser(LaufSeiten):
         gruppe = Warengruppe.objects.get(name="Warengruppe G")
         schon = inventur.ergebnisse.count()
         for nummer in range(schon, schon + anzahl):
-            ware = Ware.objects.create(
-                name=f"Ware {inventur.pk}-{nummer}", basiseinheit=self.stueck
-            )
-            artikel = Hausartikel.objects.create(
-                haus=inventur.haus,
-                ware=ware,
+            ware = bestand.ware(f"Ware {inventur.pk}-{nummer}", self.stueck)
+            artikel = hausartikel(
+                inventur.haus,
+                ware,
+                f"1019{inventur.pk:02d}{nummer}",
                 warengruppe=gruppe,
-                artikelnummer=f"1019{inventur.pk:02d}{nummer}",
                 name=ware.name,
             )
             Inventurergebnis.objects.create(
@@ -619,11 +558,9 @@ class AbfragenDesBlattsUeberAlleHaeuser(LaufSeiten):
         for inventur in inventuren:
             self.zaehlen(inventur)
         for name in ("Kino Nord", "Kino West"):
-            inventuren.append(
-                self.inventur(status=Inventurstatus.ZAEHLUNG, haus=Haus.objects.create(name=name))
-            )
+            inventuren.append(self.inventur(status=Inventurstatus.ZAEHLUNG, haus=haus(name)))
         for inventur in inventuren:
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
             # Every house with a frozen row: an empty one costs no query for its rows.
             self.weitere_ergebnisse(inventur, 1)
         wenige = self.abfragen()
@@ -649,7 +586,7 @@ class BlattUeberAlleHaeuser(LaufSeiten):
             inventur=sued, hausartikel=self.sued_artikel, menge_basiseinheit=50
         )
         for inventur in (ost, sued):
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
 
     @staticmethod
     def blatt() -> tuple[str, str]:
@@ -760,7 +697,7 @@ class BlattUeberAlleHaeuser(LaufSeiten):
     def test_auf_dem_blatt_ist_die_portion_kurz(self):
         """Four houses with "+3 Portionen" were wider than a portrait page. "Port." stays whole."""
         portionen = Warenfamilie.objects.create(
-            name="Warenfamilie P", leiteinheit=Basiseinheit.objects.get(kennung="PORTION")
+            name="Warenfamilie P", leiteinheit=einheit("PORTION")
         )
         self.in_familie(portionen)
         self.ware.umrechnungen_setzen({Dimension.PORTION: Decimal("1")})
@@ -827,7 +764,7 @@ class OffeneLoeschen(LaufSeiten):
     def test_abgeschlossene_bleiben_stehen(self):
         ost, sued = self.lauf()
         self.zaehlen(ost)
-        abschliessen(ost, Entscheidungen())
+        abschliessen(ost, Entscheidungen(), **gesehene_staende(ost))
         antwort = self.client.post(self.adresse("inventur_lauf_delete"))
         self.assertFalse(Inventur.objects.filter(pk=sued.pk).exists())
         self.assertTrue(Inventur.objects.filter(pk=ost.pk).exists())
@@ -844,7 +781,7 @@ class OffeneLoeschen(LaufSeiten):
         ost, sued = self.lauf()
         for inventur in (ost, sued):
             self.zaehlen(inventur)
-            abschliessen(inventur, Entscheidungen())
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
         self.assertContains(self.client.get(self.adresse("inventur_lauf_delete")), "disabled")
         self.client.post(self.adresse("inventur_lauf_delete"))
         self.assertEqual(Inventur.objects.count(), 2)
@@ -857,7 +794,11 @@ class OffeneLoeschen(LaufSeiten):
 
         def geladen_dann_abgeschlossen(stichtag):
             lauf = echt(stichtag)
-            abschliessen(Inventur.objects.get(pk=ost.pk), Entscheidungen())
+            abschliessen(
+                Inventur.objects.get(pk=ost.pk),
+                Entscheidungen(),
+                **gesehene_staende(Inventur.objects.get(pk=ost.pk)),
+            )
             return lauf
 
         with mock.patch.object(Lauf, "aus_adresse", side_effect=geladen_dann_abgeschlossen):
@@ -868,7 +809,7 @@ class OffeneLoeschen(LaufSeiten):
             list(ost.ergebnisse.values_list("gesamtmenge_basiseinheit", flat=True)),
             [Decimal("40")],
         )
-        self.assertIn("Eine Inventur gelöscht: Kino Süd.", self.meldungen(antwort))
+        self.assertIn("Eine Inventur gelöscht: Kino Süd.", meldungen(antwort))
 
 
 class ArtImLauf(LaufSeiten):
@@ -889,6 +830,7 @@ class ArtImLauf(LaufSeiten):
                 ungezaehlt={schluessel: f"{WECHSEL_PRAEFIX}{jahresinventur().pk}"},
                 geltung={schluessel: GANZE_WARE},
             ),
+            **gesehene_staende(ost),
         )
         return ost, sued
 
@@ -919,13 +861,13 @@ class ArtImLauf(LaufSeiten):
         self.assertTrue(klaerung.leer)
         erwartet = "Kino Ost hat „Artikel C 0,33 Flasche“ in diesem Lauf"
         with self.assertRaisesMessage(ValidationError, erwartet):
-            abschliessen(sued, self.in_den_monat(GANZE_WARE))
+            abschliessen(sued, self.in_den_monat(GANZE_WARE), **gesehene_staende(sued))
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.inventurart, jahresinventur())
 
     def test_fuer_den_eigenen_artikel_bleibt_es_frei(self):
         _, sued = self.ganze_ware_in_ost()
-        abschliessen(sued, self.in_den_monat(NUR_DIESER))
+        abschliessen(sued, self.in_den_monat(NUR_DIESER), **gesehene_staende(sued))
         self.sued_artikel.refresh_from_db()
         self.artikel.refresh_from_db()
         self.assertEqual(
@@ -938,7 +880,9 @@ class ArtImLauf(LaufSeiten):
         antwort = self.client.get(reverse("inventur_abschluss", args=[sued.pk]))
         self.assertContains(antwort, "Im Lauf entschieden: Kino Ost")
         seite = antwort.content.decode()
-        kennung = seite.index(f'name="geltung_{self.sued_artikel.pk}" value="{GANZE_WARE}"')
+        kennung = seite.index(
+            f'name="{FELDER["geltung"]}{self.sued_artikel.pk}" value="{GANZE_WARE}"'
+        )
         knopf = seite[seite.rindex("<input", 0, kennung) : seite.index(">", kennung)]
         self.assertIn("disabled", knopf)
 
@@ -957,21 +901,22 @@ class ArtImLauf(LaufSeiten):
         """Süd has a question of its own. On its page Ost's answer is already fixed."""
         ost, sued = self.lauf()
         self.zaehlen(sued)
-        andere = Hausartikel.objects.create(
-            haus=self.zweites,
-            ware=Ware.objects.create(name="Ware N", basiseinheit=self.stueck),
+        andere = hausartikel(
+            self.zweites,
+            bestand.ware("Ware N", self.stueck),
+            "101003",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101003",
             name="Ware N",
         )
         Zaehlposition.objects.create(inventur=sued, ort=self.sued_ort, artikel=andere)
 
         self.alle_abschliessen()
+        nach_jahresinventur = f"{WECHSEL_PRAEFIX}{jahresinventur().pk}"
         antwort = self.client.post(
             self.zwischenseite(ost),
             {
-                f"ungezaehlt_{self.artikel.pk}": f"{WECHSEL_PRAEFIX}{jahresinventur().pk}",
-                f"geltung_{self.artikel.pk}": GANZE_WARE,
+                f"{FELDER['ungezaehlt']}{self.artikel.pk}": nach_jahresinventur,
+                f"{FELDER['geltung']}{self.artikel.pk}": GANZE_WARE,
                 **self.zwischenformular(ost),
             },
         )

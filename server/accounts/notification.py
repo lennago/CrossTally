@@ -179,13 +179,31 @@ def senden(konto: CustomUser, an: list[str], art: str, werte: dict[str, object])
             eindeutig.setdefault(adresse.lower(), adresse)
     if not eindeutig or not mail_moeglich():
         return None
+    return zustellen(konto, list(eindeutig.values()), art, werte)
+
+
+def zustellen(
+    konto: CustomUser,
+    an: list[str],
+    art: str,
+    werte: dict[str, object],
+    absender: str | None = None,
+) -> bool:
+    """Writes the mail in the account's language and hands it to the server. Whether it left.
+
+    The step every mail to a person ends in: the notices ('senden'), the
+    invitation and the link of "Forgot your password?". Those two go past
+    'senden', which leaves a deactivated account alone: the invitation goes
+    to one. A mail server that does not answer is no error page. The caller
+    decides what the person hears.
+    """
     betreff, text = verfasst(konto, art, werte)
     try:
-        send_mail(betreff, text, None, list(eindeutig.values()))
+        send_mail(betreff, text, absender, an)
     except SMTPException, OSError:
         # The account, not the addresses: the log is read by the operator,
         # and it keeps its lines for weeks.
-        logger.exception("Notification for account %s not sent", konto.pk)
+        logger.exception("Mail %s for account %s not sent", art, konto.pk)
         return False
     return True
 

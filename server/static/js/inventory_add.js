@@ -7,32 +7,15 @@
  * hint ('data-ohne-art') says why. Disabled boxes are not sent, the server
  * checks the same once more.
  *
- * "All" ('data-alle' with the field name of its group) ticks every box of
- * the group that is available, and follows them: ticked when all are,
- * half when some are. Without the script it stays hidden
+ * "All" ('data-alle-gruppe' with the field name of its group) ticks every
+ * box of the group that is available, and follows them: ticked when all
+ * are, half when some are. Without the script it stays hidden
  * ('data-alle-zeile'), because then it would be a box without effect.
- *
- * The list of counters ('data-zaehlende-wahl') only counts with the box
- * for all houses, and stands there only with it. Without the script it
- * stays visible, the server ignores it without the box.
  */
-(function () {
-  const fuerAlle = document.querySelector("#id_zaehlende_fuer_alle");
-  const liste = document.querySelector("[data-zaehlende-wahl]");
-  if (!fuerAlle || !liste) return;
-
-  function anpassen() {
-    liste.hidden = !fuerAlle.checked;
-  }
-
-  fuerAlle.addEventListener("change", anpassen);
-  anpassen();
-})();
-
 (function () {
   const arten = [...document.querySelectorAll("input[name='inventurarten']")];
   const haeuser = [...document.querySelectorAll("input[name='haeuser']")];
-  const alleFelder = [...document.querySelectorAll("[data-alle]")];
+  const alleFelder = [...document.querySelectorAll("[data-alle-gruppe]")];
   if (!arten.length || !haeuser.length) return;
 
   function haeuserAbgleichen() {
@@ -53,7 +36,9 @@
   }
 
   function gruppe(alle) {
-    return [...document.querySelectorAll(`input[name='${alle.dataset.alle}']`)];
+    return [
+      ...document.querySelectorAll(`input[name='${alle.dataset.alleGruppe}']`),
+    ];
   }
 
   function alleNachziehen() {

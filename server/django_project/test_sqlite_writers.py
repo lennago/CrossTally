@@ -20,7 +20,7 @@ from django.db.backends.base.base import BaseDatabaseWrapper
 from django.db.utils import ConnectionHandler
 from django.test import SimpleTestCase
 
-from .test_settings import geladen
+from django_project.testing import geladen
 
 PROBE = "sqlite_probe"
 

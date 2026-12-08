@@ -16,8 +16,19 @@ from rest_framework import serializers
 
 from api.checks import pruefe_nicht_aktiv
 from api.master_data import artikel_des_hauses
-from api.serializers import InventurSerializer, reiter_der_artikel
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from api.rows import reiter_der_artikel
+from api.serializers import InventurSerializer
+from django_project.testing import (
+    STICHTAG,
+    InventurSeiten,
+    bestand,
+    gebinde_anlegen,
+    gesehene_staende,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikelstatus,
     Erwartung,
@@ -27,13 +38,12 @@ from katalog.models import (
     Inventurart,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
     Warengruppe,
     Zaehlumfang,
 )
-from organisation.models import Bereich, Ort
 
 from .closing import (
+    FELDER,
     GANZE_WARE,
     NUR_DIESER,
     WECHSEL_PRAEFIX,
@@ -50,7 +60,6 @@ from .models import (
     arten_des_laufs,
 )
 from .services import inventuren_anlegen
-from .test_views import STICHTAG, InventurSeiten
 from .views import positionszeilen
 
 
@@ -63,18 +72,16 @@ class MitArten(InventurSeiten):
         cls.monat = monatsinventur()
         cls.becherart = Inventurart.objects.create(name="Becherinventur")
         cls.gruppe = Warengruppe.objects.get(name="Warengruppe G")
-        cls.becherware = Ware.objects.create(name="Ware B", basiseinheit=cls.stueck)
-        cls.becher = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.becherware,
+        cls.becherware = bestand.ware("Ware B", cls.stueck)
+        cls.becher = hausartikel(
+            cls.haus,
+            cls.becherware,
+            "101002",
             warengruppe=cls.gruppe,
-            artikelnummer="101002",
             name="Ware B Becher",
             inventurart=cls.becherart,
         )
-        cls.karton = Gebinde.objects.create(
-            ware=cls.becherware, name="Karton", faktor_in_basiseinheit=Decimal("50")
-        )
+        cls.karton = gebinde_anlegen(cls.becherware, "Karton", 50)
         erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.becher)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=cls.karton)
 
@@ -92,14 +99,12 @@ class MitArten(InventurSeiten):
 
     def zweites_haus_mit_artikel_c(self) -> Hausartikel:
         """Kino Süd carries Artikel C too, with a counting list: the product has two articles."""
-        ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=self.zweites)
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.zweites,
-            ware=self.ware,
+        ort = bestand.ort(self.zweites, "Theke", "Theke")
+        artikel = hausartikel(
+            self.zweites,
+            self.ware,
+            "101001",
             warengruppe=self.gruppe,
-            artikelnummer="101001",
             name="Artikel C 0,33 Flasche",
         )
         erwartung = Erwartung.objects.create(ort=ort, artikel=artikel)
@@ -137,11 +142,11 @@ class Zeilen(MitArten):
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.becherware, menge_in_basiseinheit=Decimal("1")
         )
-        Hausartikel.objects.create(
-            haus=self.zweites,
-            ware=self.becherware,
+        hausartikel(
+            self.zweites,
+            self.becherware,
+            "101002",
             warengruppe=self.gruppe,
-            artikelnummer="101002",
             name="Ware B Becher",
             inventurart=self.monat,
         )
@@ -372,7 +377,9 @@ class Abschluss(MitArten):
 
     def test_ohne_weitere_artikel_fragt_niemand_nach_der_geltung(self):
         inventur = self.mit(self.monat, self.becherart, status=Inventurstatus.ZAEHLUNG)
-        bericht = abschliessen(inventur, self.wechsel(self.becher, self.monat))
+        bericht = abschliessen(
+            inventur, self.wechsel(self.becher, self.monat), **gesehene_staende(inventur)
+        )
         self.assertEqual(bericht.art_gewechselt, 1)
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, self.monat)
@@ -381,14 +388,20 @@ class Abschluss(MitArten):
         self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
         with self.assertRaisesMessage(ValidationError, "nur für diesen Artikel"):
-            abschliessen(inventur, self.wechsel(self.artikel, jahresinventur()))
+            abschliessen(
+                inventur, self.wechsel(self.artikel, jahresinventur()), **gesehene_staende(inventur)
+            )
         inventur.refresh_from_db()
         self.assertEqual(inventur.status, Inventurstatus.ZAEHLUNG)
 
     def test_nur_fuer_diesen_artikel(self):
         sued = self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
-        abschliessen(inventur, self.wechsel(self.artikel, jahresinventur(), NUR_DIESER))
+        abschliessen(
+            inventur,
+            self.wechsel(self.artikel, jahresinventur(), NUR_DIESER),
+            **gesehene_staende(inventur),
+        )
         self.artikel.refresh_from_db()
         sued.refresh_from_db()
         self.assertEqual(
@@ -399,7 +412,11 @@ class Abschluss(MitArten):
     def test_fuer_die_ganze_ware_und_im_lauf_festgehalten(self):
         sued = self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
-        abschliessen(inventur, self.wechsel(self.artikel, jahresinventur(), GANZE_WARE))
+        abschliessen(
+            inventur,
+            self.wechsel(self.artikel, jahresinventur(), GANZE_WARE),
+            **gesehene_staende(inventur),
+        )
         sued.refresh_from_db()
         self.assertEqual(sued.inventurart, jahresinventur())
         entscheidung = Artentscheidung.objects.get()
@@ -417,14 +434,19 @@ class Abschluss(MitArten):
         abschliessen(
             sued,
             self.wechsel(Hausartikel.objects.get(haus=self.zweites), jahresinventur(), GANZE_WARE),
+            **gesehene_staende(sued),
         )
 
         klaerung = klaeren(ost)
         (eintrag,) = [e for e in klaerung.ungezaehlte_artikel if e.hausartikel == self.artikel]
         self.assertTrue(eintrag.ware_gesperrt)
         with self.assertRaisesMessage(ValidationError, "Das gilt auch hier"):
-            abschliessen(ost, self.wechsel(self.artikel, self.becherart, GANZE_WARE))
-        abschliessen(ost, self.wechsel(self.artikel, self.becherart, NUR_DIESER))
+            abschliessen(
+                ost, self.wechsel(self.artikel, self.becherart, GANZE_WARE), **gesehene_staende(ost)
+            )
+        abschliessen(
+            ost, self.wechsel(self.artikel, self.becherart, NUR_DIESER), **gesehene_staende(ost)
+        )
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.inventurart, self.becherart)
 
@@ -441,7 +463,9 @@ class Abschluss(MitArten):
         (eintrag,) = klaeren(inventur).ausserhalb
         self.assertEqual(eintrag.ziele, [self.monat])
         bericht = abschliessen(
-            inventur, Entscheidungen(in_art={str(self.becher.pk): str(self.monat.pk)})
+            inventur,
+            Entscheidungen(in_art={str(self.becher.pk): str(self.monat.pk)}),
+            **gesehene_staende(inventur),
         )
         self.assertEqual(bericht.in_die_art, 1)
         self.becher.refresh_from_db()
@@ -456,6 +480,7 @@ class Abschluss(MitArten):
         abschliessen(
             sued,
             self.wechsel(Hausartikel.objects.get(haus=self.zweites), jahresinventur(), GANZE_WARE),
+            **gesehene_staende(sued),
         )
 
         klaerung = klaeren(ost)
@@ -467,7 +492,7 @@ class Abschluss(MitArten):
         self.zweites_haus_mit_artikel_c()
         inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
         antwort = self.client.get(reverse("inventur_abschluss", args=[inventur.pk]))
-        self.assertContains(antwort, f'name="geltung_{self.artikel.pk}"')
+        self.assertContains(antwort, f'name="{FELDER["geltung"]}{self.artikel.pk}"')
         self.assertContains(antwort, "auch den anderen Artikel der Ware")
 
     def test_die_frage_laesst_sich_verstecken(self):

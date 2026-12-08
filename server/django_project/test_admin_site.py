@@ -25,32 +25,20 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser, Passkey, Sitzung
 from demo.state import ist_demobestand, kennzeichnen
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    SCHLUESSEL,
+    ImBackupOrdner,
+    benutzer,
+    bestand,
+    inventur_anlegen,
+)
 from inventur.models import Inventur
 from katalog.models import Behaelter
-from organisation.models import Erscheinungsbild, Haus
+from organisation.models import Erscheinungsbild
 
 from . import backup
 from .encryption import ENDUNG, KENNUNG, NichtLesbar
 from .testing import skript, stylesheet
-
-User = CustomUser
-
-
-#: In operation a key is always set. The tests of the backups run with one
-#: too, so they go the way operation goes.
-SCHLUESSEL = "nur-fuer-den-test-und-lang-genug-dafuer"
-
-
-def benutzer(**abweichend):
-    vorgaben = {
-        "username": "ada",
-        "email": "ada@example.org",
-        "password": "geheim-genug-2026",
-        "first_name": "Ada",
-        "last_name": "Admin",
-    }
-    return User.objects.create_user(**(vorgaben | abweichend))
 
 
 class Deadlock(Exception):
@@ -68,21 +56,6 @@ def leeren_im_deadlock(name, *args, **kwargs):
     befehl = CommandError("Database couldn't be flushed.")
     befehl.__cause__ = fehler
     raise befehl
-
-
-class ImBackupOrdner(TestCase):
-    """Backups land in the test folder, not next to the real states.
-
-    Also for tests that only open the start page: it reads the folder, and what
-    lies there should be decided by the test.
-    """
-
-    def setUp(self):
-        self.ordner = tempfile.TemporaryDirectory()
-        self.addCleanup(self.ordner.cleanup)
-        umgebung = override_settings(BACKUP_DIR=self.ordner.name, BACKUP_KEY=SCHLUESSEL)
-        umgebung.enable()
-        self.addCleanup(umgebung.disable)
 
 
 class Zugang(ImBackupOrdner):
@@ -1143,7 +1116,7 @@ class BackupWaehrendDerZaehlung(ImBackupOrdner):
 
     def setUp(self):
         super().setUp()
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         self.inventur = inventur_anlegen(haus, stichtag=date(2026, 1, 31))
         self.inventur.zaehlung_starten()
         self.client.force_login(benutzer(is_staff=True, is_superuser=True))
@@ -1280,7 +1253,7 @@ class BackupUndTokens(TransactionTestCase):
 
         backup.einspielen(stand)
 
-        self.assertTrue(User.objects.get(username="ada").is_active)
+        self.assertTrue(CustomUser.objects.get(username="ada").is_active)
         self.assertEqual(self.erneuern(handy), 401)
 
     def test_die_seite_sagt_es_vorher(self):
@@ -1304,7 +1277,7 @@ class BackupUndTokens(TransactionTestCase):
 
         backup.einspielen(stand)
 
-        self.assertNotEqual(User.objects.get(username="chef").pk, alte_nummer)
+        self.assertNotEqual(CustomUser.objects.get(username="chef").pk, alte_nummer)
         api = APIClient()
         api.credentials(HTTP_AUTHORIZATION=f"Bearer {token_chef}")
         self.assertEqual(api.get(reverse("ich", args=["v1"])).data["benutzername"], "chef")
@@ -1318,9 +1291,7 @@ class BackupUndTokens(TransactionTestCase):
         and the pending foreign key checks of an enclosing transaction would make
         the 'TRUNCATE' of the restore refuse under PostgreSQL.
         """
-        inventur = inventur_anlegen(
-            Haus.objects.create(name="Kino Nord"), stichtag=date(2026, 1, 31)
-        )
+        inventur = inventur_anlegen(bestand.haus("Kino Nord"), stichtag=date(2026, 1, 31))
         inventur.zaehlung_starten()
         inventur.abschliessen()
         inventur.zaehlende.add(benutzer(is_staff=True, is_superuser=True))

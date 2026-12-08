@@ -11,116 +11,43 @@ sign-in with the very key being removed. Now both sides lock the account's
 row first. The renewal asks the blocklist once more under the lock, the pair
 its session, the sign-in its key. One side is held, in a forced order,
 until the other one waits for a lock or is done
-('api.test_closing_race._bis_jemand_wartet'). Runs in the CI, which tests
+('django_project.testing.gleichzeitig'). Runs in the CI, which tests
 against PostgreSQL. The order of the locks is looked at on the queries in
 'SperrenVorDemLesen', which runs on SQLite too.
 """
 
 import json
-import threading
 from collections.abc import Callable
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.db import connection
-from django.test import Client, TestCase, TransactionTestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts import passkey as website_passkey
-from accounts import sign_out
+from accounts import passkey_views, sign_out
 from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
-from accounts.test_passkey import Authenticator
-from accounts.test_sign_out import erneuern, schluessel, zaehlerin
-from api.test_closing_race import _bis_jemand_wartet
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import adresse
-from django_project.testing import administrator
-
-
-def erneuerung(refresh: str):
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh})
-
-
-class Nebeneinander(TransactionTestCase):
-    """An account with a passkey, and two sides in two threads, the first one held at 'halt'.
-
-    The administrator comes after the counter, with the higher number: the
-    passkey's removal locks the administrators first ('administratoren_sperren').
-    """
-
-    serialized_rollback = True
-
-    def setUp(self):
-        self.zoe = zaehlerin()
-        self.chef = administrator(email="chef@example.com")
-        self.passkey = schluessel(self.zoe)
-
-    def gleichzeitig(
-        self, zuerst, danach, halt, *, nach_dem_aufruf: bool = False, autospec: bool = True
-    ) -> dict:
-        """Runs 'zuerst' until it reaches 'halt', then 'danach' beside it.
-
-        'halt' names the class or module and the function to stop at, before
-        it is called or, with 'nach_dem_aufruf', after it ran. A classmethod
-        is held without 'autospec'.
-        """
-        ziel, name = halt
-        echt = getattr(ziel, name)
-        gehalten = threading.Event()
-        fertig = threading.Event()
-        ergebnis: dict = {}
-
-        def halten(*args, **kwargs):
-            if gehalten.is_set():
-                return echt(*args, **kwargs)
-            gehalten.set()
-            if not nach_dem_aufruf:
-                _bis_jemand_wartet(fertig)
-                return echt(*args, **kwargs)
-            antwort = echt(*args, **kwargs)
-            _bis_jemand_wartet(fertig)
-            return antwort
-
-        def laufen(seite, tun):
-            if seite == "danach":
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            except Exception as fehler:  # The test names it, the thread would hide it.
-                ergebnis[f"{seite}_fehler"] = fehler
-            finally:
-                if seite == "danach":
-                    fertig.set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=autospec, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("zuerst", zuerst)),
-                threading.Thread(target=laufen, args=("danach", danach)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        self.assertTrue(gehalten.is_set(), "ohne Halt prüft der Test nichts")
-        self.assertNotIn("zuerst_fehler", ergebnis)
-        self.assertNotIn("danach_fehler", ergebnis)
-        return ergebnis
-
-    def pruefe_nichts_gilt_mehr(self, *tokens: str) -> None:
-        """Every token the phone holds afterwards is refused."""
-        for token in tokens:
-            with self.subTest(token=token[-12:]):
-                self.assertEqual(erneuern(token), HTTPStatus.UNAUTHORIZED)
+from django_project.testing import (
+    KontenNebeneinander,
+    MitEchtemSchluessel,
+    abfragen_waehrend,
+    administrator,
+    adresse,
+    erneuern,
+    erneuerung,
+    schluessel,
+    zaehlerin,
+)
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class AbmeldenUndErneuernGleichzeitig(Nebeneinander):
+class AbmeldenUndErneuernGleichzeitig(KontenNebeneinander):
     """The phone renews while its account is signed out everywhere, in both orders."""
 
     def setUp(self):
@@ -235,7 +162,7 @@ class AbmeldenUndErneuernGleichzeitig(Nebeneinander):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class PaarAusDerSitzungUndEntfernenGleichzeitig(Nebeneinander):
+class PaarAusDerSitzungUndEntfernenGleichzeitig(KontenNebeneinander):
     """The app takes its sign-in from a website session while a removal ends that session.
 
     The key is removed on one browser, the app beside another one asks its
@@ -283,29 +210,8 @@ class PaarAusDerSitzungUndEntfernenGleichzeitig(Nebeneinander):
         )
 
 
-class MitEchtemSchluessel:
-    """The counter's own key, registered on a software device ('test_passkey.Authenticator')."""
-
-    zoe: CustomUser
-
-    def schluessel_des_geraets(self) -> Passkey:
-        self.geraet = Authenticator()
-        return Passkey.objects.create(
-            benutzer=self.zoe,
-            kennung=self.geraet.kennung,
-            oeffentlicher_schluessel=self.geraet.cose_key(),
-            name="Handy",
-        )
-
-    def in_der_app_vorbereitet(self) -> dict:
-        """The answer of the device to the app's question, before anyone starts."""
-        schritt = APIClient().post(adresse("passkey_anmelden_optionen_api")).data
-        credential = self.geraet.anmeldung(schritt["options"]["challenge"], user_handle(self.zoe))
-        return {"credential": credential, "challenge": schritt["challenge"]}
-
-
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
+class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, KontenNebeneinander):
     """One device signs in with the key while another one removes it.
 
     The removal comes from the website, on a browser that stays signed in.
@@ -428,7 +334,7 @@ class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinande
     def test_eine_anmeldung_auf_der_website_wird_beendet(self):
         """The same on the website: the session of the sign-in ends with the removal."""
         browser, anmelden = self.auf_der_website()
-        ergebnis = self.gleichzeitig(anmelden, self.entfernen, (website_passkey, "login"))
+        ergebnis = self.gleichzeitig(anmelden, self.entfernen, (passkey_views, "login"))
 
         # 400 where the removal ended the session before the middleware saved
         # it once more ('SessionInterrupted'). Which comes first is left open.
@@ -443,7 +349,7 @@ class SperrenVorDemLesen(TestCase):
     """Who reads the tokens or swaps one locks the account's row first, and without its key.
 
     SQLite locks nothing, so the lock is read off the queries
-    ('api.test_merge_split_race.abfragen_waehrend'): 'select_for_no_key_update'
+    ('django_project.testing.abfragen_waehrend'): 'select_for_no_key_update'
     is the 'FOR NO KEY UPDATE' PostgreSQL gets.
     """
 

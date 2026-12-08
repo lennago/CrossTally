@@ -11,22 +11,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { submit } from "./sync.js";
 import { db, remember } from "./storage.js";
-import { clearStorage, respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 
-const row = (extra = {}) => ({
-    id: 55,
-    inventur_id: 1,
-    ort: { id: 7, name: "Theke", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Ware N",
-    gebinde: null,
-    wird_gewogen: false,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00+01:00",
-    ...extra,
-});
+const row = (extra = {}) => apiRow(55, { artikel: "Ware N", ...extra });
 
 const QUANTITY = {
     kind: "quantity",

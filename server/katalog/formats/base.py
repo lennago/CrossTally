@@ -6,11 +6,11 @@ come from knows. Everything behind it (the import plan, the matching of
 the target, the questions to the person) works with what comes out here
 and knows no format.
 
-A new system therefore means: a module next to 'winticket.py', a class, an
-entry in the register. The article master comes out as the table with the
-columns from 'scripts.transform.COLUMNS', the target stock as rows of
-number, quantity and designation. What a format cannot deliver, say the
-count per pack, stays empty and is decided in the plan.
+A new system therefore means: a module or package next to 'winticket', a
+class, an entry in the register. The article master comes out as the table
+with the columns 'SPALTEN', the target stock as rows of number, quantity
+and designation. What a format cannot deliver, say the count per pack,
+stays empty and is decided in the plan.
 """
 
 from dataclasses import dataclass, field
@@ -23,15 +23,35 @@ from django.utils.translation import gettext as _
 from django_project.decimals import dezimal_normalisieren
 from django_project.labels import Beschriftung
 
+from ..models import ARTIKELNAME_LAENGE, ARTIKELNUMMER_LAENGE
+
+#: What makes up an article table. 'einheit' carries the id of
+#: 'Einheitenkennung', no longer the word from the file.
+KERNSPALTEN = [
+    "artikelnummer",
+    "name",
+    "warengruppe",
+    "gebinde",
+    "anzahl",
+    "einheit",
+    "haus",
+]
+
+#: The word as it stood in the file. Only for the hint in the import plan
+#: when the unit had to be guessed.
+EINHEIT_ROH = "einheit_roh"
+
+#: The columns of the article master, in this order.
+SPALTEN = [*KERNSPALTEN, EINHEIT_ROH]
+
 #: What the target's column holds: twelve digits, three of them after the
 #: point. PostgreSQL rejects more, and SQLite would accept it and fail when reading.
 HOECHSTMENGE = Decimal("1e9")
 
-#: What the columns of an article number and a designation hold, on the
-#: house article as on the target row of the inventory. PostgreSQL rejects
-#: more ("value too long"), SQLite stores it.
-NUMMER_LAENGE = 20
-NAME_LAENGE = 200
+#: What the columns of an article number and a designation hold. A format
+#: refuses longer ones with a message before anything is written.
+NUMMER_LAENGE = ARTIKELNUMMER_LAENGE
+NAME_LAENGE = ARTIKELNAME_LAENGE
 
 #: How much of a cell a message quotes: enough to find the row again.
 ZITAT_LAENGE = 60
@@ -178,7 +198,7 @@ class Format:
     artikelnummer_hinweis: ClassVar[Beschriftung]
 
     def artikelstamm_lesen(self, quelle: IO[bytes] | str, haus: str) -> pd.DataFrame:
-        """The file as a table with the columns from 'scripts.transform.COLUMNS'.
+        """The file as a table with the columns 'SPALTEN'.
 
         'haus' is the name of the house and stands in every row, because the plan
         attributes the rows to this house.

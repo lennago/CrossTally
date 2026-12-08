@@ -18,8 +18,13 @@ from django.utils.http import http_date
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from accounts.models import Anmeldeversuch, CustomUser, Passwortanfrage, Sitzung
-from django_project.testing import administrator, fuehrungskraft, oeffnet_neuen_tab, skript
-from organisation.models import Haus
+from django_project.testing import (
+    administrator,
+    fuehrungskraft,
+    haus,
+    oeffnet_neuen_tab,
+    skript,
+)
 
 from .forms import CustomUserChangeForm, CustomUserCreationForm
 from .lockout import NAMENSLAENGE
@@ -73,8 +78,8 @@ class UsersManagersTests(TestCase):
 class HausZuordnungTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.sued = Haus.objects.create(name="Kino Süd")
+        cls.nord = haus("Kino Nord")
+        cls.sued = haus("Kino Süd")
 
     def test_benutzer_ohne_haus_ist_erlaubt(self):
         user = benutzer_anlegen()
@@ -102,7 +107,7 @@ class HausZuordnungTests(TestCase):
 class FormTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
+        cls.nord = haus("Kino Nord")
 
     def test_creation_form_speichert_haeuser(self):
         form = CustomUserCreationForm(
@@ -353,7 +358,7 @@ class KontenInDerVerwaltung(TestCase):
         cls.chef = benutzer_anlegen(
             username="chef", email="chef@example.com", is_staff=True, is_superuser=True
         )
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        cls.haus = haus("Kino Ost")
 
     def setUp(self):
         self.client.force_login(self.chef)
@@ -411,8 +416,8 @@ class KontenInDerVerwaltung(TestCase):
 class UserViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.sued = Haus.objects.create(name="Kino Süd")
+        cls.nord = haus("Kino Nord")
+        cls.sued = haus("Kino Süd")
 
     def setUp(self):
         self.chefin = benutzer_anlegen(
@@ -603,7 +608,7 @@ class RollenwahlImFormular(TestCase):
             is_staff=True,
             is_superuser=True,
         )
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        cls.haus = haus("Kino Ost")
 
     def setUp(self):
         self.client.force_login(self.chef)
@@ -1189,4 +1194,4 @@ class AbgelaufeneSitzung(TestCase):
         self.assertContains(antwort, "data-abgemeldet hidden")
         self.assertContains(antwort, "Die Anmeldung war abgelaufen")
         self.assertContains(antwort, "js/login_notice.js")
-        self.assertIn('sessionStorage.getItem("abgemeldet")', skript("login_notice"))
+        self.assertIn("abmeldungAbholen", skript("login_notice"))

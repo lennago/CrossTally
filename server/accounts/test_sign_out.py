@@ -15,29 +15,25 @@ from django.core.management import call_command
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser, Passkey
-from accounts.test_passkey import bestaetigt
-from api.tests import adresse
-from django_project.testing import administrator
-
-
-def zaehlerin() -> CustomUser:
-    return CustomUser.objects.create_user(
-        username="zoe", email="zoe@example.com", password="x", first_name="Z", last_name="Z"
-    )
-
-
-def schluessel(konto: CustomUser, kennung: str = "abc") -> Passkey:
-    return Passkey.objects.create(
-        benutzer=konto, kennung=kennung, oeffentlicher_schluessel=b"x", name="Handy"
-    )
-
-
-def erneuern(refresh: str) -> int:
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh}).status_code
+from accounts.sign_out import (
+    PASSWORT_GEAENDERT,
+    UNBEKANNTE_ANMELDUNG,
+    geltendes_token,
+    token_gilt,
+)
+from django_project.testing import (
+    administrator,
+    adresse,
+    bestaetigt,
+    erneuern,
+    schluessel,
+    zaehlerin,
+)
 
 
 class Abmelden(TestCase):
@@ -242,6 +238,35 @@ class AlleAbmelden(TestCase):
         self.assertEqual(erneuern(str(RefreshToken.for_user(zoe))), 200)
         self.client.force_login(zoe)
         self.assertEqual(self.client.get(reverse("passkey_list")).status_code, HTTPStatus.OK)
+
+
+class GeltendesToken(TestCase):
+    """One rule for the renewal and for a device that shows its own sign-in ('token_gilt')."""
+
+    def setUp(self):
+        self.konto = CustomUser.objects.create_user(
+            username="zoe", email="zoe@example.com", password="geheim"
+        )
+
+    def test_ein_ausgestelltes_token_gilt(self):
+        erneuerung = RefreshToken.for_user(self.konto)
+        self.assertEqual(geltendes_token(self.konto, str(erneuerung)), erneuerung["jti"])
+
+    def test_ohne_pruefwert_des_passworts_gilt_keines(self):
+        """Compared always, as the renewal compares: no token holds rather than every one."""
+        erneuerung = RefreshToken.for_user(self.konto)
+        del erneuerung[api_settings.REVOKE_TOKEN_CLAIM]
+
+        self.assertIsNone(geltendes_token(self.konto, str(erneuerung)))
+        self.assertEqual(token_gilt(self.konto, erneuerung), str(PASSWORT_GEAENDERT))
+
+    def test_ein_fremdes_konto_kennt_es_nicht(self):
+        anderes = CustomUser.objects.create_user(
+            username="ann", email="ann@example.com", password="geheim"
+        )
+        erneuerung = RefreshToken.for_user(anderes)
+
+        self.assertEqual(token_gilt(self.konto, erneuerung), str(UNBEKANNTE_ANMELDUNG))
 
 
 class WasDieTexteVersprechen(SimpleTestCase):

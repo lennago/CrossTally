@@ -12,6 +12,7 @@ from django.views.generic.detail import SingleObjectMixin
 from django.views.generic.edit import FormMixin
 
 from django_project.labels import Beschriftung
+from django_project.navigation import inventur_pfad, lauf_pfad
 from django_project.views import Zeilenaktion
 from katalog.formats import Lesefehler
 from katalog.models import arten_je_artikel, menge_kurz
@@ -126,6 +127,9 @@ def positionszeilen(inventur: Inventur) -> list[dict]:
                 "menge": (menge := position.menge_in_basiseinheit()),
                 # As the sheet shows it: the unit's places, no superfluous zeros.
                 "menge_text": None if menge is None else menge_kurz(einheit.runden(menge)),
+                # The tab as the app shows it, its first where the inventory
+                # counts none of the article's types. The API sends the own
+                # type there instead, and the app names it ('api.rows.art_fuer_die_app').
                 "reiter": umfang.reiter(arten.get(position.artikel_id, [])) or erster,
             }
         )
@@ -198,8 +202,10 @@ class InventurDetailView(FormMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         inventur = self.object
+        lauf = lauf_reiter(inventur)
         kontext = super().get_context_data(**kwargs) | {
-            "lauf": lauf_reiter(inventur),
+            "lauf": lauf,
+            "pfad": lauf_pfad(lauf),
             "anzahl_soll": inventur.sollbestaende_im_umfang().count(),
             # Only without one the difference may be typed in by hand.
             "hat_sollbestand": inventur.laeuft and inventur.hat_sollbestand,
@@ -399,7 +405,7 @@ class ZaehlendeView(SingleObjectMixin, View):
 
     @staticmethod
     def _abgeschlossen(request, inventur: Inventur):
-        """Closing cleared the assignment ('Inventur.abschliessen'), and nobody is added again."""
+        """Closing cleared the assignment ('Inventur.ergebnisse_einfrieren'), nobody is added."""
         messages.error(request, _("Eine abgeschlossene Inventur wird nicht mehr umbesetzt."))
         return redirect(inventur.get_absolute_url())
 
@@ -444,7 +450,11 @@ class ZaehlendeView(SingleObjectMixin, View):
         return {"zaehlende": inventur.zaehlende.all()}
 
     def _zeigen(self, inventur, form):
-        return render(self.request, self.template_name, {"inventur": inventur, "form": form})
+        return render(
+            self.request,
+            self.template_name,
+            {"inventur": inventur, "form": form, "pfad": inventur_pfad(inventur)},
+        )
 
 
 class InventurArtenView(SingleObjectMixin, View):
@@ -490,4 +500,8 @@ class InventurArtenView(SingleObjectMixin, View):
         return redirect(inventur.get_absolute_url())
 
     def _zeigen(self, inventur, form):
-        return render(self.request, self.template_name, {"inventur": inventur, "form": form})
+        return render(
+            self.request,
+            self.template_name,
+            {"inventur": inventur, "form": form, "pfad": inventur_pfad(inventur)},
+        )

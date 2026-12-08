@@ -133,6 +133,12 @@ jobs:
       DEBUG: "0"
       ADMIN_URL: ci-admin/
       DATABASE_URL: postgres://crosstally:ci-only@localhost:5432/crosstally
+      # Like the image: without the development tools, with the group for
+      # PostgreSQL. If a test only runs with the tools, it would show up here
+      # and not in operation. Every 'uv' call of this job names this selection
+      # (unquoted, so the shell splits it), so 'uv run' finds the environment
+      # as 'uv sync' made it and changes nothing.
+      DEPENDENCY_GROUPS: "--no-dev --group postgres --group test"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,23 +154,19 @@ jobs:
       - name: Install build requirements
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev
 
-      # Like the image: without the development tools, with the group for
-      # PostgreSQL. If a test only runs with the tools, it would show up here
-      # and not in operation. Every 'uv run' below names the same selection,
-      # so it finds the environment as it should be and changes nothing.
       - name: Install dependencies
-        run: uv sync --locked --no-dev --group postgres --group test
+        run: uv sync --locked $DEPENDENCY_GROUPS
 
       # psycopg falls back to its Python implementation silently. Then the
       # tests would be green and would have tested something else than what
       # runs in operation.
       - name: Check psycopg implementation
         run: >-
-          uv run --frozen --no-dev --group postgres --group test python -c
+          uv run --frozen $DEPENDENCY_GROUPS python -c
           "import psycopg, sys; sys.exit(psycopg.pq.__impl__ != 'c' and 'psycopg runs as: ' + psycopg.pq.__impl__)"
 
       - name: Django system checks
-        run: uv run --frozen --no-dev --group postgres --group test python manage.py check
+        run: uv run --frozen $DEPENDENCY_GROUPS python manage.py check
 
       # The settings of operation as 'check --deploy' sees them: HSTS, cookies,
       # mail. Placeholders, like everything here. With them the check has
@@ -180,25 +182,25 @@ jobs:
           EMAIL_HOST: smtp.example.invalid
           DEFAULT_FROM_EMAIL: crosstally@example.invalid
         run: >-
-          uv run --frozen --no-dev --group postgres --group test
+          uv run --frozen $DEPENDENCY_GROUPS
           python manage.py check --deploy --fail-level WARNING
 
       - name: Check for missing migrations
-        run: uv run --frozen --no-dev --group postgres --group test python manage.py makemigrations --check --dry-run
+        run: uv run --frozen $DEPENDENCY_GROUPS python manage.py makemigrations --check --dry-run
 
       - name: Run migrations
-        run: uv run --frozen --no-dev --group postgres --group test python manage.py migrate --noinput
+        run: uv run --frozen $DEPENDENCY_GROUPS python manage.py migrate --noinput
 
       # In parallel with as many workers as the runner has cores. Each gets its
       # own copy of the test database ('django_project/test_runner.py'). Under
       # 'coverage', lines and branches, each worker writing a file of its own.
       - name: Run tests
         run: >-
-          uv run --frozen --no-dev --group postgres --group test
+          uv run --frozen $DEPENDENCY_GROUPS
           coverage run --branch manage.py test --parallel auto --verbosity 2
 
       # Below 'fail_under' in 'pyproject.toml' the job turns red.
       - name: Check coverage
         run: |
-          uv run --frozen --no-dev --group postgres --group test coverage combine
-          uv run --frozen --no-dev --group postgres --group test coverage report
+          uv run --frozen $DEPENDENCY_GROUPS coverage combine
+          uv run --frozen $DEPENDENCY_GROUPS coverage report

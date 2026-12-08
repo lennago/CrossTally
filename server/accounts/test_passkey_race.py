@@ -12,7 +12,7 @@ that is switched off or gone is refused there.
 Both orders: the deactivation done while the sign-in waits before its
 signature, and the deactivation holding the account's row while the
 sign-in waits for it. The first side is held until the other one waits for
-a lock or is done ('api.test_closing_race._bis_jemand_wartet'). Runs in the
+a lock or is done ('django_project.testing.gleichzeitig'). Runs in the
 CI, which tests against PostgreSQL.
 """
 
@@ -26,25 +26,28 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts import account_update
 from accounts import passkey as website_passkey
-from accounts import views as konto_ansichten
 from accounts.models import CustomUser
 from accounts.passkey import user_handle
-from accounts.test_notification import formular
-from accounts.test_sign_out import erneuern
-from accounts.test_sign_out_race import MitEchtemSchluessel, Nebeneinander
-from api.tests import adresse
-from django_project.testing import fuehrungskraft
+from django_project.testing import (
+    KontenNebeneinander,
+    MitEchtemSchluessel,
+    adresse,
+    erneuern,
+    formular,
+    fuehrungskraft,
+)
 
 #: Where the sign-in stands after its checks and before the signature.
 VOR_DER_SIGNATUR = (website_passkey, "verify_authentication_response")
 
 #: Where the deactivation holds the account: signed out everywhere, not yet committed.
-NACH_DEM_ABMELDEN = (konto_ansichten, "ueberall_abmelden")
+NACH_DEM_ABMELDEN = (account_update, "ueberall_abmelden")
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class AnmeldenUndDeaktivierenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
+class AnmeldenUndDeaktivierenGleichzeitig(MitEchtemSchluessel, KontenNebeneinander):
     """The counter signs in with the key while the manager switches the account off."""
 
     def setUp(self):

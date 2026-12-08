@@ -14,10 +14,21 @@
 
 import Dexie from "dexie";
 
-export const db = new Dexie("crosstally");
+import { uuid } from "./ids.js";
+
+/**
+ * The tables by name, for the type check: Dexie adds them at runtime ('stores').
+ *
+ * @typedef {"state" | "inventories" | "positions" | "masterData" | "queue" | "reviews"} TableName
+ * @type {Dexie & Record<TableName, import("dexie").Table>}
+ */
+export const db = /** @type {any} */ (new Dexie("crosstally"));
 
 //: The marks per inventory up to when the sync has fetched ('sync/positions.js').
 export const SYNC_PREFIX = "synced:";
+
+/** The key of an inventory's mark ('SYNC_PREFIX'). */
+export const SYNC_MARK = (inventoryId) => `${SYNC_PREFIX}${inventoryId}`;
 
 //: The copies of the forms the app left behind unsaved ('draft_backup.js').
 export const DRAFT_PREFIX = "draft:";
@@ -104,6 +115,7 @@ const AT_LOAD = Symbol("at load");
 //: The clearing this window works on. Its state came from that storage, and
 //: what it sends or writes belongs to that account. Only this window's own
 //: clearing changes it ('clearAll'). Another window's leaves it behind.
+/** @type {symbol | string} */
 let mark = AT_LOAD;
 
 //: What the storage noted when this window loaded. Read right away, before
@@ -139,10 +151,6 @@ export async function markHolds(expected) {
     return noted === null || noted === expected;
 }
 
-function freshMark() {
-    return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
-}
-
 //: A sign-out the server did not hear ('signOut' in 'api.js'). The website's
 //: session it should have ended may still be there, and the refresh token
 //: still holds. The next start settles both before it takes anything over
@@ -151,15 +159,20 @@ function freshMark() {
 //: the website alone. One noted before 10/2026 is 'true'.
 export const SIGN_OUT_OWED = "sign_out_owed";
 
+//: The browser's keys under which a choice waits to go to the account
+//: ('accountSetting' in 'account_setting.svelte.js' names each of its own).
+//: 'clearAll' removes exactly these, and no key of anyone else under the
+//: same origin.
+export const PENDING_KEYS = new Set();
+
 /**
  * Clear everything away, on sign-out or on switching the account.
  *
  * Every table of the schema, not a list by hand: a table added later is
  * cleared without anyone thinking of it here. Including what still waits in
  * the browser to go to the account: a theme or language chosen without
- * network ('*_pending' in 'theme.svelte.js' and 'language.svelte.js'). The
- * next account on the device would otherwise inherit the choice, and its
- * own would never apply.
+ * network ('PENDING_KEYS'). The next account on the device would otherwise
+ * inherit the choice, and its own would never apply.
  *
  * The new mark is set before anything is awaited, and noted in the same
  * transaction as the clearing. What this window starts from now on belongs
@@ -172,9 +185,11 @@ export const SIGN_OUT_OWED = "sign_out_owed";
  * Left out, the note stays as it was. A function builds the note from the
  * storage that goes, in the same step: nothing of another window comes in
  * between what it reads and the clearing.
+ *
+ * @param {{ signOutOwed?: any }} [options]
  */
 export async function clearAll({ signOutOwed } = {}) {
-    mark = freshMark();
+    mark = uuid();
     const noted = mark;
     await db.transaction("rw", db.tables, async () => {
         const owed =
@@ -186,9 +201,7 @@ export async function clearAll({ signOutOwed } = {}) {
         if (owed) await db.state.put({ key: SIGN_OUT_OWED, value: owed });
     });
     try {
-        for (const key of Object.keys(localStorage)) {
-            if (key.endsWith("_pending")) localStorage.removeItem(key);
-        }
+        for (const key of PENDING_KEYS) localStorage.removeItem(key);
     } catch {
         // In private windows the access itself can throw. Then there was nothing to clear.
     }

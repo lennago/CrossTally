@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% translate "Waren" context "Liste aller Waren" %}{% endblock title %}
 
@@ -36,13 +37,12 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <div class="kopfleiste bg-body d-flex flex-wrap gap-2 justify-content-between align-items-center mb-1 py-2">
-        <div class="d-flex align-items-center gap-3">
-            <h1 class="h3 mb-0">{% translate "Waren" context "Liste aller Waren" %}</h1>
-            <span class="text-body-secondary small" data-ersetzen="anzahl">{% if page_obj %}{% blocktranslate count anzahl=page_obj.paginator.count context "Zahl der Waren" %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% else %}{% blocktranslate count anzahl=ware|length context "Zahl der Waren" %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% endif %}</span>
-        </div>
+    {% kopfleiste "liste" %}
+        <h1 class="h3 mb-0">{% translate "Waren" context "Liste aller Waren" %}</h1>
+        <span class="text-body-secondary small" data-ersetzen="anzahl">{% if page_obj %}{% blocktranslate count anzahl=page_obj.paginator.count context "Zahl der Waren" %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% else %}{% blocktranslate count anzahl=ware|length context "Zahl der Waren" %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% endif %}</span>
+    {% knoepfe %}
         <a href="{% url 'ware_add' %}" class="btn btn-success btn-sm">{% translate "Neue Ware" %}</a>
-    </div>
+    {% endkopfleiste %}
 
     {% url 'ware_list' as zurueck %}
     {% include "components/list_filter.html" with zuruecksetzen=zurueck breite=2 zusatz="katalog/ware_list.html#haus_filter" %}
@@ -74,6 +74,5 @@
 {% endblock content %}
 
 {% block extra_scripts %}
-{% include "components/script.html" with name="multi_select" %}
-{% include "components/script.html" with name="live_filter" %}
+{% include "components/list_filter_script.html" %}
 {% endblock extra_scripts %}

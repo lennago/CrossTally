@@ -12,10 +12,10 @@ import { mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import App from "../App.svelte";
-import { close, counting, open, refresh } from "./counting.svelte.js";
+import { close, counting, onSignedOut, open, refresh } from "./counting.svelte.js";
 import { db, remember, remembered } from "./storage.js";
 import { t } from "./language.svelte.js";
-import { clearStorage, respond } from "../test_support.js";
+import { apiRow, clearStorage, respond } from "../test_support.js";
 
 const header = (id, haus) => ({
     id,
@@ -33,19 +33,13 @@ const header = (id, haus) => ({
 
 const INVENTORIES = [header(1, "Kino Ost"), header(2, "Kino West")];
 
-const row = (id, inventoryId) => ({
-    id,
-    inventur_id: inventoryId,
-    ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
-    artikel_id: 11,
-    artikel: "Artikel C",
-    gebinde: { id, name: `Gebinde ${id}` },
-    wird_gewogen: false,
-    wiegungen: [],
-    eingabemenge: null,
-    aktiv: true,
-    zuletzt_geaendert: "2026-01-31T10:00:00Z",
-});
+const row = (id, inventoryId) =>
+    apiRow(id, {
+        inventur_id: inventoryId,
+        ort: { id: 7, name: "Thekenfront", bereich: "Theke" },
+        artikel: "Artikel C",
+        gebinde: { id, name: `Gebinde ${id}` },
+    });
 
 /** The review list of an inventory, with one article named after it. */
 const reviewList = (number) =>
@@ -215,15 +209,30 @@ it("leads to the login when only the review list finds the sign-in expired", asy
     await remember("last_synced", before);
     server.review = () => respond({ detail: "Token is invalid or expired" }, 401);
     server.calls = [];
+    const signedOut = vi.fn();
+    const stop = onSignedOut(signedOut);
 
     await refresh({ review: true });
     await new Promise((done) => setTimeout(done, 200));
+    stop();
 
-    expect(counting.signedOut).toBe(true);
+    expect(signedOut).toHaveBeenCalledOnce();
     expect(counting.message).toBe("");
     expect(await remembered("last_synced")).toBe(before);
     expect(server.calls.filter((path) => path === "/inventuren/1/pruefliste/")).toHaveLength(1);
     // Nothing counted is lost: the rows of both inventories stay.
     expect(await db.positions.count()).toBe(4);
-    counting.signedOut = false;
+});
+
+/** 'close' forgets every field, also one added later, but not a run on its way. */
+it("forgets every field on closing, except the run on its way", () => {
+    close();
+    const fresh = JSON.parse(JSON.stringify(counting));
+    for (const key of Object.keys(counting)) counting[key] = "left over";
+    counting.loading = true;
+
+    close();
+
+    expect(JSON.parse(JSON.stringify(counting))).toEqual({ ...fresh, loading: true });
+    counting.loading = false;
 });

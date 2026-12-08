@@ -1,9 +1,10 @@
 <script>
-    import { ForeignEntries, signIn, signInWithPasskey } from "../services/api.js";
+    import { ForeignEntries, displayName, signIn, signInWithPasskey } from "../services/api.js";
+    import { detailText } from "../services/form_errors.js";
     import { t } from "../services/language.svelte.js";
     import { passkeysAvailable, wasCancelled } from "../services/passkey.js";
 
-    let { done, pending = 0 } = $props();
+    let { ondone, pending = 0 } = $props();
     let username = $state("");
     let password = $state("");
     let error = $state("");
@@ -28,7 +29,7 @@
             const who = withPasskey
                 ? await signInWithPasskey({ discard })
                 : await signIn(username, password, { discard });
-            done(who);
+            ondone(who);
             foreign = null;
         } catch (cause) {
             if (cause instanceof ForeignEntries) {
@@ -58,12 +59,12 @@
         if (cause.status === 0) return t("login.no_connection");
         if (cause.status === 429) return t("error.locked");
         if (cause.status >= 500) return t("login.server_error");
-        if (withPasskey) return cause.data?.detail || t("login.passkey_failed");
+        if (withPasskey) return detailText(cause) || t("login.passkey_failed");
         return t("login.wrong_credentials");
     }
 
     function nameOf(who) {
-        return who?.vorname || who?.benutzername || t("login.previous_account");
+        return displayName(who) || t("login.previous_account");
     }
 </script>
 

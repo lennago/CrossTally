@@ -1,12 +1,21 @@
-"""Questions to 'request.user' that the type checker cannot answer.
+"""Who is an administrator, and which step would take the last way into the administration.
 
-For it the account is an 'AbstractBaseUser' or an 'AnonymousUser'. That our
-user model inherits from 'AbstractUser' and thus knows 'is_superuser' it does
-not know without the mypy plugin. Instead of pulling the model in here (the
-project level and 'organisation' do not know 'accounts'), the one question
-that matters stands in one place.
+Without an administrator who can sign in nobody could set a password, change
+the appearance or restore a backup, only 'manage.py' on the machine could.
+So every step that could take that way asks here: deleting, deactivating and
+demoting ('letzter_administrator_geht'), removing a passkey
+('nimmt_den_letzten_weg') and switching a password off
+('passwort_abschalten_nimmt_den_letzten_weg'). The step that writes asks
+under 'administratoren_sperren'. A way in is a password one can type or a
+passkey ('administratoren').
+
+The account is read through 'get_user_model()' and the type checker's
+'object': the project level and 'organisation' do not import 'accounts'.
 """
 
+from collections.abc import Iterable
+
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.db.models import Q, QuerySet
@@ -117,3 +126,38 @@ def letzter_administrator_geht(konten: QuerySet) -> bool:
         return False
     administratoren_sperren()
     return nimmt_letzte_administratoren(konten)
+
+
+def nimmt_den_letzten_weg(passkeys: Iterable) -> bool:
+    """Whether removing these passkeys leaves no administrator who can sign in.
+
+    Without one nobody gets into the administration any more, only
+    'manage.py changepassword' on the machine. The other direction, switching
+    the password off, asks 'passwort_abschalten_nimmt_den_letzten_weg'.
+    Counted are the administrators
+    with a way in afterwards: a password they can type, or a passkey that
+    stays. Until 10/2026 every administrator counted, one without either too,
+    and each of two who sign in with a passkey only could remove the last one,
+    relying on the other. A selection over both in the administration did the
+    same at once.
+
+    Asked under 'administratoren_sperren', in the transaction that deletes:
+    otherwise two removals side by side each still see the other's key.
+    """
+    nummern = [passkey.pk for passkey in passkeys]
+    vorher = administratoren()
+    passkey = apps.get_model("accounts", "Passkey")
+    bleibende = passkey.objects.exclude(pk__in=nummern).values("benutzer")
+    nachher = vorher.filter(mit_passwort() | Q(pk__in=bleibende))
+    return vorher.exists() and not nachher.exists()
+
+
+def passwort_abschalten_nimmt_den_letzten_weg(konto: object) -> bool:
+    """Whether switching this account's password off leaves no administrator who can sign in.
+
+    The last administrator without a passkey keeps the password: nobody could
+    set a new one afterwards. Asked under 'administratoren_sperren', in the
+    transaction that writes, as 'nimmt_den_letzten_weg'.
+    """
+    passkeys = getattr(konto, "passkeys", None)
+    return ist_letzter_administrator(konto) and not (passkeys is not None and passkeys.exists())

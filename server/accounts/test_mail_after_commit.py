@@ -20,12 +20,11 @@ from django.db import connection
 from django.test import Client, TransactionTestCase
 from django.urls import reverse
 
-from accounts import invitation, notification
+from accounts import notification
 from accounts.models import CustomUser, Passkey
-from django_project.testing import administrator
+from django_project.testing import administrator, konto_anlegen, verwaltungsformular
 
 from .email_change import token
-from .test_notification import konto_anlegen, verwaltungsformular
 
 
 class Mitschreiben(TransactionTestCase):
@@ -143,7 +142,7 @@ class KontenInDerVerwaltung(Mitschreiben):
         self.assertContains(seite, "ist eine Mail mit einem Link unterwegs")
 
     def test_eine_einladung(self):
-        with mock.patch.object(invitation, "send_mail", side_effect=self.mitschreiben):
+        with mock.patch.object(notification, "send_mail", side_effect=self.mitschreiben):
             self.verwaltung.post(
                 reverse("admin:accounts_customuser_add"),
                 {

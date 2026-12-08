@@ -11,28 +11,32 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    einheit,
+    haus,
+    hausartikel,
+    ware,
+    warengruppe,
+)
 
 from .forms import RezepturartikelForm, WareForm
-from .models import Basiseinheit, Behaelter, Hausartikel, Ware, Warengruppe
+from .models import Behaelter
 
 
 class Zuordnung(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.gramm = Basiseinheit.objects.get(name="g")
+        cls.gramm = einheit("GRAMM")
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         cls.eimer = Behaelter.objects.create(name="Eimer", tara=Decimal("300"))
-        cls.nachos = Ware.objects.create(
-            name="Artikel N lose", basiseinheit=cls.gramm, abwiegbar=True
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Ost"),
-            ware=cls.nachos,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe S"),
-            artikelnummer="101002",
+        cls.nachos = ware("Artikel N lose", cls.gramm, abwiegbar=True)
+        cls.artikel = hausartikel(
+            haus("Kino Ost"),
+            cls.nachos,
+            "101002",
+            warengruppe=warengruppe("Warengruppe S"),
             name="Artikel N lose",
         )
 

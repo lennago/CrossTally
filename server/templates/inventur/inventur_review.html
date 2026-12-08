@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate %}{{ inventur }} prüfen{% endblocktranslate %}{% endblock title %}
 
@@ -13,17 +14,10 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ inventur.get_absolute_url }}">{{ inventur }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Prüfen" %}</li>
-        </ol>
-    </nav>
+    {% translate "Prüfen" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center gap-2">
                 <h1 class="h5 mb-0">{% translate "Prüfen und abschließen" %}</h1>
@@ -37,16 +31,16 @@
                     data-auffrischen data-zaehlstand="{{ zaehlstand }}"
                     data-zaehlstand-adresse="{% url 'inventur_stand' inventur.pk %}">{% translate "Werte aktualisieren" %}</a>
                 <span class="text-body-secondary small text-nowrap">
-                    {% translate "Stand" context "Zeitpunkt" %} <span data-wert="stand">{{ stand|time:"H:i" }}</span>
+                    {% translate "Stand" context "Zeitpunkt" %} <span data-pruefwert="stand">{{ stand|time:"H:i" }}</span>
                     <span data-geaendert aria-live="polite"></span>
                 </span>
             </div>
         </div>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
     {% blocktranslate %}{{ inventur }}. Hier steht, was der Abschluss einfriert:{% endblocktranslate %}
-<strong data-wert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
-        <strong data-wert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung und" %} <span data-wert="anzahl-offen">{{ anzahl_offen }}</span> {% if inventur.differenz_von_hand %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und die Differenz aus der Warenwirtschaft, in der Einheit des Ist." %}{% else %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und der Haken „Soll zählt“." %}{% endif %}
+<strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
+        <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung und" %} <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% if inventur.differenz_von_hand %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und die Differenz aus der Warenwirtschaft, in der Einheit des Ist." %}{% else %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und der Haken „Soll zählt“." %}{% endif %}
     </p>
 
     {# Without a target the difference can be typed in instead, switched here  #}
@@ -94,8 +88,8 @@
     </div>
 
     {# Resetting also forgets the remembered view ('_ansicht').      #}
-    {% url 'inventur_pruefen' inventur.pk as pfad %}
-    {% include "components/list_filter.html" with zuruecksetzen=pfad|add:"?zuruecksetzen=1" nachsatz="inventur/inventur_review.html#filter_nachsatz" %}
+    {% url 'inventur_pruefen' inventur.pk as adresse %}
+    {% include "components/list_filter.html" with zuruecksetzen=adresse|add:"?zuruecksetzen=1" nachsatz="inventur/inventur_review.html#filter_nachsatz" %}
     {# Scroll position and expanded groups persist here beyond the tab       #}
     {# ('view_state.js', 'expand.js').                                       #}
     <span data-ansicht-dauerhaft hidden></span>
@@ -180,7 +174,6 @@
 
 {% block extra_scripts %}
 {% include "components/refresh_script.html" %}
-{# Before the filter script: it calls 'window.notizenSichern' when switching. #}
 {% include "components/notes_script.html" %}
-{% include "components/script.html" with name="live_filter" %}
+{% include "components/list_filter_script.html" %}
 {% endblock extra_scripts %}

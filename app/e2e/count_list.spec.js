@@ -51,11 +51,11 @@ async function openCountingList(page) {
 
 function downButton(page, index) {
     // Exact: "Ganz nach unten" contains the words too.
-    return rows(page).nth(index).getByRole("button", { name: "Nach unten", exact: true });
+    return rows(page).nth(index).getByTitle("Nach unten", { exact: true });
 }
 
 function upButton(page, index) {
-    return rows(page).nth(index).getByRole("button", { name: "Nach oben", exact: true });
+    return rows(page).nth(index).getByTitle("Nach oben", { exact: true });
 }
 
 /** The row moved down by 'downButton' back up, and the server holds the order of before. */

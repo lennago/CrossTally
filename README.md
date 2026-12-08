@@ -331,7 +331,7 @@ Die Prüfungen, die auch die CI fährt:
 
 ```bash
 # aus server/, die Gruppe test bringt tblib und coverage mit
-uv run --group test manage.py test --parallel auto  # rund 4200 Tests, etwa 25 Sekunden
+uv run --group test manage.py test --parallel auto  # gut 4000 Tests, unter einer Minute
 uv run ruff check . && uv run ruff format --check .
 uv run pyright                         # null Meldungen ist die Schranke
 uv run manage.py makemigrations --check --dry-run
@@ -344,6 +344,7 @@ npm run test:coverage                  # Vitest mit Abdeckung, unter den Schwell
 npx playwright install chromium        # einmalig, unter Linux mit --with-deps
 npm run test:e2e                       # Playwright, einmal durch die App in Chromium
 npm run format:check                   # Prettier, auch über server/static/js
+npm run check                          # svelte-check: Props, Typen, Warnungen des Compilers
 ```
 
 `npm run test:e2e` baut die App, startet ein Django mit dem Demo-Bestand auf

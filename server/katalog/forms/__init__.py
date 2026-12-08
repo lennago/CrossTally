@@ -26,7 +26,6 @@ from .filters import (
     WareFilterForm,
     WarengruppeFilterForm,
     familienbedingung,
-    sammelstatus_bedingung,
 )
 from .hausartikel import (
     INAKTIV_LASSEN,
@@ -158,5 +157,4 @@ __all__ = [
     "ZusammenfuehrenForm",
     "familienbedingung",
     "plan_zu_gross",
-    "sammelstatus_bedingung",
 ]

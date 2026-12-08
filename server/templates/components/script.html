@@ -11,5 +11,5 @@
 {# its own component next to it ('notes_script.html' and the other                 #}
 {# '*_script.html'). Classic scripts without 'defer', at the end of the page       #}
 {# in the order of inclusion: some listen to events of the others                  #}
-{# ('formset:geaendert') or call them ('notizenSichern').                          #}
+{# ('formset:geaendert') or call them ('vorDemErsetzen' in 'shared.js').           #}
 <script src="{% static 'js/'|add:name|add:'.js' %}"{% if wert is not None %} data-wert="{{ wert }}"{% endif %}></script>

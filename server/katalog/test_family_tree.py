@@ -12,12 +12,15 @@ from django.test import TestCase
 from django.urls import reverse
 
 from django_project.form_fields import modellwahl
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+)
 
 from .family_tree import OHNE_FAMILIE, familienbaum, flach
 from .forms import WareForm, WarenfamilieForm
 from .forms.filters import familienstruktur
-from .models import Basiseinheit, Dimension, Ware, Warenfamilie
+from .models import Dimension, Ware, Warenfamilie
 from .warenfamilie_split_merge import aufteilen, fehlende_faktoren, zusammenfuehren
 
 
@@ -26,9 +29,9 @@ class Getraenke(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.liter = Basiseinheit.objects.get(name="Liter")
-        cls.kilo = Basiseinheit.objects.get(name="kg")
+        cls.stueck = bestand.einheit()
+        cls.liter = bestand.einheit("LITER")
+        cls.kilo = bestand.einheit("KILOGRAMM")
         cls.getraenke = Warenfamilie.objects.create(name="Warenfamilie G", leiteinheit=cls.liter)
         cls.biere = Warenfamilie.objects.create(
             name="Warenfamilie B", leiteinheit=cls.stueck, uebergeordnet=cls.getraenke
@@ -44,7 +47,7 @@ class Getraenke(TestCase):
 
     @staticmethod
     def ware(name, einheit, familie=None, umrechnungen=None) -> Ware:
-        satz = Ware.objects.create(name=name, basiseinheit=einheit, warenfamilie=familie)
+        satz = bestand.ware(name, einheit, warenfamilie=familie)
         if umrechnungen:
             satz.umrechnungen_setzen(
                 {dimension: Decimal(wert) for dimension, wert in umrechnungen.items()}

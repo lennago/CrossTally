@@ -18,7 +18,12 @@ from django.db import IntegrityError, connection
 from django.test import Client
 from django.urls import reverse
 
-from inventur.test_merge_race import MitBestand, Nebeneinander
+from django_project.testing import (
+    MitBestand,
+    Nebeneinander,
+    bestand,
+    hausartikel,
+)
 
 from . import ware_split
 from .models import Erwartung, ErwartungGebinde, Hausartikel, Ware
@@ -31,13 +36,9 @@ class ZweiterArtikel(MitBestand):
     """'Artikel D', carried in the house, expected nowhere yet."""
 
     def zweiter_artikel(self) -> Hausartikel:
-        ware = Ware.objects.create(name="Artikel D", basiseinheit=self.ware.basiseinheit)
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.artikel.warengruppe,
-            artikelnummer="101002",
-            name="Artikel D",
+        ware = bestand.ware("Artikel D", self.ware.basiseinheit)
+        return hausartikel(
+            self.haus, ware, "101002", warengruppe=self.artikel.warengruppe, name="Artikel D"
         )
 
 

@@ -1,7 +1,14 @@
 {% load i18n %}
-{# Breadcrumb bar. 'pfad' comes from 'navigation.PfadMixin' and knows the way   #}
-{# someone came here by. 'aktuell' is the page itself.                          #}
-<nav aria-label="{% translate 'Navigationspfad' %}">
+{# The breadcrumb bar of every page. No other template writes one, so the      #}
+{# stylesheet and the scripts find it in one shape.                             #}
+{#                                                                              #}
+{#   pfad:       the stations before the page, from the view ('Station' in      #}
+{#               'navigation.py', mostly through 'PfadMixin', which also knows  #}
+{#               the way someone came here by)                                  #}
+{#   datensatz:  a record that follows them as a link, for the pages that act   #}
+{#               on it (edit, delete, merge). Its name as on its own page.      #}
+{#   aktuell:    the page itself                                                #}
+<nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
     <ol class="breadcrumb small">
         {% for station in pfad %}
         <li class="breadcrumb-item">
@@ -12,6 +19,11 @@
             {% endif %}
         </li>
         {% endfor %}
+        {% if datensatz %}
+        <li class="breadcrumb-item">
+            <a href="{{ datensatz.get_absolute_url }}">{% firstof datensatz.anzeigename datensatz.name datensatz %}</a>
+        </li>
+        {% endif %}
         <li class="breadcrumb-item active" aria-current="page">{{ aktuell }}</li>
     </ol>
 </nav>

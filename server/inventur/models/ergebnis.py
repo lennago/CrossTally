@@ -211,13 +211,17 @@ class Inventurergebnis(models.Model):
         return None if zum_artikel is None else zum_artikel * artikel.faktor_zur_ware_wirksam
 
     def in_wareneinheit(self, menge: Decimal | None) -> Decimal | None:
-        """A frozen quantity in the product's unit, for sums across houses.
+        """A frozen quantity in the product's unit, for sums across houses."""
+        return in_wareneinheit(menge, self.faktor_zur_ware_wirksam)
 
-        Empty stays empty, and so does a quantity without a way into the
-        product ('faktor_zur_ware_wirksam').
-        """
-        faktor = self.faktor_zur_ware_wirksam
-        return None if menge is None or faktor is None else menge * faktor
+
+def in_wareneinheit(menge: Decimal | None, faktor: Decimal | None) -> Decimal | None:
+    """A quantity in the product's unit, for a frozen result and a row of the check list alike.
+
+    Empty stays empty, and so does a quantity without a way into the
+    product (no factor, see 'Inventurergebnis.faktor_zur_ware_wirksam').
+    """
+    return None if menge is None or faktor is None else menge * faktor
 
 
 class Artentscheidung(models.Model):

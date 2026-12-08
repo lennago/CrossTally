@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{{ bereich.name }} - {{ bereich.haus.name }}{% endblock title %}
@@ -9,20 +10,17 @@
 
     {% include "components/breadcrumbs.html" with aktuell=bereich.name %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{{ bereich.name }}</h1>
-            <div class="text-body-secondary small">
-                {{ bereich.haus.name }} · {% blocktranslate with anzahl=bereich.orte.all|length %}{{ anzahl }} Orte{% endblocktranslate %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">{{ bereich.name }}</h1>
+        <div class="text-body-secondary small">
+            {{ bereich.haus.name }} · {% blocktranslate with anzahl=bereich.orte.all|length %}{{ anzahl }} Orte{% endblocktranslate %}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'bereich_edit' bereich.pk %}"
-                class="btn btn-sm btn-outline-secondary">{% translate "Umbenennen" %}</a>
-            <a href="{% url 'bereich_delete' bereich.pk %}"
-                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-        </div>
-    </div>
+    {% knoepfe %}
+        <a href="{% url 'bereich_edit' bereich.pk %}"
+            class="btn btn-sm btn-outline-secondary">{% translate "Umbenennen" %}</a>
+        <a href="{% url 'bereich_delete' bereich.pk %}"
+            class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
+    {% endkopfleiste %}
 
     <div class="row g-4">
 

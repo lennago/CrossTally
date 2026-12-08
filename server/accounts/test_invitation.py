@@ -11,11 +11,15 @@ from django.utils import timezone
 
 from accounts.models import CustomUser, Passkey
 from django_project.mail import mail_moeglich
-from django_project.testing import administrator, fuehrungskraft
-from organisation.models import Haus
+from django_project.testing import (
+    administrator,
+    formular,
+    fuehrungskraft,
+    haus,
+    verwaltungsformular,
+)
 
 from .invitation import einladungs_token, einladungslink
-from .test_notification import formular, verwaltungsformular
 
 PASSWORT = "ziemlich-geheim-2026"
 
@@ -38,7 +42,7 @@ class EinladungBeimAnlegen(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.chefin = fuehrungskraft(email="chefin@example.com", first_name="Carla", last_name="C")
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def setUp(self):
         self.client.force_login(self.chefin)
@@ -120,8 +124,8 @@ class EinladungBeimAnlegen(TestCase):
     def test_ein_stummer_mailserver_laesst_das_konto_stehen(self):
         """The account exists and is wanted. The page says so and offers the button."""
         with (
-            mock.patch("accounts.invitation.send_mail", side_effect=SMTPException("nein")),
-            self.assertLogs("accounts.invitation", level="ERROR"),
+            mock.patch("accounts.notification.send_mail", side_effect=SMTPException("nein")),
+            self.assertLogs("accounts.notification", level="ERROR"),
         ):
             antwort = self.client.post(reverse("user_add"), angaben(), follow=True)
         konto = CustomUser.objects.get(username="nele")
@@ -315,8 +319,8 @@ class EinladungErneutSenden(TestCase):
 
     def test_der_knopf_meldet_einen_stummen_mailserver(self):
         with (
-            mock.patch("accounts.invitation.send_mail", side_effect=OSError("zu")),
-            self.assertLogs("accounts.invitation", level="ERROR"),
+            mock.patch("accounts.notification.send_mail", side_effect=OSError("zu")),
+            self.assertLogs("accounts.notification", level="ERROR"),
         ):
             antwort = self.client.post(reverse("user_einladen", args=[self.konto.pk]), follow=True)
         self.assertContains(antwort, "E-Mail-Server antwortet nicht")
@@ -501,7 +505,7 @@ class DeaktivierenEntwertetDieEinladung(TestCase):
             password=None,
             is_active=False,
         )
-        self.nele.haeuser.add(Haus.objects.create(name="Kino Nord"))
+        self.nele.haeuser.add(haus("Kino Nord"))
 
     def link(self) -> str:
         browser = self.client_class()

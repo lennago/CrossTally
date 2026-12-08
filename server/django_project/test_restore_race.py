@@ -8,7 +8,7 @@ took a token table before the accounts, each side waited for the other,
 PostgreSQL ended the restore, and the administration showed a server error
 (until 10/2026). Here the token tables come first ('django_table_names'
 patched), and the renewal is held right after its lock until the restore
-waits for a lock or is done ('api.test_closing_race._bis_jemand_wartet').
+waits for a lock or is done ('django_project.testing.gleichzeitig').
 Runs in the CI, which tests against PostgreSQL.
 """
 
@@ -23,9 +23,8 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.test_sign_out_race import Nebeneinander
 from api.serializers import account as account_serializers
-from api.tests import adresse
+from django_project.testing import KontenNebeneinander, adresse
 
 from . import backup
 
@@ -45,7 +44,7 @@ def tokens_vorn(introspection, *args, **kwargs) -> list[str]:
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class EinspielenUndErneuernGleichzeitig(Nebeneinander):
+class EinspielenUndErneuernGleichzeitig(KontenNebeneinander):
     def setUp(self):
         super().setUp()
         ordner = tempfile.TemporaryDirectory()

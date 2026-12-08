@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% translate "Inventurarten" %}{% endblock title %}
 
 {% block content %}
 <div class="container py-4 seite-mittel">
 
-    <div class="kopfleiste bg-body d-flex flex-wrap gap-2 justify-content-between align-items-center mb-1 py-2">
-        <div class="d-flex align-items-center gap-3">
-            <h1 class="h3 mb-0">{% translate "Inventurarten" %}</h1>
-        </div>
+    {% kopfleiste "liste" %}
+        <h1 class="h3 mb-0">{% translate "Inventurarten" %}</h1>
+    {% knoepfe %}
         <a href="{% url 'inventurart_add' %}" class="btn btn-success btn-sm">{% translate "Neue Inventurart" %}</a>
-    </div>
+    {% endkopfleiste %}
 
     {# The order is that of the tabs in the app and of the choices when creating an    #}
     {# inventory. The arrows move one place, the page comes back as it was.            #}

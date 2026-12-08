@@ -1,4 +1,4 @@
-# Checks the counting app: format, tests, that it builds, and the way through
+# Checks the counting app: format, types, tests, that it builds, and the way through
 # it in a real Chromium.
 #
 # Triggered like the server: on a pull request on its own, on a push through
@@ -52,6 +52,12 @@ jobs:
 
       - name: Check formatting
         run: npm run format:check
+
+      # svelte-check with 'checkJs' ('jsconfig.json'): a misnamed prop, a wrong
+      # argument or a warning of the Svelte compiler stops the run, as pyright
+      # does on the server.
+      - name: Check types and compiler warnings
+        run: npm run check
 
       # With coverage: below the bars in 'vite.config.js' the run turns red.
       - name: Run tests with coverage

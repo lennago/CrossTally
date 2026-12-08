@@ -17,18 +17,22 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from django_project.testing import inventur_anlegen, oeffnet_neuen_tab
+from django_project.testing import (
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    oeffnet_neuen_tab,
+    warengruppe,
+)
 from katalog.models import (
-    Basiseinheit,
     Dimension,
-    Gebinde,
     Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
     portion_abgekuerzt,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 from .evaluation import (
     OHNE_FAMILIE,
@@ -50,11 +54,11 @@ class Grundlagen(TestCase):
         cls.user = CustomUser.objects.create_superuser(
             username="chef", password="geheim", email="chef@example.org"
         )
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kg = Basiseinheit.objects.get(name="kg")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.kino_ost = Haus.objects.create(name="Kino Ost")
-        cls.kino_sued = Haus.objects.create(name="Kino Süd")
+        cls.stueck = bestand.einheit()
+        cls.kg = bestand.einheit("KILOGRAMM")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.kino_ost = bestand.haus("Kino Ost")
+        cls.kino_sued = bestand.haus("Kino Süd")
 
         cls.limo = Warenfamilie.objects.create(name="Warenfamilie M", leiteinheit=cls.stueck)
         cls.eis = Warenfamilie.objects.create(name="Warenfamilie E", leiteinheit=cls.kg)
@@ -70,8 +74,8 @@ class Grundlagen(TestCase):
 
     @classmethod
     def ware(cls, name, einheit, familie) -> Ware:
-        ware = Ware.objects.create(name=name, basiseinheit=einheit, warenfamilie=familie)
-        Gebinde.objects.create(ware=ware, name="Stück", faktor_in_basiseinheit=1)
+        ware = bestand.ware(name, einheit, warenfamilie=familie)
+        gebinde_anlegen(ware, "Stück")
         return ware
 
     #: The number range per house. Not from 'haus.pk': under PostgreSQL the
@@ -207,13 +211,13 @@ class HausZaehltAnders(Grundlagen):
         The house counts in grams before closing. Until 10/2026 the unit was
         switched afterwards here, and the result followed it.
         """
-        Hausartikel.objects.create(
-            haus=self.kino_sued,
-            ware=self.lose,
+        hausartikel(
+            self.kino_sued,
+            self.lose,
+            "101901",
             warengruppe=self.gruppe,
-            artikelnummer="101901",
             name=self.lose.name,
-            basiseinheit=Basiseinheit.objects.get(name="g"),
+            basiseinheit=bestand.einheit("GRAMM"),
         )
         inventur = self.inventur_mit(self.kino_sued, date(2026, 1, 31), {self.lose: (0, 0)})
         ergebnis = inventur.ergebnisse.get()
@@ -263,7 +267,7 @@ class BlattNachWarengruppen(Grundlagen):
     """The sheet of one inventory: by product group, within it by article number."""
 
     def test_gruppen_und_nummern_wie_in_der_warenwirtschaft(self):
-        andere = Warengruppe.objects.create(name="Warengruppe A")
+        andere = warengruppe("Warengruppe A")
         inventur = self.inventur_mit(
             self.kino_ost, date(2026, 1, 31), {self.cola: ("30", "10"), self.ohne: ("2", "5")}
         )
@@ -745,7 +749,7 @@ class FamilienInFamilien(Grundlagen):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.liter = Basiseinheit.objects.get(name="Liter")
+        cls.liter = bestand.einheit("LITER")
         # Warenfamilie G in litres above the lemonades in pieces and the juices in litres.
         cls.getraenke = Warenfamilie.objects.create(name="Warenfamilie G", leiteinheit=cls.liter)
         cls.limo.uebergeordnet = cls.getraenke
@@ -819,7 +823,7 @@ class FamilienInFamilien(Grundlagen):
 class FamilienSeiten(Grundlagen):
     def setUp(self):
         self.client.force_login(self.user)
-        self.liter = Basiseinheit.objects.get(name="Liter")
+        self.liter = bestand.einheit("LITER")
         self.getraenke = Warenfamilie.objects.create(name="Warenfamilie G", leiteinheit=self.liter)
         self.limo.uebergeordnet = self.getraenke
         self.limo.save()
@@ -896,8 +900,8 @@ class Portionen(Grundlagen):
     """A family sums in portions, the unit only a family carries."""
 
     def test_riegel_und_nuesse_werden_portionen(self):
-        portion = Basiseinheit.objects.get(kennung="PORTION")
-        gramm = Basiseinheit.objects.get(name="g")
+        portion = bestand.einheit("PORTION")
+        gramm = bestand.einheit("GRAMM")
         snacks = Warenfamilie.objects.create(name="Warenfamilie S", leiteinheit=portion)
         riegel = self.ware("Ware R", self.stueck, snacks)
         riegel.umrechnungen_setzen({Dimension.PORTION: Decimal("1")})

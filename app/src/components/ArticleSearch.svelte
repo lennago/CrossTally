@@ -30,7 +30,7 @@
     import { t } from "../services/language.svelte.js";
     import { unitText } from "../services/units.js";
 
-    let { existing, all, types = [], allTypes = [], choose, close } = $props();
+    let { existing, all, types = [], allTypes = [], onchoose, onclose } = $props();
 
     let term = $state("");
     let field = $state(null);
@@ -67,7 +67,7 @@
     label={t("search.title")}
     title={t("search.add")}
     closeText={t("header.cancel")}
-    {close}
+    {onclose}
     top
     height={visible}
 >
@@ -82,7 +82,7 @@
     </div>
     <div class="list">
         {#each missing.slice(0, 40) as article (article.id)}
-            <button class="hit" onclick={() => choose(article)}>
+            <button class="hit" onclick={() => onchoose(article)}>
                 <strong>{article.name}</strong>
                 <span class="small">
                     {unitText(article.einheit)}{#if article.eingestellt === true}

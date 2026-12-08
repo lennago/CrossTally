@@ -15,20 +15,28 @@ from contextlib import contextmanager
 from unittest import mock
 
 from django.contrib.auth.hashers import make_password
-from django.contrib.messages import get_messages
+from django.core import mail
 from django.db import connection
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CustomUser
-from django_project.testing import administrator, fuehrungskraft
-from organisation.models import Haus
+from django_project.testing import (
+    PASSWORT,
+    administrator,
+    bestand,
+    formular,
+    formular_der_seite,
+    fuehrungskraft,
+    konto_anlegen,
+    meldungen,
+    verwaltungsformular,
+)
 
 from .forms import RollenbeschriftungMixin
 from .notification import Kontostand
-from .test_notification import PASSWORT, formular, konto_anlegen, verwaltungsformular
 
 NEU = "ganz-anderes-Passwort-47"
 
@@ -62,10 +70,6 @@ def nach_dem_lesen(tun: Callable[[], object]) -> Iterator[None]:
 
     with mock.patch.object(Kontostand, "aus_der_datenbank", lesen):
         yield
-
-
-def meldungen(antwort) -> list[str]:
-    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
 
 
 class Grundlage(TestCase):
@@ -154,7 +158,7 @@ class AufDerWebsite(Grundlage):
         self.pruefe_anderes_bleibt()
 
     def test_was_das_formular_aendert_wird_geschrieben(self):
-        haus = Haus.objects.create(name="Kino Nord")
+        haus = bestand.haus("Kino Nord")
 
         antwort = self.bearbeiten(
             username="nela",
@@ -262,3 +266,108 @@ class InDerVerwaltung(Grundlage):
             antwort = self.bearbeiten(first_name="Nela")
 
         self.pruefe_geloescht(antwort, abfragen)
+
+
+class SeiteVonVorher(TestCase):
+    """A page opened before someone else saved the account, and sent afterwards.
+
+    The page shows what stood in the account when it was opened. Another
+    request deactivates, promotes or assigns a house meanwhile. Sent later
+    with only a new name, the old page wrote back what it showed, because the
+    form compared with the row as it stood when the page came back, and the
+    deactivated account was active again, with the mail "activated".
+    """
+
+    #: The page that edits the account, and the id of its form (None: the only one).
+    adresse_name = "user_edit"
+    kennung: str | None = None
+
+    def setUp(self):
+        self.nele = konto_anlegen()
+        self.kino_nord = bestand.haus("Kino Nord")
+        self.kino_sued = bestand.haus("Kino Süd")
+        self.nele.haeuser.add(self.kino_nord)
+        self.chef = administrator(email="chef@example.com")
+        self.client.force_login(self.chef)
+        self.anderer = Client()
+        self.anderer.force_login(administrator("zweite", email="zweite@example.com"))
+
+    def adresse(self) -> str:
+        return reverse(self.adresse_name, args=[self.nele.pk])
+
+    def seite_oeffnen(self) -> dict:
+        antwort = self.client.get(self.adresse())
+        self.assertEqual(antwort.status_code, 200)
+        return formular_der_seite(antwort, self.kennung)
+
+    def dazwischen_speichern(self, **abweichend) -> None:
+        """Another administrator saves the account on the site."""
+        konto = CustomUser.objects.get(pk=self.nele.pk)
+        adresse = reverse("user_edit", args=[konto.pk])
+        antwort = self.anderer.post(adresse, formular(konto, **abweichend))
+        self.assertEqual(antwort.status_code, 302)
+
+    def absenden(self, daten: dict, **abweichend):
+        mail.outbox.clear()
+        return self.client.post(self.adresse(), daten | abweichend)
+
+    def nachher(self) -> CustomUser:
+        return CustomUser.objects.get(pk=self.nele.pk)
+
+    def test_eine_abschaltung_bleibt(self):
+        daten = self.seite_oeffnen()
+        self.dazwischen_speichern(is_active=False)
+
+        antwort = self.absenden(daten, first_name=["Nela"])
+
+        self.assertEqual(antwort.status_code, 302)
+        konto = self.nachher()
+        self.assertFalse(konto.is_active)
+        self.assertEqual(konto.first_name, "Nela")
+        self.assertNotIn("aktiviert", "".join(str(nachricht.body) for nachricht in mail.outbox))
+
+    def test_eine_befoerderung_bleibt(self):
+        daten = self.seite_oeffnen()
+        self.dazwischen_speichern(is_staff=True)
+
+        self.absenden(daten, first_name=["Nela"])
+
+        konto = self.nachher()
+        self.assertTrue(konto.is_staff)
+        self.assertEqual(konto.first_name, "Nela")
+
+    def test_ein_haus_von_dazwischen_bleibt(self):
+        daten = self.seite_oeffnen()
+        self.dazwischen_speichern(haeuser=[self.kino_nord.pk, self.kino_sued.pk])
+
+        self.absenden(daten, first_name=["Nela"])
+
+        self.assertEqual(set(self.nachher().haeuser.all()), {self.kino_nord, self.kino_sued})
+
+    def test_was_die_seite_aendert_wird_geschrieben(self):
+        """Unticked on the old page, the house goes. Ticked, the other one comes."""
+        daten = self.seite_oeffnen()
+
+        self.absenden(daten, haeuser=[str(self.kino_sued.pk)], is_active=[])
+
+        konto = self.nachher()
+        self.assertEqual(list(konto.haeuser.all()), [self.kino_sued])
+        self.assertFalse(konto.is_active)
+
+
+class SeiteVonVorherInDerVerwaltung(SeiteVonVorher):
+    adresse_name = "admin:accounts_customuser_change"
+    kennung = "customuser_form"
+
+    def absenden(self, daten: dict, **abweichend):
+        return super().absenden(daten | {"_save": ["Sichern"]}, **abweichend)
+
+    def test_ein_administrator_von_dazwischen_bleibt(self):
+        daten = self.seite_oeffnen()
+        CustomUser.objects.filter(pk=self.nele.pk).update(is_staff=True, is_superuser=True)
+
+        self.absenden(daten, first_name=["Nela"])
+
+        konto = self.nachher()
+        self.assertTrue(konto.is_superuser)
+        self.assertEqual(konto.first_name, "Nela")

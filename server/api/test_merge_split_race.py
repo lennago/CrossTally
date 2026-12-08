@@ -3,7 +3,7 @@
 Both hang rows of running inventories onto another pack: merging onto the
 pack of the product that stays (its own goes), splitting onto the copy on
 the new product. A quantity or a weighing from the app locks the row and
-reads it only then ('serializers.gesperrte_zeile'), and it writes nothing
+reads it only then ('api.locks.gesperrte_zeile'), and it writes nothing
 but what it changes. Merging and splitting lock the articles and the rows
 first, by number, and touch the rows last
 ('katalog.models.zaehlpositionen_sperren'). Until 10/2026 the app saved
@@ -14,46 +14,54 @@ forced: here after the view has loaded the row, and in
 'GleichzeitigMitDerApp' on PostgreSQL with two connections.
 
 A new row has no row to lock. It locks its article instead and reads
-article and pack only then ('serializers.gesperrter_artikel'). Until
+article and pack only then ('api.locks.gesperrter_artikel'). Until
 10/2026 it was written onto a pack the merge was deleting, and its commit
 ended in a server error. Forced the same two ways, here and in
 'WaehrendDesUmhaengens'.
 """
 
-import threading
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock, skipUnless
 
 from django.db import connection
-from django.db.models.sql.compiler import SQLCompiler, SQLInsertCompiler, SQLUpdateCompiler
 from django.utils import timezone
 from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
+from api import checks as api_checks
 from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import GEBINDE_WEG
 from api.serializers import counting as counting_serializers
-from api.test_closing_race import _bis_jemand_wartet
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    Lauf,
+    abfragen_waehrend,
+    adresse,
+    bestand,
+    einheit,
+    erste_abfrage,
+    gebinde_anlegen,
+    gleichzeitig,
+    hausartikel,
+    inventur_anlegen,
+)
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
 from katalog.models import (
     Artikel,
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Ware,
-    Warengruppe,
 )
 from katalog.ware_merge import zusammenfuehren
 from katalog.ware_split import aufteilen
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 
 class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
@@ -82,14 +90,14 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def nach_der_pruefung(self, dazwischen):
         """A weighing is checked against its row ('behaelter_erlaubt'), then 'dazwischen' runs."""
-        echt = counting_serializers.behaelter_erlaubt
+        echt = api_checks.behaelter_erlaubt
 
         def pruefen(position, behaelter):
             erlaubt = echt(position, behaelter)
             dazwischen()
             return erlaubt
 
-        return mock.patch.object(counting_serializers, "behaelter_erlaubt", side_effect=pruefen)
+        return mock.patch.object(api_checks, "behaelter_erlaubt", side_effect=pruefen)
 
     def zaehlen(self, menge="3", vorher=None):
         return self.client.patch(
@@ -137,11 +145,9 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
         self.assertEqual(self.zaehlen("4", vorher="3").status_code, HTTPStatus.OK)
 
     def test_nach_dem_zusammenfuehren_steht_die_menge_am_bleibenden_gebinde(self):
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        kasten = Gebinde.objects.create(
-            ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        Gebinde.objects.create(ware=ziel, name="Flasche", faktor_in_basiseinheit=Decimal("1"))
+        ziel = bestand.ware("Artikel C", self.stueck)
+        kasten = gebinde_anlegen(ziel, "Kasten", 20)
+        gebinde_anlegen(ziel, "Flasche")
 
         with self.nach_dem_laden(lambda: zusammenfuehren(self.ware, ziel)):
             rsp = self.zaehlen()
@@ -268,8 +274,8 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def ziel_mit_kasten(self) -> Ware:
         """A product that stays and has a crate of 20 too: the two crates merge."""
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(ziel, "Kasten", 20)
         return ziel
 
     def pruefe_abgelehnt(self, rsp, feld, meldung):
@@ -293,7 +299,7 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def test_eine_neue_zeile_landet_am_umgezogenen_gebinde(self):
         """A pack the product that stays lacked moves over with its number, and the row fits it."""
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
+        ziel = bestand.ware("Artikel C", self.stueck)
 
         rsp = self.neue_zeile_nach_der_pruefung(lambda: zusammenfuehren(self.ware, ziel))
 
@@ -313,14 +319,8 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
 
     def test_eine_neue_zeile_fuer_eine_eingestellte_dublette(self):
         """The house carried both products: merging discontinued this row, the answer says so."""
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ziel,
-            warengruppe=self.gruppe,
-            artikelnummer="101009",
-            name="Artikel C Kasten",
-        )
+        ziel = bestand.ware("Artikel C", self.stueck)
+        hausartikel(self.haus, ziel, "101009", warengruppe=self.gruppe, name="Artikel C Kasten")
 
         rsp = self.neue_zeile_nach_der_pruefung(lambda: zusammenfuehren(self.ware, ziel))
 
@@ -343,14 +343,8 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
             unerwartet=True,
             aktiv=False,
         )
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ziel,
-            warengruppe=self.gruppe,
-            artikelnummer="101009",
-            name="Artikel C Kasten",
-        )
+        ziel = bestand.ware("Artikel C", self.stueck)
+        hausartikel(self.haus, ziel, "101009", warengruppe=self.gruppe, name="Artikel C Kasten")
 
         rsp = self.neue_zeile_nach_der_pruefung(lambda: zusammenfuehren(self.ware, ziel))
 
@@ -359,47 +353,6 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
         self.assertIn("101009", str(rsp.data["artikel"][0]))
         entfernt.refresh_from_db()
         self.assertEqual((entfernt.aktiv, entfernt.eingabemenge), (False, None))
-
-
-def abfragen_waehrend(schreiben) -> list[tuple[type, bool, bool, tuple, str]]:
-    """Model, lock, lock without key, order and SQL of every query compiled while 'schreiben' runs.
-
-    Selects, updates and inserts, in their order. SQLite locks nothing, so
-    the lock is read off the query: 'select_for_no_key_update' is the
-    'FOR NO KEY UPDATE' PostgreSQL gets.
-    """
-    gesehen = []
-    lesen, aendern, einfuegen = (
-        SQLCompiler.as_sql,
-        SQLUpdateCompiler.as_sql,
-        SQLInsertCompiler.as_sql,
-    )
-
-    def aufzeichnen(echt):
-        def compiliert(compiler, *args, **kwargs):
-            ergebnis = echt(compiler, *args, **kwargs)
-            abfrage = compiler.query
-            sql = ergebnis[0][0] if isinstance(compiler, SQLInsertCompiler) else ergebnis[0]
-            gesehen.append(
-                (
-                    abfrage.model,
-                    bool(getattr(abfrage, "select_for_update", False)),
-                    bool(getattr(abfrage, "select_for_no_key_update", False)),
-                    tuple(getattr(abfrage, "order_by", ())),
-                    sql,
-                )
-            )
-            return ergebnis
-
-        return compiliert
-
-    with (
-        mock.patch.object(SQLCompiler, "as_sql", aufzeichnen(lesen)),
-        mock.patch.object(SQLUpdateCompiler, "as_sql", aufzeichnen(aendern)),
-        mock.patch.object(SQLInsertCompiler, "as_sql", aufzeichnen(einfuegen)),
-    ):
-        schreiben()
-    return gesehen
 
 
 class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
@@ -414,21 +367,16 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
     'WaehrendDesUmhaengens'.
     """
 
-    def erste(self, abfragen, modell, *, gesperrt: bool = False) -> int:
-        """The place of the first query on 'modell', or of the first one that locks it."""
-        for stelle, (art, sperre, *_rest) in enumerate(abfragen):
-            if art is modell and (sperre or not gesperrt):
-                return stelle
-        self.fail(f"keine {'sperrende ' if gesperrt else ''}Abfrage auf {modell.__name__}")
-
     def pruefe_zuerst_gesperrt(self, abfragen):
         zeilen = [eintrag[1:] for eintrag in abfragen if eintrag[0] is Zaehlposition]
         self.assertTrue(zeilen, "ohne Abfrage auf die Zählpositionen prüft der Test nichts")
         gesperrt, _ohne_schluessel, reihenfolge, sql = zeilen[0]
         self.assertTrue(gesperrt, f"zuerst geschrieben oder gelesen statt gesperrt: {sql}")
         self.assertEqual(reihenfolge, ("pk",))
-        artikel = self.erste(abfragen, Artikel, gesperrt=True)
-        self.assertLess(artikel, self.erste(abfragen, Zaehlposition), "die Artikel nach den Zeilen")
+        artikel = erste_abfrage(abfragen, Artikel, gesperrt=True)
+        self.assertLess(
+            artikel, erste_abfrage(abfragen, Zaehlposition), "die Artikel nach den Zeilen"
+        )
         _modell, _gesperrt, ohne_schluessel, reihenfolge, _sql = abfragen[artikel]
         self.assertTrue(ohne_schluessel, "die Artikel mit FOR UPDATE statt FOR NO KEY UPDATE")
         self.assertEqual(reihenfolge, ("pk",))
@@ -444,16 +392,16 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
         )
 
     def test_zusammenfuehren(self):
-        ziel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(ziel, "Kasten", 20)
         self.pruefe_zuerst_gesperrt(abfragen_waehrend(lambda: zusammenfuehren(self.ware, ziel)))
 
     def test_eine_neue_zeile_sperrt_inventur_ort_und_artikel_bevor_sie_liest(self):
         """Inventory, location and article, all without the key, then the pack, then the row.
 
         Without the key: a merge that touched rows twice checks their keys at
-        its commit, the inventory's too ('checks.zaehlbar_unter_sperre'). The
-        location for a merge of locations ('serializers.ort_sperren').
+        its commit, the inventory's too ('api.locks.zaehlbar_unter_sperre'). The
+        location for a merge of locations ('api.locks.ort_sperren').
         """
         self.anmelden()
         antworten = []
@@ -472,9 +420,9 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
             )
         )
         self.assertEqual(antworten[0].status_code, HTTPStatus.CREATED, antworten[0].data)
-        inventur = self.erste(abfragen, Inventur, gesperrt=True)
-        ort = self.erste(abfragen, Ort, gesperrt=True)
-        artikel = self.erste(abfragen, Artikel, gesperrt=True)
+        inventur = erste_abfrage(abfragen, Inventur, gesperrt=True)
+        ort = erste_abfrage(abfragen, Ort, gesperrt=True)
+        artikel = erste_abfrage(abfragen, Artikel, gesperrt=True)
         neu = next(
             stelle
             for stelle, (modell, _gesperrt, _ohne, _reihe, sql) in enumerate(abfragen)
@@ -499,7 +447,7 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
             inventur=self.inventur, ort=self.lager, artikel=self.nachos
         )
         vorher = timezone.now()
-        ziel = Ware.objects.create(name="Ware N", basiseinheit=self.gramm, abwiegbar=True)
+        ziel = bestand.ware("Ware N", self.gramm, abwiegbar=True)
         zusammenfuehren(self.nachos_ware, ziel)
 
         self.anmelden()
@@ -514,30 +462,18 @@ class GleichzeitigMitDerApp(APITransactionTestCase):
 
     The side that holds the row first finishes, the other waits for it and
     then reads what the first one wrote. Each side waits until the other one
-    waits for a lock ('test_closing_race._bis_jemand_wartet'). Runs in the
+    waits for a lock ('django_project.testing.gleichzeitig'). Runs in the
     CI, which tests against PostgreSQL.
     """
 
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        self.ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        haus = bestand.haus("Kino Ost")
+        ort = bestand.ort(haus, "Thekenfront", "Theke")
+        self.ware = bestand.ware("Artikel C")
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=self.artikel), gebinde=self.kasten
         )
@@ -567,59 +503,27 @@ class GleichzeitigMitDerApp(APITransactionTestCase):
         aufteilen(Ware.objects.get(pk=self.ware.pk), "Artikel C", "Artikel C Ost", [self.artikel])
 
     def zusammenfuehren(self):
-        ziel = Ware.objects.create(
-            name="Artikel C neu", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C neu")
+        gebinde_anlegen(ziel, "Kasten", 20)
         zusammenfuehren(Ware.objects.get(pk=self.ware.pk), ziel)
 
     def gleichzeitig(self, halt, umhaengen, *, app_zuerst: bool):
         """Runs the quantity and the merge or split in two threads, one held at 'halt'.
 
         'halt' is (object, name) of a function the held side calls while it
-        holds the row. It goes on once the other side waits for a lock, or
-        is done because nothing made it wait.
+        holds the row. A classmethod among them, hence no 'autospec'.
         """
-        ziel, name = halt
-        gehalten = threading.Event()
-        geschrieben = threading.Event()
-        umgehaengt = threading.Event()
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        anderer = umgehaengt if app_zuerst else geschrieben
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(anderer)
-            return echt(*args, **kwargs)
 
         def senden():
             client = APIClient()
             client.force_authenticate(self.konto)
-            if not app_zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis["antwort"] = self.menge(client)
-            finally:
-                geschrieben.set()
-                connection.close()
+            return self.menge(client)
 
-        def katalog():
-            if app_zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                umhaengen()
-            finally:
-                umgehaengt.set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, side_effect=halten):
-            faeden = [threading.Thread(target=senden), threading.Thread(target=katalog)]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
+        seiten = {"antwort": senden, "katalog": umhaengen}
+        namen = ("antwort", "katalog") if app_zuerst else ("katalog", "antwort")
+        ergebnis = gleichzeitig(
+            seiten[namen[0]], seiten[namen[1]], halt, namen=namen, autospec=False
+        )
         self.position.refresh_from_db()
         return ergebnis["antwort"]
 
@@ -697,22 +601,14 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
-        ort = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        self.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        ort = bestand.ort(bereich, "Thekenfront")
+        self.lager = bestand.ort(bereich, "Trockenlager")
+        self.stueck = einheit()
+        self.ware = bestand.ware("Artikel C", self.stueck)
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=ort, artikel=self.artikel), gebinde=self.kasten
         )
@@ -747,8 +643,8 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
 
     def zusammenfuehren(self):
         """Into a product with a crate of 20 of its own: the two crates merge, this one goes."""
-        ziel = Ware.objects.create(name="Artikel C neu", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        ziel = bestand.ware("Artikel C neu", self.stueck)
+        gebinde_anlegen(ziel, "Kasten", 20)
         zusammenfuehren(Ware.objects.get(pk=self.ware.pk), ziel)
 
     def aufteilen(self):
@@ -757,53 +653,24 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
     def schliessen(self):
         Inventur.objects.get(pk=self.inventur.pk).abschliessen()
 
-    def gleichzeitig(self, umhaengen, andere, *, umhaengen_zuerst: bool) -> dict:
+    def gleichzeitig(self, umhaengen, andere, *, umhaengen_zuerst: bool) -> Lauf:
         """Runs the merge or split and the other side in two threads, the first one held.
 
         The merge or the split is held once it has re-hung the rows
         ('plaetze_umschreiben'), the new row right before it is written
-        ('Zaehlposition.save'), each while it holds its locks. It goes on
-        once the other side waits for a lock, or is done because nothing
-        made it wait. What either side raises is kept, not lost in its thread.
+        ('Zaehlposition.save'), each while it holds its locks.
         """
-        ziel, name = (
-            (Hausartikel, "plaetze_umschreiben") if umhaengen_zuerst else (Zaehlposition, "save")
+        if umhaengen_zuerst:
+            return gleichzeitig(
+                umhaengen,
+                andere,
+                (Hausartikel, "plaetze_umschreiben"),
+                namen=("umhaengen", "andere"),
+                autospec=False,
+            )
+        return gleichzeitig(
+            andere, umhaengen, (Zaehlposition, "save"), namen=("andere", "umhaengen")
         )
-        gehalten = threading.Event()
-        fertig = {"umhaengen": threading.Event(), "andere": threading.Event()}
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        warten_auf = fertig["andere"] if umhaengen_zuerst else fertig["umhaengen"]
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            except Exception as fehler:  # The test names it, the thread would hide it.
-                ergebnis[f"{seite}_fehler"] = fehler
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("umhaengen", umhaengen, umhaengen_zuerst)),
-                threading.Thread(target=laufen, args=("andere", andere, not umhaengen_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        self.assertNotIn("umhaengen_fehler", ergebnis)
-        self.assertNotIn("andere_fehler", ergebnis)
-        return ergebnis
 
     def neue_zeile(self) -> Zaehlposition | None:
         return Zaehlposition.objects.filter(ort=self.lager).select_related("gebinde").first()
@@ -844,12 +711,12 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
             unerwartet=True,
             aktiv=False,
         )
-        ziel = Ware.objects.create(name="Artikel C neu", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.artikel.haus,
-            ware=ziel,
+        ziel = bestand.ware("Artikel C neu", self.stueck)
+        hausartikel(
+            self.artikel.haus,
+            ziel,
+            "101009",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="101009",
             name="Artikel C neu",
         )
 

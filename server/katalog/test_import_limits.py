@@ -14,8 +14,12 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    haus,
+    inventur_anlegen,
+)
 
 from .formats.base import menge_lesen
 from .models import Basiseinheit, Gebinde, Ware, Warengruppe
@@ -90,7 +94,7 @@ class UeberDieSeite(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     @property
     def adresse(self) -> str:
@@ -273,12 +277,10 @@ class InDerEinheitDerWare(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def uebernehmen(self, einheit_der_ware: str, einheit_der_zeile: str, gebinde: dict):
-        ware = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(kennung=einheit_der_ware)
-        )
+        ware = bestand.ware("Ware N", Basiseinheit.objects.get(kennung=einheit_der_ware))
         tabelle = pd.DataFrame(
             [["101001", "Ware N", "Warengruppe G", "", 0, einheit_der_zeile, "Kino Nord"]],
             columns=self.SPALTEN,

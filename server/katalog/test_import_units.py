@@ -8,7 +8,9 @@ from decimal import Decimal
 
 from django.test import TestCase
 
-from organisation.models import Haus
+from django_project.testing import (
+    haus,
+)
 
 from . import services
 from .models import Einheitenkennung, Hausartikel, Ware
@@ -32,7 +34,7 @@ class PortionImPlan(TestCase):
             "uebernehmen": [],
             "faktor_zur_ware": None,
         }
-        bericht = services.ausfuehren([zeile], Haus.objects.create(name="Kino West"))
+        bericht = services.ausfuehren([zeile], haus("Kino West"))
         self.assertEqual(len(bericht.fehler), 1)
         self.assertIn("unbekannte Einheit", bericht.fehler[0])
         self.assertFalse(Ware.objects.filter(name="Ware P").exists())

@@ -3,10 +3,6 @@
 
 {% block art %}{% translate "Warengruppe löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'warengruppe_list' %}">{% translate "Warengruppen" %}</a></li>
-{% endblock pfad %}
-
 {% block folgen %}
 {% if object.hausartikel.all %}
 <p class="mb-0">

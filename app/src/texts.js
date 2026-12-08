@@ -461,6 +461,7 @@ export const TEXTS = {
         de: "Die Notiz zu {name} löschen?",
         en: "Delete the note on {name}?",
     },
+    "review.note_remove_confirm": { de: "Notiz löschen", en: "Delete note" },
     "review.note_save": { de: "Übernehmen", en: "Save" },
     "review.target_counts": { de: "Soll zählt", en: "Target counts" },
     "review.target_counts_of": { de: "Soll zählt bei {name}", en: "Target counts for {name}" },

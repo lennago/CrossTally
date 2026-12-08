@@ -8,25 +8,19 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from django_project.testing import fuehrungskraft
-from organisation.models import Haus
-
-from .models import Basiseinheit, Hausartikel, Ware, Warengruppe
+from django_project.testing import (
+    fuehrungskraft,
+    haus,
+    hausartikel,
+    ware,
+)
 
 
 class MeldungInDerSprachedesKontos(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Ost"),
-            ware=cls.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        cls.ware = ware("Artikel C")
+        hausartikel(haus("Kino Ost"), cls.ware, "101001", name="Artikel C")
 
     def test_englisches_konto(self):
         self.client.force_login(fuehrungskraft(sprache="en"))

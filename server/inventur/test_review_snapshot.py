@@ -12,22 +12,24 @@ from html.parser import HTMLParser
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    warengruppe,
+)
 from inventur.models import Sollbestand
 from katalog.models import (
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 
 class _Werte(HTMLParser):
-    """The inner HTML of every element with 'data-wert', per key, in document order."""
+    """The inner HTML of every element with 'data-pruefwert', per key, in document order."""
 
     def __init__(self):
         super().__init__(convert_charrefs=False)
@@ -41,8 +43,8 @@ class _Werte(HTMLParser):
         text = self.get_starttag_text() or ""
         for _schluessel, teile, _ebene in self._offen:
             teile.append(text)
-        if "data-wert" in attrs:
-            self._offen.append((str(attrs["data-wert"] or ""), [], self._tiefe))
+        if "data-pruefwert" in attrs:
+            self._offen.append((str(attrs["data-pruefwert"] or ""), [], self._tiefe))
 
     def handle_endtag(self, tag):
         if self._offen and self._offen[-1][2] == self._tiefe:
@@ -76,19 +78,15 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        haus = Haus.objects.create(name="Kino Nord")
-        ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        stueck = einheit()
+        haus = bestand.haus("Kino Nord")
+        ort = bestand.ort(haus, "Theke", "Theke")
+        gruppe = warengruppe("Warengruppe G")
         cls.artikel = []
         for nummer, name in enumerate(("Artikel C", "Artikel F", "Artikel S"), start=1):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck)
-            kasten = Gebinde.objects.create(ware=ware, name="Kasten", faktor_in_basiseinheit=20)
-            artikel = Hausartikel.objects.create(
-                haus=haus, ware=ware, warengruppe=gruppe, artikelnummer=f"10100{nummer}", name=name
-            )
+            ware = bestand.ware(name, stueck)
+            kasten = gebinde_anlegen(ware, "Kasten", 20)
+            artikel = hausartikel(haus, ware, f"10100{nummer}", warengruppe=gruppe, name=name)
             erwartung = Erwartung.objects.create(ort=ort, artikel=artikel)
             ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=kasten)
             cls.artikel.append(artikel)

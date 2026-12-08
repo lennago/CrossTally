@@ -13,27 +13,35 @@ from io import BytesIO
 from django.test import TestCase
 
 from accounts.models import CustomUser
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from django_project.testing import (
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+    ort,
+    warengruppe,
+)
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 from .evaluation import Warenzeile, warengruppen_einer_inventur
 from .models import Inventurnotiz, Sollbestand, Sollgrund, Sollzeile, Wiegung
 from .services import (
     Ergebniszeile,
+    auffaellig,
     betroffene_hausartikel,
     ergebniszeilen,
+    gerundete_klasse,
     inventuren_anlegen,
     notizen_speichern,
     sollbestand_einlesen,
@@ -49,22 +57,14 @@ def als_datei(inhalt: str, kodierung: str = "utf-8") -> BytesIO:
 class Grundlagen(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
+        cls.haus = haus("Kino Ost")
+        cls.ort = ort(cls.haus, "Thekenfront", "Theke")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
+        cls.ware = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.kasten = gebinde_anlegen(cls.ware, "Kasten", 20)
+        cls.artikel = hausartikel(
+            cls.haus, cls.ware, "101001", warengruppe=cls.gruppe, name="Artikel C 0,33 Flasche"
         )
         cls.inventur = inventur_anlegen(cls.haus, stichtag=STICHTAG)
 
@@ -89,11 +89,11 @@ class SollbestandEinlesen(Grundlagen):
 
     def test_eine_kurze_nummer_wird_nicht_aufgefuellt(self):
         """A "42" and a "000042" are two numbers. WinTICKET writes them as it carries them."""
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel W", basiseinheit=self.stueck),
+        hausartikel(
+            self.haus,
+            bestand.ware("Artikel W", self.stueck),
+            "42",
             warengruppe=self.gruppe,
-            artikelnummer="42",
             name="Artikel W kurz",
         )
         bericht = self.einlesen("42;7\n000042;1\n")
@@ -129,13 +129,9 @@ class SollbestandEinlesen(Grundlagen):
 
     def test_nummer_eines_anderen_hauses_gilt_nicht(self):
         """The search is in the inventory's house. Otherwise it would hit the wrong row."""
-        kino_sued = Haus.objects.create(name="Kino Süd")
-        Hausartikel.objects.create(
-            haus=kino_sued,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer="200002",
-            name="Artikel C Kino Süd",
+        kino_sued = haus("Kino Süd")
+        hausartikel(
+            kino_sued, self.ware, "200002", warengruppe=self.gruppe, name="Artikel C Kino Süd"
         )
         bericht = self.einlesen("200002;5\n")
         self.assertEqual((bericht.zugeordnet, bericht.offen), (0, 1))
@@ -256,6 +252,21 @@ class EinmalGerundet(Grundlagen):
     def setUp(self):
         self.inventur.zaehlung_starten()
 
+    def test_auffaellig_und_farbe_nach_der_gerundeten_differenz(self):
+        """One rule for the rows of the check list and of the evaluation."""
+        faelle = {
+            None: (False, ""),
+            Decimal("-0.4"): (False, "differenz-passt"),
+            Decimal("-0.5"): (True, "differenz-fehlt"),
+            Decimal("0.6"): (True, "differenz-mehr"),
+        }
+        for differenz, erwartet in faelle.items():
+            with self.subTest(differenz):
+                self.assertEqual(
+                    (auffaellig(differenz, self.stueck), gerundete_klasse(differenz, self.stueck)),
+                    erwartet,
+                )
+
     def portionen(self, anzahl: str, je_portion: str) -> None:
         """Counted over a recipe. That is where fractions of a piece come from."""
         portion = Rezepturartikel.objects.create(name="Portion R", basiseinheit=self.stueck)
@@ -274,16 +285,8 @@ class EinmalGerundet(Grundlagen):
         )
 
     def in_kilogramm(self, **felder) -> Hausartikel:
-        ware = Ware.objects.create(
-            name="Ware K", basiseinheit=Basiseinheit.objects.get(name="kg"), **felder
-        )
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer="101002",
-            name=ware.name,
-        )
+        ware = bestand.ware("Ware K", "KILOGRAMM", **felder)
+        return hausartikel(self.haus, ware, "101002", warengruppe=self.gruppe, name=ware.name)
 
     def zeile(self, artikel: Hausartikel | None = None) -> Ergebniszeile:
         artikel = artikel or self.artikel
@@ -366,7 +369,7 @@ class EinmalGerundet(Grundlagen):
             ("0.0005", "+0,001", True),
             ("-0.0005", "-0,001", True),
         )
-        for differenz, text, auffaellig in faelle:
+        for differenz, text, markiert in faelle:
             with self.subTest(differenz=differenz):
                 zeile = Ergebniszeile(
                     hausartikel=artikel,
@@ -374,16 +377,16 @@ class EinmalGerundet(Grundlagen):
                     sollbestand=None,
                     differenz=Decimal(differenz),
                 )
-                self.assertEqual((zeile.differenz_text, zeile.auffaellig), (text, auffaellig))
+                self.assertEqual((zeile.differenz_text, zeile.auffaellig), (text, markiert))
                 warenzeile = Warenzeile(ware=artikel.ware, differenz=Decimal(differenz))
-                self.assertEqual(warenzeile.auffaellig, auffaellig)
+                self.assertEqual(warenzeile.auffaellig, markiert)
 
 
 class LaufAnlegen(Grundlagen):
     def test_je_haus_eine_inventur_mit_ihren_positionen(self):
         erwartung = Erwartung.objects.create(ort=self.ort, artikel=self.artikel)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=self.kasten)
-        kino_sued = Haus.objects.create(name="Kino Süd")
+        kino_sued = haus("Kino Süd")
         arten = [monatsinventur(), jahresinventur()]
 
         angelegt = inventuren_anlegen([self.haus, kino_sued], arten, date(2026, 12, 31))
@@ -467,13 +470,9 @@ class Notizen(Grundlagen):
         self.assertEqual(Inventurnotiz.objects.count(), 0)
 
     def test_artikel_eines_anderen_hauses_wird_verworfen(self):
-        kino_sued = Haus.objects.create(name="Kino Süd")
-        fremd = Hausartikel.objects.create(
-            haus=kino_sued,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer="200002",
-            name="Artikel C Kino Süd",
+        kino_sued = haus("Kino Süd")
+        fremd = hausartikel(
+            kino_sued, self.ware, "200002", warengruppe=self.gruppe, name="Artikel C Kino Süd"
         )
         self.assertEqual(notizen_speichern(self.inventur, {fremd.pk: "geht nicht"}).anzahl, 0)
         self.assertEqual(Inventurnotiz.objects.count(), 0)

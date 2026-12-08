@@ -201,6 +201,16 @@
             </div>
             {% endif %}
         </div>
+        {# The same message for a script ('meldungZeigen' in 'shared.js'), which #}
+        {# sets the level and whether it goes by itself, as above.               #}
+        <template data-meldungsvorlage>
+            <div class="meldungen">
+                <div class="alert alert-dismissible fade show shadow-sm" role="alert">
+                    <span data-meldungstext></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% translate 'Schließen' %}"></button>
+                </div>
+            </div>
+        </template>
 
         {# What a form outside every list takes over after sending in the      #}
         {# background ('instant_actions.js').                                  #}
@@ -237,6 +247,8 @@
     {% include "components/script.html" with name="instant_actions" %}
     {% include "components/select_script.html" %}
     {% include "components/script.html" with name="expand" %}
+    {# On every page: a part of a form shows only while its field says so. #}
+    {% include "components/script.html" with name="show_when" %}
     {# After 'expand': the scroll position is only right once the groups are open. #}
     {% include "components/script.html" with name="view_state" %}
     {% block extra_scripts %}{% endblock extra_scripts %}

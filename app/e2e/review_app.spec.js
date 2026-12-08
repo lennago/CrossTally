@@ -21,14 +21,6 @@ const MANAGER = { username: "leitung", password: "demo1234" };
 const RUN = "Monatsinventur \\+ Becherinventur";
 const CUPS = "Becherinventur";
 
-/** A text of the app with its placeholders filled. */
-function said(key, values) {
-    return Object.entries(values).reduce(
-        (result, [name, value]) => result.replace(`{${name}}`, value),
-        text(key),
-    );
-}
-
 /** The inventory row of a house whose types read exactly like this. */
 function inventoryOf(page, house, types) {
     return page
@@ -74,19 +66,28 @@ test.describe("without network", () => {
         await inventoryOf(page, "Kino Nord", RUN).click();
         const entry = page.locator("button.row").filter({ hasText: text("review.entry") });
         await expect(entry).toBeVisible();
+        const onApi = (request) => new URL(request.url()).pathname.startsWith("/api/");
         const asked = [];
         page.on("request", (request) => {
-            if (new URL(request.url()).pathname.startsWith("/api/")) asked.push(request.url());
+            if (onApi(request)) asked.push(request.url());
         });
 
         await page.context().setOffline(true);
+        const opening = page.waitForEvent("requestfailed", onApi);
         await entry.click();
-        await page.waitForTimeout(2000);
-        await page.locator("button.back").click();
+        // A loop starts with the failed sync of the opening, so the second
+        // in which it would show starts only then, however slow the machine.
+        await opening;
         await page.waitForTimeout(1000);
+        await page.locator("button.back").click();
+        await expect(entry).toBeVisible();
+        await page.waitForTimeout(1000);
+        // Back online the app syncs at once. Counting waits for that request.
+        const backOnline = page.waitForRequest(onApi);
         await page.context().setOffline(false);
+        await backOnline;
 
-        // A sync on opening, perhaps one more: not hundreds.
+        // A sync on opening, perhaps one more, and the one back online: not hundreds.
         expect(asked.length).toBeLessThan(10);
         expect(errors).toEqual([]);
     });
@@ -104,7 +105,7 @@ test("counters see the list and keep a note behind the pen", async ({ page }) =>
     const row = rowNamed(page, name);
     await expect(row.locator(".difference strong")).not.toHaveText("–");
 
-    await row.getByRole("button", { name: said("review.note_of", { name }), exact: true }).click();
+    await row.getByRole("button", { name: text("review.note_of", { name }), exact: true }).click();
     await row.locator("textarea").fill("zwei Kästen hinten im Lager");
     const answer = sent(page);
     await row.getByRole("button", { name: text("review.note_save") }).click();
@@ -112,14 +113,14 @@ test("counters see the list and keep a note behind the pen", async ({ page }) =>
     // The note does not stand in the list, only the × says there is one.
     await expect(row.locator("textarea")).toHaveCount(0);
     await expect(row).not.toContainText("zwei Kästen hinten im Lager");
-    const remove = said("review.note_remove", { name });
+    const remove = text("review.note_remove", { name });
     await expect(row.getByRole("button", { name: remove })).toBeVisible();
 
     // Fetched anew, it comes from the server.
     await page.reload();
     await expect(rowNamed(page, name).getByRole("button", { name: remove })).toBeVisible();
     await rowNamed(page, name)
-        .getByRole("button", { name: said("review.note_of", { name }), exact: true })
+        .getByRole("button", { name: text("review.note_of", { name }), exact: true })
         .click();
     await expect(rowNamed(page, name).locator("textarea")).toHaveValue(
         "zwei Kästen hinten im Lager",
@@ -137,11 +138,11 @@ test("a note typed without network reaches the server later", async ({ page, req
     const state = page.locator("button.sync-state");
 
     await page.context().setOffline(true);
-    await row.getByRole("button", { name: said("review.note_of", { name }), exact: true }).click();
+    await row.getByRole("button", { name: text("review.note_of", { name }), exact: true }).click();
     await row.locator("textarea").fill("aus dem Funkloch");
     await row.getByRole("button", { name: text("review.note_save") }).click();
     // Shown at once, waiting on the device: the × says there is a note.
-    const remove = said("review.note_remove", { name });
+    const remove = text("review.note_remove", { name });
     await expect(row.getByRole("button", { name: remove })).toBeVisible();
     await expect(state.locator(".count")).toHaveText("1");
 
@@ -188,7 +189,7 @@ test("in the cup inventory the difference is typed in", async ({ page }) => {
     await field.fill("7");
     const answer = sent(page);
     await rowNamed(page, "Becher 0,4 l")
-        .getByRole("button", { name: said("review.sign_of", { name: "Becher 0,4 l" }) })
+        .getByRole("button", { name: text("review.sign_of", { name: "Becher 0,4 l" }) })
         .click();
     await expect(field).toHaveValue("-7");
     await expect(field).toBeFocused();
@@ -280,7 +281,7 @@ test("a manager switches 'target counts', counters only see it", async ({ page }
     // The demo set it on the cola syrup ('SOLL_ZAEHLT' in 'server/demo/inventories.py').
     const syrup = page
         .locator("li.row")
-        .filter({ hasText: said("review.number", { number: "101006" }) });
+        .filter({ hasText: text("review.number", { number: "101006" }) });
     const button = syrup.getByRole("button", { name: /^Soll zählt bei / });
     await expect(button).toHaveAttribute("aria-pressed", "true");
 

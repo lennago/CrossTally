@@ -7,23 +7,17 @@ signing in. So the real cryptographic path of the library is checked, not a
 mock of it.
 """
 
-import hashlib
 import json
-import secrets
-import struct
 import time
 from collections.abc import Callable
 from datetime import timedelta
 from unittest import mock
 
-import cbor2
 from axes.models import AccessAttempt
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ec
 from django.conf import settings
 from django.core import mail
 from django.db import connection
-from django.test import Client, SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone, translation
@@ -31,181 +25,27 @@ from webauthn.helpers import bytes_to_base64url
 
 from accounts.models import Anmeldeversuch, CustomUser, Passkey, Sitzung
 from accounts.passkey import vorgeschlagener_name
-from django_project.testing import administrator, fuehrungskraft
+from django_project.testing import (
+    BESTAETIGUNG_ABGELAUFEN,
+    BESTAETIGUNG_FEHLT,
+    ICLOUD,
+    KEIN_PASSKEY,
+    KENNUNGEN_AUSSERHALB,
+    NICHT_BESTAETIGT,
+    PASSWORT_DER_LEITUNG,
+    RP_ID,
+    ZWEI_MINUTEN,
+    Authenticator,
+    PasskeyTests,
+    administrator,
+    bestaetigt,
+    hinterlegen,
+    spaeter,
+)
 
 from . import passkey as passkey_modul
+from . import proof
 from .passkey import user_handle
-
-RP_ID = "testserver"
-ORIGIN = "http://testserver"
-
-#: The id of the iCloud keychain. The name of a new key is suggested from it.
-ICLOUD = bytes.fromhex("fbfc3007154e4ecc8c0b6e020557d7bd")
-
-#: The password of the accounts from 'django_project.testing'. A new key asks for it.
-PASSWORT = "geheim"
-
-#: How long a question holds, on the website as in the app.
-ZWEI_MINUTEN = 120
-
-#: What a step of an account without a password hears, as the person reads it.
-BESTAETIGUNG_FEHLT = "Bitte bestätige zuerst mit einem deiner Passkeys."
-BESTAETIGUNG_ABGELAUFEN = (
-    "Die Bestätigung ist abgelaufen. Bitte bestätige noch einmal mit einem deiner Passkeys."
-)
-KEIN_PASSKEY = (
-    "Dein Konto hat keinen Passkey, mit dem du bestätigen könntest. "
-    "Ein Administrator kann dir ein Passwort setzen."
-)
-NICHT_BESTAETIGT = "Die Bestätigung mit diesem Passkey ist fehlgeschlagen."
-
-
-class Authenticator:
-    """Enough of a device to register a key and to sign with it."""
-
-    def __init__(self, aaguid: bytes = b"\x00" * 16):
-        self.key = ec.generate_private_key(ec.SECP256R1())
-        self.credential_id = secrets.token_bytes(32)
-        self.aaguid = aaguid
-        self.counter = 0
-
-    @property
-    def kennung(self) -> str:
-        return bytes_to_base64url(self.credential_id)
-
-    def cose_key(self) -> bytes:
-        zahlen = self.key.public_key().public_numbers()
-        return cbor2.dumps(
-            {1: 2, 3: -7, -1: 1, -2: zahlen.x.to_bytes(32, "big"), -3: zahlen.y.to_bytes(32, "big")}
-        )
-
-    @staticmethod
-    def client_data(art: str, challenge: str, origin: str = ORIGIN) -> bytes:
-        return json.dumps({"type": art, "challenge": challenge, "origin": origin}).encode()
-
-    def registrierung(self, challenge: str, flags: int = 0x45, origin: str = ORIGIN) -> dict:
-        """The attestation: 'UP | UV | AT' is 0x45, the credential data follow the flags."""
-        auth_data = (
-            hashlib.sha256(RP_ID.encode()).digest()
-            + bytes([flags])
-            + struct.pack(">I", self.counter)
-            + self.aaguid
-            + struct.pack(">H", len(self.credential_id))
-            + self.credential_id
-            + self.cose_key()
-        )
-        attestation = cbor2.dumps({"fmt": "none", "attStmt": {}, "authData": auth_data})
-        return {
-            "id": self.kennung,
-            "rawId": self.kennung,
-            "type": "public-key",
-            "response": {
-                "clientDataJSON": bytes_to_base64url(
-                    self.client_data("webauthn.create", challenge, origin)
-                ),
-                "attestationObject": bytes_to_base64url(attestation),
-                "transports": ["internal"],
-            },
-        }
-
-    def anmeldung(
-        self,
-        challenge: str,
-        handle: bytes,
-        flags: int = 0x05,
-        origin: str = ORIGIN,
-        counter: int | None = None,
-    ) -> dict:
-        """The assertion: 'UP | UV' is 0x05, the counter climbs with every use."""
-        self.counter = self.counter + 1 if counter is None else counter
-        client_data = self.client_data("webauthn.get", challenge, origin)
-        auth_data = (
-            hashlib.sha256(RP_ID.encode()).digest()
-            + bytes([flags])
-            + struct.pack(">I", self.counter)
-        )
-        signatur = self.key.sign(
-            auth_data + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256())
-        )
-        return {
-            "id": self.kennung,
-            "rawId": self.kennung,
-            "type": "public-key",
-            "response": {
-                "clientDataJSON": bytes_to_base64url(client_data),
-                "authenticatorData": bytes_to_base64url(auth_data),
-                "signature": bytes_to_base64url(signatur),
-                "userHandle": bytes_to_base64url(handle),
-            },
-        }
-
-
-def hinterlegen(konto: CustomUser, geraet: Authenticator, name: str = "Handy") -> Passkey:
-    """A key the device made earlier, stored as registering stores it.
-
-    Past the two steps of registering, which an account without a password
-    can only take with a key it already has.
-    """
-    return Passkey.objects.create(
-        benutzer=konto,
-        kennung=geraet.kennung,
-        oeffentlicher_schluessel=geraet.cose_key(),
-        name=name,
-    )
-
-
-def bestaetigt(browser: Client, konto: CustomUser) -> None:
-    """A confirmation with one of the account's keys just now, as 'PasskeyBestaetigenView' notes it.
-
-    For the steps of an account without a password that come after it. The
-    ceremony itself is tested in 'BestaetigenOhnePasswort'.
-    """
-    sitzung = browser.session
-    sitzung[passkey_modul.BESTAETIGT] = {"konto": konto.get_username(), "gefragt": time.time()}
-    sitzung.save()
-
-
-def spaeter(sekunden: float):
-    """The clock this many seconds after now, for the period of a question or a confirmation."""
-    return mock.patch("time.time", return_value=time.time() + sekunden)
-
-
-class PasskeyTests(TestCase):
-    """Shared: an account, a device, and the two steps of each flow as methods."""
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.leitung = fuehrungskraft(email="leitung@example.com", first_name="L", last_name="M")
-
-    def setUp(self):
-        self.geraet = Authenticator()
-
-    def json_post(self, name, daten, **kwargs):
-        return self.client.post(
-            reverse(name, **kwargs), json.dumps(daten), content_type="application/json"
-        )
-
-    def anlegeoptionen(self, passwort=PASSWORT):
-        """Step one of registering, with the account's password."""
-        return self.json_post("passkey_anlegen_optionen", {"passwort": passwort})
-
-    def registrieren(self, name="", geraet=None, **abweichend) -> tuple:
-        """Both steps of registering, signed in as the manager."""
-        geraet = geraet or self.geraet
-        optionen = self.anlegeoptionen().json()
-        credential = geraet.registrierung(optionen["challenge"], **abweichend)
-        antwort = self.json_post("passkey_anlegen", {"credential": credential, "name": name})
-        return optionen, antwort
-
-    def anmelden(self, konto, geraet=None, weiter="", **abweichend):
-        """Both steps of signing in, from a signed-out browser."""
-        geraet = geraet or self.geraet
-        optionen = self.client.post(reverse("passkey_anmelden_optionen")).json()
-        credential = geraet.anmeldung(optionen["challenge"], user_handle(konto), **abweichend)
-        return self.json_post("passkey_anmelden", {"credential": credential, "next": weiter})
-
-    def angemeldet_als(self, konto) -> bool:
-        return self.client.session.get("_auth_user_id") == str(konto.pk)
 
 
 class FremdeTypen(PasskeyTests):
@@ -310,8 +150,7 @@ class KennungAusDemAlphabet(PasskeyTests):
     answer that is none.
     """
 
-    #: Lone surrogates, characters outside the alphabet, padding, and nothing at all.
-    FAELLE = ("\ud800", "AA\udfffAA", "AA+/AA", "AA AA", "AA==", "Ärger", "")
+    FAELLE = KENNUNGEN_AUSSERHALB
 
     def setUp(self):
         super().setUp()
@@ -485,7 +324,7 @@ class MitPasswort(PasskeyTests):
         self.assertNotIn("passkey_anlegen", self.client.session)
 
     def test_ohne_passwort_keine_frage(self):
-        for daten in ({}, {"passwort": ""}, {"passwort": [PASSWORT]}):
+        for daten in ({}, {"passwort": ""}, {"passwort": [PASSWORT_DER_LEITUNG]}):
             with self.subTest(daten=daten):
                 antwort = self.json_post("passkey_anlegen_optionen", daten)
 
@@ -538,7 +377,9 @@ class MitPasswort(PasskeyTests):
         self.assertNotIn("passkey_anlegen", self.client.session)
         # It is the bolt of the sign-in: that is locked from here as well.
         self.client.logout()
-        antwort = self.client.post(reverse("login"), {"username": "leitung", "password": PASSWORT})
+        antwort = self.client.post(
+            reverse("login"), {"username": "leitung", "password": PASSWORT_DER_LEITUNG}
+        )
         self.assertEqual(antwort.status_code, 429)
 
     def test_die_seite_fragt_nach_dem_passwort(self):
@@ -938,7 +779,9 @@ class EntfernenMitPasswort(PasskeyTests):
 
     def test_mit_dem_passwort_geht_er(self):
         antwort = self.client.post(
-            reverse("passkey_delete", args=[self.passkey.pk]), {"passwort": PASSWORT}, follow=True
+            reverse("passkey_delete", args=[self.passkey.pk]),
+            {"passwort": PASSWORT_DER_LEITUNG},
+            follow=True,
         )
 
         self.assertRedirects(antwort, reverse("passkey_list"))
@@ -959,10 +802,12 @@ class EntfernenMitPasswort(PasskeyTests):
             antwort = self.entfernen(passwort="daneben")
         self.assertContains(antwort, "Zu viele Fehlversuche", status_code=429)
 
-        self.assertEqual(self.entfernen(passwort=PASSWORT).status_code, 429)
+        self.assertEqual(self.entfernen(passwort=PASSWORT_DER_LEITUNG).status_code, 429)
         self.assertTrue(Passkey.objects.filter(pk=self.passkey.pk).exists())
         self.client.logout()
-        antwort = self.client.post(reverse("login"), {"username": "leitung", "password": PASSWORT})
+        antwort = self.client.post(
+            reverse("login"), {"username": "leitung", "password": PASSWORT_DER_LEITUNG}
+        )
         self.assertEqual(antwort.status_code, 429)
 
     def test_eine_bestaetigung_ersetzt_das_passwort_nicht(self):
@@ -974,7 +819,7 @@ class EntfernenMitPasswort(PasskeyTests):
         """Hashing under the administrators' lock would hold every other removal as long."""
         folge = []
         echt_passwort, echt_sperre = (
-            passkey_modul.passwort_haelt,
+            proof.passwort_haelt,
             passkey_modul.administratoren_sperren,
         )
 
@@ -987,10 +832,10 @@ class EntfernenMitPasswort(PasskeyTests):
             return echt_sperre()
 
         with (
-            mock.patch.object(passkey_modul, "passwort_haelt", side_effect=passwort),
+            mock.patch.object(proof, "passwort_haelt", side_effect=passwort),
             mock.patch.object(passkey_modul, "administratoren_sperren", side_effect=sperre),
         ):
-            self.entfernen(passwort=PASSWORT)
+            self.entfernen(passwort=PASSWORT_DER_LEITUNG)
 
         self.assertEqual(folge, ["Passwort", "Sperre"])
         self.assertFalse(Passkey.objects.exists())
@@ -1599,7 +1444,9 @@ class KurzeSitzungOhneAnmeldung(PasskeyTests):
         self.client.post(reverse("passkey_anmelden_optionen"))
         self.pruefe_kurz()
 
-        antwort = self.client.post(reverse("login"), {"username": "leitung", "password": PASSWORT})
+        antwort = self.client.post(
+            reverse("login"), {"username": "leitung", "password": PASSWORT_DER_LEITUNG}
+        )
 
         self.assertEqual(antwort.status_code, 302)
         self.assertTrue(self.angemeldet_als(self.leitung))
@@ -1736,7 +1583,9 @@ class DieSeite(PasskeyTests):
         self.registrieren(name="Laptop")
         passkey = Passkey.objects.get()
         antwort = self.client.post(
-            reverse("passkey_delete", args=[passkey.pk]), {"passwort": PASSWORT}, follow=True
+            reverse("passkey_delete", args=[passkey.pk]),
+            {"passwort": PASSWORT_DER_LEITUNG},
+            follow=True,
         )
         self.assertRedirects(antwort, reverse("passkey_list"))
         self.assertContains(antwort, "Passkey „Laptop“ ist entfernt.")

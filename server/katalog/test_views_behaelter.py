@@ -5,16 +5,17 @@ from decimal import Decimal
 from django.urls import reverse
 
 from django_project.form_fields import wahlmenge
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    einheit,
+    haus,
+    ware,
+)
 
 from .forms import RezepturartikelForm, WareForm
 from .models import (
-    Basiseinheit,
     Behaelter,
-    Dimension,
     Rezepturartikel,
-    Ware,
     Warenfamilie,
 )
 
@@ -29,8 +30,8 @@ class BehaelterPflege(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        gramm = Basiseinheit.objects.get(name="g")
-        cls.nuesse = Ware.objects.create(name="Ware N", basiseinheit=gramm, abwiegbar=True)
+        gramm = einheit("GRAMM")
+        cls.nuesse = ware("Ware N", gramm, abwiegbar=True)
         cls.mix = Rezepturartikel.objects.create(name="Mischung N", basiseinheit=gramm)
 
     def test_ohne_behaelter_heisst_auf_der_seite_wie_in_der_sprache(self):
@@ -85,14 +86,14 @@ class BehaelterPflege(AngemeldeteSeiten):
     def test_was_die_auswahl_nicht_anbietet_bleibt_zugeordnet(self):
         """Until 10/2026 changing the tare dropped it, and the way back came without container."""
         eimer = Behaelter.objects.create(name="Eimer", tara=Decimal("300"))
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        nicht_zaehlbar = Ware.objects.create(
-            name="Ware Z",
-            basiseinheit=self.nuesse.basiseinheit,
+        stueck = einheit()
+        nicht_zaehlbar = ware(
+            "Ware Z",
+            self.nuesse.basiseinheit,
             abwiegbar=True,
             warenfamilie=Warenfamilie.nicht_zaehlbar(),
         )
-        ohne_waage = Ware.objects.create(name="Ware O", basiseinheit=stueck)
+        ohne_waage = ware("Ware O", stueck)
         portion = Rezepturartikel.objects.create(name="Portion", basiseinheit=stueck)
         eimer.waren.set([self.nuesse, nicht_zaehlbar, ohne_waage])
         eimer.rezepturartikel.set([self.mix, portion])
@@ -109,7 +110,7 @@ class BehaelterPflege(AngemeldeteSeiten):
         self.assertEqual(list(eimer.rezepturartikel.all()), [portion])
 
     def test_nur_gewogene_rezepturartikel_stehen_zur_wahl(self):
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        stueck = einheit()
         Rezepturartikel.objects.create(name="Portion", basiseinheit=stueck)
         form = self.client.get(reverse("behaelter_add")).context["form"]
         self.assertEqual(list(form.fields["rezepturartikel"].queryset), [self.mix])
@@ -150,11 +151,11 @@ class BehaelterDerHaeuser(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.kino_ost = Haus.objects.create(name="Kino Ost")
-        cls.kino_sued = Haus.objects.create(name="Kino Süd")
-        gramm = Basiseinheit.objects.get(name="g")
-        cls.nuesse = Ware.objects.create(name="Ware N", basiseinheit=gramm, abwiegbar=True)
-        cls.sahne = Ware.objects.create(name="Posten S", basiseinheit=gramm, abwiegbar=True)
+        cls.kino_ost = haus("Kino Ost")
+        cls.kino_sued = haus("Kino Süd")
+        gramm = einheit("GRAMM")
+        cls.nuesse = ware("Ware N", gramm, abwiegbar=True)
+        cls.sahne = ware("Posten S", gramm, abwiegbar=True)
         cls.mix = Rezepturartikel.objects.create(name="Mischung N", basiseinheit=gramm)
         cls.flasche = Behaelter.objects.create(name="Druckflasche", tara=Decimal("120"))
         cls.sahne.behaelter.add(cls.flasche)

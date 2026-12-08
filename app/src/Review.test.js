@@ -183,12 +183,29 @@ it("stops a note at the length the server keeps", async () => {
     expect(rowOf("Artikel C").querySelector("textarea").maxLength).toBe(2000);
 });
 
+/**
+ * The × asks in the app's own dialog, in the account's language, not with
+ * the browser's question. Cancelled, the note stays.
+ */
 it("removes a note with the × after asking", async () => {
     await start();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = vi.spyOn(window, "confirm");
+    const question = () => target.querySelector('[role="dialog"]');
 
     rowOf("Ware N").querySelectorAll("button.icon")[1].click();
+    await vi.waitFor(() => expect(question()).toBeTruthy());
+    expect(question().getAttribute("aria-label")).toBe("Die Notiz zu Ware N löschen?");
+    expect(question().textContent).toContain("lag hinten");
+    findButton(question(), "Abbrechen").click();
+    await vi.waitFor(() => expect(question()).toBeNull());
+    expect(await db.queue.count()).toBe(0);
 
+    rowOf("Ware N").querySelectorAll("button.icon")[1].click();
+    await vi.waitFor(() => expect(question()).toBeTruthy());
+    findButton(question(), "Notiz löschen").click();
+
+    await vi.waitFor(() => expect(question()).toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
     await vi.waitFor(async () => {
         const [job] = await db.queue.toArray();
         expect(job).toMatchObject({ kind: "note", article: 1, payload: { notiz: "" } });
@@ -511,6 +528,27 @@ it("names the reason when the server fails while switching the lock", async () =
 
     await shows("Das ging nicht: Der Server hat nicht geantwortet.");
     expect(target.textContent).not.toContain("{reason}");
+});
+
+/** The server names its reason as a list. It stands as one sentence, not with commas. */
+it("joins the server's reasons into one sentence when switching the lock fails", async () => {
+    await start({ manager: true, locked: true });
+    globalThis.fetch = () => respond({ detail: ["Satz A.", "Satz B."] }, 400);
+
+    findButton(target, "Öffnen").click();
+
+    await shows("Satz A. Satz B.");
+});
+
+/** An expired sign-in leads to the login, as in the dialogs, instead of the server's words. */
+it("leads to the login when the sign-in no longer holds while switching the lock", async () => {
+    await start({ manager: true, locked: true });
+    globalThis.fetch = () => respond({ detail: "Token ungültig" }, 401);
+
+    findButton(target, "Öffnen").click();
+
+    await vi.waitFor(() => expect(target.querySelector("input[type=password]")).toBeTruthy());
+    expect(target.textContent).not.toContain("Token ungültig");
 });
 
 /** An inventory as the list and its detail name it, locked for the check. */

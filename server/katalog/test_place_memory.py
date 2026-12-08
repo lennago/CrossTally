@@ -14,18 +14,25 @@ import pandas as pd
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from django_project.testing import administrator
+from django_project.testing import (
+    administrator,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    ort,
+    warengruppe,
+)
 from katalog import ort_split_merge, ware_merge, ware_split, warenfamilie_split_merge
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 from katalog.services import (
     EINGESTELLT,
@@ -36,7 +43,7 @@ from katalog.services import (
     ausfuehren,
     planen,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich
 
 SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
 
@@ -52,37 +59,27 @@ class Aufbau(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
         bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
-        cls.theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        cls.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.kg = Basiseinheit.objects.get(name="kg")
+        cls.theke = ort(bereich, "Thekenfront")
+        cls.lager = ort(bereich, "Trockenlager")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.kg = einheit("KILOGRAMM")
 
     def setUp(self):
         self.familie = Warenfamilie.objects.create(name="Warenfamilie R")
-        self.ware = Ware.objects.create(
-            name="Ware N", basiseinheit=self.kg, abwiegbar=True, warenfamilie=self.familie
-        )
-        self.karton = Gebinde.objects.create(
-            ware=self.ware, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
-        self.beutel = Gebinde.objects.create(
-            ware=self.ware, name="Beutel", faktor_in_basiseinheit=Decimal("1")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Ware N",
+        self.ware = bestand.ware("Ware N", self.kg, abwiegbar=True, warenfamilie=self.familie)
+        self.karton = gebinde_anlegen(self.ware, "Karton", 5)
+        self.beutel = gebinde_anlegen(self.ware, "Beutel")
+        self.artikel = hausartikel(
+            self.haus, self.ware, "101001", warengruppe=self.gruppe, name="Ware N"
         )
         # Another article first: the restored place comes back behind it.
-        andere = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware M", basiseinheit=self.kg),
+        andere = hausartikel(
+            self.haus,
+            bestand.ware("Ware M", self.kg),
+            "101002",
             warengruppe=self.gruppe,
-            artikelnummer="101002",
             name="Ware M",
         )
         Erwartung.objects.create(ort=self.theke, artikel=andere)
@@ -155,9 +152,9 @@ class Gedaechtnis(Aufbau):
         the family went empty in the evaluation. Now it says what is missing
         and the product stays where it is.
         """
-        liter = Basiseinheit.objects.get(name="Liter")
+        liter = einheit("LITER")
         familie_l = Warenfamilie.objects.create(name="Warenfamilie L", leiteinheit=liter)
-        Ware.objects.create(name="Ware L", basiseinheit=liter, warenfamilie=familie_l)
+        bestand.ware("Ware L", liter, warenfamilie=familie_l)
         self.ware.ignorieren()
         warenfamilie_split_merge.zusammenfuehren(familie_l, self.familie, "Warenfamilie L")
         ware = Ware.objects.get(pk=self.ware.pk)
@@ -293,10 +290,8 @@ class GedaechtnisUeberZusammenfuehren(Aufbau):
 
     def test_zusammenfuehren_der_waren_fuehrt_auf_das_verschmolzene_gebinde(self):
         """Ware N goes into Ware P, whose box holds 5 too: the box of P is the remembered one."""
-        ziel = Ware.objects.create(name="Ware P", basiseinheit=self.kg, abwiegbar=True)
-        karton_p = Gebinde.objects.create(
-            ware=ziel, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
+        ziel = bestand.ware("Ware P", self.kg, abwiegbar=True)
+        karton_p = gebinde_anlegen(ziel, "Karton", 5)
         self.artikel.einstellen()
 
         ware_merge.zusammenfuehren(self.ware, ziel)
@@ -317,19 +312,9 @@ class GedaechtnisUeberZusammenfuehren(Aufbau):
         box default adds to the other's, the store brings its scale. Until
         10/2026 they were lost on the way back.
         """
-        ziel = Ware.objects.create(
-            name="Ware P", basiseinheit=self.kg, abwiegbar=True, warenfamilie=self.familie
-        )
-        karton_p = Gebinde.objects.create(
-            ware=ziel, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
-        bleibt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ziel,
-            warengruppe=self.gruppe,
-            artikelnummer="101003",
-            name="Ware P",
-        )
+        ziel = bestand.ware("Ware P", self.kg, abwiegbar=True, warenfamilie=self.familie)
+        karton_p = gebinde_anlegen(ziel, "Karton", 5)
+        bleibt = hausartikel(self.haus, ziel, "101003", warengruppe=self.gruppe, name="Ware P")
         theke = Erwartung.objects.create(ort=self.theke, artikel=bleibt)
         ErwartungGebinde.objects.create(
             erwartung=theke, gebinde=karton_p, standard_menge=Decimal("2")
@@ -396,11 +381,11 @@ class StelleInDerZaehlliste(Aufbau):
 
     def setUp(self):
         super().setUp()
-        hinten = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware O", basiseinheit=self.kg),
+        hinten = hausartikel(
+            self.haus,
+            bestand.ware("Ware O", self.kg),
+            "101003",
             warengruppe=self.gruppe,
-            artikelnummer="101003",
             name="Ware O",
         )
         Erwartung.objects.create(ort=self.theke, artikel=hinten)
@@ -432,11 +417,11 @@ class StelleInDerZaehlliste(Aufbau):
         self.artikel.einstellen()
         folge = list(Erwartung.objects.filter(ort=self.theke).values_list("pk", flat=True))
         Erwartung.neu_sortieren(self.theke.pk, folge)
-        neu = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware P", basiseinheit=self.kg),
+        neu = hausartikel(
+            self.haus,
+            bestand.ware("Ware P", self.kg),
+            "101004",
             warengruppe=self.gruppe,
-            artikelnummer="101004",
             name="Ware P",
         )
         Erwartung.objects.create(ort=self.theke, artikel=neu)
@@ -462,15 +447,15 @@ class StelleInDerZaehlliste(Aufbau):
 
     def test_ein_platz_am_aufgegangenen_ort_kommt_ans_ende_des_bleibenden(self):
         """Its position meant the storage list. In the cellar's list it means nothing."""
-        keller = Ort.objects.create(name="Keller", bereich=self.theke.bereich)
+        keller = ort(self.theke.bereich, "Keller")
         for nummer, name in (("101005", "Ware K"), ("101006", "Ware L")):
             Erwartung.objects.create(
                 ort=keller,
-                artikel=Hausartikel.objects.create(
-                    haus=self.haus,
-                    ware=Ware.objects.create(name=name, basiseinheit=self.kg),
+                artikel=hausartikel(
+                    self.haus,
+                    bestand.ware(name, self.kg),
+                    nummer,
                     warengruppe=self.gruppe,
-                    artikelnummer=nummer,
                     name=name,
                 ),
             )

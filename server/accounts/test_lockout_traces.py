@@ -92,7 +92,7 @@ class SpalteGesperrt(TestCase):
 
 
 class OhneMailImHintergrund(TestCase):
-    """Asking for a new password sends its mail from a thread of its own ('im_hintergrund').
+    """Asking for a new password sends its mail from a thread of its own ('im_eigenen_thread').
 
     That thread outlived its test. It read the accounts while the next test of
     the suite was writing them, and now and then the output showed "database
@@ -101,7 +101,7 @@ class OhneMailImHintergrund(TestCase):
 
     def setUp(self):
         super().setUp()
-        hintergrund = mock.patch("accounts.password_reset.im_hintergrund")
+        hintergrund = mock.patch("accounts.password_reset.im_eigenen_thread")
         self.hintergrund = hintergrund.start()
         self.addCleanup(hintergrund.stop)
 

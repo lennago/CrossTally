@@ -2,7 +2,6 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenVerifyView
 
-from . import passkey
 from .views import (
     InventurViewSet,
     TokenErneuernView,
@@ -13,6 +12,7 @@ from .views import (
     differenz_von_hand,
     email_aendern,
     ich,
+    passkey,
     passwort_aendern,
     pruefliste_zeile,
     sperre,

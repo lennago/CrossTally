@@ -71,13 +71,9 @@ def pruefliste_zeile(request, version=None, pk=None, hausartikel=None):
     eingabe = VermerkSerializer(data=request.data)
     eingabe.is_valid(raise_exception=True)
     daten = eingabe.validated_data
-    if "soll_statt_ist" in daten:
-        if not request.user.is_staff:
-            raise PermissionDenied(_("Ob das Soll zählt, entscheidet eine Führungskraft."))
-        if daten["soll_statt_ist"] and (
-            inventur.differenz_von_hand or artikel_id not in inventur.wirksame_sollbestaende()
-        ):
-            raise ValidationError({"detail": [_("Ohne Sollbestand gibt es nichts zu übernehmen.")]})
+    # Whether there is a target to take over the service asks under the lock.
+    if "soll_statt_ist" in daten and not request.user.is_staff:
+        raise PermissionDenied(_("Ob das Soll zählt, entscheidet eine Führungskraft."))
     kontext = {"von_hand": inventur.differenz_von_hand}
 
     def zeile_jetzt():

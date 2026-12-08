@@ -1,6 +1,6 @@
 """Deleting a location or an area in the administration while the app creates a row there.
 
-A new row of the app locks its location ('api.serializers.counting.ort_sperren'). The
+A new row of the app locks its location ('api.locks.ort_sperren'). The
 administration locks the location, or the locations of an area, before
 PROTECT looks ('django_project.deletion.VerwaltungSperrtZuerst'), as the
 website's delete pages do: the delete page, the action "Delete selected" and
@@ -20,19 +20,19 @@ from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ORT_WEG
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen
-from katalog.test_admin_delete import (
-    Nebeneinander,
+from django_project.testing import (
+    STICHTAG,
+    LoeschenNebeneinander,
+    MitLager,
+    abfragen_waehrend,
     alle_loeschen,
     geschuetzt,
+    inventur_anlegen,
     loeschseite,
+    ort,
     zuerst_gesperrt,
 )
 from organisation.models import Bereich, Haus, Ort
-
-from .test_delete_race import MitLager
 
 
 def formular(client, eltern: Haus | Bereich, kinder, loeschen: set[int]):
@@ -88,7 +88,7 @@ class ErstGesperrt(MitLager, TestCase):
         """'FOR UPDATE': the location is deleted."""
         for name, wie in (("Seite", loeschseite), ("Aktion", alle_loeschen)):
             with self.subTest(name):
-                vitrine = Ort.objects.create(name=f"Vitrine {name}", bereich=self.lager)
+                vitrine = ort(self.lager, f"Vitrine {name}")
                 antwort, abfragen = self.loeschen(lambda: wie(self.verwaltung, vitrine))
 
                 self.assertEqual(antwort.status_code, HTTPStatus.FOUND)
@@ -100,7 +100,7 @@ class ErstGesperrt(MitLager, TestCase):
         for name, wie in (("Seite", loeschseite), ("Aktion", alle_loeschen)):
             with self.subTest(name):
                 keller = Bereich.objects.create(name=f"Keller {name}", haus=self.haus)
-                Ort.objects.create(name="Regal", bereich=keller)
+                ort(keller, "Regal")
                 antwort, abfragen = self.loeschen(lambda: wie(self.verwaltung, keller))
 
                 self.assertEqual(antwort.status_code, HTTPStatus.FOUND)
@@ -164,7 +164,7 @@ class ErstGesperrt(MitLager, TestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(MitLager, Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(MitLager, LoeschenNebeneinander, APITransactionTestCase):
     """A new row in the cold room and the administration deleting it or its area, both orders.
 
     Runs in the CI, which tests against PostgreSQL.

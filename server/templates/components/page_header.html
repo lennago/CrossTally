@@ -1,0 +1,35 @@
+{# The header bar of every page, filled by '{% kopfleiste %}' ('django_project/page_header.py'). #}
+{# No other template writes one. Title and buttons stay in reach when scrolling ('site.css').     #}
+{#                                                                                                #}
+{#   liste:     title and count side by side, the buttons on the right, little space below,      #}
+{#              because the filter card follows                                                   #}
+{#   satz:      title with a line below it, the buttons on the right, aligned at the top          #}
+{#   schlicht:  only the title                                                                    #}
+{# 'kopf-knoepfe' marks the buttons: they wrap and stay on the right when they slip below.       #}
+{% if art == "liste" %}
+<div class="kopfleiste bg-body d-flex flex-wrap gap-2 justify-content-between align-items-center mb-{{ abstand|default:1 }} py-2">
+    <div class="d-flex align-items-center gap-3">
+        {{ titel }}
+    </div>
+    {% if knoepfe %}
+    <div class="kopf-knoepfe d-flex flex-wrap gap-2">
+        {{ knoepfe }}
+    </div>
+    {% endif %}
+</div>
+{% elif art == "satz" %}
+<div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-{{ abstand|default:3 }}">
+    <div{% if kuerzbar %} class="kopf-titel"{% endif %}>
+        {{ titel }}
+    </div>
+    {% if knoepfe %}
+    <div class="kopf-knoepfe d-flex flex-wrap gap-2">
+        {{ knoepfe }}
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="kopfleiste bg-body py-2 mb-{{ abstand|default:1 }}">
+    {{ titel }}
+</div>
+{% endif %}

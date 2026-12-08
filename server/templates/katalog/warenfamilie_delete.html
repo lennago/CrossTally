@@ -3,10 +3,6 @@
 
 {% block art %}{% translate "Warenfamilie löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'warenfamilie_list' %}">{% translate "Warenfamilien" %}</a></li>
-{% endblock pfad %}
-
 {% block folgen %}
 {% if familie.unterfamilien.exists %}
 <p class="small text-body-secondary">

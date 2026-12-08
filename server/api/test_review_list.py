@@ -11,34 +11,15 @@ from unittest import mock
 
 from django.db.models.sql.compiler import SQLCompiler
 
-from django_project.testing import fuehrungskraft, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    PruefGrundlagen,
+    adresse,
+    inventur_anlegen,
+)
 from inventur.models import Inventur, Inventurstatus, Sollbestand
 
-from .tests import STICHTAG, ApiGrundlagen, adresse
 from .views import review as pruefliste
-
-
-class PruefGrundlagen(ApiGrundlagen):
-    def zeilen(self) -> dict[int, dict]:
-        rsp = self.client.get(adresse("inventur-pruefliste", self.inventur.pk))
-        self.assertEqual(rsp.status_code, 200, rsp.data)
-        return {zeile["hausartikel"]: zeile for zeile in rsp.data["zeilen"]}
-
-    def aendern(self, hausartikel, **daten):
-        return self.client.patch(
-            adresse("pruefliste_zeile", self.inventur.pk, hausartikel.pk), daten, format="json"
-        )
-
-    def umschalten(self, an: bool):
-        return self.client.post(
-            adresse("differenz_von_hand_api", self.inventur.pk), {"an": an}, format="json"
-        )
-
-    def leitung(self):
-        """A manager who counts here too. Only assigned ones see the inventory in the app."""
-        leitung = fuehrungskraft()
-        self.inventur.zaehlende.add(leitung)
-        return leitung
 
 
 class Lesen(PruefGrundlagen):
@@ -501,7 +482,7 @@ class SperreOhneAeusserenJoin(PruefGrundlagen):
     """The write locks the remark's row. PostgreSQL refuses that on an outer join.
 
     The same trap as with the weighings on 2026-10-12: SQLite locks nothing,
-    so the lock query itself is looked at here ('api/tests.py').
+    so the lock query itself is looked at here ('api/test_counting.py').
     """
 
     def test_notiz_und_differenz_sperren_ohne_aeusseren_join(self):

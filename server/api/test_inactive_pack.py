@@ -14,12 +14,12 @@ from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock
 
+from django_project.testing import ApiGrundlagen, adresse
 from inventur.models import Zaehlposition
 from katalog.models import Gebinde
 
 from .serializers import GEBINDE_WEG
 from .serializers import counting as counting_serializers
-from .tests import ApiGrundlagen, adresse
 
 
 class InaktivesGebinde(ApiGrundlagen):

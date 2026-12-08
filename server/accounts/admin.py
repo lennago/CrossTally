@@ -17,16 +17,17 @@ from django_project.labels import Beschriftung
 from django_project.mail import mail_moeglich
 from django_project.roles import (
     administratoren_sperren,
-    bleibt_administrator,
     ist_letzter_administrator,
     letzter_administrator_geht,
+    nimmt_den_letzten_weg,
+    passwort_abschalten_nimmt_den_letzten_weg,
 )
 
+from .account_update import KontoWeg, LetzterAdministratorBleibt, konto_speichern
 from .email_change import (
     BESTAETIGUNG_NICHT_GESENDET,
     BESTAETIGUNG_UNTERWEGS,
     bestaetigung_senden,
-    sofort,
 )
 from .forms import (
     KONTO_GELOESCHT,
@@ -36,20 +37,17 @@ from .forms import (
     CustomUserAdminChangeForm,
     CustomUserCreationForm,
 )
-from .invitation import einladung_senden, einladungen_entwerten
+from .invitation import einladung_senden
 from .lockout import spuren_loeschen
-from .models import Adresswechsel, Anmeldeversuch, CustomUser, Fehlversuch, Passkey
+from .models import Anmeldeversuch, CustomUser, Fehlversuch, Passkey
 from .notification import (
-    Kontostand,
     aenderung_melden,
     loeschung_melden,
-    passkey_melden,
     passwort_melden,
     warnen_wenn_nicht_gesendet,
 )
-from .passkey import nimmt_den_letzten_weg
+from .passkey import passkeys_entfernen
 from .password_forms import PasswortSetzenForm
-from .sign_out import ueberall_abmelden
 
 if TYPE_CHECKING:
     # Exists only in the stubs, hence behind the guard.
@@ -82,27 +80,6 @@ HAUS_FIELDSET: tuple[Beschriftung, _FieldOpts] = (_("Häuser"), {"fields": ("hae
 VORHER = "_kontostand_vorher"
 #: Where 'save_model' leaves an address that waits for the person's confirmation.
 NEUE_ADRESSE = "_neue_adresse"
-
-
-class LetzterAdministratorBleibt(Exception):
-    """Raised by the saving step: the change takes the last administrator.
-
-    It reaches the view through Django's transaction, so the whole change
-    goes back ('CustomUserAdmin.changeform_view').
-    """
-
-
-class KontoWeg(Exception):
-    """Raised by the saving step: the account was deleted while its form was checked.
-
-    Like 'LetzterAdministratorBleibt' it reaches the view through Django's
-    transaction, and nothing of the change is written. Carries the name the
-    page showed.
-    """
-
-    def __init__(self, name: str):
-        super().__init__(name)
-        self.name = name
 
 
 @admin.register(CustomUser)
@@ -200,20 +177,9 @@ class CustomUserAdmin(UserAdmin):
     def save_model(self, request, obj, form, change):
         """The same form as on the site, so the same mail when the password stays empty.
 
-        On a change the stored state is noted first, because the form has
-        already written its values into 'obj'. 'save_related' tells the person.
-        Written are the columns the form changed ('geaenderte_spalten'), as on
-        the site ('UserUpdateView'): saved whole, the row as the request read
-        it undid a new password, a deactivation or a sign-in that came in
-        between, and an account deleted meanwhile came back (until 10/2026).
-        Read under the account's lock, after the administrators'.
-
-        Whether the change takes the last administrator is asked once more
-        here, under the lock of the administrators, in the transaction Django
-        saves in ('letzter_administrator_geht'). The form asked before and
-        without a lock. Switched off, the account is signed out everywhere,
-        and without a password its invitation links die, as on the site
-        ('UserUpdateView').
+        A change is saved as on the site ('konto_speichern'), in the
+        transaction Django saves in. The stored state before it goes to
+        'save_related', which tells the person once the houses are saved too.
         """
         if not change:
             super().save_model(request, obj, form, change)
@@ -228,36 +194,16 @@ class CustomUserAdmin(UserAdmin):
             transaction.on_commit(lambda: self._einladung_senden(request, obj))
 
     def _aenderung_speichern(self, obj: CustomUser, form) -> None:
-        """The change of an account: its columns, the address waiting, and signing out."""
+        """The change of an account, as on the site ('konto_speichern').
+
+        A refusal reaches 'changeform_view' through Django's transaction, so
+        the whole change goes back.
+        """
         assert isinstance(form, CustomUserAdminChangeForm)
-        if not bleibt_administrator(obj) and letzter_administrator_geht(
-            CustomUser.objects.filter(pk=obj.pk)
-        ):
-            raise LetzterAdministratorBleibt
-        gespeichert = form.gesperrt_gelesen()
-        if gespeichert is None:
-            raise KontoWeg(form.angezeigter_name)
-        vorher = Kontostand.aus_der_datenbank(gespeichert)
-        setattr(form, VORHER, vorher)
-        spalten = form.geaenderte_spalten()
-        # A new address waits for the person's confirmation, as on the site
-        # ('UserUpdateView'): the column stays as it is, and the mail with
-        # the link goes out after the commit. One written at once takes a
-        # waiting one back.
-        if "email" in spalten and obj.email != vorher.email and not sofort(gespeichert):
-            setattr(form, NEUE_ADRESSE, obj.email)
-            spalten.remove("email")
-            obj.email = vorher.email
-        try:
-            with transaction.atomic():
-                obj.save(update_fields=spalten)
-        except CustomUser.NotUpdated as fehler:
-            raise KontoWeg(form.angezeigter_name) from fehler
-        if "email" in spalten:
-            Adresswechsel.zuruecknehmen(obj)
-        if vorher.is_active and "is_active" in spalten and not obj.is_active:
-            ueberall_abmelden(obj)
-            einladungen_entwerten(gespeichert)
+        ergebnis = konto_speichern(form, obj)
+        setattr(form, VORHER, ergebnis.vorher)
+        if ergebnis.neue_adresse:
+            setattr(form, NEUE_ADRESSE, ergebnis.neue_adresse)
 
     def _bestaetigung_senden(self, request, obj: CustomUser, neu: str) -> None:
         gesendet = bestaetigung_senden(obj, neu, request, von=request.user)
@@ -286,8 +232,17 @@ class CustomUserAdmin(UserAdmin):
             )
 
     def save_related(self, request, form, formsets, change):
-        """Only once the sites are saved too does the mail see the whole change."""
-        super().save_related(request, form, formsets, change)
+        """Only once the houses are saved too does the mail see the whole change.
+
+        A change sets the relations as the person ticked and unticked them
+        ('beziehungen_angleichen'), not to the sent list, as on the site.
+        """
+        if change and isinstance(form, CustomUserAdminChangeForm):
+            form.beziehungen_angleichen()
+            for formset in formsets:
+                self.save_formset(request, form, formset, change=change)
+        else:
+            super().save_related(request, form, formsets, change)
         vorher = getattr(form, VORHER, None)
         if vorher is not None:
             konto = form.instance
@@ -305,8 +260,7 @@ class CustomUserAdmin(UserAdmin):
         administrator who can sign in, without a passkey, that would lock the
         administration for good, and nobody could set a new one (until 10/2026
         it went through). Asked and written under the same lock as removing a
-        passkey ('nimmt_den_letzten_weg'): until 10/2026 an administrator
-        without any way in still counted here as a second one.
+        passkey ('passwort_abschalten_nimmt_den_letzten_weg').
         """
         abschalten = request.method == "POST" and request.POST.get("usable_password") == "false"
         with transaction.atomic():
@@ -316,8 +270,7 @@ class CustomUserAdmin(UserAdmin):
             if (
                 abschalten
                 and konto_vorher is not None
-                and ist_letzter_administrator(konto_vorher)
-                and not konto_vorher.passkeys.exists()
+                and passwort_abschalten_nimmt_den_letzten_weg(konto_vorher)
             ):
                 self.message_user(request, LETZTER_ADMINISTRATOR_BEHAELT_PASSWORT, messages.ERROR)
                 return HttpResponseRedirect(
@@ -456,43 +409,21 @@ class PasskeyAdmin(admin.ModelAdmin):
             return gewaehlte_loeschen(self, request, queryset)
 
     def delete_model(self, request, obj):
-        """Withdrawn here, the person learns of it: someone else did it."""
-        super().delete_model(request, obj)
-        self.abmelden_und_melden(request, [obj])
+        """Withdrawn here, the person learns of it: someone else did it ('passkeys_entfernen').
+
+        Only the administration's own session stays, should the key be its own.
+        Asked before under the same lock ('delete_view').
+        """
+        self.entfernen(request, [obj])
 
     def delete_queryset(self, request, queryset):
-        passkeys = list(queryset.select_related("benutzer"))
-        super().delete_queryset(request, queryset)
-        self.abmelden_und_melden(request, passkeys)
+        self.entfernen(request, list(queryset.select_related("benutzer")))
 
     @staticmethod
-    def abmelden_und_melden(request, passkeys) -> None:
-        """Whoever signed in with the keys is signed out everywhere ('sign_out.py').
-
-        Only the administration's own session stays, should the keys be its own.
-        The accounts by number, in the order 'alle_abmelden' locks them too.
-        The mails go out once the removal is committed ('melden').
-        """
-        konten = {passkey.benutzer for passkey in passkeys}
-        for konto in sorted(konten, key=lambda konto: konto.pk):
-            ueberall_abmelden(konto, ausser=request.session.session_key)
-        transaction.on_commit(lambda: PasskeyAdmin.melden(request, passkeys))
-
-    @staticmethod
-    def melden(request, passkeys) -> None:
-        """One mail per removed key, sent after the commit.
-
-        Sent inside, the transaction held the rows of every administrator
-        ('administratoren_sperren'). A mail server that did not answer kept
-        every renewal and sign-in of an administrator waiting, ten seconds per
-        key. With six keys the request ran past the worker's minute and rolled
-        back, after the mails had gone out (until 10/2026). The commit comes
-        before the response, so a warning still reaches the next page.
-        """
-        for passkey in passkeys:
-            konto = passkey.benutzer
-            gesendet = passkey_melden(konto, passkey.name, angelegt=False, von=request.user)
-            warnen_wenn_nicht_gesendet(request, konto, gesendet)
+    def entfernen(request, passkeys) -> None:
+        passkeys_entfernen(
+            passkeys, ausser=request.session.session_key, von=request.user, request=request
+        )
 
 
 @admin.register(Anmeldeversuch)

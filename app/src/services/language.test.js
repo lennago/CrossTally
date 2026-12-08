@@ -12,8 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TEXTS } from "../texts.js";
 import { apply, choose, fromAccount, language, submitPending, t } from "./language.svelte.js";
-import { db, remember, remembered } from "./storage.js";
-import { responds } from "../test_support.js";
+import { remember, remembered } from "./storage.js";
+import { clearStorage, responds } from "../test_support.js";
 
 /** All source files in which 't(...)' can occur. */
 function sources(folder = "src") {
@@ -134,7 +134,7 @@ describe("texts.js", () => {
 describe("the choice on the account", () => {
     beforeEach(async () => {
         localStorage.clear();
-        await db.state.clear();
+        await clearStorage();
         await remember("access_token", "a");
         apply("de");
     });

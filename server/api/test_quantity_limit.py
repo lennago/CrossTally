@@ -1,6 +1,6 @@
 """The app hears while counting what no result holds, for portions and weighings too.
 
-The count in packs was refused at input already ('tests.WasNichtGeht').
+The count in packs was refused at input already ('test_counting.WasNichtGeht').
 Portions and weighings went in and stopped the closing (until 10/2026). Now
 every path that writes them answers 400 with the sentence on the field the
 person typed, and the app lists the job as not accepted with that reason.
@@ -9,9 +9,8 @@ person typed, and the app lists the job as not accepted with that reason.
 from decimal import Decimal
 from http import HTTPStatus
 
+from django_project.testing import ApiGrundlagen, adresse
 from inventur.models import Wiegung, Zaehlposition
-
-from .tests import ApiGrundlagen, adresse
 
 #: Ten million portions of 140 g each ('ApiGrundlagen.portion').
 PORTIONEN_ZU_VIEL = (

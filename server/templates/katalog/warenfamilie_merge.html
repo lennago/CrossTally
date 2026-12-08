@@ -1,10 +1,6 @@
 {% extends "components/merge_page.html" %}
 {% load i18n %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'warenfamilie_list' %}">{% translate "Warenfamilien" %}</a></li>
-{% endblock pfad %}
-
 {% block ueberschrift %}{% blocktranslate with name=familie.anzeigename %}Eine Familie in {{ name }} aufgehen lassen{% endblocktranslate %}{% endblock ueberschrift %}
 
 {% block einleitung %}

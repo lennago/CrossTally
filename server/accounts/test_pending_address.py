@@ -26,15 +26,20 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Adresswechsel, CustomUser, Passkey
-from api.tests import adresse
 from django_project import backup
-from django_project.testing import administrator
+from django_project.testing import (
+    PASSWORT,
+    administrator,
+    adresse,
+    formular,
+    konto_anlegen,
+    link_aus,
+    verwaltungsformular,
+)
 
 from . import email_change
 from .email_change import SALZ
 from .invitation import einladungslink
-from .test_email_change import link_aus
-from .test_notification import PASSWORT, formular, konto_anlegen, verwaltungsformular
 
 NEU = "nele@example.org"
 NOCH_NEUER = "nele.neu@example.org"

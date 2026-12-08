@@ -7,15 +7,19 @@ along to wherever its 'formaction' points.
 """
 
 import re
-from decimal import Decimal
 
 from django.urls import reverse
 from django.utils.html import escape
 
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    ware,
+)
 
-from .models import Basiseinheit, Dimension, Gebinde, Inventurart, Ware
+from .models import Inventurart
 
 #: Short enough for every name field (100 characters).
 MARKUP = '<button formaction="/x/" class="btn btn-primary">Speichern</button>'
@@ -32,8 +36,8 @@ class GespeicherteNamenImHilfetext(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = haus("Kino Nord")
+        cls.stueck = einheit()
 
     def test_die_erste_inventurart_beim_anlegen_eines_hausartikels(self):
         """The create form names the type a new product goes into."""
@@ -49,14 +53,10 @@ class GespeicherteNamenImHilfetext(AngemeldeteSeiten):
 
     def test_der_name_eines_gebindes_beim_zusammenfuehren(self):
         """Same name, another quantity: the preview says which pack carries the name already."""
-        ziel = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
-        quelle = Ware.objects.create(name="Ware N alt", basiseinheit=self.stueck)
-        Gebinde.objects.create(
-            ware=ziel, name=MARKUP, faktor_in_basiseinheit=Decimal("6"), sortierung=1
-        )
-        umbenennen = Gebinde.objects.create(
-            ware=quelle, name=MARKUP, faktor_in_basiseinheit=Decimal("12"), sortierung=1
-        )
+        ziel = ware("Ware N", self.stueck)
+        quelle = ware("Ware N alt", self.stueck)
+        gebinde_anlegen(ziel, MARKUP, 6, sortierung=1)
+        umbenennen = gebinde_anlegen(quelle, MARKUP, 12, sortierung=1)
 
         antwort = self.client.post(reverse("ware_merge", args=[ziel.pk]), {"quelle": quelle.pk})
 

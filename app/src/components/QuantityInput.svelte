@@ -21,7 +21,14 @@
         subtractQuantities,
     } from "../services/numbers.js";
 
-    let { quantity = $bindable(), expected, pack, onenter, onremove, label } = $props();
+    let {
+        quantity = $bindable(),
+        expected,
+        pack = null,
+        onenter,
+        onremove = null,
+        label,
+    } = $props();
 
     let row = $state(null);
 

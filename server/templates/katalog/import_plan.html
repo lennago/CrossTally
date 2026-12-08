@@ -1,27 +1,18 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate with name=haus.name %}Importplan {{ name }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ haus.get_absolute_url }}">{{ haus.name }}</a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="{% url 'hausartikel_import' haus.pk %}">{% translate "Import" %}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Prüfen" %}</li>
-        </ol>
-    </nav>
+    {% translate "Prüfen" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Was angelegt würde" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% translate "Bis hierher ist" %} <strong>{% translate "nichts" %}</strong>
     {% blocktranslate with name=haus.name %}gespeichert. Hier steht nur, was eine Entscheidung braucht. Was {{ name }} schon genau so führt, fehlt. Artikelnummer, Bezeichnung, Warengruppe und Einheit stehen fest, sie kommen aus der Datei. Fehlende Warengruppen entstehen von selbst.{% endblocktranslate %}
@@ -118,7 +109,7 @@
                                     {{ zeile.ware.errors }}
                                     {# Only needed if nothing existing is chosen above.     #}
                                     <div class="mt-1"
-                                        data-neu-wenn-leer="{{ zeile.ware.id_for_label }}">
+                                        data-zeigen-wenn-nicht="{{ zeile.ware.id_for_label }}">
                                         {{ zeile.neuer_ware }}
                                         {{ zeile.neuer_ware.errors }}
                                     </div>
@@ -204,7 +195,6 @@
 {% endblock content %}
 
 {% block extra_scripts %}
-{% include "components/script.html" with name="or_new" %}
 {% translate "1 {haus} = wie viele {ware}?" as umrechnung %}
 {% include "components/script.html" with name="import_plan" wert=umrechnung %}
 {% endblock extra_scripts %}

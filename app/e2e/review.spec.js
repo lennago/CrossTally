@@ -51,7 +51,7 @@ test("Refresh values marks what changed, visibly also in the table", async ({ pa
     await button.click();
     await expect(page.locator("span[data-geaendert]")).toContainText("1");
 
-    const marked = page.locator(`[data-wert="ist-${row.artikel_id}"]`);
+    const marked = page.locator(`[data-pruefwert="ist-${row.artikel_id}"]`);
     await expect(marked).toHaveClass(/wert-neu/);
     // Compared against the same mark outside a table: there it always showed.
     const [inTable, reference] = await marked.evaluate((element) => {

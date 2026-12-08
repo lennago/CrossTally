@@ -83,8 +83,9 @@ body:not(:has(.navbar)) {
 /* The button row on the right in the page header may wrap, because on the
    phone it otherwise stuck out up to 500 pixels beyond the edge, and the
    whole page could be pushed sideways. If it slips into a line of its own,
-   it stays right. */
-.d-flex.justify-content-between > .d-flex.flex-wrap:last-child {
+   it stays right. Marked by the component ('components/page_header.html'),
+   so cards and table cells with the same Bootstrap classes stay as they are. */
+.kopfleiste > .kopf-knoepfe {
   margin-left: auto;
   justify-content: flex-end;
 }
@@ -101,8 +102,9 @@ body:not(:has(.navbar)) {
    way back should be visible far down in a long list too. Their height is
    fixed so a header bar can attach itself below. The background reaches
    beyond the page edge, otherwise the content would show through left and
-   right next to it. */
-main nav[aria-label="breadcrumb"] {
+   right next to it. Found by its class: the label is translated, and until
+   12/2026 only the English one matched here. */
+main nav.pfadleiste {
   position: sticky;
   top: calc(var(--band-hoehe) + var(--nav-hoehe));
   z-index: 4;
@@ -116,11 +118,11 @@ main nav[aria-label="breadcrumb"] {
     0.75rem 0 0 var(--bs-body-bg);
 }
 
-main nav[aria-label="breadcrumb"] .breadcrumb {
+main nav.pfadleiste .breadcrumb {
   margin-bottom: 0;
 }
 
-main:has(nav[aria-label="breadcrumb"]) .kopfleiste {
+main:has(nav.pfadleiste) .kopfleiste {
   top: calc(var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe));
 }
 
@@ -427,10 +429,10 @@ details > summary {
   color: var(--bs-warning-text-emphasis);
 }
 
-/* A sum is no finding but an overview. It carries the same colour, only
-   quieter, otherwise the product family's header would outshine the rows below. */
-/* Quiet without opacity: with it a colour that passes in both themes falls
-   under 4.5:1 (as 'opacity-50' did until 09/2026). */
+/* A sum is no finding but an overview. It keeps its colour and drops the
+   bold weight, otherwise the product family's header would outshine the
+   rows below. Quiet without opacity: with it a colour that passes in both
+   themes falls under 4.5:1 (as 'opacity-50' did until 09/2026). */
 .differenz-leise {
   font-weight: normal;
 }
@@ -532,12 +534,10 @@ details > summary {
 }
 
 /* ---------------------------------------------------------------------------
-   Two columns between which rows migrate by click: splitting locations and
-   product families ('split.js'), choosing products of a family ('warenfamilie_form.js').
+   Indented levels: the tree of product families in a multi-select of the
+   filter and in the family list.
    --------------------------------------------------------------------------- */
 
-/* An entry is a row, not a box. The box sits invisibly in it: a click on
-   the row hits the label and switches it, the keyboard still reaches it. */
 /* An entry below another one in a multi-select (product families): one
    step in per level, so the tree is visible in the menu. */
 .wahl-ebene-1 {
@@ -578,6 +578,13 @@ details > summary {
   content: "└ ";
 }
 
+/* ---------------------------------------------------------------------------
+   Two columns between which rows migrate by click: splitting locations and
+   product families ('split.js'), choosing products of a family ('warenfamilie_form.js').
+   --------------------------------------------------------------------------- */
+
+/* An entry is a row, not a box. The box sits invisibly in it: a click on
+   the row hits the label and switches it, the keyboard still reaches it. */
 .wahlzeile {
   display: flex;
   align-items: center;
@@ -641,10 +648,6 @@ details > summary {
   color: var(--bs-secondary-color);
   font-size: 1.125rem;
   line-height: 1;
-}
-
-[data-warenliste="gewaehlt"] .wahlzeile .ms-auto {
-  margin-left: auto;
 }
 
 /* Widths and heights as classes instead of a 'style' attribute. The

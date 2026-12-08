@@ -6,18 +6,23 @@ into the count list and added in the app. Until 10/2026 the page said
 selection tab of the count list offered the item.
 """
 
+from decimal import Decimal
+
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    haus,
+    hausartikel,
+    ort,
+)
 from katalog.models import (
-    Basiseinheit,
-    Hausartikel,
+    Behaelter,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 # The badges, not the words: the help text names every case too.
 FEHLT = '<span class="badge bg-body-secondary text-body border">Komponente fehlt</span>'
@@ -28,19 +33,11 @@ class ZutatInaktiv(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Foyer", haus=cls.haus)
-        )
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        ware = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        cls.zutat = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Ware N",
-        )
+        cls.haus = haus("Kino Nord")
+        cls.ort = ort(cls.haus, "Theke", "Foyer")
+        stueck = einheit()
+        ware = bestand.ware("Ware N", stueck)
+        cls.zutat = hausartikel(cls.haus, ware, "101001", name="Ware N")
         cls.portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=stueck)
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.portion, ware=ware, menge_in_basiseinheit=1
@@ -71,3 +68,24 @@ class ZutatInaktiv(AngemeldeteSeiten):
 
         self.assertContains(antwort, FEHLT)
         self.assertNotContains(antwort, "Hinzufügen")
+
+
+class BehaelterWieInDerApp(AngemeldeteSeiten):
+    """The card "Behälter" lists what the app offers when weighing.
+
+    Until 12/2026 it listed only the assigned containers, and a bowl of a
+    house that the app offers was missing.
+    """
+
+    def test_die_schuessel_eines_hauses_steht_dabei(self):
+        gramm = einheit("GRAMM")
+        portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=gramm)
+        eimer = Behaelter.objects.create(name="Eimer E", tara=Decimal("400"))
+        portion.behaelter.set([eimer])
+        schuessel = Behaelter.objects.create(name="Schüssel S", tara=Decimal("250"))
+        schuessel.haeuser.set([haus("Kino Nord")])
+
+        antwort = self.client.get(reverse("rezepturartikel_detail", args=[portion.pk]))
+
+        self.assertContains(antwort, "Eimer E")
+        self.assertContains(antwort, "Schüssel S")

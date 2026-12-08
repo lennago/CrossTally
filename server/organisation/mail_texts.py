@@ -136,8 +136,9 @@ PFLICHT: dict[str, tuple[str, ...]] = {
     Mailart.EMAIL_BESTAETIGEN: ("link",),
 }
 
-#: The languages there are shipped texts for. Any other account reads German.
-SPRACHEN = ("de", "en")
+#: The languages there are shipped texts for: those of the application. The first, German, is
+#: the source language, and any other account reads it.
+SPRACHEN = tuple(kuerzel for kuerzel, _name in settings.LANGUAGES)
 
 
 def sprache_von(sprache: str) -> str:

@@ -38,14 +38,15 @@
  * since. The page's own saves are no news to it: their answer brings the new
  * state ('X-Bemerkungsstand'), and closing waits for a save on its way.
  *
- * Enter moves on to the same field of the next row, Shift+Enter in a note
- * breaks the line. Notes, ticks and differences written elsewhere come in
- * by themselves, into every row nobody is working in here (see below).
+ * Enter moving on to the next row lives in 'notes_keys.js'. Notes, ticks
+ * and differences written elsewhere come in by themselves, into every row
+ * nobody is working in here (see below).
  *
  * If the session has expired, the text stays in its field and the state
  * says so, also when a filter or "Refresh values" hears it first
- * ('notizenAbgemeldet'). Signed in anew in another tab, "Save notes" here
- * sends it: the CSRF token comes from the cookie at sending time ('marke').
+ * ('beiAbmeldung' in 'shared.js'). Signed in anew in another tab, "Save
+ * notes" here sends it: the CSRF token comes from the cookie at sending time
+ * ('marke').
  * Reloading instead would lead to the sign-in and take the text along.
  */
 (function () {
@@ -100,7 +101,7 @@
 
   // Saves these rows, after the save on its way if there is one. Back comes
   // a promise that holds until nothing waits any more: whoever replaces
-  // the list waits for it ('notizenSichern').
+  // the list waits for it ('vorDemErsetzen' in 'shared.js').
   function sichern(nummern) {
     for (const pk of nummern) wartend.add(pk);
     if (!lauf) {
@@ -297,7 +298,7 @@
   // Whoever swaps the list has to know beforehand that nothing is open
   // any more, otherwise the freshly rendered row would come back with
   // the old text and overwrite what was just typed. The filter script
-  // calls this before it fetches the list.
+  // asks before it fetches the list ('vorDemErsetzen' in 'shared.js').
   // Here too row by row: a note field alone would take the tick away.
   function offeneNummern() {
     return [...new Set([...offen.keys()].map(nummer))];
@@ -307,55 +308,22 @@
     return offeneNummern().flatMap(zeilenfelder);
   }
 
-  window.notizenSichern = () => sichern(offeneNummern());
+  // The saves go out whatever they answer: the list comes anew afterwards.
+  window.vorDemErsetzen(async () => {
+    await sichern(offeneNummern());
+    return true;
+  });
 
   // A script that hears the session has expired asks here before it leaves
-  // the page ('live_filter.js', 'refresh.js'). With open notes the page
+  // the page ('beiAbmeldung' in 'shared.js'). With open notes the page
   // stays, and their state says so: signed in anew in another tab, "Save
   // notes" sends them. Until 10/2026 the script led to the sign-in, and the
   // notes were gone. Without open notes there is nothing to lose.
-  window.notizenAbgemeldet = () => {
+  window.beiAbmeldung(() => {
     if (!offen.size) return false;
     melden(TEXT.abgemeldet, "text-danger");
     return true;
-  };
-
-  // Enter goes on to the same field of the next row: whoever carries the
-  // differences over from the inventory management system types down the
-  // list. Leaving the field saves it ('focusout'). Shift+Enter in a note is
-  // a new line. Without this, Enter in the difference sent the whole form,
-  // and in a note it only broke the line.
-  formular.addEventListener("keydown", (ereignis) => {
-    const feldHier = ereignis.target;
-    if (ereignis.key !== "Enter" || ereignis.isComposing) return;
-    if (ereignis.ctrlKey || ereignis.metaKey || ereignis.altKey) return;
-    if (!istGetippt(feldHier)) return;
-    if (ereignis.shiftKey && NOTIZ.test(feldHier.name)) return;
-    ereignis.preventDefault();
-    const weiter = naechstesFeld(feldHier);
-    if (!weiter) {
-      feldHier.blur();
-      return;
-    }
-    weiter.focus();
-    if (weiter instanceof HTMLTextAreaElement) {
-      weiter.setSelectionRange(weiter.value.length, weiter.value.length);
-    } else {
-      weiter.select();
-    }
   });
-
-  // The next field of the same kind that can be seen. A group folded shut
-  // is skipped: its fields are there but cannot take the cursor.
-  function naechstesFeld(feldHier) {
-    const muster = NOTIZ.test(feldHier.name) ? NOTIZ : DIFFERENZ;
-    const reihe = [...formular.elements].filter(
-      (element) =>
-        element === feldHier ||
-        (muster.test(element.name || "") && element.getClientRects().length),
-    );
-    return reihe[reihe.indexOf(feldHier) + 1] ?? null;
-  }
 
   // Notes, ticks and differences of others come in by themselves. The
   // numbers do not: they wait for "Refresh values". Two people carrying the
@@ -388,17 +356,15 @@
   });
 
   async function abgleichen() {
-    let antwort;
+    let seite;
     try {
-      antwort = await window.imHintergrund(window.location.href);
+      ({ seite } = await window.seiteHolen(window.location.href));
     } catch (fehler) {
-      return; // No network: the next look tries again.
+      // No network: the next look tries again. An expired session is said
+      // by "Refresh values" and the notes' state.
+      return;
     }
-    // An expired session is said by "Refresh values" and the notes' state.
-    if (!antwort.ok) return;
-    const frisch = new DOMParser()
-      .parseFromString(await antwort.text(), "text/html")
-      .querySelector("form[data-pruefliste]");
+    const frisch = seite.querySelector("form[data-pruefliste]");
     // A save of this page went out meanwhile. Its answer brings the state,
     // and the next look starts from there.
     if (!frisch || lauf) return;

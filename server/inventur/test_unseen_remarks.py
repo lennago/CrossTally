@@ -13,26 +13,27 @@ from http import HTTPStatus
 from unittest import mock
 from urllib.parse import urlencode
 
-from django.contrib.messages import get_messages
 from django.urls import reverse
 
+from django_project.testing import STICHTAG, DifferenzVonHand, LaufSeiten, meldungen
+
 from .closing import NEUE_BEMERKUNGEN, Entscheidungen, NeueBemerkungen, abschliessen
-from .models import Inventur, Inventurnotiz, Inventurstatus, Zaehlposition
+from .models import Inventur, Inventurnotiz, Inventurstatus, Sollbestand, Zaehlposition
 from .services import bemerkungsstand, notizen_speichern, vermerk_aendern, zaehlstand
-from .test_manual_difference import DifferenzVonHand
-from .test_run import LaufSeiten
-from .test_views import STICHTAG
 from .views.review import BEMERKUNGSSTAND_KOPF
-
-
-def meldungen(antwort) -> list[str]:
-    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
 
 
 class WasDerStandSieht(DifferenzVonHand):
     def setUp(self):
         super().setUp()
         self.inv = self.inventur()
+
+    def mit_soll(self) -> None:
+        """The tick "Target counts" needs a target, and none while the difference is typed in."""
+        self.inv.differenz_von_hand_setzen(False)
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
 
     def geaendert(self, schritt, *, mit_notizen: bool = True) -> bool:
         vorher = bemerkungsstand(self.inv, mit_notizen=mit_notizen)
@@ -46,6 +47,7 @@ class WasDerStandSieht(DifferenzVonHand):
         )
 
     def test_der_haken_fuer_das_soll(self):
+        self.mit_soll()
         self.assertTrue(
             self.geaendert(lambda: vermerk_aendern(self.inv, self.artikel.pk, soll_statt_ist=True))
         )
@@ -70,6 +72,7 @@ class WasDerStandSieht(DifferenzVonHand):
 
     def test_ohne_notizen_sieht_er_den_text_nicht(self):
         """The run shows no notes, and a note alone does not stop it."""
+        self.mit_soll()
         ohne = bemerkungsstand(self.inv, mit_notizen=False)
         self.assertEqual((ohne[0], bemerkungsstand(self.inv)[0]), ("z", "n"))
         self.assertFalse(
@@ -261,6 +264,10 @@ class DieKlaerung(DifferenzVonHand):
         self.klaerung = reverse("inventur_abschluss", args=[self.inv.pk])
 
     def test_traegt_den_stand_und_vergleicht_ihn(self):
+        self.inv.differenz_von_hand_setzen(False)
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
         seite = self.client.get(self.pruefliste)
         stand, gesehen = seite.context["zaehlstand"], seite.context["bemerkungsstand"]
 
@@ -315,6 +322,7 @@ class ImLauf(LaufSeiten):
 
     def test_ein_haken_seit_dem_laden_schliesst_nichts_ab(self):
         ost, _sued = self.zwei_gezaehlte()
+        Sollbestand.objects.create(inventur=ost, hausartikel=self.artikel, menge_basiseinheit=50)
         gesehen = self.gesehen()
         vermerk_aendern(ost, self.artikel.pk, soll_statt_ist=True)
 

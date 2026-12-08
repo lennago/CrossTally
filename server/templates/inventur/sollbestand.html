@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load mengen %}
 
 {# What the expected stock file left open, and what it lacks. Every answer     #}
@@ -25,19 +26,12 @@
 {% block content %}
 <div class="container-fluid py-4 max-breite-80">
 
-    <nav aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ inventur.get_absolute_url }}">{{ inventur }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Sollbestand" %}</li>
-        </ol>
-    </nav>
+    {% translate "Sollbestand" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% translate "Sollbestand klären" %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary mb-3">
     <span data-ersetzen="anzahl_soll">{% blocktranslate with name=inventur.haus.name %}{{ anzahl_soll }} Artikel haben ihr Soll. Die Datei der Warenwirtschaft sagt aber auch, was es in {{ name }} noch gibt, und was nicht mehr. Was hier steht, passt nicht zusammen. Jede Zeile hat ihren eigenen Knopf.{% endblocktranslate %}</span>
 <strong>{% translate "Ohne Antwort bleibt alles, wie es ist." %}</strong>

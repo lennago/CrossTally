@@ -15,7 +15,6 @@
   const bereich = document.querySelector("[data-liste]");
   if (!formular || !bereich || !window.fetch || !window.DOMParser) return;
 
-  const zerleger = new DOMParser();
   // "Apply" now has nothing to do, because the filter is already applied.
   for (const knopf of formular.querySelectorAll("[data-anwenden]"))
     knopf.hidden = true;
@@ -25,7 +24,6 @@
   const WARTEN = 250;
   let uhr = null;
   let laufende = null;
-  let schleierUhr = null;
 
   function ziel() {
     // Empty fields do not belong in the address. They only make it long.
@@ -55,75 +53,46 @@
     return window.location.pathname + (abfrage ? `?${abfrage}` : "");
   }
 
-  // One veil at a time: a new search takes over the one before. Until
-  // 10/2026 the timer of an overtaken search went on running. 150 ms after
-  // it the list turned grey and stayed so until the next search.
-  function schleierAn() {
-    clearTimeout(schleierUhr);
-    schleierUhr = setTimeout(() => bereich.classList.add("opacity-50"), 150);
-  }
-
-  function schleierAus() {
-    clearTimeout(schleierUhr);
-    bereich.classList.remove("opacity-50");
-  }
-
   async function anwenden() {
-    // On this page unsaved notes can be open. They have to go out before
-    // the list comes anew and overwrites them.
-    if (window.notizenSichern) await window.notizenSichern();
+    // Open input on this page (unsaved notes, a row button on its way) has
+    // to go out before the list comes anew and overwrites it ('shared.js').
+    // The filter fetches anyway: its address is another than the one their
+    // answers bring.
+    await window.ersetzenAbwarten();
 
     const adresse = ziel();
     if (laufende) laufende.abort();
     const diese = new AbortController();
     laufende = diese;
-    schleierAn();
+    // An overtaken search takes its veil along ('shared.js'). Until 10/2026
+    // its timer went on running, and the list turned grey and stayed so.
+    const schleierAus = window.schleier(bereich);
     try {
-      const antwort = await window.imHintergrund(adresse, {
+      const { seite: frisch } = await window.seiteHolen(adresse, {
         signal: diese.signal,
       });
-      // The session has expired ('StaffOnlyMiddleware'). With open notes
-      // the page stays, and their state says so ('notes.js'). Otherwise the
-      // ordinary way below leads to the sign-in, and that page says why
-      // ('login_notice.js').
-      if (antwort.status === 401) {
-        if (window.notizenAbgemeldet?.()) return;
-        sessionStorage.setItem("abgemeldet", "1");
-      }
-      if (!antwort.ok) throw new Error(antwort.status);
-      const frisch = zerleger.parseFromString(
-        await antwort.text(),
-        "text/html",
-      );
-
       const neu = frisch.querySelector("[data-liste]");
       if (!neu) throw new Error("Listenbereich fehlt");
       bereich.innerHTML = neu.innerHTML;
-
-      // Hit count and the like outside the list.
-      for (const stelle of document.querySelectorAll("[data-ersetzen]")) {
-        const ersatz = frisch.querySelector(
-          `[data-ersetzen="${stelle.dataset.ersetzen}"]`,
-        );
-        if (ersatz) stelle.innerHTML = ersatz.innerHTML;
-      }
 
       // Carry the address along so reloading, bookmarking and passing on
       // hit the filtered state.
       window.history.replaceState(null, "", adresse);
 
-      // The list came fresh from the server. Whoever computes with its
-      // numbers (the check view, 'refresh.js') learns of it and gets the whole response.
-      document.dispatchEvent(
-        new CustomEvent("liste:ersetzt", { detail: frisch }),
-      );
+      // Hit count and the like outside the list, then the news with the
+      // whole response for whoever computes with the numbers ('refresh.js').
+      window.ersetzen(frisch);
     } catch (fehler) {
-      // An aborted run is the normal case while typing. Only real errors
-      // lead back to the ordinary way.
-      if (fehler.name !== "AbortError") formular.submit();
+      // An aborted run is the normal case while typing. The session has
+      // expired ('StaffOnlyMiddleware'): with open notes the page stays, and
+      // their state says so ('notes.js'). Otherwise the ordinary way leads
+      // to the sign-in, and that page says why ('login_notice.js'). So do
+      // other errors.
+      if (fehler.name === "AbortError") return;
+      if (fehler.status === 401 && !window.abgemeldetGehen()) return;
+      formular.submit();
     } finally {
-      // Overtaken by a newer search: the veil belongs to that one now.
-      if (laufende === diese) schleierAus();
+      schleierAus();
     }
   }
 

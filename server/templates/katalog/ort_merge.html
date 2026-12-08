@@ -1,16 +1,6 @@
 {% extends "components/merge_page.html" %}
 {% load i18n %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-<li class="breadcrumb-item">
-    <a href="{{ ort.haus.get_absolute_url }}">{{ ort.haus.name }}</a>
-</li>
-<li class="breadcrumb-item">
-    <a href="{{ ort.bereich.get_absolute_url }}">{{ ort.bereich.name }}</a>
-</li>
-{% endblock pfad %}
-
 {% block ueberschrift %}{% blocktranslate with name=ort.name %}Einen Ort in {{ name }} aufgehen lassen{% endblocktranslate %}{% endblock ueberschrift %}
 
 {% block einleitung %}

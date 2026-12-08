@@ -21,26 +21,10 @@ from django.urls import reverse
 
 from accounts.models import CustomUser, Sprache
 from api.serializers import IchSerializer
-from django_project.testing import AngemeldeteSeiten, administrator, stylesheet
+from django_project.testing import AngemeldeteSeiten, administrator, betreiber, stylesheet
 from django_project.textformat import als_html
 from organisation.models import Erscheinungsbild
 from organisation.privacy_text import mitgelieferter_datenschutztext
-
-
-def betreiber(**felder) -> Erscheinungsbild:
-    """An own, active version with what the business entered.
-
-    The default cannot be changed. The way is that of the administration:
-    copy, change, choose.
-    """
-    fassung = Erscheinungsbild.objects.filter(name="Eigenes").first()
-    if fassung is None:
-        fassung = Erscheinungsbild.standard().kopie("Eigenes")
-    for name, wert in felder.items():
-        setattr(fassung, name, wert)
-    fassung.save()
-    fassung.aktivieren()
-    return fassung
 
 
 class Seitenfuss(AngemeldeteSeiten):

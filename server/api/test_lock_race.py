@@ -4,7 +4,7 @@ Locking waits for what is being counted at that moment: it locks the
 inventory and then every row by number, as the closing does
 ('Inventur.sperre_setzen', 'zum_abschluss_sperren'). A quantity or a
 weighing locks only its row and asks the inventory's state once more under
-it ('serializers.counting.gesperrte_zeile'). Until 10/2026 the lock touched
+it ('api.locks.gesperrte_zeile'). Until 10/2026 the lock touched
 only the inventory, which those writes never lock: a count checked a moment
 before "Lock" landed after it, with 200 or 201.
 
@@ -19,14 +19,18 @@ from unittest import mock, skipUnless
 
 from django.db import connection
 
+from django_project.testing import (
+    ApiGrundlagen,
+    MitZaehlung,
+    Nebeneinander,
+    abfragen_waehrend,
+    adresse,
+    erste_abfrage,
+)
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
-from inventur.test_merge_race import Nebeneinander, erste_abfrage
 from katalog.models import Artikel
-from katalog.test_ignore_race import MitZaehlung
 
 from .serializers import counting
-from .test_merge_split_race import abfragen_waehrend
-from .tests import ApiGrundlagen, adresse
 
 
 class ErstDieZeilen(ApiGrundlagen):
@@ -67,6 +71,29 @@ class ErstDieZeilen(ApiGrundlagen):
         self.assertEqual(abfragen[zeilen][3], ("pk",))
         self.inventur.refresh_from_db()
         self.assertTrue(self.inventur.gesperrt)
+
+    def test_entfernen_sperrt_nur_die_zeile_wie_eine_menge(self):
+        """Removing a row or a weighing locks the row, then writes. The inventory stays unlocked.
+
+        The row exists, and the closing and "Lock" lock every row before
+        they read. Only a row that does not exist yet needs the inventory.
+        """
+        self.anmelden()
+        faelle = {
+            "Zeile": lambda: self.client.delete(adresse("zaehlposition-detail", self.position.pk)),
+            "Wiegung": lambda: self.client.delete(adresse("wiegung-detail", self.wiegung.pk)),
+        }
+        for name, entfernen in faelle.items():
+            with self.subTest(name):
+                abfragen = abfragen_waehrend(entfernen)
+
+                zeile = erste_abfrage(abfragen, Zaehlposition, gesperrt=True)
+                geschrieben = erste_abfrage(abfragen, Zaehlposition, beginnt="UPDATE")
+                self.assertLess(zeile, geschrieben)
+                self.assertFalse(
+                    any(art is Inventur and sperre for art, sperre, *_rest in abfragen),
+                    "die Inventur gesperrt",
+                )
 
     def test_jeder_schreibweg_hinter_der_sperre_wartet(self):
         """409 with 'gesperrt', and nothing written: the app keeps the job until it opens."""

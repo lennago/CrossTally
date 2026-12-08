@@ -11,7 +11,7 @@
 <div data-geltung-frage>
 <div class="d-flex flex-wrap gap-3 small mt-1">
     <span class="text-body-secondary">{% translate "gilt für" %}</span>
-    {% with name="geltung_"|add:eintrag.schluessel %}
+    {% with name=FELDER.geltung|add:eintrag.schluessel %}
     <label class="form-check mb-0">
         <input class="form-check-input" type="radio" name="{{ name }}" value="{{ NUR_DIESER }}"
             {% if eintrag.geltung == NUR_DIESER %}checked{% endif %}>

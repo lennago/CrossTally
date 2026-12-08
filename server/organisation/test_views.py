@@ -8,18 +8,22 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse
 
 from accounts.models import CustomUser
-from django_project.testing import AngemeldeteSeiten, bereich, jahresinventur, monatsinventur
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bereich,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    jahresinventur,
+    monatsinventur,
+    ware,
+)
 from katalog.models import (
-    Basiseinheit,
-    Dimension,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Inventurart,
     Rezepturartikel,
-    Ware,
-    Warengruppe,
 )
 
 from .models import Bereich, Haus, Ort
@@ -45,7 +49,7 @@ class ZugriffsschutzTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
 
     def test_anonym_wird_zum_login_geschickt(self):
         antwort = self.client.get(reverse("haus_list"))
@@ -64,25 +68,23 @@ def hausartikel(haus, nummer="000001", name="Artikel B", warengruppe=None) -> Ha
     The identity hangs on the product, the house on the house article.
     For the tests here both are extras.
     """
-    return Hausartikel.objects.create(
-        haus=haus,
+    return bestand.hausartikel(
+        haus,
+        ware(name),
+        nummer,
         name=name,
-        artikelnummer=nummer,
-        ware=Ware.objects.create(
-            name=name, basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        ),
-        warengruppe=warengruppe or Warengruppe.objects.get_or_create(name="Warengruppe G")[0],
+        warengruppe=warengruppe or bestand.warengruppe(),
     )
 
 
 class HausViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = bestand.haus("Kino Nord")
         cls.vorne = bereich(cls.haus, "Theke")
         cls.hinten = bereich(cls.haus, "Lager")
-        cls.theke = Ort.objects.create(name="Theke A", bereich=cls.vorne)
-        cls.lager = Ort.objects.create(name="Lager", bereich=cls.hinten)
+        cls.theke = bestand.ort(cls.vorne, "Theke A")
+        cls.lager = bestand.ort(cls.hinten, "Lager")
 
         for nummer, name in (("000001", "Artikel B"), ("000002", "Artikel C")):
             artikel = hausartikel(cls.haus, nummer=nummer, name=name)
@@ -162,7 +164,7 @@ class HausViewTests(TestCase):
         self.assertEqual(self.haus.name, "Kino Mitte")
 
     def test_leeres_haus_loeschen(self):
-        leer = Haus.objects.create(name="Kino Süd")
+        leer = bestand.haus("Kino Süd")
         antwort = self.client.post(reverse("haus_delete", args=[leer.pk]))
         self.assertRedirects(antwort, reverse("haus_list"))
         self.assertFalse(Haus.objects.filter(pk=leer.pk).exists())
@@ -180,8 +182,8 @@ class TemplateSmokeTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(name="Theke A", bereich=bereich(cls.haus))
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ort = bestand.ort(cls.haus, "Theke A")
         cls.artikel = hausartikel(cls.haus)
         cls.erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.artikel)
 
@@ -208,8 +210,8 @@ class TemplateSmokeTests(TestCase):
 class OrtViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(name="Theke A", bereich=bereich(cls.haus))
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ort = bestand.ort(cls.haus, "Theke A")
         cls.artikel = hausartikel(cls.haus)
 
     def setUp(self):
@@ -234,12 +236,7 @@ class OrtViewTests(TestCase):
         """It gets no row in new inventories, as the counting list shows too."""
         erwartung = Erwartung.objects.create(ort=self.ort, artikel=self.artikel)
         for name, menge, aktiv in (("Kasten", "20", True), ("Kiste", "12", False)):
-            gebinde = Gebinde.objects.create(
-                ware=self.artikel.ware,
-                name=name,
-                faktor_in_basiseinheit=Decimal(menge),
-                aktiv=aktiv,
-            )
+            gebinde = gebinde_anlegen(self.artikel.ware, name, Decimal(menge), aktiv=aktiv)
             ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=gebinde)
         antwort = self.client.get(self.ort.get_absolute_url())
         self.assertEqual(antwort.content.decode().count("· inaktiv"), 1)
@@ -283,14 +280,14 @@ class RezepturartikelErwartungTests(TestCase):
     """Recipe articles may be expected at a location just like house articles."""
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Nord")
-        self.ort = Ort.objects.create(name="Theke A", bereich=bereich(self.haus))
+        self.haus = bestand.haus("Kino Nord")
+        self.ort = bestand.ort(self.haus, "Theke A")
         self.client.force_login(fuehrungskraft())
 
     def test_detail_markiert_rezepturartikel(self):
         rezepturartikel = Rezepturartikel.objects.create(
             name="Portion N",
-            basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK),
+            basiseinheit=einheit(),
         )
         Erwartung.objects.create(ort=self.ort, artikel=rezepturartikel)
         antwort = self.client.get(self.ort.get_absolute_url())
@@ -302,7 +299,7 @@ class HausMitarbeitendeTests(TestCase):
     """Counters are assigned on the house. Managers count everywhere."""
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Nord")
+        self.haus = bestand.haus("Kino Nord")
         self.chefin = fuehrungskraft()
         self.zaehlerin = fuehrungskraft(
             username="zoe",
@@ -390,42 +387,30 @@ class HaeuserlisteZahlen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
+        cls.haus = bestand.haus("Kino Ost")
+        gruppe = bestand.warengruppe("Warengruppe G")
+        stueck = einheit()
 
         def ware(name):
-            return Ware.objects.create(name=name, basiseinheit=stueck)
+            return bestand.ware(name, stueck)
 
-        cls.monatlich = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware("Artikel C"),
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
+        cls.monatlich = bestand.hausartikel(
+            cls.haus, ware("Artikel C"), "101001", warengruppe=gruppe, name="Artikel C"
         )
-        Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware("Ware D"),
+        bestand.hausartikel(
+            cls.haus,
+            ware("Ware D"),
+            "101002",
             warengruppe=gruppe,
-            artikelnummer="101002",
             name="Ware D",
             inventurart=jahresinventur(),
         )
-        inaktiv = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware("Alte Ware"),
-            warengruppe=gruppe,
-            artikelnummer="101003",
-            name="Alte Ware",
+        inaktiv = bestand.hausartikel(
+            cls.haus, ware("Alte Ware"), "101003", warengruppe=gruppe, name="Alte Ware"
         )
         inaktiv.deaktivieren()
-        eingestellt = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware("Ausgelistet"),
-            warengruppe=gruppe,
-            artikelnummer="101004",
-            name="Ausgelistet",
+        eingestellt = bestand.hausartikel(
+            cls.haus, ware("Ausgelistet"), "101004", warengruppe=gruppe, name="Ausgelistet"
         )
         eingestellt.einstellen()
 
@@ -473,9 +458,9 @@ class AuswahlDerBereicheFragtNichtJeBereich(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        cls.haus = bestand.haus("Kino Ost")
         cls.theke = Bereich.objects.create(name="Theke", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Thekenfront", bereich=cls.theke)
+        cls.ort = bestand.ort(cls.theke, "Thekenfront")
 
     def abfragen(self, adresse: str) -> int:
         with CaptureQueriesContext(connection) as erfasst:
@@ -487,7 +472,7 @@ class AuswahlDerBereicheFragtNichtJeBereich(AngemeldeteSeiten):
         start = Bereich.objects.filter(haus=self.haus).count()
         for i in range(start, start + anzahl):
             Bereich.objects.create(name=f"Lager {i}", haus=self.haus)
-            Ort.objects.create(name=f"Regal {i}", bereich=self.theke)
+            bestand.ort(self.theke, f"Regal {i}")
 
     def test_seiten_und_verwaltung(self):
         adressen = {

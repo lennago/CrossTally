@@ -8,10 +8,8 @@ when checking begins.
 from decimal import Decimal
 from http import HTTPStatus
 
+from django_project.testing import PruefGrundlagen, adresse
 from inventur.models import Wiegung, Zaehlposition
-
-from .test_review_list import PruefGrundlagen
-from .tests import adresse
 
 
 class Gesperrt(PruefGrundlagen):

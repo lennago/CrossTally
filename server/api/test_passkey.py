@@ -21,66 +21,35 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
 from accounts import passkey as website_passkey
-from accounts import sign_out
+from accounts import proof, sign_out
 from accounts.models import CustomUser, Passkey
-from accounts.passkey import bestaetigung_signiert, user_handle
-from accounts.test_passkey import (
+from accounts.passkey import user_handle
+from accounts.proof import bestaetigung_signiert
+from api.models import Passkeyfrage
+from api.views import passkey as passkey_ansichten
+from django_project.testing import (
     BESTAETIGUNG_ABGELAUFEN,
     BESTAETIGUNG_FEHLT,
     ICLOUD,
     KEIN_PASSKEY,
+    KENNUNGEN_AUSSERHALB,
     NICHT_BESTAETIGT,
     ZWEI_MINUTEN,
     Authenticator,
-    KennungAusDemAlphabet,
+    adresse,
+    ausgegeben,
     bestaetigt,
+    entfernen,
+    erneuern,
+    geraet,
     hinterlegen,
     spaeter,
 )
-from accounts.test_token_bounds import ausgegeben
-from api import passkey as api_passkey
-from api.models import Passkeyfrage
-from api.serializers import account as konto_serializer
 
 from .passkey import SALZ
-from .tests import adresse
 
 #: What a refused question of the app says, whichever it was.
 ABGELAUFEN = "Die Anfrage ist abgelaufen. Bitte noch einmal versuchen."
-
-
-def entfernen(app: APIClient, pk: int, refresh: object, **beweis):
-    """Removes a key as the app does it: the device's own refresh token goes along.
-
-    And what adding asks: the password, or without one the confirmation ('beweis_fuer').
-    """
-    koerper = {"refresh": refresh} | beweis
-    return app.delete(adresse("passkey_loeschen_api", pk), koerper, format="json")
-
-
-def beweis_fuer(konto: CustomUser, passwort: str | None = None) -> dict:
-    """The password of the account, or without one a confirmation with a key just now."""
-    if konto.has_usable_password():
-        return {"passwort": passwort}
-    return {"bestaetigung": bestaetigung_signiert(konto)}
-
-
-def geraet(konto: CustomUser) -> tuple[APIClient, str]:
-    """A device signed in to the app: a client with its access token, and its refresh token."""
-    erneuerung = RefreshToken.for_user(konto)
-    app = APIClient()
-    app.credentials(HTTP_AUTHORIZATION=f"Bearer {erneuerung.access_token}")
-    return app, str(erneuerung)
-
-
-def in_der_app_entfernen(konto: CustomUser, pk: int, passwort: str | None = None):
-    """Removes a key from a device of the account signed in to the app."""
-    app, refresh = geraet(konto)
-    return entfernen(app, pk, refresh, **beweis_fuer(konto, passwort))
-
-
-def erneuern(refresh: str) -> int:
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh}).status_code
 
 
 class PasskeyApi(APITestCase):
@@ -291,7 +260,9 @@ class PasskeyApi(APITestCase):
         eigenes = self.als(self.zoe)
         self.registrieren(name="Handy")
         passkey = Passkey.objects.get(benutzer=self.zoe)
-        entfernen(self.client, passkey.pk, eigenes, passwort="x")
+        # After the commit, as every mail that is written under a lock.
+        with self.captureOnCommitCallbacks(execute=True):
+            entfernen(self.client, passkey.pk, eigenes, passwort="x")
         self.assertEqual([nachricht.to for nachricht in mail.outbox], [["zoe@example.com"]] * 2)
         self.assertIn("Neuer Passkey", mail.outbox[0].subject)
         self.assertIn("„Handy“", mail.outbox[1].body)
@@ -449,7 +420,7 @@ class PasskeyApi(APITestCase):
         The body is written by hand: DRF's renderer would refuse to encode it.
         """
         self.client.raise_request_exception = False
-        for kennung in KennungAusDemAlphabet.FAELLE:
+        for kennung in KENNUNGEN_AUSSERHALB:
             with self.subTest(kennung=repr(kennung)):
                 schritt = self.client.post(adresse("passkey_anmelden_optionen_api")).data
                 credential = self.geraet.anmeldung(
@@ -1115,8 +1086,8 @@ class EntfernenMitPasswort(APITestCase):
         """Hashing under the administrators' lock would hold every other removal as long."""
         folge = []
         echt_passwort, echt_sperre = (
-            konto_serializer.passwort_haelt,
-            api_passkey.administratoren_sperren,
+            proof.passwort_haelt,
+            passkey_ansichten.administratoren_sperren,
         )
 
         def passwort(*args):
@@ -1128,8 +1099,8 @@ class EntfernenMitPasswort(APITestCase):
             return echt_sperre()
 
         with (
-            mock.patch.object(konto_serializer, "passwort_haelt", side_effect=passwort),
-            mock.patch.object(api_passkey, "administratoren_sperren", side_effect=sperre),
+            mock.patch.object(proof, "passwort_haelt", side_effect=passwort),
+            mock.patch.object(passkey_ansichten, "administratoren_sperren", side_effect=sperre),
         ):
             self.assertEqual(self.entfernen(passwort="x").status_code, 204)
 

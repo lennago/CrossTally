@@ -9,21 +9,20 @@
  * Include before 'live_filter.js': that intercepts the submit.
  */
 (function () {
-  // The words on the button stand translated on the button itself ('data-text-*').
+  // The words on the button stand translated on the button itself
+  // ('data-text-egal', '-muss', '-nicht'). Without them it stays empty: a
+  // word of the script's own would be German on an English interface.
   const ZUSTAENDE = [
-    { wert: "", text: "egal", klasse: "btn-outline-secondary" },
-    { wert: "mit", text: "muss", klasse: "btn-success" },
-    { wert: "ohne", text: "nicht", klasse: "btn-danger" },
+    { wert: "", text: "textEgal", klasse: "btn-outline-secondary" },
+    { wert: "mit", text: "textMuss", klasse: "btn-success" },
+    { wert: "ohne", text: "textNicht", klasse: "btn-danger" },
   ];
 
   function zeigen(knopf) {
     const feld = knopf.previousElementSibling;
     const zustand =
       ZUSTAENDE.find((z) => z.wert === feld.value) || ZUSTAENDE[0];
-    knopf.textContent =
-      knopf.dataset[
-        "text" + zustand.text[0].toUpperCase() + zustand.text.slice(1)
-      ] ?? zustand.text;
+    knopf.textContent = knopf.dataset[zustand.text] ?? "";
     for (const z of ZUSTAENDE) knopf.classList.toggle(z.klasse, z === zustand);
   }
 
@@ -63,10 +62,10 @@
         zeigen(knopf);
       });
     }
-    for (const knopf of wahl.querySelectorAll("[data-alle]")) {
+    for (const knopf of wahl.querySelectorAll("[data-alle-filter]")) {
       knopf.addEventListener("click", () => {
         for (const haken of wahl.querySelectorAll("input[type=checkbox]")) {
-          haken.checked = knopf.dataset.alle === "1";
+          haken.checked = knopf.dataset.alleFilter === "1";
         }
         pruefen();
       });

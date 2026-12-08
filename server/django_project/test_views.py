@@ -5,12 +5,26 @@ what applies to all: the return accepts no foreign targets, and a
 'ValidationError' becomes a message instead of an error page.
 """
 
+from http import HTTPStatus
+from unittest import mock
+
 from django.contrib import messages
 from django.contrib.messages import get_messages
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.core.exceptions import ValidationError
 from django.test import RequestFactory, SimpleTestCase
+from django.urls import URLPattern, URLResolver, get_resolver, reverse
+
+from django_project.testing import (
+    STICHTAG,
+    AngemeldeteSeiten,
+    bestand,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+)
+from katalog.models import Erwartung
 
 from .views import Zeilenaktion, zurueck_zu
 
@@ -75,3 +89,50 @@ class Knopfdruck(SimpleTestCase):
         self.assertEqual(antwort.status_code, 302)
         self.assertEqual(antwort["Location"], "/liste/")
         self.assertEqual(meldungen, ["Geht nicht.", "Und das auch nicht."])
+
+
+def zeilenaktionen(resolver: URLResolver | None = None):
+    """Every row button of the project along with its URL name, found through the resolver."""
+    for muster in (resolver or get_resolver()).url_patterns:
+        if isinstance(muster, URLResolver):
+            yield from zeilenaktionen(muster)
+        elif isinstance(muster, URLPattern):
+            klasse = getattr(muster.callback, "view_class", None)
+            if klasse is not None and issubclass(klasse, Zeilenaktion):
+                yield muster.name, klasse
+
+
+class JedeZeilenaktionBleibtAufDerSeite(AngemeldeteSeiten):
+    """No row button follows a foreign 'weiter', on every view and not just the ones tested.
+
+    Through the resolver, as 'test_deletion' finds the delete views: a button
+    added tomorrow is included by itself. What the button does is held still,
+    only where it goes is looked at.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        haus = bestand.haus("Kino Nord")
+        ort = bestand.ort(haus, "Theke")
+        ware = bestand.ware("Artikel A")
+        gebinde_anlegen(ware, "Kasten", 20)
+        artikel = hausartikel(haus, ware)
+        Erwartung.objects.create(ort=ort, artikel=artikel)
+        inventur_anlegen(haus, stichtag=STICHTAG)
+
+    def test_kein_fremdes_ziel(self):
+        ansichten = dict(zeilenaktionen())
+        self.assertGreaterEqual(len(ansichten), 10, "Der Resolver findet die Zeilenknöpfe nicht.")
+        for name, klasse in ansichten.items():
+            view = klasse()
+            view.request = RequestFactory().post("/")
+            view.kwargs = {}
+            satz = view.get_queryset().first()
+            with self.subTest(ansicht=name), mock.patch.object(klasse, "ausfuehren"):
+                self.assertIsNotNone(satz, "ohne Satz prüft der Test nichts")
+                assert satz is not None
+                for ziel in ("https://example.com/phish", "//example.com/phish"):
+                    antwort = self.client.post(reverse(name, args=[satz.pk]), {"weiter": ziel})
+                    self.assertEqual(antwort.status_code, HTTPStatus.FOUND)
+                    self.assertNotIn("example.com", antwort["Location"])

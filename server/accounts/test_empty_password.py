@@ -14,9 +14,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import CustomUser, Passkey
-from accounts.test_passkey import BESTAETIGUNG_FEHLT
-from api.tests import adresse
 from django_project.roles import mit_passwort
+from django_project.testing import BESTAETIGUNG_FEHLT, adresse
 
 
 class LeeresPasswort(TestCase):

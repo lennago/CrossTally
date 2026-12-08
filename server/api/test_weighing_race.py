@@ -10,7 +10,7 @@ once more under the row's lock whether the row still weighs and offers its
 container. A merge of the product locks the row first. Until 10/2026 the
 bowl checked before the merge landed after it, on a row that no longer
 weighed. Forced here with two connections. What another device does in
-between is done by hand in 'tests.BerichtigteWiegungUnterDerSperre' and
+between is done by hand in 'test_counting.BerichtigteWiegungUnterDerSperre' and
 'test_row_lock_checks', on SQLite as well.
 """
 
@@ -20,14 +20,18 @@ from unittest import skipUnless
 
 from django.db import connection
 
+from django_project.testing import (
+    ZUSAMMENFUEHREN_HAELT,
+    MitZaehlung,
+    Nebeneinander,
+    adresse,
+    ware,
+)
 from inventur.models import Wiegung, Zaehlposition
-from inventur.test_merge_race import ZUSAMMENFUEHREN_HAELT, Nebeneinander
-from katalog.models import Basiseinheit, Ware
-from katalog.test_ignore_race import MitZaehlung
+from katalog.models import Ware
 from katalog.ware_merge import zusammenfuehren
 
 from .serializers import counting
-from .tests import adresse
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
@@ -81,9 +85,7 @@ class WiegenWaehrendDesZusammenfuehrens(MitZaehlung, Nebeneinander):
         self.zaehlung_anlegen()
 
     def zusammenfuehren_in(self, **ziel):
-        ziel = Ware.objects.create(
-            name="Ware N neu", basiseinheit=Basiseinheit.objects.get(name="g"), **ziel
-        )
+        ziel = ware("Ware N neu", "GRAMM", **ziel)
         return lambda: zusammenfuehren(
             Ware.objects.get(pk=self.lose.pk), Ware.objects.get(pk=ziel.pk)
         )

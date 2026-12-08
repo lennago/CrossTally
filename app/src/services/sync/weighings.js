@@ -6,9 +6,9 @@
  */
 
 import { get, guarded, remove, send } from "../api.js";
+import { uuid } from "../ids.js";
 import { asPlainData, currentMark, db } from "../storage.js";
 import { refreshPosition, serverNumber } from "./positions.js";
-import { submit } from "./queue.js";
 
 /**
  * The weighings of a row as they stand in the storage **now**.
@@ -28,8 +28,7 @@ export async function createWeighing(
     position,
     grossGrams,
     containerId,
-    immediately = true,
-    taken = currentMark(),
+    { taken = currentMark() } = {},
 ) {
     // The id is assigned by the device: if the same job arrives once more
     // after a dead spot, the server recognises the weighing by it instead
@@ -54,27 +53,6 @@ export async function createWeighing(
             payload: { brutto_gramm: grossGrams, behaelter: containerId, kennung: ownKey },
         });
     });
-    if (immediately) await submit(taken);
-}
-
-/**
- * 'randomUUID' only exists in a secure context. Without it the id is built
- * by hand, in the same shape: the server accepts nothing but a UUID and
- * would reject every weighing.
- */
-export function uuid() {
-    if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    return [
-        hex.slice(0, 8),
-        hex.slice(8, 12),
-        hex.slice(12, 16),
-        hex.slice(16, 20),
-        hex.slice(20),
-    ].join("-");
 }
 
 /**
@@ -100,8 +78,7 @@ export async function changeWeighing(
     weighing,
     grossGrams,
     containerId,
-    immediately = true,
-    taken = currentMark(),
+    { taken = currentMark() } = {},
 ) {
     const same = sameWeighing(weighing);
     const payload = { brutto_gramm: grossGrams, behaelter: containerId };
@@ -135,17 +112,12 @@ export async function changeWeighing(
             payload,
         });
     });
-    if (immediately) await submit(taken);
 }
 
-export async function removeWeighing(
-    position,
-    weighing,
-    immediately = true,
-    taken = currentMark(),
-) {
+/** A bowl weighed by mistake. Returns whether a job waits to go out. */
+export async function removeWeighing(position, weighing, { taken = currentMark() } = {}) {
     const same = sameWeighing(weighing);
-    const queued = await guarded(taken, async () => {
+    return await guarded(taken, async () => {
         const current = await currentWeighings(position);
         await db.positions.update(position.id, {
             wiegungen: asPlainData(current.filter((entry) => !same(entry))),
@@ -171,7 +143,6 @@ export async function removeWeighing(
         });
         return true;
     });
-    if (queued && immediately) await submit(taken);
 }
 
 // --------------------------------------------------------------------------

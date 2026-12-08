@@ -13,10 +13,17 @@ from decimal import Decimal
 import pandas as pd
 from django.test import TestCase
 
-from organisation.models import Haus
+from django_project.testing import (
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    ware,
+    warengruppe,
+)
 
 from .forms import BaseImportFormSet, ImportFormSet
-from .models import Artikelstatus, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import Artikelstatus, Hausartikel
 from .services import (
     EINSTELLEN,
     ERSETZEN,
@@ -51,15 +58,13 @@ class Grundlage(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = haus("Kino Nord")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
 
     def setUp(self):
-        self.ware = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="kg")
-        )
-        Gebinde.objects.create(ware=self.ware, name="Sack", faktor_in_basiseinheit=Decimal("25"))
+        self.ware = ware("Ware N", einheit("KILOGRAMM"))
+        gebinde_anlegen(self.ware, "Sack", 25)
 
     def plan(self, *zeilen: dict):
         return planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)[0]
@@ -98,12 +103,8 @@ class Grundlage(TestCase):
 
     def alter_satz(self) -> Hausartikel:
         """101002 carried as Ware A. The file names the number for something else now."""
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware A", basiseinheit=self.stueck),
-            warengruppe=self.gruppe,
-            artikelnummer="101002",
-            name="Ware A",
+        return hausartikel(
+            self.haus, ware("Ware A", self.stueck), "101002", warengruppe=self.gruppe, name="Ware A"
         )
 
 
@@ -213,13 +214,9 @@ class OhneUmrechnungImPlan(Grundlage):
 
     def setUp(self):
         super().setUp()
-        ost = Haus.objects.create(name="Kino Ost")
-        Hausartikel.objects.create(
-            haus=ost, ware=self.ware, warengruppe=self.gruppe, artikelnummer="102001", name="Ware N"
-        )
-        self.eimer = Gebinde.objects.create(
-            ware=self.ware, name="Eimer", faktor_in_basiseinheit=Decimal("30"), aktiv=False
-        )
+        ost = haus("Kino Ost")
+        hausartikel(ost, self.ware, "102001", warengruppe=self.gruppe, name="Ware N")
+        self.eimer = gebinde_anlegen(self.ware, "Eimer", 30, aktiv=False)
 
     def neue_zeile(self, gebinde: str, anzahl: float):
         (satz,) = self.plan(zeile("101001", "Ware N") | {"gebinde": gebinde, "anzahl": anzahl})

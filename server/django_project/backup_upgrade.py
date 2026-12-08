@@ -1,29 +1,19 @@
-"""Backups from before the inventory types became tabs, rewritten into today's format.
+"""Older backups, rewritten into today's format on the way in.
 
-Until 10/2026 the scope stood on the product ('inventurumfang'), an own type
-held its products and a rule, and an inventory had one kind ('typ').
-'loaddata' skips fields that no longer exist. Here that would silently lose
-what an old backup says about monthly, annual and own types: every house
-article would land in the first type, and no inventory would count any.
-
-So the state is rewritten on the way in, by the rules of the migrations
-that made the types tabs. They were squashed on 2026-10-14 and live on only
-here. Only in memory: the file stays as it is.
+'loaddata' skips fields that no longer exist and cannot derive a value from
+other rows. Where an older backup would lose something that way, a step in
+'SCHRITTE' rewrites the state first. Only in memory: the file stays as it is.
 Restoring in the administration and 'manage.py backup read' both go through
 'umschreiben'. Nothing here asks the database, because 'backup read' also
 runs while it is away.
 
-The attempts at the decoy were the package's model until 10/2026
-('admin_honeypot.loginattempt'). Now they are our own, under the same table
-('accounts.Anmeldeversuch'), and an old backup only needs the new label.
-
-A frozen result carries the unit it was counted in since 10/2026
-('inventur/0002'). One from before gets the unit of its house article, as
-the migration gives it. The receiver at loading cannot do that here: in the
-file the results stand before the house articles ('inventur/apps.py').
+A new step is a function '(saetze) -> list | None' and a line in 'SCHRITTE'.
+None says there was nothing to do. A state no step touched comes back as it
+came.
 """
 
 import json
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -61,32 +51,39 @@ def umschreiben(inhalt: bytes) -> bytes:
         return inhalt
     if not isinstance(saetze, list):
         return inhalt
-    umbenannt = _umbenennen(saetze)
-    eingetragen = _einheiten_eintragen(saetze)
-    alt = any(_ist_alt(satz) for satz in saetze)
-    if not alt and not umbenannt and not eingetragen:
+    geaendert = False
+    for schritt in SCHRITTE:
+        neu = schritt(saetze)
+        if neu is not None:
+            saetze, geaendert = neu, True
+    if not geaendert:
         return inhalt
-    ergebnis = _Umschreibung(saetze).ergebnis() if alt else saetze
-    return json.dumps(ergebnis, ensure_ascii=False, indent=2).encode()
+    return json.dumps(saetze, ensure_ascii=False, indent=2).encode()
 
 
-def _umbenennen(saetze: list) -> bool:
-    """Gives the rows of a renamed model their new label. Says whether any had the old one."""
+def _umbenennen(saetze: list) -> list | None:
+    """The attempts at the decoy, once the package's model, are now our own.
+
+    Same fields under the same table ('accounts.Anmeldeversuch'): an older
+    backup only needs the new label ('UMBENANNT').
+    """
     getroffen = False
     for satz in saetze:
         if isinstance(satz, dict) and satz.get("model") in UMBENANNT:
             satz["model"] = UMBENANNT[satz["model"]]
             getroffen = True
-    return getroffen
+    return saetze if getroffen else None
 
 
-def _einheiten_eintragen(saetze: list) -> bool:
-    """Gives every result without a unit the one of its house article. Says whether any lacked one.
+def _einheiten_eintragen(saetze: list) -> list | None:
+    """A frozen result carries the unit it was counted in. One without gets its house article's.
 
-    The unit that applied until then: the article's, and in a state from
-    before 09/2026, where the article had none, the product's
-    ('katalog/apps.py', 'einheit_nachtragen'). A result whose article is not
-    in the state stays as it is. The receiver looks for it in the database.
+    That is the unit that applied until then, as the migration 'inventur/0002'
+    gives it: the article's, and where the article had none, the product's
+    ('katalog/apps.py', 'einheit_nachtragen'). The receiver at loading cannot
+    do it, because in the file the results stand before the house articles
+    ('inventur/apps.py'). A result whose article is not in the state stays as
+    it is. The receiver looks for it in the database.
     """
     ohne = [
         satz["fields"]
@@ -94,7 +91,7 @@ def _einheiten_eintragen(saetze: list) -> bool:
         if isinstance(satz.get("fields"), dict) and "einheit" not in satz["fields"]
     ]
     if not ohne:
-        return False
+        return None
     einheit_der_ware: dict[Any, Any] = {}
     for satz in _alle(saetze, "katalog.ware"):
         felder = satz.get("fields", {})
@@ -115,7 +112,30 @@ def _einheiten_eintragen(saetze: list) -> bool:
             felder["faktor_zur_ware"] = quelle.get("faktor_zur_ware")
         elif (einheit := einheit_der_ware.get(_schluessel(quelle.get("ware")))) is not None:
             felder["einheit"] = einheit
-    return True
+    return saetze
+
+
+def _arten_als_reiter(saetze: list) -> list | None:
+    """Inventory types as tabs: a state where the scope stood on the product, rewritten.
+
+    The older format kept the scope on the product ('inventurumfang'), an own
+    type held its products and a rule, and an inventory had one kind
+    ('typ'). Skipped by 'loaddata', every house article would land in the
+    first type, and no inventory would count any. So the rows are rewritten
+    by the rules of the migrations that made the types tabs. Those were
+    squashed and live on only here ('_Umschreibung').
+    """
+    if not any(_ist_alt(satz) for satz in saetze):
+        return None
+    return _Umschreibung(saetze).ergebnis()
+
+
+#: The steps, in this order. A renamed model first, so the later ones see today's labels.
+SCHRITTE: tuple[Callable[[list], list | None], ...] = (
+    _umbenennen,
+    _einheiten_eintragen,
+    _arten_als_reiter,
+)
 
 
 def _alle(saetze: list, modell: str) -> list[Satz]:
@@ -143,7 +163,7 @@ class _Umschreibung:
             self.monat = _("Monatsinventur")
             self.jahr = _("Jahresinventur")
 
-        alte_arten = self.alle("katalog.inventurart")
+        alte_arten = _alle(self.saetze, "katalog.inventurart")
         self.alte_art = {satz["fields"]["name"]: satz for satz in alte_arten}
         # Other rows point to a type by its name, or without natural keys by its number.
         self.name_der_art: dict[Any, str] = {}
@@ -155,7 +175,7 @@ class _Umschreibung:
         self.eigene = sorted(name for name in self.alte_art if name not in (self.monat, self.jahr))
 
         def kommt_vor(modell: str, feld: str, wert: str) -> bool:
-            return any(satz["fields"].get(feld) == wert for satz in self.alle(modell))
+            return any(satz["fields"].get(feld) == wert for satz in _alle(self.saetze, modell))
 
         jaehrlich_gebraucht = (
             self.jahr in self.alte_art
@@ -169,9 +189,6 @@ class _Umschreibung:
             self.reihenfolge[self.jahr] = 2
         for stelle, name in enumerate(self.eigene, start=3):
             self.reihenfolge[name] = stelle
-
-    def alle(self, modell: str) -> list[Satz]:
-        return [satz for satz in self.saetze if satz.get("model") == modell]
 
     def regel(self, name: str) -> str:
         return self.alte_art[name]["fields"].get("umfang", "MONAT_UND_JAHR")
@@ -222,7 +239,7 @@ class _Umschreibung:
                 aus_eigener.setdefault(_schluessel(ware), name)
 
         art_der_ware: dict[Any, str] = {}
-        for satz in self.alle("katalog.ware"):
+        for satz in _alle(self.saetze, "katalog.ware"):
             felder = satz["fields"]
             umfang = felder.pop("inventurumfang", None)
             schluessel = [_schluessel([felder["name"]])]
@@ -247,7 +264,7 @@ class _Umschreibung:
             name for name in self.eigene if self.regel(name) in ("MONAT_UND_JAHR", "NUR_JAHR")
         ]
         zuordnungen: list[Satz] = []
-        for satz in self.alle("inventur.inventur"):
+        for satz in _alle(self.saetze, "inventur.inventur"):
             felder = satz["fields"]
             typ = felder.pop("typ", "MONAT")
             eigene_art = self.name_der_art.get(_schluessel(felder.pop("inventurart", None)))
@@ -275,7 +292,7 @@ class _Umschreibung:
         for the same product the later stands, as in the migration.
         """
         entscheidungen: list[Satz] = []
-        for satz in self.alle("inventur.artentscheidung"):
+        for satz in _alle(self.saetze, "inventur.artentscheidung"):
             felder = satz["fields"]
             if felder.pop("aktion", None) == "HERAUSGENOMMEN":
                 continue
@@ -284,7 +301,7 @@ class _Umschreibung:
                 felder["inventurart"] = [name]
             entscheidungen.append(satz)
         naechste = max((satz.get("pk", 0) for satz in entscheidungen), default=0) + 1
-        for stelle, satz in enumerate(self.alle(UMFANGSENTSCHEIDUNG), start=naechste):
+        for stelle, satz in enumerate(_alle(self.saetze, UMFANGSENTSCHEIDUNG), start=naechste):
             felder = satz["fields"]
             ziel = self.jahr if felder.get("umfang") == "NUR_JAHR" else self.monat
             entscheidungen.append(
@@ -313,12 +330,12 @@ class _Umschreibung:
         """
         hausname = {
             satz["pk"]: satz["fields"].get("name", "")
-            for satz in self.alle("organisation.haus")
+            for satz in _alle(self.saetze, "organisation.haus")
             if "pk" in satz
         }
         gesehen: set[tuple] = set()
         doppelt: list[tuple] = []
-        for satz in self.alle("inventur.inventur"):
+        for satz in _alle(self.saetze, "inventur.inventur"):
             felder = satz["fields"]
             schluessel = (_schluessel(felder.get("haus")), felder.get("stichtag"))
             if schluessel in gesehen and schluessel not in doppelt:

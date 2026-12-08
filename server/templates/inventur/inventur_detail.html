@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{{ inventur }}{% endblock title %}
@@ -7,17 +8,11 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            {% if lauf %}
-            <li class="breadcrumb-item"><a href="{{ lauf.get_absolute_url }}">{{ lauf }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ inventur.haus.name }}</li>
-            {% else %}
-            <li class="breadcrumb-item active" aria-current="page">{{ inventur }}</li>
-            {% endif %}
-        </ol>
-    </nav>
+    {% if lauf %}
+    {% include "components/breadcrumbs.html" with aktuell=inventur.haus.name %}
+    {% else %}
+    {% include "components/breadcrumbs.html" with aktuell=inventur %}
+    {% endif %}
 
     {# If other houses count the same inventory on the same day, this page     #}
     {# stands as a tab under the run.                                          #}
@@ -25,69 +20,65 @@
     {% include "inventur/components/run_tabs.html" with aktiv=inventur.pk %}
     {% endif %}
 
-    <div class="kopfleiste bg-body py-2 d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
-        <div>
-            <div class="d-flex align-items-center gap-2">
-                <h1 class="h3 mb-0">{{ inventur }}</h1>
-                {% include "inventur/components/status_badge.html" %}
-            </div>
-            <div class="mt-2 max-breite-22">
-                {% include "inventur/components/progress.html" %}
-            </div>
+    {% kopfleiste "satz" %}
+        <div class="d-flex align-items-center gap-2">
+            <h1 class="h3 mb-0">{{ inventur }}</h1>
+            {% include "inventur/components/status_badge.html" %}
         </div>
-
-        <div class="d-flex flex-wrap gap-2">
-            {# Exactly one button leading on per status. What else is possible     #}
-            {# stands next to it and asks first.                                   #}
-            {% if inventur.status == "VORBEREITUNG" %}
-            <form method="post" action="{% url 'inventur_zaehlung_starten' inventur.pk %}" data-sofort>
-                {% csrf_token %}
-                <button class="btn btn-primary" type="submit">{% translate "Zählen starten" %}</button>
-            </form>
-            {% elif inventur.status == "ZAEHLUNG" %}
-            <a href="{% url 'inventur_pruefen' inventur.pk %}" class="btn btn-success">
-                {% translate "Prüfen" %}
-            </a>
-            {# The icon shows the state, the word what the button does. Closing  #}
-            {# works either way.                                                  #}
-            <form method="post" action="{% url 'inventur_sperre' inventur.pk %}" data-sofort>
-                {% csrf_token %}
-                {% if inventur.gesperrt %}
-                <input type="hidden" name="an" value="0">
-                <button class="btn btn-warning" type="submit">
-                    {% include "inventur/components/lock_icon.html" %} {% translate "Öffnen" %}
-                </button>
-                {% else %}
-                <input type="hidden" name="an" value="1">
-                <button class="btn btn-outline-secondary" type="submit">
-                    {% include "inventur/components/lock_icon.html" with offen=True %} {% translate "Sperren" %}
-                </button>
-                {% endif %}
-            </form>
-            <form method="post" action="{% url 'inventur_zurueck' inventur.pk %}" data-sofort>
-                {% csrf_token %}
-                <button class="btn btn-outline-secondary" type="submit"
-                    data-rueckfrage="{% translate 'Zurück in die Vorbereitung? Die bereits gezählten Mengen bleiben erhalten, gezählt werden kann so lange nicht.' %}">
-                    {% translate "Zurück in die Vorbereitung" %}
-                </button>
-            </form>
-            {% elif inventur.status == "ABGESCHLOSSEN" %}
-            {# The sheet for working through in the ERP, frozen state,       #}
-            {# grouped by product family.                                    #}
-            <a href="{% url 'inventur_pdf' inventur.pk %}" class="btn btn-success" target="_blank">
-                {% translate "PDF" %}
-            </a>
-            {% endif %}
-
-            {# A closed inventory is only deleted in the administration, because the  #}
-            {# frozen results hang on it.                                             #}
-            {% if inventur.laeuft %}
-            <a href="{% url 'inventur_delete' inventur.pk %}" class="btn btn-outline-danger">
-                {% translate "Löschen" %}
-            </a>
-            {% endif %}
+        <div class="mt-2 max-breite-22">
+            {% include "inventur/components/progress.html" %}
         </div>
-    </div>
+    {% knoepfe %}
+        {# Exactly one button leading on per status. What else is possible     #}
+        {# stands next to it and asks first.                                   #}
+        {% if inventur.status == "VORBEREITUNG" %}
+        <form method="post" action="{% url 'inventur_zaehlung_starten' inventur.pk %}" data-sofort>
+            {% csrf_token %}
+            <button class="btn btn-primary" type="submit">{% translate "Zählen starten" %}</button>
+        </form>
+        {% elif inventur.status == "ZAEHLUNG" %}
+        <a href="{% url 'inventur_pruefen' inventur.pk %}" class="btn btn-success">
+            {% translate "Prüfen" %}
+        </a>
+        {# The icon shows the state, the word what the button does. Closing  #}
+        {# works either way.                                                  #}
+        <form method="post" action="{% url 'inventur_sperre' inventur.pk %}" data-sofort>
+            {% csrf_token %}
+            {% if inventur.gesperrt %}
+            <input type="hidden" name="an" value="0">
+            <button class="btn btn-warning" type="submit">
+                {% include "inventur/components/lock_icon.html" %} {% translate "Öffnen" %}
+            </button>
+            {% else %}
+            <input type="hidden" name="an" value="1">
+            <button class="btn btn-outline-secondary" type="submit">
+                {% include "inventur/components/lock_icon.html" with offen=True %} {% translate "Sperren" %}
+            </button>
+            {% endif %}
+        </form>
+        <form method="post" action="{% url 'inventur_zurueck' inventur.pk %}" data-sofort>
+            {% csrf_token %}
+            <button class="btn btn-outline-secondary" type="submit"
+                data-rueckfrage="{% translate 'Zurück in die Vorbereitung? Die bereits gezählten Mengen bleiben erhalten, gezählt werden kann so lange nicht.' %}">
+                {% translate "Zurück in die Vorbereitung" %}
+            </button>
+        </form>
+        {% elif inventur.status == "ABGESCHLOSSEN" %}
+        {# The sheet for working through in the ERP, frozen state,       #}
+        {# grouped by product family.                                    #}
+        <a href="{% url 'inventur_pdf' inventur.pk %}" class="btn btn-success" target="_blank">
+            {% translate "PDF" %}
+        </a>
+        {% endif %}
+
+        {# A closed inventory is only deleted in the administration, because the  #}
+        {# frozen results hang on it.                                             #}
+        {% if inventur.laeuft %}
+        <a href="{% url 'inventur_delete' inventur.pk %}" class="btn btn-outline-danger">
+            {% translate "Löschen" %}
+        </a>
+        {% endif %}
+    {% endkopfleiste %}
 
     <div class="row g-4">
         <div class="col-12 col-xl-4">

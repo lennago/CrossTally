@@ -12,7 +12,7 @@ import re
 from django.conf import settings
 from django.test import SimpleTestCase
 
-from .test_csp import eigene_vorlagen
+from django_project.testing import eigene_vorlagen
 
 NICHT_THEMENFAEHIG = re.compile(
     r"\b(table-(?:light|dark|warning|danger|success|info|primary|secondary)|text-bg-light)\b"

@@ -20,6 +20,8 @@ WARENGRUPPENNAME_LAENGE = 100
 class Warengruppe(AusHausartikeln):
     """Categorisation of the house articles: the product group of the inventory management."""
 
+    hausartikel_feld = "warengruppe"
+
     name = models.CharField(max_length=WARENGRUPPENNAME_LAENGE, unique=True, verbose_name=_("Name"))
 
     # Attaches the list of product groups so 'haeuser' does not ask per row.

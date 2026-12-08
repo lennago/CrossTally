@@ -12,19 +12,23 @@ from decimal import Decimal
 from django import forms
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, monatsinventur, skript
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    haus,
+    monatsinventur,
+    skript,
+    warengruppe,
+)
 
 from .forms import WareEinstellungenForm
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
     Dimension,
-    Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 
 PRAEFIX = "einstellungen"
@@ -52,27 +56,19 @@ class EinstellungenDerWare(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.nord = Haus.objects.create(name="Kino Nord")
-        cls.ost = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.nord = haus("Kino Nord")
+        cls.ost = haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
 
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.andere = Ware.objects.create(name="Ware N", basiseinheit=cls.stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.nord,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C klein",
+        cls.ware = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.andere = bestand.ware("Ware N", cls.stueck)
+        cls.artikel = bestand.hausartikel(
+            cls.nord, cls.ware, "101001", warengruppe=cls.gruppe, name="Artikel C klein"
         )
-        cls.im_osten = Hausartikel.objects.create(
-            haus=cls.ost,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="102001",
-            name="Artikel C Flasche",
+        cls.im_osten = bestand.hausartikel(
+            cls.ost, cls.ware, "102001", warengruppe=cls.gruppe, name="Artikel C Flasche"
         )
 
     def adresse(self) -> str:
@@ -136,7 +132,7 @@ class EinstellungenDerWare(AngemeldeteSeiten):
         """There the product is chosen or arises. Nothing of it is there to be set yet."""
         antwort = self.client.get(reverse("hausartikel_add", args=[self.nord.pk]))
         self.assertNotContains(antwort, "Einstellungen der Ware")
-        self.assertNotContains(antwort, "js/ware_settings.js")
+        self.assertNotContains(antwort, "data-zeigen-gleich")
 
     def test_die_einheit_bleibt_auf_der_seite_der_ware(self):
         form = WareEinstellungenForm(instance=self.ware, prefix=PRAEFIX)
@@ -169,10 +165,11 @@ class EinstellungenDerWare(AngemeldeteSeiten):
         self.assertContains(antwort, f'data-praefix="{PRAEFIX}"')
         self.assertIn("TEXT.praefix", skript("ware_form"))
 
-        self.assertContains(antwort, "js/ware_settings.js")
-        self.assertContains(antwort, f'data-einstellungen-der-ware="{self.ware.pk}"')
-        self.assertIn("[data-einstellungen-der-ware]", skript("ware_settings"))
-        self.assertIn('getElementById("id_ware")', skript("ware_settings"))
+        # The card follows the chosen product ('show_when.js').
+        self.assertContains(antwort, "js/show_when.js")
+        self.assertContains(antwort, 'data-zeigen-wenn="id_ware"')
+        self.assertContains(antwort, f'data-zeigen-gleich="{self.ware.pk}"')
+        self.assertIn("zeigenGleich", skript("show_when"))
         self.assertContains(antwort, 'id="id_ware"')
 
     def test_die_seite_der_ware_kommt_ohne_praefix_aus(self):
@@ -252,7 +249,7 @@ class EinstellungenDerWare(AngemeldeteSeiten):
     def test_behaelter_ohne_wiegen_werden_abgewiesen(self):
         antwort = self.speichern(behaelter=[str(self.schale.pk)])
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "Behälter gehören zum Wiegen.")
+        self.assertContains(antwort, "Behälter gibt es nur beim Wiegen.")
         self.assertFalse(self.ware.behaelter.exists())
 
     # -- When the settings do not count --------------------------------------
@@ -320,12 +317,8 @@ class EinstellungenDerWare(AngemeldeteSeiten):
     def test_zurueck_aus_nicht_zaehlbar_scheitert_am_belegten_platz(self):
         """The rule of the product looks at the house article as it is saved now."""
         self.ware.ignorieren()
-        Hausartikel.objects.create(
-            haus=self.nord,
-            ware=self.andere,
-            warengruppe=self.gruppe,
-            artikelnummer="101002",
-            name="Ware N",
+        bestand.hausartikel(
+            self.nord, self.andere, "101002", warengruppe=self.gruppe, name="Ware N"
         )
         # The number typed here belongs to another article of the house. While
         # the article is ignored that is no obstacle. Active it would be one.

@@ -9,7 +9,7 @@
 import { ApiError, SignedOutMeanwhile, get, guarded, remove, send } from "../api.js";
 import { multiplyQuantities } from "../numbers.js";
 import {
-    SYNC_PREFIX,
+    SYNC_MARK,
     asPlainData,
     currentMark,
     db,
@@ -19,12 +19,9 @@ import {
     remembered,
 } from "../storage.js";
 import { t } from "../language.svelte.js";
+import { storeInventory } from "./inventories.js";
 import { fail } from "./jobs.js";
-import { submit } from "./queue.js";
 import { sameWeighing } from "./weighings.js";
-
-/** Marker per inventory: up to when was already fetched. */
-export const SYNC_MARK = (inventoryId) => `${SYNC_PREFIX}${inventoryId}`;
 
 /**
  * This far the marker is set back, in milliseconds.
@@ -62,23 +59,7 @@ export async function fetchPositions(inventoryId, taken = currentMark()) {
 }
 
 async function storePositions(inventoryId, since, data) {
-    await db.inventories.put({
-        id: data.id,
-        bezeichnung: data.bezeichnung,
-        haus: data.haus,
-        haus_id: data.haus_id,
-        inventurarten: data.inventurarten,
-        arten_anzeige: data.arten_anzeige,
-        stichtag: data.stichtag,
-        status: data.status,
-        status_anzeige: data.status_anzeige,
-        zaehlbar: data.zaehlbar,
-        anzahl_positionen: data.anzahl_positionen,
-        anzahl_gezaehlt: data.anzahl_gezaehlt,
-        differenz_von_hand: data.differenz_von_hand,
-        hat_sollbestand: data.hat_sollbestand,
-        gesperrt: data.gesperrt === true,
-    });
+    await storeInventory(data);
 
     const positions = data.zaehlpositionen ?? [];
     // A row marked as deleted is deleted: it comes along exactly once so it
@@ -214,13 +195,13 @@ function withQueued(position, job) {
 // --------------------------------------------------------------------------
 // Changing: always here first, then into the queue
 // --------------------------------------------------------------------------
+//
+// Nothing here sends. Whoever changes calls 'submit' afterwards: adopting a
+// draft makes several changes and sends them once, otherwise moving on would
+// wait for a network round trip per row. Sending from here also made every
+// subject a module the queue imports and that imports the queue.
 
 /**
- * 'immediately' determines whether sending happens right away.
- *
- * When adopting a draft several changes arise at once. They go out
- * collected, otherwise moving on waits for a network round trip per row.
- *
  * 'seen' is the quantity the person had in front of them when opening
  * the form. It goes out along, and the server compares: if something else
  * is there by now, someone else counted, and instead of silently
@@ -234,9 +215,7 @@ function withQueued(position, job) {
 export async function enterQuantity(
     position,
     quantity,
-    immediately = true,
-    seen = position.eingabemenge ?? null,
-    taken = currentMark(),
+    { seen = position.eingabemenge ?? null, taken = currentMark() } = {},
 ) {
     await guarded(taken, async () => {
         // The sum follows at once, for "Saved so far": without network no
@@ -250,7 +229,6 @@ export async function enterQuantity(
             payload: { eingabemenge: quantity, eingabemenge_vorher: seen },
         });
     });
-    if (immediately) await submit(taken);
 }
 
 /** What a quantity of packs makes in the house's unit, for the display only. */
@@ -279,10 +257,10 @@ async function packFactor(position) {
  *
  * On the server it is marked as deleted, not deleted. Here it vanishes at
  * once. A row that does not even exist there yet is settled with striking
- * its job.
+ * its job. Returns whether a job waits to go out.
  */
-export async function removePosition(position, immediately = true, taken = currentMark()) {
-    const queued = await guarded(taken, async () => {
+export async function removePosition(position, { taken = currentMark() } = {}) {
+    return await guarded(taken, async () => {
         await db.positions.delete(position.id);
 
         // What is still pending for this row is void, because it is gone.
@@ -303,7 +281,6 @@ export async function removePosition(position, immediately = true, taken = curre
         });
         return true;
     });
-    if (queued && immediately) await submit(taken);
 }
 
 /**
@@ -312,10 +289,9 @@ export async function removePosition(position, immediately = true, taken = curre
  */
 export async function createPosition(
     { inventoryId, location, article, pack },
-    immediately = true,
-    taken = currentMark(),
+    { taken = currentMark() } = {},
 ) {
-    const position = await guarded(taken, async () => {
+    return await guarded(taken, async () => {
         const id = await nextOwnNumber();
         // Shaped like a row from the server, so the views need no second case.
         const row = asPlainData({
@@ -352,8 +328,6 @@ export async function createPosition(
         });
         return row;
     });
-    if (immediately) await submit(taken);
-    return position;
 }
 
 // --------------------------------------------------------------------------
