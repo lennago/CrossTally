@@ -331,7 +331,7 @@ Die Prüfungen, die auch die CI fährt:
 
 ```bash
 # aus server/, die Gruppe test bringt tblib und coverage mit
-uv run --group test manage.py test --parallel auto  # rund 4200 Tests, etwa 25 Sekunden
+uv run --group test manage.py test --parallel auto  # gut 4000 Tests, unter einer Minute
 uv run ruff check . && uv run ruff format --check .
 uv run pyright                         # null Meldungen ist die Schranke
 uv run manage.py makemigrations --check --dry-run
