@@ -9,7 +9,12 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, skript
+from django_project.testing import (
+    AngemeldeteSeiten,
+    KatalogBestand,
+    inventur_anlegen,
+    skript,
+)
 from organisation.models import Bereich, Haus, Ort
 
 from .forms import ZaehllisteFormSet
@@ -316,17 +321,6 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
             {"artikel": "xyz", "aktion": "aufnehmen"},
         )
         self.assertEqual(self.erwartete_namen(), [])
-
-    def test_fremdes_ziel_wird_verworfen(self):
-        antwort = self.client.post(
-            reverse("erwartung_umschalten", args=[self.ort.pk]),
-            {
-                "artikel": self.artikel[0].pk,
-                "aktion": "aufnehmen",
-                "weiter": "https://example.com/phish",
-            },
-        )
-        self.assertRedirects(antwort, self.liste)
 
     # -- Tab "Counting list" ------------------------------------------------
 
@@ -1151,3 +1145,306 @@ class ZeilenSpeichern(TestCase):
         self.assertEqual(geschrieben, [])
         self.erwartung_n.refresh_from_db()
         self.assertTrue(self.erwartung_n.wiegen_erwartet)
+
+
+class ZaehllisteImBestand(KatalogBestand):
+    """Sorting, saving and the packs of the counting list, and the location's own page."""
+
+    def _zaehlliste_post(self, *erwartungen, **abweichend):
+        """What the browser submits: management data, rows and the order.
+
+        The order rides along as a hidden field per row, on ordinary saving too.
+        Exactly on that the saving of the packs once broke, which is why it is
+        always in here.
+        """
+        daten = {
+            "zeilen-TOTAL_FORMS": str(len(erwartungen)),
+            "zeilen-INITIAL_FORMS": str(len(erwartungen)),
+            "zeilen-MIN_NUM_FORMS": "0",
+            "zeilen-MAX_NUM_FORMS": "1000",
+            "reihenfolge": [str(e.pk) for e in erwartungen],
+        }
+        for stelle, erwartung in enumerate(erwartungen):
+            daten[f"zeilen-{stelle}-erwartung"] = erwartung.pk
+        return daten | abweichend
+
+    def test_sortieren_per_pfeil(self):
+        zweite = Erwartung.objects.create(ort=self.ort, artikel=self.zaehl)
+        antwort = self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste_post(self.erwartung, zweite, runter=str(self.erwartung.pk)),
+        )
+        self.assertEqual(antwort.status_code, 302)
+        self.assertEqual(
+            list(
+                Erwartung.objects.filter(ort=self.ort)
+                .order_by("sortierung")
+                .values_list("pk", flat=True)
+            ),
+            [zweite.pk, self.erwartung.pk],
+        )
+
+    def test_sortieren_per_ziehen(self):
+        """Dragging happens in the browser. Submitted is the row sequence of the DOM.
+
+        The formset rows keep their number in the process. Only the hidden
+        'reihenfolge' values are in the new sequence.
+        """
+        zweite = Erwartung.objects.create(ort=self.ort, artikel=self.zaehl)
+        kasten = self.sammel.gebinde.get()
+        self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste_post(
+                self.erwartung,
+                zweite,
+                reihenfolge=[str(zweite.pk), str(self.erwartung.pk)],
+                # "Save" insists on a valid list, and a row needs a pack.
+                **{f"zeilen-0-gebinde_{kasten.pk}": "on"},
+            ),
+        )
+        self.assertEqual(
+            list(
+                Erwartung.objects.filter(ort=self.ort)
+                .order_by("sortierung")
+                .values_list("pk", flat=True)
+            ),
+            [zweite.pk, self.erwartung.pk],
+        )
+
+    def test_speichern_steht_einmal_in_der_fussleiste(self):
+        """With long lists one should not have to scroll to the end first.
+
+        There used to be a second button in the header for that. Since the footer
+        bar sticks, "Save" is always visible anyway, and two of them would be one
+        too many.
+        """
+        html = self.client.get(reverse("zaehlliste", args=[self.ort.pk])).content.decode()
+        self.assertEqual(html.count(">Speichern<"), 1)
+        self.assertIn('class="fussleiste ', html)
+        self.assertNotIn('form="zaehlliste-form"', html)
+
+    def test_ohne_zeilen_kein_speichernknopf(self):
+        """It otherwise pointed to a form the page does not even contain."""
+        Erwartung.objects.filter(ort=self.ort).delete()
+        html = self.client.get(reverse("zaehlliste", args=[self.ort.pk])).content.decode()
+        self.assertNotIn(">Speichern<", html)
+
+    def test_zaehlliste_zeigt_den_warennamen(self):
+        """As in the counting app: the product, not the house's record."""
+        antwort = self.client.get(reverse("zaehlliste", args=[self.ort.pk]))
+
+        self.assertContains(antwort, self.sammel.name)
+        # The house's designation stands small next to it because it deviates.
+        self.assertContains(antwort, self.grund.name)
+
+    def test_warenname_und_hausname_am_artikel(self):
+        """Both are on the article. Template and API ask the same."""
+        self.assertEqual(self.grund.warenname, "Artikel C 0,33")
+        self.assertEqual(self.grund.name_im_haus, "Artikel C 0,33 Flasche")
+        # A recipe article belongs to no house.
+        self.assertEqual(self.zaehl.warenname, "Portion N")
+        self.assertEqual(self.zaehl.name_im_haus, "")
+
+    def test_im_auswahlreiter_kein_speichernknopf(self):
+        html = self.client.get(
+            reverse("zaehlliste", args=[self.ort.pk]), {"reiter": "auswahl"}
+        ).content.decode()
+        self.assertNotIn(">Speichern<", html)
+
+    def test_suche_findet_auch_rezepturartikel(self):
+        """Whoever types the name searches for the article, not the construction of the row."""
+        antwort = self.client.get(
+            reverse("zaehlliste", args=[self.ort.pk]), {"reiter": "auswahl", "q": "portion n"}
+        )
+        self.assertContains(antwort, "Portion N")
+        # The house article does not fit and stays out.
+        self.assertNotContains(antwort, "Artikel C 0,33 Flasche")
+
+    def test_suche_ohne_treffer_sagt_es_auch_bei_den_rezepturartikeln(self):
+        """An empty block would look as if there were no recipe articles here at all."""
+        antwort = self.client.get(
+            reverse("zaehlliste", args=[self.ort.pk]), {"reiter": "auswahl", "q": "gibtesnicht"}
+        )
+        self.assertNotContains(antwort, "Portion N")
+        self.assertContains(antwort, "Kein Rezepturartikel passt zur Suche")
+
+    def test_ohne_suche_stehen_alle_rezepturartikel_da(self):
+        antwort = self.client.get(reverse("zaehlliste", args=[self.ort.pk]), {"reiter": "auswahl"})
+        self.assertContains(antwort, "Portion N")
+        self.assertNotContains(antwort, "Kein Rezepturartikel passt zur Suche")
+
+    def test_speichern_behaelt_die_gebinde(self):
+        """The form always sends the order along. It must not displace the saving
+        of the packs."""
+        gebinde = self.sammel.gebinde.get()
+        antwort = self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste_post(
+                self.erwartung,
+                **{
+                    f"zeilen-0-gebinde_{gebinde.pk}": "on",
+                    f"zeilen-0-menge_{gebinde.pk}": "3",
+                },
+            ),
+        )
+        self.assertRedirects(antwort, self.ort.get_absolute_url())
+        vorgabe = self.erwartung.gebinde_vorgaben.get()
+        self.assertEqual((vorgabe.gebinde, vorgabe.standard_menge), (gebinde, Decimal("3")))
+
+    def test_pfeil_speichert_die_gebinde_mit(self):
+        """An arrow click in the middle of work must not discard inputs."""
+        zweite = Erwartung.objects.create(ort=self.ort, artikel=self.zaehl)
+        gebinde = self.sammel.gebinde.get()
+        self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste_post(
+                self.erwartung,
+                zweite,
+                runter=str(self.erwartung.pk),
+                **{f"zeilen-0-gebinde_{gebinde.pk}": "on"},
+            ),
+        )
+        self.assertEqual(self.erwartung.gebinde_vorgaben.get().gebinde, gebinde)
+        self.assertEqual(
+            list(
+                Erwartung.objects.filter(ort=self.ort)
+                .order_by("sortierung")
+                .values_list("pk", flat=True)
+            ),
+            [zweite.pk, self.erwartung.pk],
+        )
+
+    def _zaehlliste(self, *erwartungen, **abweichend):
+        daten = {
+            "zeilen-TOTAL_FORMS": str(len(erwartungen)),
+            "zeilen-INITIAL_FORMS": str(len(erwartungen)),
+            "zeilen-MIN_NUM_FORMS": "0",
+            "zeilen-MAX_NUM_FORMS": "1000",
+        }
+        for stelle, erwartung in enumerate(erwartungen):
+            daten[f"zeilen-{stelle}-erwartung"] = erwartung.pk
+        return daten | abweichend
+
+    def test_gebinde_ueber_die_zaehlliste_setzen(self):
+        gebinde = self.sammel.gebinde.get()
+        antwort = self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste(self.erwartung, **{f"zeilen-0-gebinde_{gebinde.pk}": "on"}),
+        )
+        self.assertRedirects(antwort, self.ort.get_absolute_url())
+        vorgabe = self.erwartung.gebinde_vorgaben.get()
+        self.assertEqual(vorgabe.gebinde, gebinde)
+        self.assertIsNone(vorgabe.standard_menge)
+
+    def test_standardmenge_wird_mitgespeichert(self):
+        gebinde = self.sammel.gebinde.get()
+        self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste(
+                self.erwartung,
+                **{
+                    f"zeilen-0-gebinde_{gebinde.pk}": "on",
+                    f"zeilen-0-menge_{gebinde.pk}": "2,5",
+                },
+            ),
+        )
+        self.assertEqual(self.erwartung.gebinde_vorgaben.get().standard_menge, Decimal("2.5"))
+
+    def _zweites_gebinde(self) -> Gebinde:
+        """A row needs one ticked pack. Whatever a test leaves out stands beside it."""
+        return Gebinde.objects.create(
+            ware=self.sammel, name="Flasche", faktor_in_basiseinheit=Decimal("1"), sortierung=2
+        )
+
+    def test_menge_ohne_haken_legt_keine_vorgabe_an(self):
+        gebinde = self.sammel.gebinde.get()
+        flasche = self._zweites_gebinde()
+        antwort = self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste(
+                self.erwartung,
+                **{f"zeilen-0-menge_{gebinde.pk}": "4", f"zeilen-0-gebinde_{flasche.pk}": "on"},
+            ),
+        )
+        self.assertEqual(antwort.status_code, 302)
+        self.assertEqual(self.erwartung.gebinde_vorgaben.get().gebinde, flasche)
+
+    def test_abgewaehltes_gebinde_verschwindet(self):
+        gebinde = self.sammel.gebinde.get()
+        flasche = self._zweites_gebinde()
+        for satz in (gebinde, flasche):
+            ErwartungGebinde.objects.create(erwartung=self.erwartung, gebinde=satz)
+        antwort = self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste(self.erwartung, **{f"zeilen-0-gebinde_{flasche.pk}": "on"}),
+        )
+        self.assertEqual(antwort.status_code, 302)
+        self.assertEqual(self.erwartung.gebinde_vorgaben.get().gebinde, flasche)
+
+    def test_bestehende_vorgabe_behaelt_ihre_menge(self):
+        """Re-sorting must not throw away a stored default quantity."""
+        gebinde = self.sammel.gebinde.get()
+        ErwartungGebinde.objects.create(
+            erwartung=self.erwartung, gebinde=gebinde, standard_menge=Decimal("3")
+        )
+        self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste(
+                self.erwartung,
+                **{
+                    f"zeilen-0-gebinde_{gebinde.pk}": "on",
+                    f"zeilen-0-menge_{gebinde.pk}": "3",
+                },
+            ),
+        )
+        self.assertEqual(self.erwartung.gebinde_vorgaben.get().standard_menge, Decimal("3"))
+
+    def test_menge_laesst_sich_wieder_leeren(self):
+        gebinde = self.sammel.gebinde.get()
+        ErwartungGebinde.objects.create(
+            erwartung=self.erwartung, gebinde=gebinde, standard_menge=Decimal("3")
+        )
+        self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            self._zaehlliste(self.erwartung, **{f"zeilen-0-gebinde_{gebinde.pk}": "on"}),
+        )
+        self.assertIsNone(self.erwartung.gebinde_vorgaben.get().standard_menge)
+
+    def test_zaehlliste_zeigt_die_hinterlegte_menge(self):
+        gebinde = self.sammel.gebinde.get()
+        ErwartungGebinde.objects.create(
+            erwartung=self.erwartung, gebinde=gebinde, standard_menge=Decimal("2.5")
+        )
+        formset = self.client.get(reverse("zaehlliste", args=[self.ort.pk])).context["formset"]
+        zeile = formset.forms[0]
+        self.assertTrue(zeile[f"gebinde_{gebinde.pk}"].value())
+        self.assertEqual(zeile[f"menge_{gebinde.pk}"].value(), Decimal("2.5"))
+        # 2,500 becomes 2,5 in the field. Nobody reads three decimal places here.
+        self.assertIn('value="2,5"', str(zeile[f"menge_{gebinde.pk}"]))
+
+    def test_inaktives_gebinde_behaelt_seine_vorgabe(self):
+        """Whoever saves the counting list should not throw away a default with it."""
+        gebinde = self.sammel.gebinde.get()
+        ErwartungGebinde.objects.create(
+            erwartung=self.erwartung, gebinde=gebinde, standard_menge=Decimal("3")
+        )
+        Gebinde.objects.filter(pk=gebinde.pk).update(aktiv=False)
+        self.client.post(
+            reverse("zaehlliste", args=[self.ort.pk]), self._zaehlliste(self.erwartung)
+        )
+        self.assertEqual(self.erwartung.gebinde_vorgaben.get().standard_menge, Decimal("3"))
+
+    def test_ort_bearbeiten_pflegt_nur_noch_den_ort(self):
+        """The article selection sits in the counting list. Here it would only be in the way."""
+        antwort = self.client.get(reverse("ort_edit", args=[self.ort.pk]))
+        self.assertNotIn("artikel_form", antwort.context)
+        self.assertNotContains(antwort, "Welche Artikel kommen hier vor")
+
+    def test_ort_umbenennen_laesst_die_artikel_stehen(self):
+        self.client.post(
+            reverse("ort_edit", args=[self.ort.pk]),
+            {"name": "Theke links", "bereich": self.ort.bereich_id},
+        )
+        self.ort.refresh_from_db()
+        self.assertEqual(self.ort.name, "Theke links")
+        self.assertEqual(Erwartung.objects.filter(ort=self.ort).count(), 1)

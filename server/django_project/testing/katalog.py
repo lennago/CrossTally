@@ -29,6 +29,8 @@ from katalog.models import (
 from organisation.models import Bereich, Haus, Ort
 
 from .api import adresse
+from .bestand import bereich
+from .pages import AngemeldeteSeiten
 from .race import Lauf, gleichzeitig
 
 #: The ids as they stand in the table after normalisation.
@@ -311,3 +313,46 @@ class MitLager:
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel),
             gebinde=self.kasten,
         )
+
+
+class KatalogBestand(AngemeldeteSeiten):
+    """A house with a location, a product in pieces with its crate, one by weight, a recipe.
+
+    The stock the page tests of the catalog share: the counting list, the
+    house article, the product, the product group and the recipe article.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.haus = Haus.objects.create(name="Kino Ost")
+        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
+        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.gramm = Basiseinheit.objects.get(name="g")
+        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.sammel = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
+        cls.sammel2 = Ware.objects.create(name="Artikel C 033", basiseinheit=cls.stueck)
+        Gebinde.objects.create(ware=cls.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        cls.nachos = Ware.objects.create(name="Artikel N", basiseinheit=cls.gramm, abwiegbar=True)
+        cls.grund = Hausartikel.objects.create(
+            haus=cls.haus,
+            ware=cls.sammel,
+            warengruppe=cls.gruppe,
+            artikelnummer="101001",
+            name="Artikel C 0,33 Flasche",
+        )
+        cls.zaehl = Rezepturartikel.objects.create(name="Portion N", basiseinheit=cls.stueck)
+        Rezepturkomponente.objects.create(
+            rezepturartikel=cls.zaehl,
+            ware=cls.sammel,
+            menge_in_basiseinheit=Decimal("1"),
+        )
+        cls.erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.grund)
+
+    def leeres_formset(self, prefix, extra=1):
+        return {
+            f"{prefix}-TOTAL_FORMS": str(extra),
+            f"{prefix}-INITIAL_FORMS": "0",
+            f"{prefix}-MIN_NUM_FORMS": "0",
+            f"{prefix}-MAX_NUM_FORMS": "1000",
+        }

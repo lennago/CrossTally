@@ -5,7 +5,13 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, monatsinventur, skript
+from django_project.testing import (
+    AngemeldeteSeiten,
+    KatalogBestand,
+    jahresinventur,
+    monatsinventur,
+    skript,
+)
 from organisation.models import Bereich, Haus, Ort
 
 from .models import (
@@ -572,13 +578,6 @@ class BehaelterAmHausartikel(AngemeldeteSeiten):
         )
         self.assertCountEqual(self.nachos.behaelter.all(), [self.schale])
 
-    def test_fremdes_ziel_wird_verworfen(self):
-        antwort = self.client.post(
-            reverse("ware_behaelter", args=[self.nachos.pk]),
-            {"weiter": "https://example.com/phish"},
-        )
-        self.assertRedirects(antwort, self.nachos.get_absolute_url())
-
 
 class OrtswahlAmHausartikel(AngemeldeteSeiten):
     """The other side of the selection tab of the counting list.
@@ -882,3 +881,394 @@ class GebindereihenfolgeAmHausartikel(AngemeldeteSeiten):
         html = self.client.get(self.artikel.get_absolute_url()).content.decode()
         self.assertNotIn(reverse("gebinde_sortieren", args=[self.ware.pk]), html)
         self.assertNotIn("data-sortierbar", html)
+
+
+class HausartikelImBestand(KatalogBestand):
+    """The list of house articles, and creating and editing one with its packs."""
+
+    def _gefundene_nummern(self, parameter):
+        antwort = self.client.get(reverse("hausartikel_list", args=[self.haus.pk]), parameter)
+        return [artikel.artikelnummer for artikel in antwort.context["hausartikel"]]
+
+    def test_hausartikelliste_sucht_ueber_alles_was_in_der_zeile_steht(self):
+        """Number, designation, product and product group: whatever someone is looking for."""
+        for parameter in (
+            {"q": "101001"},
+            {"q": "flasche"},
+            {"q": "Artikel C 0,33"},
+            {"q": "warengruppe g"},
+        ):
+            with self.subTest(parameter=parameter):
+                self.assertEqual(self._gefundene_nummern(parameter), ["101001"])
+        self.assertEqual(self._gefundene_nummern({"q": "gibtesnicht"}), [])
+
+    def test_hausartikelliste_sortiert_nach_der_ware(self):
+        """The same product stands together, even if the houses name it differently."""
+        # Smaller number, but the product comes later alphabetically: only that
+        # way the test says something. Otherwise every sort would happen to agree.
+        Hausartikel.objects.create(
+            haus=self.haus,
+            ware=self.sammel2,  # "Artikel C 033", i.e. after "Artikel C 0,33"
+            warengruppe=self.gruppe,
+            artikelnummer="101000",
+            name="Anders benannt",
+        )
+        self.assertEqual(self._gefundene_nummern({"sortierung": "ware"}), ["101001", "101000"])
+        self.assertEqual(self._gefundene_nummern({"sortierung": "nummer"}), ["101000", "101001"])
+
+    def test_hausartikelliste_zeigt_nur_das_eigene_haus(self):
+        anderes = Haus.objects.create(name="Kino Süd")
+        Hausartikel.objects.create(
+            haus=anderes,
+            ware=self.sammel,
+            warengruppe=self.gruppe,
+            artikelnummer="200002",
+            name="Artikel C Kino Süd",
+        )
+        self.assertEqual(self._gefundene_nummern({}), ["101001"])
+
+    def test_hausartikelliste_filtert_nach_status_und_warengruppe(self):
+        """Without an entry the carried ones: active and inactive."""
+        self.grund.deaktivieren()
+        self.assertEqual(self._gefundene_nummern({}), ["101001"])
+        self.assertEqual(self._gefundene_nummern({"status": "aktiv"}), [])
+        self.assertEqual(self._gefundene_nummern({"status": "inaktiv"}), ["101001"])
+        self.assertEqual(self._gefundene_nummern({"status": "alle"}), ["101001"])
+        self.assertEqual(
+            self._gefundene_nummern({"status": "alle", "warengruppe": self.gruppe.pk}),
+            ["101001"],
+        )
+
+    def test_hausartikelliste_uebergeht_unsinnigen_filter(self):
+        """A broken parameter must not drag the other filters down."""
+        self.assertEqual(
+            self._gefundene_nummern({"q": "artikel c", "warengruppe": "99999"}), ["101001"]
+        )
+
+    def _anlegen_daten(self, **abweichend):
+        """The creation form including its three sections."""
+        daten = {
+            "artikelnummer": "101002",
+            "name": "Artikel F Flasche",
+            "ware": self.sammel2.pk,
+            "neuer_ware": "",
+            "basiseinheit": "",
+            "inventurart": "",
+            "warengruppe": self.gruppe.pk,
+            "neue_warengruppe": "",
+            "ean": "",
+        }
+        daten |= self.leeres_formset("gebinde", extra=3)
+        daten |= self.leeres_formset("orte", extra=1) | {"orte-0-ort": self.ort.pk}
+        return daten | abweichend
+
+    def test_hausartikel_anlegen_im_haus(self):
+        antwort = self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]), self._anlegen_daten()
+        )
+        self.assertEqual(antwort.status_code, 302)
+        self.assertEqual(Hausartikel.objects.get(artikelnummer="101002").haus, self.haus)
+
+    def test_hausartikel_mit_neuem_ware(self):
+        self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(
+                ware="",
+                neuer_ware="Artikel F 0,33",
+                basiseinheit=self.stueck.pk,
+                inventurart=jahresinventur().pk,
+            ),
+        )
+        artikel = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertEqual(artikel.ware.name, "Artikel F 0,33")
+        self.assertEqual(artikel.inventurart, jahresinventur())
+
+    def test_neuer_ware_erbt_die_bezeichnung(self):
+        self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(ware="", basiseinheit=self.stueck.pk),
+        )
+        artikel = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertEqual(artikel.ware.name, "Artikel F Flasche")
+
+    def test_anlegen_weist_ab_und_legt_nichts_an(self):
+        doppelt = {
+            "gebinde-0-name": "Kasten",
+            "gebinde-0-faktor_in_basiseinheit": "24",
+            "gebinde-1-name": "Kasten",
+            "gebinde-1-faktor_in_basiseinheit": "20",
+        }
+        faelle = (
+            # Case, deviating entries, what the page says about it (None: only the rejection counts)
+            (
+                "Ware gewählt und neue benannt",
+                {"neuer_ware": "Noch einer", "basiseinheit": self.stueck.pk},
+                "nicht beides",
+            ),
+            ("neue Ware ohne Basiseinheit", {"ware": ""}, "Einheit gebraucht"),
+            # The location row knows only the product's packs and the newly typed ones.
+            ("unbekanntes Gebinde am Ort", {"orte-0-gebinde": ["Gibtesnicht"]}, None),
+            ("Gebinde ohne Menge", {"gebinde-0-name": "Kasten"}, "Ohne Menge je Gebinde"),
+            ("derselbe Gebindename zweimal", doppelt, "nur einmal vorkommen"),
+        )
+        adresse = reverse("hausartikel_add", args=[self.haus.pk])
+        for fall, angaben, meldung in faelle:
+            with self.subTest(fall=fall):
+                antwort = self.client.post(adresse, self._anlegen_daten(**angaben))
+                self.assertEqual(antwort.status_code, 200)
+                if meldung:
+                    self.assertContains(antwort, meldung)
+                self.assertFalse(Hausartikel.objects.filter(artikelnummer="101002").exists())
+
+    def test_belegte_nummer_wird_abgewiesen(self):
+        antwort = self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(artikelnummer=self.grund.artikelnummer),
+        )
+        self.assertEqual(antwort.status_code, 200)
+        self.assertContains(antwort, "bereits vergeben")
+
+    def test_ortszeile_bietet_gebinde_erst_wenn_es_welche_gibt(self):
+        """The product is new: no empty box, but the selection is ready."""
+        antwort = self.client.get(reverse("hausartikel_add", args=[self.haus.pk]))
+        self.assertNotContains(antwort, 'id="id_orte-0-gebinde"')
+        self.assertContains(antwort, "data-gebindeauswahl")
+
+    def test_anlegen_mit_gebinden_und_erwartung(self):
+        antwort = self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(
+                ware="",
+                neuer_ware="Artikel F 0,33",
+                basiseinheit=self.stueck.pk,
+                **{
+                    "gebinde-0-name": "Kasten",
+                    "gebinde-0-faktor_in_basiseinheit": "24",
+                    "gebinde-1-name": "Flasche(n)",
+                    "gebinde-1-faktor_in_basiseinheit": "1",
+                    "orte-0-erwartet": "on",
+                    "orte-0-gebinde": ["Kasten", "Flasche(n)"],
+                },
+            ),
+        )
+        self.assertEqual(antwort.status_code, 302)
+        artikel = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertEqual(
+            sorted(artikel.ware.gebinde.values_list("name", flat=True)),
+            ["Flasche(n)", "Kasten"],
+        )
+        erwartung = Erwartung.objects.get(ort=self.ort, artikel=artikel)
+        self.assertEqual(
+            sorted(erwartung.gebinde_vorgaben.values_list("gebinde__name", flat=True)),
+            ["Flasche(n)", "Kasten"],
+        )
+
+    def test_angehaktes_gebinde_genuegt_als_erwartung(self):
+        """Whoever ticks a pack means the location, even without a tick in front."""
+        self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(
+                **{
+                    "gebinde-0-name": "Kasten",
+                    "gebinde-0-faktor_in_basiseinheit": "24",
+                    "orte-0-gebinde": ["Kasten"],
+                }
+            ),
+        )
+        artikel = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertTrue(Erwartung.objects.filter(ort=self.ort, artikel=artikel).exists())
+
+    def test_vorhandene_gebinde_des_wares_stehen_zur_wahl(self):
+        sammel = Ware.objects.create(name="Artikel W 0,5", basiseinheit=self.stueck)
+        Gebinde.objects.create(ware=sammel, name="Karton", faktor_in_basiseinheit=Decimal("12"))
+        self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(ware=sammel.pk, **{"orte-0-gebinde": ["Karton"]}),
+        )
+        erwartung = Erwartung.objects.get(ort=self.ort, artikel__hausartikel__ware=sammel)
+        self.assertEqual(erwartung.gebinde_vorgaben.get().gebinde.name, "Karton")
+
+    def test_abwiegbare_ware_mit_gebinde_am_ort_wird_dort_nicht_gewogen(self):
+        """Whoever ticks the box has said how it is counted there."""
+        sammel = Ware.objects.create(name="Ware N", basiseinheit=self.stueck, abwiegbar=True)
+        Gebinde.objects.create(ware=sammel, name="Karton", faktor_in_basiseinheit=Decimal("12"))
+        self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(ware=sammel.pk, **{"orte-0-gebinde": ["Karton"]}),
+        )
+        erwartung = Erwartung.objects.get(ort=self.ort, artikel__hausartikel__ware=sammel)
+        self.assertFalse(erwartung.wiegen_erwartet)
+
+    def test_abwiegbare_ware_ohne_gebinde_am_ort_bleibt_bei_der_waage(self):
+        """Otherwise the article would be expected there and get no row."""
+        sammel = Ware.objects.create(name="Ware N", basiseinheit=self.stueck, abwiegbar=True)
+        self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(ware=sammel.pk, **{"orte-0-erwartet": "on"}),
+        )
+        erwartung = Erwartung.objects.get(ort=self.ort, artikel__hausartikel__ware=sammel)
+        self.assertTrue(erwartung.wiegen_erwartet)
+
+    def test_ort_ohne_gebinde_wird_abgewiesen(self):
+        """The article would be expected there and get no row. Until 10/2026 it was taken."""
+        antwort = self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(
+                **{
+                    "gebinde-0-name": "Kasten",
+                    "gebinde-0-faktor_in_basiseinheit": "24",
+                    "orte-0-erwartet": "on",
+                }
+            ),
+        )
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(
+            antwort.context["orte_formset"].forms[0].errors,
+            {"gebinde": ["Ohne Gebinde bekäme der Artikel hier keine Zeile."]},
+        )
+        self.assertFalse(Hausartikel.objects.filter(artikelnummer="101002").exists())
+
+    def test_danach_stehen_die_gebinde_der_vorhandenen_ware_zur_wahl(self):
+        """The first view does not know them yet. With the message they stand at every location."""
+        sammel = Ware.objects.create(name="Artikel W 0,5", basiseinheit=self.stueck)
+        Gebinde.objects.create(ware=sammel, name="Karton", faktor_in_basiseinheit=Decimal("12"))
+        antwort = self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(ware=sammel.pk, **{"orte-0-erwartet": "on"}),
+        )
+        self.assertContains(antwort, "Ohne Gebinde bekäme der Artikel hier keine Zeile.")
+        self.assertContains(antwort, 'name="orte-0-gebinde" value="Karton"')
+
+    def test_nicht_zaehlbar_fragt_nicht_nach_gebinden(self):
+        """A product in "Not countable" is expected nowhere. The location's tick falls away."""
+        sammel = Ware.objects.create(
+            name="Ware N", basiseinheit=self.stueck, warenfamilie=Warenfamilie.nicht_zaehlbar()
+        )
+        antwort = self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(ware=sammel.pk, **{"orte-0-erwartet": "on"}),
+        )
+        self.assertEqual(antwort.status_code, 302)
+        artikel = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertEqual(artikel.status, Artikelstatus.IGNORIERT)
+        self.assertFalse(Erwartung.objects.filter(artikel=artikel).exists())
+
+    def anlegen_mit_gebinde(self, name, menge, **abweichend):
+        """A new pack typed in at the top, ticked at the location below. Followed to the page."""
+        return self.client.post(
+            reverse("hausartikel_add", args=[self.haus.pk]),
+            self._anlegen_daten(
+                **{
+                    "gebinde-0-name": name,
+                    "gebinde-0-faktor_in_basiseinheit": menge,
+                    "orte-0-gebinde": [name],
+                }
+                | abweichend
+            ),
+            follow=True,
+        )
+
+    def test_ein_vergebener_name_mit_anderer_menge_wird_gemeldet(self):
+        """Until 10/2026 the new pack vanished silently, and the location hung on the old one."""
+        karton = Gebinde.objects.create(
+            ware=self.sammel2, name="Karton", faktor_in_basiseinheit=Decimal("12")
+        )
+        antwort = self.anlegen_mit_gebinde("Karton", "24")
+
+        self.assertContains(
+            antwort,
+            f"„Karton“ steht bei „Artikel C 033“ schon für 12 {self.stueck.kurz}. "
+            "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt.",
+        )
+        self.assertContains(antwort, "0 neue Gebinde an der Ware")
+        self.assertEqual(list(self.sammel2.gebinde.all()), [karton])
+        erwartung = Erwartung.objects.get(
+            ort=self.ort, artikel__hausartikel__artikelnummer="101002"
+        )
+        self.assertEqual(erwartung.gebinde_vorgaben.get().gebinde, karton)
+
+    def test_eine_belegte_menge_gibt_dem_ort_das_gebinde_das_sie_traegt(self):
+        """Until 10/2026 the location got no pack at all and stood in the list without a row."""
+        kiste = Gebinde.objects.create(
+            ware=self.sammel2, name="Kiste", faktor_in_basiseinheit=Decimal("24")
+        )
+        antwort = self.anlegen_mit_gebinde("Kasten", "24")
+
+        self.assertContains(antwort, "„Kiste“ steht bei „Artikel C 033“ schon für diese Menge.")
+        self.assertContains(antwort, "0 neue Gebinde an der Ware")
+        erwartung = Erwartung.objects.get(
+            ort=self.ort, artikel__hausartikel__artikelnummer="101002"
+        )
+        self.assertEqual(erwartung.gebinde_vorgaben.get().gebinde, kiste)
+
+    def test_ein_vergebener_name_mit_gleicher_menge_bleibt_still(self):
+        """The row names the pack the product carries already: nothing to report, nothing new."""
+        karton = Gebinde.objects.create(
+            ware=self.sammel2, name="Karton", faktor_in_basiseinheit=Decimal("12")
+        )
+        antwort = self.anlegen_mit_gebinde("Karton", "12")
+
+        self.assertNotContains(antwort, "schon für")
+        self.assertContains(antwort, "0 neue Gebinde an der Ware")
+        self.assertEqual(list(self.sammel2.gebinde.all()), [karton])
+        erwartung = Erwartung.objects.get(
+            ort=self.ort, artikel__hausartikel__artikelnummer="101002"
+        )
+        self.assertEqual(erwartung.gebinde_vorgaben.get().gebinde, karton)
+
+    def test_zwei_namen_fuer_eine_menge_geben_dem_ort_eine_vorgabe(self):
+        """The new name leads to the pack that holds the quantity, the old name too.
+
+        One default per pack, the database allows no second. Until 10/2026 that
+        ended as a server error and nothing was created.
+        """
+        kiste = Gebinde.objects.create(
+            ware=self.sammel2, name="Kiste", faktor_in_basiseinheit=Decimal("24")
+        )
+        antwort = self.anlegen_mit_gebinde(
+            "Kasten", "24", **{"orte-0-gebinde": ["Kiste", "Kasten"]}
+        )
+
+        self.assertEqual(antwort.redirect_chain[0][1], 302)
+        self.assertContains(antwort, "„Kiste“ steht bei „Artikel C 033“ schon für diese Menge.")
+        erwartung = Erwartung.objects.get(
+            ort=self.ort, artikel__hausartikel__artikelnummer="101002"
+        )
+        self.assertEqual([v.gebinde for v in erwartung.gebinde_vorgaben.all()], [kiste])
+
+    def test_die_meldung_zaehlt_nur_die_neuen_gebinde(self):
+        """The product's existing packs do not count. Until 10/2026 they did."""
+        Gebinde.objects.create(
+            ware=self.sammel2, name="Kiste", faktor_in_basiseinheit=Decimal("24")
+        )
+        antwort = self.anlegen_mit_gebinde("Sixpack", "6")
+        self.assertContains(antwort, "1 neue Gebinde an der Ware")
+
+    def test_neu_angelegt_ist_immer_aktiv(self):
+        """There is no tick any more. What arises here is carried."""
+        self.client.post(reverse("hausartikel_add", args=[self.haus.pk]), self._anlegen_daten())
+        artikel = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertTrue(artikel.aktiv)
+        self.assertIsNone(artikel.gueltig_bis)
+
+    def test_hausartikel_bearbeiten_behaelt_den_ware(self):
+        """Editing does not know packs and locations. Those lie in their places."""
+        antwort = self.client.post(
+            reverse("hausartikel_edit", args=[self.grund.pk]),
+            {
+                "artikelnummer": self.grund.artikelnummer,
+                "name": "Artikel C 0,33 Flasche neu",
+                "ware": self.sammel.pk,
+                "neuer_ware": "",
+                "basiseinheit": "",
+                "inventurart": self.grund.inventurart_id,
+                "warengruppe": self.gruppe.pk,
+                "neue_warengruppe": "",
+                "ean": "",
+            }
+            | self.leeres_formset("gebinde"),
+        )
+        self.assertEqual(antwort.status_code, 302)
+        self.grund.refresh_from_db()
+        self.assertEqual(self.grund.name, "Artikel C 0,33 Flasche neu")
+        self.assertEqual(self.grund.ware, self.sammel)

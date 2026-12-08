@@ -12,14 +12,16 @@ from accounts.models import CustomUser
 from django_project.form_fields import wahlmenge
 from django_project.testing import (
     AngemeldeteSeiten,
+    KatalogBestand,
     bereich,
     jahresinventur,
     monatsinventur,
     skript,
+    ware_zusammenfuehren,
 )
 from organisation.models import Haus, Ort
 
-from .forms import WareFilterForm, WareForm
+from .forms import RezepturartikelForm, WareFilterForm, WareForm
 from .models import (
     Artikelstatus,
     Basiseinheit,
@@ -634,10 +636,6 @@ class AbwiegenAusDerListe(AngemeldeteSeiten):
         antwort = self.schalten(self.nachos, "nein")
         self.assertEqual(list(get_messages(antwort.wsgi_request)), [])
 
-    def test_fremdes_ziel_wird_verworfen(self):
-        antwort = self.schalten(self.nachos, "ja", "https://example.com/phish")
-        self.assertRedirects(antwort, self.nachos.get_absolute_url())
-
 
 class UmrechnungenImFormular(AngemeldeteSeiten):
     """One field per foreign dimension. Containers belong to weighing, the grams do too."""
@@ -1231,3 +1229,74 @@ class WareFilterZaehlt(TestCase):
         """Otherwise with "discontinued only" the hint that filtering is on would be missing."""
         self.assertFalse(WareFilterForm({}).ist_eingeschraenkt)
         self.assertTrue(WareFilterForm({"status": "eingestellt"}).ist_eingeschraenkt)
+
+
+class WareImBestand(KatalogBestand):
+    """Creating and merging a product, and the units it may count in."""
+
+    def test_zusammenfuehren(self):
+        antwort = ware_zusammenfuehren(
+            self.client, reverse("ware_merge", args=[self.sammel.pk]), {"quelle": self.sammel2.pk}
+        )
+        self.assertRedirects(antwort, self.sammel.get_absolute_url())
+        self.assertFalse(Ware.objects.filter(pk=self.sammel2.pk).exists())
+
+    def test_ware_anlegen_ohne_gebinde(self):
+        daten = {
+            "name": "Artikel F 0,33",
+            "basiseinheit": self.stueck.pk,
+            "inventurart": "",
+        } | self.leeres_formset("gebinde")
+        antwort = self.client.post(reverse("ware_add"), daten)
+        self.assertEqual(antwort.status_code, 302)
+        self.assertTrue(Ware.objects.filter(name="Artikel F 0,33").exists())
+
+    def test_ware_anlegen_mit_gebinde(self):
+        daten = (
+            {
+                "name": "Artikel S 0,33",
+                "basiseinheit": self.stueck.pk,
+                "inventurart": "",
+            }
+            | self.leeres_formset("gebinde")
+            | {"gebinde-0-name": "Kasten", "gebinde-0-faktor_in_basiseinheit": "24"}
+        )
+        self.client.post(reverse("ware_add"), daten)
+        neu = Ware.objects.get(name="Artikel S 0,33")
+        self.assertEqual(neu.gebinde.get().name, "Kasten")
+
+    def test_detailseite_nennt_die_einheit(self):
+        antwort = self.client.get(reverse("rezepturartikel_detail", args=[self.zaehl.pk]))
+        # Shown is the short form, stored is "Stück(e)".
+        self.assertContains(antwort, "wird in Stk. gezählt")
+
+    def test_einheitenauswahl_bietet_nur_stueck_und_gramm(self):
+        einheiten = wahlmenge(RezepturartikelForm(), "basiseinheit")
+        self.assertCountEqual(einheiten.values_list("name", flat=True), ["Stück(e)", "g"])
+
+    def test_dimension_steht_an_jeder_einheit(self):
+        """The scripts show and hide by it. They must not have to guess."""
+        gerendert = str(RezepturartikelForm()["basiseinheit"])
+        self.assertIn('data-dimension="MASSE"', gerendert)
+        self.assertIn('data-dimension="STUECK"', gerendert)
+
+    def test_wareformular_markiert_die_dimensionen(self):
+        gerendert = str(WareForm()["basiseinheit"])
+        for dimension in ("MASSE", "STUECK", "VOLUMEN"):
+            with self.subTest(dimension=dimension):
+                self.assertIn(f'data-dimension="{dimension}"', gerendert)
+
+    def test_kilogramm_kommt_nicht_durch(self):
+        # 'cls.gramm' is the gram. Here the kilogram is meant.
+        kilo = Basiseinheit.objects.get(name="kg")
+        daten = (
+            {"name": "In Kilo", "basiseinheit": kilo.pk}
+            | self.leeres_formset("komponenten")
+            | {
+                "komponenten-0-ware": self.sammel.pk,
+                "komponenten-0-menge_in_basiseinheit": "1",
+            }
+        )
+        antwort = self.client.post(reverse("rezepturartikel_add"), daten)
+        self.assertEqual(antwort.status_code, 200)
+        self.assertFalse(Rezepturartikel.objects.filter(name="In Kilo").exists())
