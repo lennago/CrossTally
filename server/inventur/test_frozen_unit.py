@@ -66,7 +66,7 @@ class Grundlage:
         cls.haus = bestand.haus("Kino Nord")
         cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = bestand.ort(bereich, "Trockenlager")
 
     def aufbauen(self) -> None:
         self.ware = ware("Ware N", einheit("KILOGRAMM"))
@@ -371,7 +371,7 @@ class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
         cls.haus = bestand.haus("Kino Nord")
         cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = bestand.ort(bereich, "Trockenlager")
 
     def setUp(self):
         super().setUp()

@@ -83,8 +83,8 @@ class HausViewTests(TestCase):
         cls.haus = bestand.haus("Kino Nord")
         cls.vorne = bereich(cls.haus, "Theke")
         cls.hinten = bereich(cls.haus, "Lager")
-        cls.theke = Ort.objects.create(name="Theke A", bereich=cls.vorne)
-        cls.lager = Ort.objects.create(name="Lager", bereich=cls.hinten)
+        cls.theke = bestand.ort(cls.vorne, "Theke A")
+        cls.lager = bestand.ort(cls.hinten, "Lager")
 
         for nummer, name in (("000001", "Artikel B"), ("000002", "Artikel C")):
             artikel = hausartikel(cls.haus, nummer=nummer, name=name)
@@ -460,7 +460,7 @@ class AuswahlDerBereicheFragtNichtJeBereich(AngemeldeteSeiten):
         super().setUpTestData()
         cls.haus = bestand.haus("Kino Ost")
         cls.theke = Bereich.objects.create(name="Theke", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Thekenfront", bereich=cls.theke)
+        cls.ort = bestand.ort(cls.theke, "Thekenfront")
 
     def abfragen(self, adresse: str) -> int:
         with CaptureQueriesContext(connection) as erfasst:
@@ -472,7 +472,7 @@ class AuswahlDerBereicheFragtNichtJeBereich(AngemeldeteSeiten):
         start = Bereich.objects.filter(haus=self.haus).count()
         for i in range(start, start + anzahl):
             Bereich.objects.create(name=f"Lager {i}", haus=self.haus)
-            Ort.objects.create(name=f"Regal {i}", bereich=self.theke)
+            bestand.ort(self.theke, f"Regal {i}")
 
     def test_seiten_und_verwaltung(self):
         adressen = {

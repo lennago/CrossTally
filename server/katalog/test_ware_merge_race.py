@@ -26,10 +26,11 @@ from django_project.testing import (
     haus,
     hausartikel,
     inventur_anlegen,
+    ort,
     ware,
 )
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from . import ware_merge
 from .models import (
@@ -48,8 +49,8 @@ class UmbenanntesGebindeDesZiels(LoeschenNebeneinander, APITransactionTestCase):
     def setUp(self):
         self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        theke = ort(bereich, "Thekenfront")
+        self.lager = ort(bereich, "Trockenlager")
         stueck = einheit()
         self.ziel = ware("Artikel C", stueck)
         self.kiste = gebinde_anlegen(self.ziel, "Kiste", 24)

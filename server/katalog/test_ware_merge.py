@@ -25,7 +25,6 @@ from django_project.testing import (
     warengruppe,
 )
 from inventur.models import Zaehlposition
-from organisation.models import Ort
 
 from .models import (
     Artikelstatus,
@@ -549,7 +548,7 @@ class Dubletten(Grundlagen):
         self.flasche = self.gebinde(self.quelle, "Flasche", "1", sortierung=2)
         self.bleibt = self.hausartikel(self.ziel, self.kino_sued, "101001")
         self.geht = self.hausartikel(self.quelle, self.kino_sued, "101002")
-        self.lager = Ort.objects.create(name="Lager", bereich=self.ort.bereich)
+        self.lager = bestand.ort(self.ort.bereich, "Lager")
 
     def erwartung(self, artikel, ort, *vorgaben, wiegen=False) -> Erwartung:
         erwartung = Erwartung.objects.create(ort=ort, artikel=artikel, wiegen_erwartet=wiegen)

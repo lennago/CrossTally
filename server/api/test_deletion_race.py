@@ -168,9 +168,9 @@ class GleichzeitigGeloescht(APITransactionTestCase):
     def setUp(self):
         self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        self.vitrine = Ort.objects.create(name="Vitrine", bereich=bereich)
+        theke = bestand.ort(bereich, "Thekenfront")
+        self.lager = bestand.ort(bereich, "Trockenlager")
+        self.vitrine = bestand.ort(bereich, "Vitrine")
         stueck = einheit()
         gruppe = warengruppe("Warengruppe G")
         self.ware = bestand.ware("Artikel C", stueck)

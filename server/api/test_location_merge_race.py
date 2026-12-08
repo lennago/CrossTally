@@ -34,6 +34,7 @@ from django_project.testing import (
     gleichzeitig,
     hausartikel,
     inventur_anlegen,
+    ort,
 )
 from inventur.models import Zaehlposition
 from katalog.models import (
@@ -51,7 +52,7 @@ class OrtZwischenPruefungUndSchreiben(ApiGrundlagen):
         super().setUp()
         self.anmelden()
         # A second location in the area of the counter, nothing counted there.
-        self.vitrine = Ort.objects.create(name="Vitrine", bereich=self.theke.bereich)
+        self.vitrine = ort(self.theke.bereich, "Vitrine")
 
     def neue_zeile(self):
         return self.client.post(
@@ -123,8 +124,8 @@ class OrteGleichzeitig(APITransactionTestCase):
     def setUp(self):
         haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
-        self.theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.vitrine = Ort.objects.create(name="Vitrine", bereich=bereich)
+        self.theke = ort(bereich, "Thekenfront")
+        self.vitrine = ort(bereich, "Vitrine")
         ware = bestand.ware("Artikel C")
         self.kasten = gebinde_anlegen(ware, "Kasten", 20)
         self.artikel = hausartikel(haus, ware, "101001", name="Artikel C")

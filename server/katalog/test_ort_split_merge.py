@@ -184,7 +184,7 @@ class Seiten(OrteGrundlagen):
 
     def test_eine_andere_wahl_als_die_gezeigte_fuehrt_nichts_zusammen(self):
         """The preview showed one location, selected is another. Neither may go."""
-        lager = Ort.objects.create(name="Lager", bereich=self.bereich)
+        lager = ort(self.bereich, "Lager")
         adresse = reverse("ort_zusammenfuehren", args=[self.a.pk])
         antwort = self.client.post(
             adresse, {"quelle": lager.pk, "name": "Theke", "gezeigt": self.b.pk}, follow=True
@@ -208,7 +208,7 @@ class Seiten(OrteGrundlagen):
         self.assertNotContains(antwort, "data-vorschau-knopf")
 
     def test_der_name_des_aufgehenden_orts_ist_frei_der_eines_dritten_nicht(self):
-        Ort.objects.create(name="Kasse", bereich=self.bereich)
+        ort(self.bereich, "Kasse")
         adresse = reverse("ort_zusammenfuehren", args=[self.a.pk])
         antwort = self.client.post(
             adresse, {"quelle": self.b.pk, "name": "Kasse", "gezeigt": self.b.pk}

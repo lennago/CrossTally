@@ -29,6 +29,7 @@ from django_project.testing import (
     geschuetzt,
     inventur_anlegen,
     loeschseite,
+    ort,
     zuerst_gesperrt,
 )
 from organisation.models import Bereich, Haus, Ort
@@ -87,7 +88,7 @@ class ErstGesperrt(MitLager, TestCase):
         """'FOR UPDATE': the location is deleted."""
         for name, wie in (("Seite", loeschseite), ("Aktion", alle_loeschen)):
             with self.subTest(name):
-                vitrine = Ort.objects.create(name=f"Vitrine {name}", bereich=self.lager)
+                vitrine = ort(self.lager, f"Vitrine {name}")
                 antwort, abfragen = self.loeschen(lambda: wie(self.verwaltung, vitrine))
 
                 self.assertEqual(antwort.status_code, HTTPStatus.FOUND)
@@ -99,7 +100,7 @@ class ErstGesperrt(MitLager, TestCase):
         for name, wie in (("Seite", loeschseite), ("Aktion", alle_loeschen)):
             with self.subTest(name):
                 keller = Bereich.objects.create(name=f"Keller {name}", haus=self.haus)
-                Ort.objects.create(name="Regal", bereich=keller)
+                ort(keller, "Regal")
                 antwort, abfragen = self.loeschen(lambda: wie(self.verwaltung, keller))
 
                 self.assertEqual(antwort.status_code, HTTPStatus.FOUND)

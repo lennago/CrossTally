@@ -15,7 +15,7 @@ from django_project.testing import (
     ort,
     warengruppe,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .models import (
     Erwartung,
@@ -185,7 +185,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
         wenige = {seite: self.abfragen(seite) for seite in (adresse, aendern)}
         bereich = Bereich.objects.create(name="Lager", haus=self.kino_sued)
         for i in range(5):
-            Ort.objects.create(name=f"Regal {i}", bereich=bereich)
+            ort(bereich, f"Regal {i}")
             self.ware(gruppe, f"Ware {i}")
         for seite, anzahl in wenige.items():
             with self.subTest(seite=seite):

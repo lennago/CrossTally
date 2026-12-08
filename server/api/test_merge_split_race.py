@@ -603,8 +603,8 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
     def setUp(self):
         haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
-        ort = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        ort = bestand.ort(bereich, "Thekenfront")
+        self.lager = bestand.ort(bereich, "Trockenlager")
         self.stueck = einheit()
         self.ware = bestand.ware("Artikel C", self.stueck)
         self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)

@@ -17,7 +17,7 @@ from django_project.testing import (
     skript,
     warengruppe,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .models import (
     Artikelstatus,
@@ -567,9 +567,9 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
         cls.haus = bestand.haus("Kino Ost9")
         cls.theke = Bereich.objects.create(name="Theke", haus=cls.haus)
         cls.lager = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.vorne = Ort.objects.create(name="Thekenfront", bereich=cls.theke)
-        cls.fach = Ort.objects.create(name="Gefrierfach", bereich=cls.theke)
-        cls.trocken = Ort.objects.create(name="Trockenlager", bereich=cls.lager)
+        cls.vorne = bestand.ort(cls.theke, "Thekenfront")
+        cls.fach = bestand.ort(cls.theke, "Gefrierfach")
+        cls.trocken = bestand.ort(cls.lager, "Trockenlager")
 
         stueck = einheit()
         cls.artikel = hausartikel(

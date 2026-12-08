@@ -36,11 +36,12 @@ from django_project.testing import (
     hausartikel,
     inventur_anlegen,
     loeschseite,
+    ort,
     warengruppe,
     zuerst_gesperrt,
 )
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .admin import HausartikelAdmin
 from .models import (
@@ -204,8 +205,8 @@ class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     def setUp(self):
         self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        theke = ort(bereich, "Thekenfront")
+        self.lager = ort(bereich, "Trockenlager")
         stueck = einheit()
         gruppe = warengruppe("Warengruppe G")
         self.ware = bestand.ware("Artikel C", stueck)

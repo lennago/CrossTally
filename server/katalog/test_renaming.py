@@ -33,6 +33,7 @@ from django_project.testing import (
     gebinde_anlegen,
     hausartikel,
     inventur_anlegen,
+    ort,
     ware,
 )
 from inventur.models import Zaehlposition
@@ -202,8 +203,8 @@ class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     def setUp(self):
         haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        theke = ort(bereich, "Thekenfront")
+        self.lager = ort(bereich, "Trockenlager")
         self.ware = ware("Artikel C")
         self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
         self.artikel = hausartikel(haus, self.ware, "101001", name="Artikel C")

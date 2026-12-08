@@ -17,10 +17,11 @@ from django_project.testing import (
     bestand,
     einheit,
     hausartikel,
+    ort,
     skript,
     warengruppe,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .forms import HausartikelFilterForm
 from .models import (
@@ -258,7 +259,7 @@ class ArtikelwahlDerZaehlliste(Sortiment):
     def setUpTestData(cls):
         super().setUpTestData()
         bereich = Bereich.objects.create(haus=cls.haus, name="Theke")
-        cls.ort = Ort.objects.create(bereich=bereich, name="Front")
+        cls.ort = ort(bereich, "Front")
         cls.reiter = reverse("zaehlliste", args=[cls.ort.pk])
 
     def gewaehlt(self, **parameter):

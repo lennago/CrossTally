@@ -70,8 +70,8 @@ class OrtModelTests(TestCase):
 
     def test_bereich_loeschen_nimmt_seine_orte_mit(self):
         theke = bereich(self.haus, "Theke")
-        Ort.objects.create(name="Thekenfront", bereich=theke)
-        Ort.objects.create(name="Gefrierfach", bereich=theke)
+        bestand.ort(theke, "Thekenfront")
+        bestand.ort(theke, "Gefrierfach")
         theke.delete()
         self.assertEqual(Ort.objects.count(), 0)
 

@@ -21,6 +21,7 @@ from django_project.testing import (
     gebinde_anlegen,
     haus,
     hausartikel,
+    ort,
     warengruppe,
 )
 from katalog import ort_split_merge, ware_merge, ware_split, warenfamilie_split_merge
@@ -42,7 +43,7 @@ from katalog.services import (
     ausfuehren,
     planen,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
 
@@ -60,8 +61,8 @@ class Aufbau(TestCase):
     def setUpTestData(cls):
         cls.haus = haus("Kino Nord")
         bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
-        cls.theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        cls.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.theke = ort(bereich, "Thekenfront")
+        cls.lager = ort(bereich, "Trockenlager")
         cls.gruppe = warengruppe("Warengruppe G")
         cls.kg = einheit("KILOGRAMM")
 
@@ -446,7 +447,7 @@ class StelleInDerZaehlliste(Aufbau):
 
     def test_ein_platz_am_aufgegangenen_ort_kommt_ans_ende_des_bleibenden(self):
         """Its position meant the storage list. In the cellar's list it means nothing."""
-        keller = Ort.objects.create(name="Keller", bereich=self.theke.bereich)
+        keller = ort(self.theke.bereich, "Keller")
         for nummer, name in (("101005", "Ware K"), ("101006", "Ware L")):
             Erwartung.objects.create(
                 ort=keller,

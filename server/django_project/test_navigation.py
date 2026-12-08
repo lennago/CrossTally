@@ -7,13 +7,13 @@ from django_project.testing import (
     einheit,
     haus,
     hausartikel,
+    ort,
     ware,
     warengruppe,
 )
 from katalog.models import (
     Rezepturartikel,
 )
-from organisation.models import Ort
 
 from .navigation import HERKUENFTE, stationen
 from .testing import bereich
@@ -24,7 +24,7 @@ class JedeHerkunft(TestCase):
     def setUpTestData(cls):
         cls.haus = haus("Kino Nord")
         cls.bereich = bereich(cls.haus)
-        cls.ort = Ort.objects.create(name="Theke", bereich=cls.bereich)
+        cls.ort = ort(cls.bereich, "Theke")
         stueck = einheit()
         cls.gruppe = warengruppe("Warengruppe R")
         cls.ware = ware("Ware N", stueck)

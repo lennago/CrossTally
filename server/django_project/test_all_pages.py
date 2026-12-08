@@ -40,6 +40,7 @@ from django_project.testing import (
     hausartikel,
     inventur_anlegen,
     monatsinventur,
+    ort,
     ware,
     warengruppe,
 )
@@ -53,7 +54,7 @@ from katalog.models import (
     Rezepturkomponente,
     Warenfamilie,
 )
-from organisation.models import Bereich, Erscheinungsbild, Ort
+from organisation.models import Bereich, Erscheinungsbild
 
 from .testing import AngemeldeteSeiten, stylesheet
 
@@ -170,7 +171,7 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
         stueck = einheit()
         cls.haus = haus("Kino Ost")
         cls.bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Thekenfront", bereich=cls.bereich)
+        cls.ort = ort(cls.bereich, "Thekenfront")
         cls.warengruppe = warengruppe("Warengruppe G")
         cls.warenfamilie = Warenfamilie.objects.create(name="Warenfamilie M", leiteinheit=stueck)
         cls.behaelter = Behaelter.objects.create(name="Schale", tara=Decimal("250"))

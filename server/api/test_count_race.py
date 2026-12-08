@@ -29,7 +29,7 @@ from katalog.models import (
     Erwartung,
     ErwartungGebinde,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
@@ -109,8 +109,8 @@ class AbschlussUndAnlegenGleichzeitig(APITransactionTestCase):
     def setUp(self):
         haus = bestand.haus("Kino Ost")
         bereich = Bereich.objects.create(name="Lager", haus=haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        theke = bestand.ort(bereich, "Thekenfront")
+        self.lager = bestand.ort(bereich, "Trockenlager")
         ware = bestand.ware("Artikel C")
         self.kasten = gebinde_anlegen(ware, "Kasten", 20)
         self.artikel = hausartikel(haus, ware, "101001", name="Artikel C")

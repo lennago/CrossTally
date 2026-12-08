@@ -26,10 +26,11 @@ from django_project.testing import (
     hausartikel,
     inventur_anlegen,
     monatsinventur,
+    ort,
     warengruppe,
 )
 from inventur.evaluation import Warenzeile, familien_eines_laufs, familien_ueber_inventuren
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .models import FAKTOR_MINDESTENS, Gebinde, Hausartikel, Ware
 from .services import AKTUALISIEREN, WARENGRUPPE, als_daten, ausfuehren, planen
@@ -46,7 +47,7 @@ class ErgebnisNimmtDenWegUeberDenArtikel(AngemeldeteSeiten):
         cls.haus = haus("Kino Nord")
         cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = ort(bereich, "Trockenlager")
 
     def setUp(self):
         super().setUp()
@@ -228,7 +229,7 @@ class FaktorUeberDerSpalte(AngemeldeteSeiten):
         cls.haus = haus("Kino Nord")
         cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = ort(bereich, "Trockenlager")
 
     def setUp(self):
         super().setUp()
@@ -414,7 +415,7 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
         cls.haus = haus("Kino Nord")
         cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
+        cls.ort = ort(bereich, "Trockenlager")
 
     def setUp(self):
         self.lose = bestand.ware("Ware G", einheit("GRAMM"))

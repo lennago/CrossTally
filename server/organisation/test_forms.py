@@ -5,6 +5,7 @@ from django.test import TestCase
 from django_project.form_fields import wahlmenge
 from django_project.testing import (
     bereich,
+    bestand,
     haus,
 )
 
@@ -16,7 +17,7 @@ class OrtFormTests(TestCase):
     def setUp(self):
         self.haus = haus("Kino Nord")
         self.lager = bereich(self.haus, "Lager")
-        Ort.objects.create(name="Trockenlager", bereich=self.lager)
+        bestand.ort(self.lager, "Trockenlager")
 
     def daten(self, name, ziel=None):
         return {"name": name, "bereich": (ziel or self.lager).pk}

@@ -257,8 +257,8 @@ class OrteGrundlagen(TestCase):
                 cls.haus, ware, f"{101000 + nummer}", warengruppe=gruppe, name=name
             )
 
-        cls.a = Ort.objects.create(name="Front", bereich=cls.bereich)
-        cls.b = Ort.objects.create(name="Rückseite", bereich=cls.bereich)
+        cls.a = bestand.ort(cls.bereich, "Front")
+        cls.b = bestand.ort(cls.bereich, "Rückseite")
 
     def erwarten(self, ort, name, *gebinde, menge=None):
         erwartung = Erwartung.objects.create(ort=ort, artikel=self.artikel[name])
@@ -287,7 +287,7 @@ class MitLager:
         self.haus = bestand.haus("Kino Ost")
         theke = bestand.ort(self.haus, "Thekenfront", "Theke")
         self.lager = Bereich.objects.create(name="Lager", haus=self.haus)
-        self.kuehlraum = Ort.objects.create(name="Kühlraum", bereich=self.lager)
+        self.kuehlraum = bestand.ort(self.lager, "Kühlraum")
         ware = bestand.ware("Artikel C", bestand.einheit())
         self.kasten = gebinde_anlegen(ware, "Kasten", 20)
         self.artikel = hausartikel(self.haus, ware, "101001", name="Artikel C")

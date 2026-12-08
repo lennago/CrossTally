@@ -75,8 +75,13 @@ def haus(name: str = "Kino Nord", **abweichend) -> Haus:
     return Haus.objects.create(name=name, **abweichend)
 
 
-def ort(haus: Haus, name: str = "Lager", bereich_name: str = "Allgemein", **abweichend) -> Ort:
-    return Ort.objects.create(name=name, bereich=bereich(haus, bereich_name), **abweichend)
+def ort(
+    haus: Haus | Bereich, name: str = "Lager", bereich_name: str = "Allgemein", **abweichend
+) -> Ort:
+    """A location in an area of the house, or in the area a test already holds."""
+    if isinstance(haus, Haus):
+        haus = bereich(haus, bereich_name)
+    return Ort.objects.create(name=name, bereich=haus, **abweichend)
 
 
 def warengruppe(name: str = "Warengruppe G") -> Warengruppe:

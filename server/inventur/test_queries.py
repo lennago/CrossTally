@@ -22,6 +22,7 @@ from django_project.testing import (
     hausartikel,
     inventur_anlegen,
     jahresinventur,
+    ort,
 )
 from katalog.models import (
     Artikelstatus,
@@ -30,7 +31,7 @@ from katalog.models import (
     Hausartikel,
     Warengruppe,
 )
-from organisation.models import Bereich, Ort
+from organisation.models import Bereich
 
 from .closing import klaeren
 from .closing.decisions import WECHSEL_PRAEFIX, Entscheidungen, abschliessen
@@ -359,7 +360,7 @@ class RohdatenInDerVerwaltung(InventurSeiten):
         bereich = Bereich.objects.create(name="Lager", haus=self.zweites)
         for monat in range(2, 7):
             inventur_anlegen(self.zweites, stichtag=date(2026, monat, 1))
-            Ort.objects.create(name=f"Regal {monat}", bereich=bereich)
+            ort(bereich, f"Regal {monat}")
         for name, adresse in self.adressen().items():
             with self.subTest(seite=name):
                 self.assertEqual(self.abfragen(adresse), wenige[name])

@@ -10,6 +10,7 @@ from django.urls import reverse
 from django_project.testing import (
     AngemeldeteSeiten,
     bereich,
+    bestand,
     einheit,
     gebinde_anlegen,
     haus,
@@ -32,8 +33,8 @@ class Orte(AngemeldeteSeiten):
         super().setUpTestData()
         cls.haus = haus("Kino Nord")
         cls.lager = bereich(cls.haus, "Lager")
-        cls.lager_a = Ort.objects.create(bereich=cls.lager, name="Lager A")
-        cls.lager_c = Ort.objects.create(bereich=cls.lager, name="Lager C")
+        cls.lager_a = bestand.ort(cls.lager, "Lager A")
+        cls.lager_c = bestand.ort(cls.lager, "Lager C")
         cls.gruppe = warengruppe("Warengruppe G")
         stueck = einheit()
         cls.ware = ware("Ware N", stueck)
@@ -72,7 +73,7 @@ class Orte(AngemeldeteSeiten):
         Until 10/2026 the second row came back under "Lager B", by its
         position, while it still sent Lager C.
         """
-        Ort.objects.create(bereich=self.lager, name="Lager B")
+        bestand.ort(self.lager, "Lager B")
 
         antwort = self.senden(
             (self.lager_a, ["Karton"]), (self.lager_c, ["Karton"]), warengruppe=""
