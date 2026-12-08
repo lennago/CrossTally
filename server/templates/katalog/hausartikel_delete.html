@@ -3,13 +3,6 @@
 
 {% block art %}{% translate "Hausartikel löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-<li class="breadcrumb-item">
-    <a href="{{ object.haus.get_absolute_url }}">{{ object.haus.name }}</a>
-</li>
-{% endblock pfad %}
-
 {% block frage %}
 {% blocktranslate with name=object %}Soll <strong>{{ name }}</strong> wirklich gelöscht werden?{% endblocktranslate %}
 {% endblock frage %}

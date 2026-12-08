@@ -1322,6 +1322,42 @@ class Herkunftspfad(AngemeldeteSeiten):
             ["Warengruppen", "Warengruppe B"],
         )
 
+    def test_bearbeiten_und_loeschen_bekommen_den_weg_von_der_view(self):
+        """The skeletons put the record and the step behind what the view hands in."""
+        haus = [("Häuser", reverse("haus_list")), ("Kino Ost", self.haus.get_absolute_url())]
+        liste = ("Hausartikel", reverse("hausartikel_list", args=[self.haus.pk]))
+        for adresse, erwartet in (
+            (reverse("hausartikel_edit", args=[self.artikel.pk]), [*haus, liste]),
+            (reverse("hausartikel_add", args=[self.haus.pk]), [*haus, liste]),
+            (reverse("hausartikel_delete", args=[self.artikel.pk]), haus),
+            (reverse("ware_edit", args=[self.sammel.pk]), [("Waren", reverse("ware_list"))]),
+        ):
+            with self.subTest(adresse=adresse):
+                self.assertEqual(self.pfad(adresse), erwartet)
+
+    def test_zusammenfuehren_vom_hausartikel_beginnt_bei_den_haeusern(self):
+        """Like every other way below a house. Until 12/2026 'Häuser' was missing here."""
+        self.assertEqual(
+            self.pfad(reverse("hausartikel_zusammenfuehren", args=[self.artikel.pk])),
+            [
+                ("Häuser", reverse("haus_list")),
+                ("Kino Ost", self.haus.get_absolute_url()),
+                ("Posten B groß", self.artikel.get_absolute_url()),
+            ],
+        )
+
+    def test_neue_unterfamilie_zeigt_den_weg_zur_oberfamilie(self):
+        oben = Warenfamilie.objects.create(name="Warenfamilie R")
+        unten = Warenfamilie.objects.create(name="Warenfamilie S", uebergeordnet=oben)
+        self.assertEqual(
+            self.pfad(reverse("warenfamilie_add"), unter=unten.pk),
+            [
+                ("Warenfamilien", reverse("warenfamilie_list")),
+                (str(oben.anzeigename), oben.get_absolute_url()),
+                (str(unten.anzeigename), unten.get_absolute_url()),
+            ],
+        )
+
     def test_die_leiste_wird_auch_gerendert(self):
         antwort = self.client.get(
             self.artikel.get_absolute_url(), {"von": f"warengruppe:{self.gruppe.pk}"}

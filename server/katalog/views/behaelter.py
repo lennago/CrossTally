@@ -12,6 +12,7 @@ from django.views.generic import (
 )
 
 from django_project.deletion import GeschuetztesLoeschen
+from django_project.navigation import BEHAELTER, PfadMixin
 from django_project.views import (
     GefilterteListe,
 )
@@ -35,23 +36,26 @@ class BehaelterListView(GefilterteListe, ListView):
         return Behaelter.objects.prefetch_related("haeuser", "waren", "rezepturartikel")
 
 
-class BehaelterCreateView(CreateView):
+class BehaelterCreateView(PfadMixin, CreateView):
     model = Behaelter
     form_class = BehaelterForm
     template_name = "katalog/behaelter_form.html"
+    grundpfad = (BEHAELTER,)
     success_url = reverse_lazy("behaelter_list")
 
 
-class BehaelterUpdateView(UpdateView):
+class BehaelterUpdateView(PfadMixin, UpdateView):
     model = Behaelter
     form_class = BehaelterForm
     template_name = "katalog/behaelter_form.html"
+    grundpfad = (BEHAELTER,)
     success_url = reverse_lazy("behaelter_list")
 
 
-class BehaelterDeleteView(GeschuetztesLoeschen, DeleteView):
+class BehaelterDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     model = Behaelter
     template_name = "katalog/behaelter_delete.html"
+    grundpfad = (BEHAELTER,)
     success_url = reverse_lazy("behaelter_list")
     # The app may be weighing in it just now ('api.locks.behaelter_sperren').
     zuerst_sperren = True

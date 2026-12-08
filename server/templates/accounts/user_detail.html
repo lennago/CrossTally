@@ -1,65 +1,58 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{{ object }}{% endblock title %}
 
 {% block content %}
 <div class="container py-4">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'user_list' %}">{% translate "Benutzer" %}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ object }}</li>
-        </ol>
-    </nav>
+    {% include "components/breadcrumbs.html" with aktuell=object %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{{ object }}</h1>
-            <div>
-                {% if object.is_superuser %}
-                <span class="badge rounded-pill text-bg-primary">{% translate "Administrator" %}</span>
-                {% elif object.is_staff %}
-                <span class="badge rounded-pill text-bg-secondary">{% translate "Führungskraft" %}</span>
-                {% else %}
-                <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
-                {% endif %}
-                {# Invited: no password and never signed in, waiting for the link from the mail. #}
-                {% if object.ist_eingeladen %}
-                <span class="badge rounded-pill text-bg-info-subtle text-info-emphasis border border-info-subtle"
-                    title="{% translate 'Angelegt ohne Passwort. Die Person setzt es über den Link aus der E-Mail und ist damit freigeschaltet.' %}">
-                    {% translate "eingeladen" %}
-                </span>
-                {% elif not object.is_active %}
-                <span
-                    class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                    {% translate "deaktiviert" %}
-                </span>
-                {% endif %}
-            </div>
-        </div>
-        {# Only an administrator changes an administrator. Otherwise the        #}
-        {# permission system could be circumvented through them.                #}
-        {% if not object.is_superuser or user.is_superuser %}
-        <div class="d-flex flex-wrap gap-2">
-            {% if object.ist_eingeladen and mail_moeglich %}
-            <form method="post" action="{% url 'user_einladen' object.pk %}" class="d-inline">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-secondary"
-                    title="{% translate 'Einen neuen Link schicken, etwa wenn der alte abgelaufen ist.' %}">
-                    {% translate "Einladung erneut senden" %}
-                </button>
-            </form>
-            {% endif %}
-            <a href="{% url 'user_edit' object.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-            <a href="{% url 'user_delete' object.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-        </div>
+    {% kopfleiste "satz" %}
+    <h1 class="h3 mb-1">{{ object }}</h1>
+    <div>
+        {% if object.is_superuser %}
+        <span class="badge rounded-pill text-bg-primary">{% translate "Administrator" %}</span>
+        {% elif object.is_staff %}
+        <span class="badge rounded-pill text-bg-secondary">{% translate "Führungskraft" %}</span>
         {% else %}
-        <span class="text-body-secondary small">
-            {% translate "Administratoren ändert nur ein Administrator." %}
+        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
+        {% endif %}
+        {# Invited: no password and never signed in, waiting for the link from the mail. #}
+        {% if object.ist_eingeladen %}
+        <span class="badge rounded-pill text-bg-info-subtle text-info-emphasis border border-info-subtle"
+            title="{% translate 'Angelegt ohne Passwort. Die Person setzt es über den Link aus der E-Mail und ist damit freigeschaltet.' %}">
+            {% translate "eingeladen" %}
+        </span>
+        {% elif not object.is_active %}
+        <span
+            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+            {% translate "deaktiviert" %}
         </span>
         {% endif %}
     </div>
+    {% knoepfe %}
+    {# Only an administrator changes an administrator. Otherwise the        #}
+    {# permission system could be circumvented through them.                #}
+    {% if not object.is_superuser or user.is_superuser %}
+    {% if object.ist_eingeladen and mail_moeglich %}
+    <form method="post" action="{% url 'user_einladen' object.pk %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary"
+            title="{% translate 'Einen neuen Link schicken, etwa wenn der alte abgelaufen ist.' %}">
+            {% translate "Einladung erneut senden" %}
+        </button>
+    </form>
+    {% endif %}
+    <a href="{% url 'user_edit' object.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+    <a href="{% url 'user_delete' object.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
+    {% else %}
+    <span class="text-body-secondary small">
+        {% translate "Administratoren ändert nur ein Administrator." %}
+    </span>
+    {% endif %}
+    {% endkopfleiste %}
 
     <div class="card">
         <div class="card-body">

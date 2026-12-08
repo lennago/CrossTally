@@ -17,7 +17,7 @@ from django.views.generic import (
 )
 
 from django_project.deletion import GeschuetztesLoeschen
-from django_project.navigation import PfadMixin, liste
+from django_project.navigation import WARENGRUPPEN, PfadMixin
 from django_project.views import (
     GefilterteListe,
     Zeilenaktion,
@@ -89,6 +89,7 @@ class WarengruppeListView(GefilterteListe, ListView):
 class WarengruppeDetailView(PfadMixin, DetailView):
     model = Warengruppe
     template_name = "katalog/warengruppe_detail.html"
+    grundpfad = (WARENGRUPPEN,)
     context_object_name = "warengruppe"
 
     #: Products per page. The largest group of the development copy rendered
@@ -148,9 +149,6 @@ class WarengruppeDetailView(PfadMixin, DetailView):
                 ),
             )
         )
-
-    def standard_pfad(self):
-        return [liste(_("Warengruppen"), "warengruppe_list")]
 
     def pfad_kennung(self):
         return f"warengruppe:{self.object.pk}"
@@ -219,21 +217,24 @@ class WarengruppeInventurartView(Zeilenaktion):
         )
 
 
-class WarengruppeCreateView(CreateView):
+class WarengruppeCreateView(PfadMixin, CreateView):
     model = Warengruppe
     form_class = WarengruppeForm
     template_name = "katalog/warengruppe_form.html"
+    grundpfad = (WARENGRUPPEN,)
 
 
-class WarengruppeUpdateView(UpdateView):
+class WarengruppeUpdateView(PfadMixin, UpdateView):
     model = Warengruppe
     form_class = WarengruppeForm
     template_name = "katalog/warengruppe_form.html"
+    grundpfad = (WARENGRUPPEN,)
 
 
-class WarengruppeDeleteView(GeschuetztesLoeschen, DeleteView):
+class WarengruppeDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     model = Warengruppe
     template_name = "katalog/warengruppe_delete.html"
+    grundpfad = (WARENGRUPPEN,)
     success_url = reverse_lazy("warengruppe_list")
     schutz_meldung = _(
         "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}. Erst die Artikel "

@@ -1,16 +1,6 @@
 {% extends "components/split_page.html" %}
 {% load i18n %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-<li class="breadcrumb-item">
-    <a href="{{ ort.haus.get_absolute_url }}">{{ ort.haus.name }}</a>
-</li>
-<li class="breadcrumb-item">
-    <a href="{{ ort.bereich.get_absolute_url }}">{{ ort.bereich.name }}</a>
-</li>
-{% endblock pfad %}
-
 {% block einleitung %}
 {% blocktranslate with name=ort.name bereich=ort.bereich.name %}Neben {{ name }} entsteht ein zweiter Ort im Bereich {{ bereich }}. Ein Klick auf einen Artikel schiebt ihn auf die andere Seite.{% endblocktranslate %}
 {% endblock einleitung %}

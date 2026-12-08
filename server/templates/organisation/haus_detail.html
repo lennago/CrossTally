@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{{ haus.name }}{% endblock title %}
@@ -7,38 +8,30 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ haus.name }}</li>
-        </ol>
-    </nav>
+    {% include "components/breadcrumbs.html" with aktuell=haus.name %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{{ haus.name }}</h1>
-            <div class="text-body-secondary small">
-                {% blocktranslate with aktiv=anzahl_aktiv %}{{ aktiv }} aktive Hausartikel{% endblocktranslate %}
-                {% for art, anzahl in haus.arten_zahlen %}· {{ art.name }} {{ anzahl }} {% endfor %}
-                · {% blocktranslate with inaktiv=anzahl_inaktiv eingestellt=anzahl_eingestellt bereiche=haus.bereiche.all|length orte=haus.alle_orte.count %}{{ inaktiv }} inaktiv · {{ eingestellt }} eingestellt · {{ bereiche }} Bereiche · {{ orte }} Orte{% endblocktranslate %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">{{ haus.name }}</h1>
+        <div class="text-body-secondary small">
+            {% blocktranslate with aktiv=anzahl_aktiv %}{{ aktiv }} aktive Hausartikel{% endblocktranslate %}
+            {% for art, anzahl in haus.arten_zahlen %}· {{ art.name }} {{ anzahl }} {% endfor %}
+            · {% blocktranslate with inaktiv=anzahl_inaktiv eingestellt=anzahl_eingestellt bereiche=haus.bereiche.all|length orte=haus.alle_orte.count %}{{ inaktiv }} inaktiv · {{ eingestellt }} eingestellt · {{ bereiche }} Bereiche · {{ orte }} Orte{% endblocktranslate %}
         </div>
+    {% knoepfe %}
+        <a href="{% url 'hausartikel_list' haus.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Hausartikel" %}
+        </a>
+        <a href="{% url 'hausartikel_add' haus.pk %}" class="btn btn-success btn-sm">
+            {% translate "Neuer Hausartikel" %}
+        </a>
+        <a href="{% url 'hausartikel_import' haus.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Importieren" %}
+        </a>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'hausartikel_list' haus.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Hausartikel" %}
-            </a>
-            <a href="{% url 'hausartikel_add' haus.pk %}" class="btn btn-success btn-sm">
-                {% translate "Neuer Hausartikel" %}
-            </a>
-            <a href="{% url 'hausartikel_import' haus.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Importieren" %}
-            </a>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{% url 'haus_edit' haus.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-                <a href="{% url 'haus_delete' haus.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-            </div>
+            <a href="{% url 'haus_edit' haus.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+            <a href="{% url 'haus_delete' haus.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
         </div>
-    </div>
+    {% endkopfleiste %}
 
     <div class="row g-4 mb-4">
 

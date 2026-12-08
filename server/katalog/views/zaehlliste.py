@@ -16,7 +16,7 @@ from django.views.generic import (
 )
 
 from django_project.middleware import im_hintergrund
-from django_project.navigation import HAEUSER, PfadMixin, Station
+from django_project.navigation import PfadMixin, bereich_pfad, ort_pfad
 from django_project.validation import ganzzahl
 from django_project.views import (
     Zeilenaktion,
@@ -80,13 +80,7 @@ class ZaehllisteView(PfadMixin, TemplateView):
         self.reiter = self.AUSWAHL if request.GET.get("reiter") == self.AUSWAHL else self.LISTE
 
     def standard_pfad(self):
-        bereich = self.ort.bereich
-        return [
-            HAEUSER,
-            Station(bereich.haus.name, bereich.haus.get_absolute_url()),
-            Station(bereich.name, bereich.get_absolute_url()),
-            Station(self.ort.name, self.ort.get_absolute_url()),
-        ]
+        return ort_pfad(self.ort)
 
     def pfad_kennung(self):
         return f"ort:{self.ort.pk}"
@@ -268,7 +262,7 @@ class ZaehllisteView(PfadMixin, TemplateView):
             )
 
 
-class OrtAufteilenView(AufteilenView):
+class OrtAufteilenView(PfadMixin, AufteilenView):
     """One location becomes two, with the articles distributed onto both.
 
     The order cannot be changed here: each half keeps the sequence it had in
@@ -280,6 +274,9 @@ class OrtAufteilenView(AufteilenView):
     template_name = "katalog/ort_split.html"
     queryset = Ort.objects.select_related("bereich__haus")
     kontextname = "ort"
+
+    def standard_pfad(self):
+        return bereich_pfad(self.satz.bereich)
 
     def aufteilen(self, name, neuer_name, wandern):
         return aufteilen_ort(self.satz, name, neuer_name, wandern)
@@ -296,7 +293,7 @@ class OrtAufteilenView(AufteilenView):
         )
 
 
-class OrtZusammenfuehrenView(ZusammenfuehrenView):
+class OrtZusammenfuehrenView(PfadMixin, ZusammenfuehrenView):
     """A second location of the same area is absorbed into this one.
 
     The preview shows which articles newly come along and which packs for
@@ -307,6 +304,9 @@ class OrtZusammenfuehrenView(ZusammenfuehrenView):
     template_name = "katalog/ort_merge.html"
     queryset = Ort.objects.select_related("bereich__haus")
     kontextname = "ort"
+
+    def standard_pfad(self):
+        return bereich_pfad(self.ziel.bereich)
 
     def vorschau(self, quelle):
         zeilen = vorschau_orte(self.ziel, quelle)
@@ -354,7 +354,7 @@ class OrtZusammenfuehrenView(ZusammenfuehrenView):
         )
 
 
-class OrtKopierenView(VorschauView):
+class OrtKopierenView(PfadMixin, VorschauView):
     """The location arises a second time, in any area and under a name of its own.
 
     Two steps like merging, for another reason: nothing is lost here, but
@@ -370,6 +370,9 @@ class OrtKopierenView(VorschauView):
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
         self.ort = get_object_or_404(Ort.objects.select_related("bereich__haus"), pk=kwargs["pk"])
+
+    def standard_pfad(self):
+        return ort_pfad(self.ort)
 
     def namensvorschlag(self, bereich_pk) -> str:
         """The own name where it is free, otherwise marked as a copy."""

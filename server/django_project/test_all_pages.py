@@ -23,6 +23,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.tokens import default_token_generator
 from django.db import connection
+from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.utils.encoding import force_bytes
@@ -49,6 +50,7 @@ from katalog.models import (
 )
 from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
 
+from .test_csp import eigene_vorlagen
 from .testing import AngemeldeteSeiten, stylesheet
 
 #: Reference point from the measurement of 2026-09-18: the pages average
@@ -72,6 +74,9 @@ DEZIMALZAHL_ALS_ZAHLENFELD = re.compile(r'<input\b(?=[^>]*\btype="number")(?=[^>
 
 #: A breadcrumb bar as the pages render it: the '<nav>' around the steps.
 PFADLEISTE = re.compile(r'(<nav\b[^>]*>)\s*<ol class="breadcrumb\b')
+
+#: A bar written by a template itself: the 'nav', its list or one of its steps.
+EIGENE_LEISTE = re.compile(r'class="(?:pfadleiste|breadcrumb\b|breadcrumb-item\b)')
 
 #: How the stylesheet recognises that bar: a class ('.name') or an attribute
 #: ('[name="wert"]') right after 'nav'.
@@ -454,3 +459,33 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
     def test_konten_kommen_in_den_daten_vor(self):
         """Otherwise 'user_detail' and relatives would run into a foreign account and fail."""
         self.assertTrue(CustomUser.objects.filter(pk=self.user.pk).exists())
+
+
+class EineLeisteEinBaustein(SimpleTestCase):
+    """Only 'components/breadcrumbs.html' writes a breadcrumb bar.
+
+    Until 12/2026 seven pages took the component and twenty-two wrote their own
+    bar. A change to the bar (its class for the stylesheet, the way back over
+    'von') then went through fifty files, and which page knew its path was only
+    visible in its view. Now the views hand in the stations as data.
+    """
+
+    BAUSTEIN = "components/breadcrumbs.html"
+
+    def test_keine_vorlage_baut_ihre_eigene_leiste(self):
+        eigene = [
+            datei.name
+            for datei in eigene_vorlagen()
+            if not datei.as_posix().endswith(self.BAUSTEIN)
+            and EIGENE_LEISTE.search(datei.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(eigene, [], "Diese Vorlagen bauen ihre Brotkrumen selbst.")
+
+    def test_der_test_erkennt_eine_eigene_leiste(self):
+        for text in (
+            '<nav class="pfadleiste" aria-label="x">',
+            '<ol class="breadcrumb small">',
+            '<li class="breadcrumb-item active">Neu</li>',
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(EIGENE_LEISTE.search(text))

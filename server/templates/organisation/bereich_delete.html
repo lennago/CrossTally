@@ -3,13 +3,6 @@
 
 {% block art %}{% translate "Bereich löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-<li class="breadcrumb-item">
-    <a href="{{ bereich.haus.get_absolute_url }}">{{ bereich.haus.name }}</a>
-</li>
-{% endblock pfad %}
-
 {% block frage %}
 {% blocktranslate with name=bereich.name haus=bereich.haus.name %}Soll <strong>{{ name }}</strong> in {{ haus }} wirklich gelöscht werden?{% endblocktranslate %}
 {% endblock frage %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{% translate "Auswertungen" %}{% endblock title %}
@@ -7,18 +8,17 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <div class="kopfleiste bg-body d-flex flex-wrap gap-2 justify-content-between align-items-center mb-1 py-2">
-        <div class="d-flex align-items-center gap-3">
-            <h1 class="h3 mb-0">{% translate "Differenzen über Inventuren" %}</h1>
-            <span class="text-body-secondary small">
-    {% blocktranslate count anzahl=inventuren|length %}{{ anzahl }} Inventur{% plural %}{{ anzahl }} Inventuren{% endblocktranslate %} &middot; {% blocktranslate count anzahl=anzahl_waren %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}
+    {% kopfleiste "liste" %}
+        <h1 class="h3 mb-0">{% translate "Differenzen über Inventuren" %}</h1>
+        <span class="text-body-secondary small">
+{% blocktranslate count anzahl=inventuren|length %}{{ anzahl }} Inventur{% plural %}{{ anzahl }} Inventuren{% endblocktranslate %} &middot; {% blocktranslate count anzahl=anzahl_waren %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}
 </span>
-        </div>
+    {% knoepfe %}
         {% if inventuren %}
         <a href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}pdf=1"
             class="btn btn-success btn-sm" target="_blank">{% translate "Als PDF" %}</a>
         {% endif %}
-    </div>
+    {% endkopfleiste %}
 
     <form method="get" class="card card-body bg-body-tertiary mb-3">
         <div class="row g-3">

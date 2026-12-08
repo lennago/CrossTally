@@ -3,16 +3,6 @@
 
 {% block art %}{% translate "Ort löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-<li class="breadcrumb-item">
-    <a href="{{ ort.haus.get_absolute_url }}">{{ ort.haus.name }}</a>
-</li>
-<li class="breadcrumb-item">
-    <a href="{{ ort.bereich.get_absolute_url }}">{{ ort.bereich.name }}</a>
-</li>
-{% endblock pfad %}
-
 {% block frage %}
 {% blocktranslate with name=ort.name haus=ort.haus.name %}Soll <strong>{{ name }}</strong> in {{ haus }} wirklich gelöscht werden?{% endblocktranslate %}
 {% endblock frage %}

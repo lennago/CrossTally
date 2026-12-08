@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {# The "Total" tab of a run: the houses side by side, during the count as a     #}
 {# review view, afterwards as the day's evaluation. Computed in                 #}
@@ -10,50 +11,41 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ lauf }}</li>
-        </ol>
-    </nav>
+    {% include "components/breadcrumbs.html" with aktuell=lauf %}
 
     {% include "inventur/components/run_tabs.html" with aktiv=None %}
 
-    <div class="kopfleiste bg-body py-2 d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
-        <div>
-            <h1 class="h3 mb-0">{{ lauf }}</h1>
-            <div class="text-body-secondary small mt-1">
-                {% blocktranslate with anzahl=lauf.inventuren|length %}{{ anzahl }} Häuser{% endblocktranslate %} &middot;
-                {% if lauf.offene %}{% blocktranslate with anzahl=lauf.offene|length %}{{ anzahl }} noch offen{% endblocktranslate %}{% else %}{% translate "alle abgeschlossen" %}{% endif %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-0">{{ lauf }}</h1>
+        <div class="text-body-secondary small mt-1">
+            {% blocktranslate with anzahl=lauf.inventuren|length %}{{ anzahl }} Häuser{% endblocktranslate %} &middot;
+            {% if lauf.offene %}{% blocktranslate with anzahl=lauf.offene|length %}{{ anzahl }} noch offen{% endblocktranslate %}{% else %}{% translate "alle abgeschlossen" %}{% endif %}
         </div>
-
-        <div class="d-flex flex-wrap gap-2">
-            {% if lauf.kann_abschliessen %}
-            <form method="post" action="{% url 'inventur_lauf_abschluss' lauf.stichtag|date:'Y-m-d' %}">
-                {% csrf_token %}
-                {# The count state per house the numbers below belong to, and the  #}
-                {# remarks' state. Whatever arrived since stops the closing        #}
-                {# ('views.lauf_fortsetzen').                                      #}
-                {% for nummer, zaehlstand, bemerkungsstand in gesehen %}
-                <input type="hidden" name="zaehlstand_{{ nummer }}" value="{{ zaehlstand }}">
-                <input type="hidden" name="bemerkungsstand_{{ nummer }}" value="{{ bemerkungsstand }}">
-                {% endfor %}
-                <button class="btn btn-success" type="submit"
-                    data-rueckfrage="{% blocktranslate with haeuser=lauf.offene_haeuser %}Alle offenen Inventuren dieses Laufs abschließen ({{ haeuser }})? Wo es Fragen zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren lässt sich nicht rückgängig machen.{% endblocktranslate %}">
-                    {% translate "Alle abschließen" %}
-                </button>
-            </form>
-            {% elif not lauf.offene %}
-            <a href="{% url 'inventur_lauf_pdf' lauf.stichtag|date:'Y-m-d' %}"
-                class="btn btn-success" target="_blank">{% translate "PDF über alle Häuser" %}</a>
-            {% endif %}
-            {% if lauf.offene %}
-            <a href="{% url 'inventur_lauf_delete' lauf.stichtag|date:'Y-m-d' %}"
-                class="btn btn-outline-danger">{% translate "Offene löschen" %}</a>
-            {% endif %}
-        </div>
-    </div>
+    {% knoepfe %}
+        {% if lauf.kann_abschliessen %}
+        <form method="post" action="{% url 'inventur_lauf_abschluss' lauf.stichtag|date:'Y-m-d' %}">
+            {% csrf_token %}
+            {# The count state per house the numbers below belong to, and the  #}
+            {# remarks' state. Whatever arrived since stops the closing        #}
+            {# ('views.lauf_fortsetzen').                                      #}
+            {% for nummer, zaehlstand, bemerkungsstand in gesehen %}
+            <input type="hidden" name="zaehlstand_{{ nummer }}" value="{{ zaehlstand }}">
+            <input type="hidden" name="bemerkungsstand_{{ nummer }}" value="{{ bemerkungsstand }}">
+            {% endfor %}
+            <button class="btn btn-success" type="submit"
+                data-rueckfrage="{% blocktranslate with haeuser=lauf.offene_haeuser %}Alle offenen Inventuren dieses Laufs abschließen ({{ haeuser }})? Wo es Fragen zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren lässt sich nicht rückgängig machen.{% endblocktranslate %}">
+                {% translate "Alle abschließen" %}
+            </button>
+        </form>
+        {% elif not lauf.offene %}
+        <a href="{% url 'inventur_lauf_pdf' lauf.stichtag|date:'Y-m-d' %}"
+            class="btn btn-success" target="_blank">{% translate "PDF über alle Häuser" %}</a>
+        {% endif %}
+        {% if lauf.offene %}
+        <a href="{% url 'inventur_lauf_delete' lauf.stichtag|date:'Y-m-d' %}"
+            class="btn btn-outline-danger">{% translate "Offene löschen" %}</a>
+        {% endif %}
+    {% endkopfleiste %}
 
     {% if lauf.offene and lauf.in_vorbereitung %}
     <div class="alert alert-light border py-2 small">

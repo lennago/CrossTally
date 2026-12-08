@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% if hausartikel.artikelnummer %}{{ hausartikel.artikelnummer }} {% endif %}{{ hausartikel.name }}{% endblock title %}
 
@@ -8,36 +9,33 @@
 
     {% include "components/breadcrumbs.html" with aktuell=hausartikel.name %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">
-                <span class="font-monospace text-body-secondary">
-                    {{ hausartikel.artikelnummer|default:"–" }}
-                </span>
-                {{ hausartikel.name }}
-            </h1>
-            <div class="text-body-secondary small">
-                {{ hausartikel.haus.name }}
-                · {% if hausartikel.aktiv %}{{ hausartikel.get_status_display|lower }}{% else %}{% blocktranslate with status=hausartikel.get_status_display|lower datum=hausartikel.gueltig_bis|date:"SHORT_DATE_FORMAT" %}{{ status }} seit {{ datum }}{% endblocktranslate %}{% endif %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">
+            <span class="font-monospace text-body-secondary">
+                {{ hausartikel.artikelnummer|default:"–" }}
+            </span>
+            {{ hausartikel.name }}
+        </h1>
+        <div class="text-body-secondary small">
+            {{ hausartikel.haus.name }}
+            · {% if hausartikel.aktiv %}{{ hausartikel.get_status_display|lower }}{% else %}{% blocktranslate with status=hausartikel.get_status_display|lower datum=hausartikel.gueltig_bis|date:"SHORT_DATE_FORMAT" %}{{ status }} seit {{ datum }}{% endblocktranslate %}{% endif %}
         </div>
-        <div class="d-flex flex-wrap justify-content-end gap-2">
-            {# An ignored one gets its product back via "Edit".               #}
+    {% knoepfe %}
+        {# An ignored one gets its product back via "Edit".               #}
+        {% if hausartikel.status != "IGNORIERT" %}
+        {% include "katalog/components/status_buttons.html" with artikel=hausartikel %}
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'hausartikel_edit' hausartikel.pk %}"
+                class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
             {% if hausartikel.status != "IGNORIERT" %}
-            {% include "katalog/components/status_buttons.html" with artikel=hausartikel %}
+            <a href="{% url 'hausartikel_zusammenfuehren' hausartikel.pk %}"
+                class="btn btn-sm btn-outline-secondary">{% translate "Zusammenführen" %}</a>
             {% endif %}
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{% url 'hausartikel_edit' hausartikel.pk %}"
-                    class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-                {% if hausartikel.status != "IGNORIERT" %}
-                <a href="{% url 'hausartikel_zusammenfuehren' hausartikel.pk %}"
-                    class="btn btn-sm btn-outline-secondary">{% translate "Zusammenführen" %}</a>
-                {% endif %}
-                <a href="{% url 'hausartikel_delete' hausartikel.pk %}"
-                    class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-            </div>
+            <a href="{% url 'hausartikel_delete' hausartikel.pk %}"
+                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
         </div>
-    </div>
+    {% endkopfleiste %}
 
     <div class="card mb-4">
         <div class="card-header bg-body-tertiary">{% translate "Stammdaten" %}</div>

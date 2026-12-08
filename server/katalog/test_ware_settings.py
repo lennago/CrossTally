@@ -136,7 +136,7 @@ class EinstellungenDerWare(AngemeldeteSeiten):
         """There the product is chosen or arises. Nothing of it is there to be set yet."""
         antwort = self.client.get(reverse("hausartikel_add", args=[self.nord.pk]))
         self.assertNotContains(antwort, "Einstellungen der Ware")
-        self.assertNotContains(antwort, "js/ware_settings.js")
+        self.assertNotContains(antwort, "data-zeigen-gleich")
 
     def test_die_einheit_bleibt_auf_der_seite_der_ware(self):
         form = WareEinstellungenForm(instance=self.ware, prefix=PRAEFIX)
@@ -169,10 +169,11 @@ class EinstellungenDerWare(AngemeldeteSeiten):
         self.assertContains(antwort, f'data-praefix="{PRAEFIX}"')
         self.assertIn("TEXT.praefix", skript("ware_form"))
 
-        self.assertContains(antwort, "js/ware_settings.js")
-        self.assertContains(antwort, f'data-einstellungen-der-ware="{self.ware.pk}"')
-        self.assertIn("[data-einstellungen-der-ware]", skript("ware_settings"))
-        self.assertIn('getElementById("id_ware")', skript("ware_settings"))
+        # The card follows the chosen product ('show_when.js').
+        self.assertContains(antwort, "js/show_when.js")
+        self.assertContains(antwort, 'data-zeigen-wenn="id_ware"')
+        self.assertContains(antwort, f'data-zeigen-gleich="{self.ware.pk}"')
+        self.assertIn("zeigenGleich", skript("show_when"))
         self.assertContains(antwort, 'id="id_ware"')
 
     def test_die_seite_der_ware_kommt_ohne_praefix_aus(self):

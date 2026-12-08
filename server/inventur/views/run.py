@@ -18,6 +18,7 @@ from django.views.generic import TemplateView
 
 from django_project.locking import nach_nummer_sperren
 from django_project.mixin_bases import AnsichtBasis
+from django_project.navigation import INVENTUREN, PfadMixin
 
 from ..closing import (
     Entscheidungen,
@@ -129,7 +130,7 @@ class LaufMixin(AnsichtBasis):
         return Lauf.aus_adresse(self.kwargs["stichtag"])
 
 
-class LaufView(LaufMixin, TemplateView):
+class LaufView(PfadMixin, LaufMixin, TemplateView):
     """The tab "Total": all houses of the run side by side.
 
     During the count that is the check view over the run, afterwards the
@@ -139,6 +140,7 @@ class LaufView(LaufMixin, TemplateView):
     """
 
     template_name = "inventur/run.html"
+    grundpfad = (INVENTUREN,)
 
     def get(self, request, *args, **kwargs):
         lauf = self.get_lauf()
@@ -387,7 +389,7 @@ class LaufAbschlussView(LaufMixin, View):
         return lauf_fortsetzen(request, lauf)
 
 
-class LaufDeleteView(LaufMixin, TemplateView):
+class LaufDeleteView(PfadMixin, LaufMixin, TemplateView):
     """Delete the open inventories of the run at once, with confirmation.
 
     Closed ones stay, for the same reason as with a single inventory: the
@@ -396,6 +398,7 @@ class LaufDeleteView(LaufMixin, TemplateView):
     """
 
     template_name = "inventur/run_delete.html"
+    grundpfad = (INVENTUREN,)
 
     def get(self, request, *args, **kwargs):
         lauf = self.get_lauf()

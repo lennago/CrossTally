@@ -3,10 +3,6 @@
 
 {% block art %}{% translate "Benutzer löschen" %}{% endblock art %}
 
-{% block pfad %}
-<li class="breadcrumb-item"><a href="{% url 'user_list' %}">{% translate "Benutzer" %}</a></li>
-{% endblock pfad %}
-
 {% block frage %}
 {% blocktranslate with name=object benutzername=object.username %}Soll <strong>{{ name }}</strong> (<span class="font-monospace">{{ benutzername }}</span>) wirklich gelöscht werden?{% endblocktranslate %}
 {% endblock frage %}

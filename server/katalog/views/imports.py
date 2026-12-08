@@ -2,11 +2,13 @@
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.generic import (
     FormView,
 )
 
+from django_project.navigation import PfadMixin, Station, haus_pfad
 from django_project.views import (
     meldungen_gekuerzt,
 )
@@ -23,7 +25,7 @@ from ..forms import (
 from ..services import KONFLIKT, ausfuehren, planen
 
 
-class HausartikelImportView(FormView):
+class HausartikelImportView(PfadMixin, FormView):
     """Read in the article master of a house, in two steps.
 
     The first step reads the file and shows the plan. Nothing is written. The
@@ -39,6 +41,9 @@ class HausartikelImportView(FormView):
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
         self.haus = get_object_or_404(Haus, pk=kwargs["haus_pk"])
+
+    def standard_pfad(self):
+        return haus_pfad(self.haus)
 
     def get_context_data(self, **kwargs):
         # The help names the limit of a plan ('templates/help/<sprache>/import.html').
@@ -119,10 +124,16 @@ class HausartikelImportView(FormView):
         Between the two steps lies no server state, and the new rows should know
         which system they came from.
         """
+        kontext = self.get_context_data(formset=formset, format=kennung)
+        # The plan is the second step, below the page for choosing the file.
+        kontext["pfad"] = [
+            *haus_pfad(self.haus),
+            Station(_("Import"), reverse("hausartikel_import", args=[self.haus.pk])),
+        ]
         return self.response_class(
             request=self.request,
             template=[self.plan_template],
-            context=self.get_context_data(formset=formset, format=kennung),
+            context=kontext,
             using=self.template_engine,
         )
 

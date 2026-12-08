@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{{ warengruppe.anzeigename }}{% endblock title %}
 
@@ -8,44 +9,41 @@
 
     {% include "components/breadcrumbs.html" with aktuell=warengruppe.anzeigename %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div class="kopf-titel">
-            <h1 class="h3 mb-1 d-flex align-items-center gap-2">
-                <span class="text-truncate" title="{{ warengruppe.anzeigename }}">{{ warengruppe.anzeigename }}</span>
-                {% if warengruppe.sammelstatus != "AKTIV" %}
-                <span class="badge bg-body-secondary text-body border flex-shrink-0">{{ warengruppe.sammelstatus_anzeige|lower }}</span>
-                {% endif %}
-            </h1>
-            <div class="text-body-secondary small" data-ersetzen="kopfzahlen">
-    {% blocktranslate with waren=page_obj.paginator.count anzahl_artikel=warengruppe.anzahl_artikel %}{{ waren }} Waren · {{ anzahl_artikel }} Hausartikel{% endblocktranslate %}
+    {% kopfleiste "satz" kuerzbar=True %}
+        <h1 class="h3 mb-1 d-flex align-items-center gap-2">
+            <span class="text-truncate" title="{{ warengruppe.anzeigename }}">{{ warengruppe.anzeigename }}</span>
+            {% if warengruppe.sammelstatus != "AKTIV" %}
+            <span class="badge bg-body-secondary text-body border flex-shrink-0">{{ warengruppe.sammelstatus_anzeige|lower }}</span>
+            {% endif %}
+        </h1>
+        <div class="text-body-secondary small" data-ersetzen="kopfzahlen">
+{% blocktranslate with waren=page_obj.paginator.count anzahl_artikel=warengruppe.anzahl_artikel %}{{ waren }} Waren · {{ anzahl_artikel }} Hausartikel{% endblocktranslate %}
 </div>
+    {% knoepfe %}
+        {# The menu **sets** the type of every house article of the group, it  #}
+        {# does not filter. Every choice asks first, because it hits all rows of #}
+        {# the group. Only those: the type hangs on the house article, and where #}
+        {# another house carries the product under another group, it stays.     #}
+        <div class="d-flex flex-wrap align-items-center gap-2" data-ersetzen="arten">
+            <span class="text-body-secondary small">
+                {% for art, anzahl in arten_verteilung %}
+                <span class="text-nowrap">{{ art.name }} <span class="badge bg-body-secondary text-body border">{{ anzahl }}</span></span>
+                {% endfor %}
+            </span>
+            <span class="text-body-secondary small">{% translate "Alle Artikel zählen in" %}</span>
+            {% url 'warengruppe_inventurart' warengruppe.pk as art_ziel %}
+            {% blocktranslate asvar frage with anzahl=warengruppe.anzahl_artikel gruppe=warengruppe.anzeigename %}Alle {{ anzahl }} Hausartikel aus „{{ gruppe }}“ in diese Inventurart setzen?{% endblocktranslate %}
+            {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=art_der_gruppe gemischt=arten_gemischt titel=warengruppe.anzeigename rueckfrage=frage %}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            {# The menu **sets** the type of every house article of the group, it  #}
-            {# does not filter. Every choice asks first, because it hits all rows of #}
-            {# the group. Only those: the type hangs on the house article, and where #}
-            {# another house carries the product under another group, it stays.     #}
-            <div class="d-flex flex-wrap align-items-center gap-2" data-ersetzen="arten">
-                <span class="text-body-secondary small">
-                    {% for art, anzahl in arten_verteilung %}
-                    <span class="text-nowrap">{{ art.name }} <span class="badge bg-body-secondary text-body border">{{ anzahl }}</span></span>
-                    {% endfor %}
-                </span>
-                <span class="text-body-secondary small">{% translate "Alle Artikel zählen in" %}</span>
-                {% url 'warengruppe_inventurart' warengruppe.pk as art_ziel %}
-                {% blocktranslate asvar frage with anzahl=warengruppe.anzahl_artikel gruppe=warengruppe.anzeigename %}Alle {{ anzahl }} Hausartikel aus „{{ gruppe }}“ in diese Inventurart setzen?{% endblocktranslate %}
-                {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=art_der_gruppe gemischt=arten_gemischt titel=warengruppe.anzeigename rueckfrage=frage %}
-            </div>
 
-            {% include "katalog/components/sammelstatus_buttons.html" with satz=warengruppe art="gruppe" %}
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{% url 'warengruppe_edit' warengruppe.pk %}"
-                    class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-                <a href="{% url 'warengruppe_delete' warengruppe.pk %}"
-                    class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-            </div>
+        {% include "katalog/components/sammelstatus_buttons.html" with satz=warengruppe art="gruppe" %}
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'warengruppe_edit' warengruppe.pk %}"
+                class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+            <a href="{% url 'warengruppe_delete' warengruppe.pk %}"
+                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
         </div>
-    </div>
+    {% endkopfleiste %}
 
     <div data-liste>
         {# Forty products per page: the largest group rendered three megabytes at once. #}

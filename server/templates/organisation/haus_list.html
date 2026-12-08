@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% translate "Häuser" %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4">
 
-    <div class="kopfleiste bg-body d-flex flex-wrap gap-2 justify-content-between align-items-center mb-1 py-2">
-        <div class="d-flex align-items-center gap-3">
-            <h1 class="h3 mb-0">{% translate "Häuser" %}</h1>
-            <span class="text-body-secondary small">{% blocktranslate with anzahl=haeuser|length %}{{ anzahl }} Häuser{% endblocktranslate %}</span>
-        </div>
+    {% kopfleiste "liste" %}
+        <h1 class="h3 mb-0">{% translate "Häuser" %}</h1>
+        <span class="text-body-secondary small">{% blocktranslate with anzahl=haeuser|length %}{{ anzahl }} Häuser{% endblocktranslate %}</span>
+    {% knoepfe %}
         <a href="{% url 'haus_add' %}" class="btn btn-success btn-sm">{% translate "Neues Haus" %}</a>
-    </div>
+    {% endkopfleiste %}
 
     <div class="table-responsive">
         <table class="table table-hover align-middle">

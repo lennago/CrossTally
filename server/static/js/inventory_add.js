@@ -11,24 +11,7 @@
  * box of the group that is available, and follows them: ticked when all
  * are, half when some are. Without the script it stays hidden
  * ('data-alle-zeile'), because then it would be a box without effect.
- *
- * The list of counters ('data-zaehlende-wahl') only counts with the box
- * for all houses, and stands there only with it. Without the script it
- * stays visible, the server ignores it without the box.
  */
-(function () {
-  const fuerAlle = document.querySelector("#id_zaehlende_fuer_alle");
-  const liste = document.querySelector("[data-zaehlende-wahl]");
-  if (!fuerAlle || !liste) return;
-
-  function anpassen() {
-    liste.hidden = !fuerAlle.checked;
-  }
-
-  fuerAlle.addEventListener("change", anpassen);
-  anpassen();
-})();
-
 (function () {
   const arten = [...document.querySelectorAll("input[name='inventurarten']")];
   const haeuser = [...document.querySelectorAll("input[name='haeuser']")];

@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# Skeleton for "Merge": a second location, a second family is absorbed into      #}
 {# 'satz'. Two steps: the choice via GET (it is in the address, the preview       #}
 {# can be reloaded), then confirming via POST. The choice stands in the form      #}
 {# that merges, and 'gezeigt' names the row of the preview. The server merges     #}
-{# only where both agree ('VorschauView').                                        #}
+{# only where both agree ('VorschauView'). The breadcrumbs before 'satz' come     #}
+{# from the view as 'pfad' ('navigation.PfadMixin').                              #}
 {#                                                                                #}
-{#   pfad, ueberschrift, einleitung                                               #}
+{#   ueberschrift, einleitung                                                     #}
 {#   wahl_leer:       empty option of the select ("Choose location")              #}
 {#   keine_weitere:   if nothing is up for choice                                 #}
 {#   bleibt_anzahl, bleibt_liste:  the left card, what 'satz' already has         #}
@@ -19,19 +21,12 @@
 {% block content %}
 <div class="container py-4 seite-breit">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            {% block pfad %}{% endblock pfad %}
-            <li class="breadcrumb-item">
-                <a href="{{ satz.get_absolute_url }}">{{ satz.anzeigename }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Zusammenführen" %}</li>
-        </ol>
-    </nav>
+    {% translate "Zusammenführen" as aktuell %}
+    {% include "components/breadcrumbs.html" with datensatz=satz %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% block ueberschrift %}{% endblock ueberschrift %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">{% block einleitung %}{% endblock einleitung %}</p>
 
     <form method="post" novalidate>

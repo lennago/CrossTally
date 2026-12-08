@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n mengen %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate with name=ort.name %}Zählliste {{ name }}{% endblocktranslate %}{% endblock title %}
 
@@ -9,28 +10,25 @@
     {% translate "Zählliste" as aktuell %}
     {% include "components/breadcrumbs.html" with aktuell=aktuell %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">
-    {% blocktranslate with name=ort.name %}Zählliste {{ name }}{% endblocktranslate %}
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">
+{% blocktranslate with name=ort.name %}Zählliste {{ name }}{% endblocktranslate %}
 </h1>
-            <div class="text-body-secondary small">
-                {{ ort.haus.name }} · {{ ort.bereich.name }}
-            </div>
+        <div class="text-body-secondary small">
+            {{ ort.haus.name }} · {{ ort.bereich.name }}
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            {# Fetches the list anew without throwing away what is typed in it:   #}
-            {# a pack created in another tab appears in its row, the ticks stay  #}
-            {# ('soft_reload.js'). Without script the button does nothing.       #}
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-neu-laden hidden
-                title="{% translate 'Neue Gebinde und Änderungen vom Server holen. Was hier eingetragen ist, bleibt.' %}">
-                {% translate "Aktualisieren" %}
-            </button>
-            <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-                {% translate "Ort bearbeiten" %}
-            </a>
-        </div>
-    </div>
+    {% knoepfe %}
+        {# Fetches the list anew without throwing away what is typed in it:   #}
+        {# a pack created in another tab appears in its row, the ticks stay  #}
+        {# ('soft_reload.js'). Without script the button does nothing.       #}
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-neu-laden hidden
+            title="{% translate 'Neue Gebinde und Änderungen vom Server holen. Was hier eingetragen ist, bleibt.' %}">
+            {% translate "Aktualisieren" %}
+        </button>
+        <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
+            {% translate "Ort bearbeiten" %}
+        </a>
+    {% endkopfleiste %}
 
     {# Two real addresses instead of collapsible panes: the selection tab       #}
     {# brings filters and paging, and those belong in the address.              #}

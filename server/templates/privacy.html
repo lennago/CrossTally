@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {# The information under Art. 13 GDPR for the own people. It stands on a       #}
 {# page of its own and not in the help sidebar, because it concerns            #}
@@ -12,9 +13,9 @@
 <div class="container py-4 max-breite-46">
 
     {# As everywhere: the title stays put when scrolling. The page is long.    #}
-    <div class="kopfleiste bg-body py-2 mb-3">
+    {% kopfleiste abstand=3 %}
         <h1 class="h3 mb-0">{% translate "Datenschutz" %}</h1>
-    </div>
+    {% endkopfleiste %}
 
     {# Who is responsible comes from the fields on the appearance, as in the  #}
     {# footer. The text below likewise from there, set from five rules        #}

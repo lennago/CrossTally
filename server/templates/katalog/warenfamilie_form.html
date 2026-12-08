@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{% if familie %}{% blocktranslate with name=familie.anzeigename %}{{ name }} bearbeiten{% endblocktranslate %}{% elif form.oberfamilie %}{% blocktranslate with name=form.oberfamilie.anzeigename %}Neue Unterfamilie von {{ name }}{% endblocktranslate %}{% else %}{% translate "Neue Warenfamilie" %}{% endif %}{% endblock title %}
@@ -7,34 +8,14 @@
 {% block content %}
 <div class="container py-4 max-breite-52">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item">
-                <a href="{% url 'warenfamilie_list' %}">{% translate "Warenfamilien" %}</a>
-            </li>
-            {# Editing: the family with the ones above it, as on its own page. #}
-            {# Creating below a family: that family's path.                  #}
-            {% if familie %}
-            {% for oben in familie.pfad %}
-            <li class="breadcrumb-item"><a href="{{ oben.get_absolute_url }}">{{ oben.anzeigename }}</a></li>
-            {% endfor %}
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Bearbeiten" %}</li>
-            {% else %}
-            {% if form.oberfamilie %}
-            {% for oben in form.oberfamilie.pfad %}
-            <li class="breadcrumb-item"><a href="{{ oben.get_absolute_url }}">{{ oben.anzeigename }}</a></li>
-            {% endfor %}
-            {% endif %}
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Neu" %}</li>
-            {% endif %}
-        </ol>
-    </nav>
+    {% if familie %}{% translate "Bearbeiten" as aktuell %}{% else %}{% translate "Neu" as aktuell %}{% endif %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-3">
+    {% kopfleiste abstand=3 %}
         <h1 class="h3 mb-0">
             {% if familie %}{% blocktranslate with name=familie.anzeigename %}{{ name }} bearbeiten{% endblocktranslate %}{% elif form.oberfamilie %}{% blocktranslate with name=form.oberfamilie.anzeigename %}Neue Unterfamilie von {{ name }}{% endblocktranslate %}{% else %}{% translate "Neue Warenfamilie" %}{% endif %}
         </h1>
-    </div>
+    {% endkopfleiste %}
 
     {# With products in families below there is something to sum even     #}
     {# before a box is ticked: the script keeps the unit block visible.     #}

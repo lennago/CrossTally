@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# "Copy" for a location. Two steps like 'components/merge_page.html': the area  #}
 {# comes via GET (it is in the address, the preview can be reloaded), the copy   #}
 {# arises via POST. No skeleton of its own: only locations can be copied so far. #}
@@ -11,25 +12,12 @@
 {% block content %}
 <div class="container py-4 seite-breit">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'haus_list' %}">{% translate "Häuser" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ ort.haus.get_absolute_url }}">{{ ort.haus.name }}</a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="{{ ort.bereich.get_absolute_url }}">{{ ort.bereich.name }}</a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="{{ ort.get_absolute_url }}">{{ ort.name }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Kopieren" %}</li>
-        </ol>
-    </nav>
+    {% translate "Kopieren" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">{% blocktranslate with name=ort.name %}{{ name }} kopieren{% endblocktranslate %}</h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% blocktranslate with name=ort.name %}{{ name }} bleibt, wie es ist. Die Kopie bekommt dieselbe Zählliste, in einem beliebigen Bereich.{% endblocktranslate %}
     </p>

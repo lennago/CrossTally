@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 
 {% block title %}{% blocktranslate %}{{ inventur }} prüfen{% endblocktranslate %}{% endblock title %}
 
@@ -13,17 +14,10 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ inventur.get_absolute_url }}">{{ inventur }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Prüfen" %}</li>
-        </ol>
-    </nav>
+    {% translate "Prüfen" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center gap-2">
                 <h1 class="h5 mb-0">{% translate "Prüfen und abschließen" %}</h1>
@@ -42,7 +36,7 @@
                 </span>
             </div>
         </div>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
     {% blocktranslate %}{{ inventur }}. Hier steht, was der Abschluss einfriert:{% endblocktranslate %}
 <strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
@@ -94,8 +88,8 @@
     </div>
 
     {# Resetting also forgets the remembered view ('_ansicht').      #}
-    {% url 'inventur_pruefen' inventur.pk as pfad %}
-    {% include "components/list_filter.html" with zuruecksetzen=pfad|add:"?zuruecksetzen=1" nachsatz="inventur/inventur_review.html#filter_nachsatz" %}
+    {% url 'inventur_pruefen' inventur.pk as adresse %}
+    {% include "components/list_filter.html" with zuruecksetzen=adresse|add:"?zuruecksetzen=1" nachsatz="inventur/inventur_review.html#filter_nachsatz" %}
     {# Scroll position and expanded groups persist here beyond the tab       #}
     {# ('view_state.js', 'expand.js').                                       #}
     <span data-ansicht-dauerhaft hidden></span>

@@ -13,6 +13,7 @@ from django.views.generic import (
 )
 
 from django_project.deletion import GeschuetztesLoeschen, woran_es_haengt
+from django_project.navigation import INVENTURARTEN, PfadMixin
 from django_project.views import Zeilenaktion
 
 from ..forms import InventurartForm, InventurartLoeschenForm
@@ -55,17 +56,19 @@ class InventurartListView(ListView):
         return kontext
 
 
-class InventurartCreateView(CreateView):
+class InventurartCreateView(PfadMixin, CreateView):
     model = Inventurart
     form_class = InventurartForm
     template_name = "katalog/inventurart_form.html"
+    grundpfad = (INVENTURARTEN,)
     success_url = reverse_lazy("inventurart_list")
 
 
-class InventurartUpdateView(UpdateView):
+class InventurartUpdateView(PfadMixin, UpdateView):
     model = Inventurart
     form_class = InventurartForm
     template_name = "katalog/inventurart_form.html"
+    grundpfad = (INVENTURARTEN,)
     success_url = reverse_lazy("inventurart_list")
 
 
@@ -83,7 +86,7 @@ class InventurartVerschiebenView(Zeilenaktion):
             satz.verschieben(-1 if richtung == "vor" else 1)
 
 
-class InventurartDeleteView(GeschuetztesLoeschen, DeleteView):
+class InventurartDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     """Its inventories hold it ('PROTECT'): their name comes from it.
 
     Its house articles move into another type, chosen on the page: every
@@ -93,6 +96,7 @@ class InventurartDeleteView(GeschuetztesLoeschen, DeleteView):
     model = Inventurart
     form_class = InventurartLoeschenForm
     template_name = "katalog/inventurart_delete.html"
+    grundpfad = (INVENTURARTEN,)
     success_url = reverse_lazy("inventurart_list")
     schutz_meldung = _(
         "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}, und die tragen ihren Namen."

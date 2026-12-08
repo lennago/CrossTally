@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# The keys of the signed-in account. Counters get here too: the page lies     #}
 {# under '/accounts/', like changing the password. Without the bar they come   #}
 {# from the block page.                                                        #}
@@ -10,22 +11,16 @@
 <div class="container py-4 max-breite-36">
 
     {% if user.is_staff %}
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="{% url 'home' %}">{{ user.username }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Passkeys" %}</li>
-        </ol>
-    </nav>
+    {% translate "Passkeys" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
     {% endif %}
 
-    <div class="kopfleiste bg-body py-2 d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h3 mb-1">{% translate "Passkeys" %}</h1>
-            <div class="text-body-secondary small">
-                {% translate "Anmelden ohne Passwort, mit Gesicht, Finger oder PIN des Geräts." %}
-            </div>
+    {% kopfleiste "satz" %}
+        <h1 class="h3 mb-1">{% translate "Passkeys" %}</h1>
+        <div class="text-body-secondary small">
+            {% translate "Anmelden ohne Passwort, mit Gesicht, Finger oder PIN des Geräts." %}
         </div>
-    </div>
+    {% endkopfleiste %}
 
     {# Without a password one of the own keys confirms, before a new key as before    #}
     {# removing one ('fehlender_beweis'). Once above both cards: it holds two minutes #}

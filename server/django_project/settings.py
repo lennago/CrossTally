@@ -202,6 +202,9 @@ TEMPLATES = [
                 "django_project.context_processors.erscheinungsbild",
                 "django_project.context_processors.mail",
             ],
+            # 'django_project' is no app of its own (its config stands in for the
+            # admin's), so its tags are named here.
+            "libraries": {"kopfleiste": "django_project.page_header"},
         },
     },
 ]

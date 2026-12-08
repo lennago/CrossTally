@@ -11,7 +11,7 @@ from django.views.generic import (
 )
 
 from django_project.deletion import GeschuetztesLoeschen
-from django_project.navigation import PfadMixin, liste
+from django_project.navigation import REZEPTURARTIKEL, PfadMixin
 from django_project.views import (
     GefilterteListe,
     InlineFormsetMixin,
@@ -61,9 +61,7 @@ class RezepturartikelDetailView(PfadMixin, DetailView):
     model = Rezepturartikel
     template_name = "katalog/rezepturartikel_detail.html"
     context_object_name = "rezepturartikel"
-
-    def standard_pfad(self):
-        return [liste(_("Rezepturartikel"), "rezepturartikel_list")]
+    grundpfad = (REZEPTURARTIKEL,)
 
     def pfad_kennung(self):
         return f"rezepturartikel:{self.object.pk}"
@@ -123,23 +121,26 @@ class RezepturartikelDetailView(PfadMixin, DetailView):
         return [(haus, stufe, nach_haus.get(haus.pk, [])) for haus, stufe in haeuser]
 
 
-class RezepturartikelCreateView(InlineFormsetMixin, CreateView):
+class RezepturartikelCreateView(PfadMixin, InlineFormsetMixin, CreateView):
     model = Rezepturartikel
     form_class = RezepturartikelForm
     formset_classes = {"komponenten": RezepturkomponenteFormSet}
     template_name = "katalog/rezepturartikel_form.html"
+    grundpfad = (REZEPTURARTIKEL,)
 
 
-class RezepturartikelUpdateView(InlineFormsetMixin, UpdateView):
+class RezepturartikelUpdateView(PfadMixin, InlineFormsetMixin, UpdateView):
     model = Rezepturartikel
     form_class = RezepturartikelForm
     formset_classes = {"komponenten": RezepturkomponenteFormSet}
     template_name = "katalog/rezepturartikel_form.html"
+    grundpfad = (REZEPTURARTIKEL,)
 
 
-class RezepturartikelDeleteView(GeschuetztesLoeschen, DeleteView):
+class RezepturartikelDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     model = Rezepturartikel
     template_name = "katalog/rezepturartikel_delete.html"
+    grundpfad = (REZEPTURARTIKEL,)
     success_url = reverse_lazy("rezepturartikel_list")
     # The app may be creating a row for it just now.
     zuerst_sperren = True

@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {# Skeleton for "Split": a location, a product family or a product becomes         #}
 {# two.                                                                            #}
 {#                                                                                 #}
 {# On the left what stays, on the right what moves into the new record. A          #}
 {# click pushes a row over ('split.js'). The form carries 'name',                  #}
-{# 'neuer_name' and the checkboxes 'wandern'. 'satz' is what is being split.       #}
+{# 'neuer_name' and the checkboxes 'wandern'. 'satz' is what is being split. The   #}
+{# breadcrumbs before it come from the view as 'pfad' ('navigation.PfadMixin').    #}
 {#                                                                                 #}
-{#   pfad:         breadcrumbs before the record itself                            #}
 {#   einleitung:   one or two sentences. The details are in the help               #}
 {#   zeile:        content of a row. 'eintrag' is the record behind the            #}
 {#                 checkbox (an expectation, a product, a house article)           #}
@@ -32,21 +33,14 @@
 {% block content %}
 <div class="container py-4 seite-breit">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            {% block pfad %}{% endblock pfad %}
-            <li class="breadcrumb-item">
-                <a href="{{ satz.get_absolute_url }}">{{ satz.anzeigename }}</a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Aufteilen" %}</li>
-        </ol>
-    </nav>
+    {% translate "Aufteilen" as aktuell %}
+    {% include "components/breadcrumbs.html" with datensatz=satz %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">
     {% blocktranslate with name=satz.name %}{{ name }} aufteilen{% endblocktranslate %}
 </h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">{% block einleitung %}{% endblock einleitung %}</p>
 
     <form method="post" novalidate>

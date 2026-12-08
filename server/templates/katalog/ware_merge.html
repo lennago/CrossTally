@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load kopfleiste %}
 {% load crispy_forms_tags %}
 
 {% block title %}{% firstof hausartikel.name artikel.name as titelname %}{% blocktranslate with name=titelname %}{{ name }} zusammenführen{% endblocktranslate %}{% endblock title %}
@@ -7,29 +8,14 @@
 {% block content %}
 <div class="container py-4 max-breite-46">
 
-    <nav class="pfadleiste" aria-label="{% translate 'Navigationspfad' %}">
-        <ol class="breadcrumb small">
-            {# Started from a house article, the way back leads to it. #}
-            {% if hausartikel %}
-            <li class="breadcrumb-item"><a href="{{ hausartikel.haus.get_absolute_url }}">{{ hausartikel.haus.name }}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ hausartikel.get_absolute_url }}">{{ hausartikel.name }}</a>
-            </li>
-            {% else %}
-            <li class="breadcrumb-item"><a href="{% url 'ware_list' %}">{% translate "Waren" context "Liste aller Waren" %}</a></li>
-            <li class="breadcrumb-item">
-                <a href="{{ artikel.get_absolute_url }}">{{ artikel.name }}</a>
-            </li>
-            {% endif %}
-            <li class="breadcrumb-item active" aria-current="page">{% translate "Zusammenführen" %}</li>
-        </ol>
-    </nav>
+    {% translate "Zusammenführen" as aktuell %}
+    {% include "components/breadcrumbs.html" %}
 
-    <div class="kopfleiste bg-body py-2 mb-1">
+    {% kopfleiste %}
         <h1 class="h3 mb-0">
     {% firstof hausartikel.name artikel.name as titelname %}{% blocktranslate with name=titelname %}„{{ name }}“ zusammenführen{% endblocktranslate %}
 </h1>
-    </div>
+    {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
         {% translate "Eine der beiden Waren bleibt, die andere geht in ihr auf: ihre Hausartikel, Gebinde und Rezepturzeilen ziehen um, sie selbst verschwindet danach." %}
     </p>
