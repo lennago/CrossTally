@@ -36,7 +36,15 @@ test("the app takes over the website's sign-in and the sign-out", async ({ page 
     });
 
     await test.step("signing out in the app signs out the website", async () => {
+        // The app clears its storage first and tells the server after. Leaving
+        // the page before the answer would cancel that request.
+        const told = page.waitForResponse(
+            (response) =>
+                new URL(response.url()).pathname === "/api/v1/abmelden/" &&
+                response.request().method() === "POST",
+        );
         await signOut(page);
+        await told;
         await page.goto("/");
         await expect(page).toHaveURL(/\/accounts\/login\//);
     });
