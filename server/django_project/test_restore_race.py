@@ -8,7 +8,7 @@ took a token table before the accounts, each side waited for the other,
 PostgreSQL ended the restore, and the administration showed a server error
 (until 10/2026). Here the token tables come first ('django_table_names'
 patched), and the renewal is held right after its lock until the restore
-waits for a lock or is done ('api.test_closing_race._bis_jemand_wartet').
+waits for a lock or is done ('django_project.testing.gleichzeitig').
 Runs in the CI, which tests against PostgreSQL.
 """
 

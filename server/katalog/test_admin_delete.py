@@ -12,10 +12,9 @@ server error. 'ErstGesperrt' reads the lock off the queries on SQLite,
 """
 
 import itertools
-import threading
 from decimal import Decimal
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import Client
@@ -24,10 +23,9 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ARTIKEL_WEG, GEBINDE_WEG, zahl
-from api.test_closing_race import _bis_jemand_wartet
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import Lauf, gleichzeitig, inventur_anlegen
 from inventur.models import Inventur, Zaehlposition
 from organisation.models import Bereich, Haus, Ort
 
@@ -243,7 +241,7 @@ class Nebeneinander:
     """Two threads: the app's new row and the administration, the first one held at its lock.
 
     Each side waits until the other one waits for a lock or is done
-    ('test_closing_race._bis_jemand_wartet'), as 'api.test_deletion_race' does
+    ('django_project.testing.gleichzeitig'), as 'api.test_deletion_race' does
     for the website. The new row is held right before it is written
     ('Zaehlposition.save'), the administration where 'halt' names.
     """
@@ -280,39 +278,17 @@ class Nebeneinander:
 
         return schicken
 
-    def gleichzeitig(self, app, verwaltung, halt, *, app_zuerst: bool) -> dict:
-        ziel, name = (Zaehlposition, "save") if app_zuerst else halt
-        gehalten = threading.Event()
-        fertig = {"app": threading.Event(), "verwaltung": threading.Event()}
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        warten_auf = fertig["verwaltung"] if app_zuerst else fertig["app"]
+    def gleichzeitig(self, app, verwaltung, halt, *, app_zuerst: bool) -> Lauf:
+        """Runs both in two threads, the first one held while it holds its lock.
 
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("app", app, app_zuerst)),
-                threading.Thread(target=laufen, args=("verwaltung", verwaltung, not app_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        return ergebnis
+        The new row is held right before it is written ('Zaehlposition.save'),
+        the administration where 'halt' names, before it deletes.
+        """
+        if app_zuerst:
+            return gleichzeitig(
+                app, verwaltung, (Zaehlposition, "save"), namen=("app", "verwaltung")
+            )
+        return gleichzeitig(verwaltung, app, halt, namen=("verwaltung", "app"))
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")

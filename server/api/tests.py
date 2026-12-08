@@ -6,14 +6,12 @@ that is not one's own input. The counters are the first user group that
 reaches the data from outside. The access rule hangs here.
 """
 
-import threading
-import time
 import warnings
 from datetime import date, timedelta
 from decimal import Decimal
 from http import HTTPStatus
 from smtplib import SMTPException
-from unittest import mock, skipUnless
+from unittest import mock
 
 from django.core import mail
 from django.db import connection
@@ -24,7 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.test import APIClient, APITestCase, APITransactionTestCase
+from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -3610,209 +3608,3 @@ class GleichzeitigAngelegt(ApiGrundlagen):
         )
         self.assertEqual(rsp.status_code, HTTPStatus.BAD_REQUEST)
         self.assertNotIn("vorhanden_id", rsp.data)
-
-
-@skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class GleichzeitigGeschrieben(APITransactionTestCase):
-    """Two devices write into the same empty row at the same moment.
-
-    Without the lock of the row both read "empty", and both got through:
-    whoever wrote last won silently. With it the second waits until the first
-    is done, then sees its value and gets the question back. The overlap is
-    forced, not hoped for: the first holds the row until the second has sent
-    its request (until 10/2026 a fixed sleep did that, and a slow runner could
-    miss). Runs in the CI, which tests against PostgreSQL.
-    """
-
-    serialized_rollback = True
-
-    def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
-        ErwartungGebinde.objects.create(
-            erwartung=Erwartung.objects.create(ort=ort, artikel=artikel), gebinde=kasten
-        )
-        self.inventur = inventur_anlegen(haus, stichtag=STICHTAG)
-        self.inventur.zaehlpositionen_anlegen()
-        self.konten = []
-        for name in ("erste", "zweite"):
-            konto = CustomUser.objects.create_user(
-                username=name, password="geheim", email=f"{name}@example.org"
-            )
-            konto.haeuser.add(haus)
-            self.inventur.zaehlende.add(konto)
-            self.konten.append(konto)
-        self.inventur.zaehlung_starten()
-        self.position = self.inventur.zaehlpositionen.get()
-
-    def test_der_zweite_bekommt_die_rueckfrage(self):
-        ziel = adresse("zaehlposition-detail", self.position.pk)
-        echt = api_serializers.gleiche_menge
-        # The first thread reaches the comparison inside the locked row and says
-        # so. Only then does the second send its request, and the first lets go
-        # once that request is on its way. The short grace covers the way from
-        # the socket to the lock of the row.
-        gesperrt = threading.Event()
-        unterwegs = threading.Event()
-        antworten = {}
-
-        def haelt_die_zeile(links, rechts):
-            if not gesperrt.is_set():
-                gesperrt.set()
-                unterwegs.wait(timeout=5)
-                time.sleep(0.1)
-            return echt(links, rechts)
-
-        def schreiben(konto, menge, wartet: bool):
-            client = APIClient()
-            client.force_authenticate(konto)
-            if wartet:
-                gesperrt.wait(timeout=5)
-                unterwegs.set()
-            try:
-                antworten[menge] = client.patch(
-                    ziel, {"eingabemenge": menge, "eingabemenge_vorher": None}, format="json"
-                ).status_code
-            finally:
-                connection.close()
-
-        with mock.patch.object(counting_serializers, "gleiche_menge", side_effect=haelt_die_zeile):
-            faeden = [
-                threading.Thread(target=schreiben, args=(konto, menge, wartet))
-                for konto, menge, wartet in zip(self.konten, ("3", "5"), (False, True), strict=True)
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-
-        self.assertEqual(sorted(antworten.values()), [HTTPStatus.OK, HTTPStatus.CONFLICT])
-        gewinner = next(menge for menge, status in antworten.items() if status == HTTPStatus.OK)
-        self.position.refresh_from_db()
-        self.assertEqual(self.position.eingabemenge, Decimal(gewinner))
-
-
-@skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class AbschlussUndAnlegenGleichzeitig(APITransactionTestCase):
-    """The closing holds the inventory while a counter creates an unexpected row.
-
-    The closing locks the inventory's row and holds it until the result is
-    frozen. The new row waits for the same lock ('zaehlbar_unter_sperre') and
-    then meets the closed state: 409, and the row stays out. Until 10/2026 it
-    got a 201, landed in the closed inventory and was missing from the result.
-    The overlap is forced as in 'GleichzeitigGeschrieben'. Runs in the CI,
-    which tests against PostgreSQL.
-    """
-
-    serialized_rollback = True
-
-    def setUp(self):
-        haus = Haus.objects.create(name="Kino Ost")
-        bereich = Bereich.objects.create(name="Lager", haus=haus)
-        theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
-        self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
-        ErwartungGebinde.objects.create(
-            erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel), gebinde=self.kasten
-        )
-        self.inventur = inventur_anlegen(haus, stichtag=STICHTAG)
-        self.inventur.zaehlpositionen_anlegen()
-        self.konto = CustomUser.objects.create_user(
-            username="erste", password="geheim", email="erste@example.org"
-        )
-        self.konto.haeuser.add(haus)
-        self.inventur.zaehlende.add(self.konto)
-        self.inventur.zaehlung_starten()
-        self.inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
-
-    def test_die_neue_zeile_wartet_und_bleibt_draussen(self):
-        gesperrt = threading.Event()
-        unterwegs = threading.Event()
-        antwort = {}
-        echt = Inventur._ergebnisse
-
-        def haelt_die_inventur(inventur, *args, **kwargs):
-            # Inside the closing transaction, after the lock, before the rows vanish.
-            if not gesperrt.is_set():
-                gesperrt.set()
-                unterwegs.wait(timeout=5)
-                time.sleep(0.5)
-            return echt(inventur, *args, **kwargs)
-
-        def schliessen():
-            try:
-                Inventur.objects.get(pk=self.inventur.pk).abschliessen()
-            finally:
-                connection.close()
-
-        def anlegen():
-            client = APIClient()
-            client.force_authenticate(self.konto)
-            gesperrt.wait(timeout=5)
-            unterwegs.set()
-            try:
-                rsp = client.post(
-                    adresse("zaehlposition-list"),
-                    {
-                        "inventur": self.inventur.pk,
-                        "ort": self.lager.pk,
-                        "artikel": self.artikel.pk,
-                        "gebinde": self.kasten.pk,
-                        "eingabemenge": "4",
-                    },
-                    format="json",
-                )
-                antwort["status"] = rsp.status_code
-                antwort["daten"] = rsp.data
-            finally:
-                connection.close()
-
-        with mock.patch.object(
-            Inventur, "_ergebnisse", autospec=True, side_effect=haelt_die_inventur
-        ):
-            faeden = [threading.Thread(target=schliessen), threading.Thread(target=anlegen)]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-
-        self.inventur.refresh_from_db()
-        self.assertEqual(self.inventur.status, Inventurstatus.ABGESCHLOSSEN)
-        self.assertEqual(antwort.get("status"), HTTPStatus.CONFLICT)
-        self.assertEqual(antwort["daten"]["konflikt"], "status")
-        self.assertFalse(Zaehlposition.objects.filter(inventur=self.inventur).exists())
-        self.assertEqual(
-            list(
-                self.inventur.ergebnisse.values_list(
-                    "hausartikel__artikelnummer", "gesamtmenge_basiseinheit"
-                )
-            ),
-            [("101001", Decimal("40.000"))],
-        )

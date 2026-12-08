@@ -20,7 +20,6 @@ ended in a server error. Forced the same two ways, here and in
 'WaehrendDesUmhaengens'.
 """
 
-import threading
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -37,9 +36,8 @@ from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import GEBINDE_WEG
 from api.serializers import counting as counting_serializers
-from api.test_closing_race import _bis_jemand_wartet
 from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import Lauf, gleichzeitig, inventur_anlegen
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
 from katalog.models import (
     Artikel,
@@ -515,7 +513,7 @@ class GleichzeitigMitDerApp(APITransactionTestCase):
 
     The side that holds the row first finishes, the other waits for it and
     then reads what the first one wrote. Each side waits until the other one
-    waits for a lock ('test_closing_race._bis_jemand_wartet'). Runs in the
+    waits for a lock ('django_project.testing.gleichzeitig'). Runs in the
     CI, which tests against PostgreSQL.
     """
 
@@ -578,49 +576,19 @@ class GleichzeitigMitDerApp(APITransactionTestCase):
         """Runs the quantity and the merge or split in two threads, one held at 'halt'.
 
         'halt' is (object, name) of a function the held side calls while it
-        holds the row. It goes on once the other side waits for a lock, or
-        is done because nothing made it wait.
+        holds the row. A classmethod among them, hence no 'autospec'.
         """
-        ziel, name = halt
-        gehalten = threading.Event()
-        geschrieben = threading.Event()
-        umgehaengt = threading.Event()
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        anderer = umgehaengt if app_zuerst else geschrieben
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(anderer)
-            return echt(*args, **kwargs)
 
         def senden():
             client = APIClient()
             client.force_authenticate(self.konto)
-            if not app_zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis["antwort"] = self.menge(client)
-            finally:
-                geschrieben.set()
-                connection.close()
+            return self.menge(client)
 
-        def katalog():
-            if app_zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                umhaengen()
-            finally:
-                umgehaengt.set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, side_effect=halten):
-            faeden = [threading.Thread(target=senden), threading.Thread(target=katalog)]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
+        seiten = {"antwort": senden, "katalog": umhaengen}
+        namen = ("antwort", "katalog") if app_zuerst else ("katalog", "antwort")
+        ergebnis = gleichzeitig(
+            seiten[namen[0]], seiten[namen[1]], halt, namen=namen, autospec=False
+        )
         self.position.refresh_from_db()
         return ergebnis["antwort"]
 
@@ -758,53 +726,24 @@ class WaehrendDesUmhaengens(APITransactionTestCase):
     def schliessen(self):
         Inventur.objects.get(pk=self.inventur.pk).abschliessen()
 
-    def gleichzeitig(self, umhaengen, andere, *, umhaengen_zuerst: bool) -> dict:
+    def gleichzeitig(self, umhaengen, andere, *, umhaengen_zuerst: bool) -> Lauf:
         """Runs the merge or split and the other side in two threads, the first one held.
 
         The merge or the split is held once it has re-hung the rows
         ('plaetze_umschreiben'), the new row right before it is written
-        ('Zaehlposition.save'), each while it holds its locks. It goes on
-        once the other side waits for a lock, or is done because nothing
-        made it wait. What either side raises is kept, not lost in its thread.
+        ('Zaehlposition.save'), each while it holds its locks.
         """
-        ziel, name = (
-            (Hausartikel, "plaetze_umschreiben") if umhaengen_zuerst else (Zaehlposition, "save")
+        if umhaengen_zuerst:
+            return gleichzeitig(
+                umhaengen,
+                andere,
+                (Hausartikel, "plaetze_umschreiben"),
+                namen=("umhaengen", "andere"),
+                autospec=False,
+            )
+        return gleichzeitig(
+            andere, umhaengen, (Zaehlposition, "save"), namen=("andere", "umhaengen")
         )
-        gehalten = threading.Event()
-        fertig = {"umhaengen": threading.Event(), "andere": threading.Event()}
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        warten_auf = fertig["andere"] if umhaengen_zuerst else fertig["umhaengen"]
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            except Exception as fehler:  # The test names it, the thread would hide it.
-                ergebnis[f"{seite}_fehler"] = fehler
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("umhaengen", umhaengen, umhaengen_zuerst)),
-                threading.Thread(target=laufen, args=("andere", andere, not umhaengen_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        self.assertNotIn("umhaengen_fehler", ergebnis)
-        self.assertNotIn("andere_fehler", ergebnis)
-        return ergebnis
 
     def neue_zeile(self) -> Zaehlposition | None:
         return Zaehlposition.objects.filter(ort=self.lager).select_related("gebinde").first()

@@ -11,16 +11,15 @@ sign-in with the very key being removed. Now both sides lock the account's
 row first. The renewal asks the blocklist once more under the lock, the pair
 its session, the sign-in its key. One side is held, in a forced order,
 until the other one waits for a lock or is done
-('api.test_closing_race._bis_jemand_wartet'). Runs in the CI, which tests
+('django_project.testing.gleichzeitig'). Runs in the CI, which tests
 against PostgreSQL. The order of the locks is looked at on the queries in
 'SperrenVorDemLesen', which runs on SQLite too.
 """
 
 import json
-import threading
 from collections.abc import Callable
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.db import connection
@@ -36,10 +35,9 @@ from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
 from accounts.test_passkey import Authenticator
 from accounts.test_sign_out import erneuern, schluessel, zaehlerin
-from api.test_closing_race import _bis_jemand_wartet
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import adresse
-from django_project.testing import administrator
+from django_project.testing import Lauf, administrator, gleichzeitig
 
 
 def erneuerung(refresh: str):
@@ -62,55 +60,11 @@ class Nebeneinander(TransactionTestCase):
 
     def gleichzeitig(
         self, zuerst, danach, halt, *, nach_dem_aufruf: bool = False, autospec: bool = True
-    ) -> dict:
-        """Runs 'zuerst' until it reaches 'halt', then 'danach' beside it.
-
-        'halt' names the class or module and the function to stop at, before
-        it is called or, with 'nach_dem_aufruf', after it ran. A classmethod
-        is held without 'autospec'.
-        """
-        ziel, name = halt
-        echt = getattr(ziel, name)
-        gehalten = threading.Event()
-        fertig = threading.Event()
-        ergebnis: dict = {}
-
-        def halten(*args, **kwargs):
-            if gehalten.is_set():
-                return echt(*args, **kwargs)
-            gehalten.set()
-            if not nach_dem_aufruf:
-                _bis_jemand_wartet(fertig)
-                return echt(*args, **kwargs)
-            antwort = echt(*args, **kwargs)
-            _bis_jemand_wartet(fertig)
-            return antwort
-
-        def laufen(seite, tun):
-            if seite == "danach":
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            except Exception as fehler:  # The test names it, the thread would hide it.
-                ergebnis[f"{seite}_fehler"] = fehler
-            finally:
-                if seite == "danach":
-                    fertig.set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=autospec, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("zuerst", zuerst)),
-                threading.Thread(target=laufen, args=("danach", danach)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        self.assertTrue(gehalten.is_set(), "ohne Halt prüft der Test nichts")
-        self.assertNotIn("zuerst_fehler", ergebnis)
-        self.assertNotIn("danach_fehler", ergebnis)
-        return ergebnis
+    ) -> Lauf:
+        """Runs 'zuerst' until it reaches 'halt', then 'danach' beside it. Neither may raise."""
+        return gleichzeitig(
+            zuerst, danach, halt, nach_dem_aufruf=nach_dem_aufruf, autospec=autospec
+        )
 
     def pruefe_nichts_gilt_mehr(self, *tokens: str) -> None:
         """Every token the phone holds afterwards is refused."""

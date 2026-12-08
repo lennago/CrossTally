@@ -7,15 +7,13 @@ the same lock and checks it again there ('zaehlbar_unter_sperre'). A
 quantity, a weighing or a removal locks only its row. Here the closing is slipped in
 after the write's own checks and right before its transaction, so the test
 needs no timing. The overlap itself is forced on PostgreSQL, for a new row
-in 'tests.AbschlussUndAnlegenGleichzeitig' and for quantity and weighing in
+in 'test_count_race.AbschlussUndAnlegenGleichzeitig' and for quantity and weighing in
 'MengeUndWiegungGegenDenAbschluss' below. Until 10/2026 the new row got a
 201 and was missing from the result, removing a row met a server error, and
 a quantity or a weighing between reading and deleting got its 200 or 201
 and was missing too.
 """
 
-import threading
-import time
 from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock, skipUnless
@@ -29,7 +27,7 @@ from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import counting as counting_serializers
 from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import gesehene_staende, inventur_anlegen
+from django_project.testing import Lauf, gesehene_staende, gleichzeitig, inventur_anlegen
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as abschluss_dienst
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
@@ -203,37 +201,6 @@ class DerAbschlussSperrtSeineZeilen(ApiGrundlagen):
         self.pruefe_zuerst_gesperrt(self.abfragen(self.inventur.abschliessen))
 
 
-def _jemand_wartet_auf_eine_sperre() -> bool:
-    """Whether another connection to this database waits for a lock right now.
-
-    Only this database: the CI runs the tests in parallel, each process with
-    a database of its own. PostgreSQL reads 'pg_stat_activity' once per
-    transaction, and the side that asks holds one open, hence the cleared
-    snapshot before every look.
-    """
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_stat_clear_snapshot()")
-        cursor.execute(
-            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
-            "AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()"
-        )
-        zeile = cursor.fetchone()
-    return bool(zeile and zeile[0])
-
-
-def _bis_jemand_wartet(fertig: threading.Event, frist: float = 10.0) -> None:
-    """Holds until the other side waits for a lock or is already done, at most 'frist' seconds.
-
-    On the lock and not on a fixed time: on a slow runner a fixed pause
-    lets one side go on before the other has reached the lock.
-    """
-    ende = time.monotonic() + frist
-    while time.monotonic() < ende and not fertig.is_set():
-        if _jemand_wartet_auf_eine_sperre():
-            return
-        time.sleep(0.02)
-
-
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
 class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
     """A quantity or a weighing from the app and the closing at the same moment, in both orders.
@@ -331,55 +298,33 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
 
     # -- The two orders ---------------------------------------------------
 
-    def gleichzeitig(self, halt, schreiben, schliessen, *, schreiben_zuerst: bool) -> dict:
-        """Runs the write and the closing in two threads, one held at 'halt'.
+    def gleichzeitig(self, halt, schreiben, schliessen, *, schreiben_zuerst: bool) -> Lauf:
+        """Runs the write and the closing in two threads, the first one held at 'halt'.
 
         'halt' is (object, name) of a function the held side calls while it
-        holds its lock. It goes on once the other side waits for a lock, or
-        is done because nothing made it wait.
+        holds its lock. The answer of the write comes back as 'antwort', new
+        values the closing met as 'neue_werte'.
         """
-        ziel, name = halt
-        gehalten = threading.Event()
-        geschrieben = threading.Event()
-        geschlossen = threading.Event()
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        anderer = geschlossen if schreiben_zuerst else geschrieben
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(anderer)
-            return echt(*args, **kwargs)
 
         def senden():
             client = APIClient()
             client.force_authenticate(self.konto)
-            if not schreiben_zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis["antwort"] = schreiben(client)
-            finally:
-                geschrieben.set()
-                connection.close()
+            return schreiben(client)
 
         def abschluss():
-            if schreiben_zuerst:
-                gehalten.wait(timeout=10)
             try:
                 schliessen()
             except NeueWerte as fehler:
-                ergebnis["neue_werte"] = fehler
-            finally:
-                geschlossen.set()
-                connection.close()
+                return fehler
+            return None
 
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [threading.Thread(target=senden), threading.Thread(target=abschluss)]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
+        seiten = [("antwort", senden), ("neue_werte", abschluss)]
+        if not schreiben_zuerst:
+            seiten.reverse()
+        (erste, zuerst), (zweite, danach) = seiten
+        ergebnis = gleichzeitig(zuerst, danach, halt, namen=(erste, zweite))
+        if ergebnis.get("neue_werte") is None:
+            ergebnis.pop("neue_werte", None)
         self.inventur.refresh_from_db()
         return ergebnis
 
@@ -406,6 +351,7 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
         ergebnis = self.gleichzeitig(
             (Inventur, "_ergebnisse"), self.menge, self.ueber_den_dienst(), schreiben_zuerst=False
         )
+        self.assertTrue(ergebnis.gewartet)
         self.pruefe_abgewiesen(ergebnis["antwort"])
         self.assertEqual(self.eingefroren(), {"101001": Decimal("40.000")})
 
@@ -413,6 +359,7 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
         ergebnis = self.gleichzeitig(
             (Inventur, "_ergebnisse"), self.wiegung, self.am_modell(), schreiben_zuerst=False
         )
+        self.assertTrue(ergebnis.gewartet)
         self.pruefe_abgewiesen(ergebnis["antwort"])
         self.assertEqual(self.eingefroren(), {"101001": Decimal("40.000")})
         self.assertFalse(Wiegung.objects.exists())
@@ -455,6 +402,7 @@ class MengeUndWiegungGegenDenAbschluss(APITransactionTestCase):
             self.ueber_den_dienst(),
             schreiben_zuerst=False,
         )
+        self.assertTrue(ergebnis.gewartet)
         self.pruefe_abgewiesen(ergebnis["antwort"])
         self.assertEqual(self.eingefroren(), {"101001": Decimal("40.000")})
 

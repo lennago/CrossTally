@@ -18,19 +18,23 @@ two classes after it force the overlap on PostgreSQL with two connections,
 in both orders.
 """
 
-import threading
 from decimal import Decimal
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
-from api.test_closing_race import _bis_jemand_wartet
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG
-from django_project.testing import fuehrungskraft, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    Lauf,
+    fuehrungskraft,
+    gleichzeitig,
+    inventur_anlegen,
+    monatsinventur,
+)
 from inventur.models import Inventur, Zaehlposition
 from inventur.services import inventuren_anlegen
 from katalog.models import (
@@ -199,8 +203,7 @@ class Nebeneinander(MitBestand, TransactionTestCase):
     """Two sides in two threads, the first one held while it holds its locks.
 
     It goes on once the other side waits for a lock, or is done because
-    nothing made it wait ('test_closing_race._bis_jemand_wartet'). What either
-    side raises is kept, not lost in its thread.
+    nothing made it wait ('django_project.testing.gleichzeitig').
     """
 
     serialized_rollback = True
@@ -217,54 +220,14 @@ class Nebeneinander(MitBestand, TransactionTestCase):
         *,
         nach_dem_aufruf: bool = False,
         fehler_erlaubt: tuple[str, ...] = (),
-    ) -> dict:
+    ) -> Lauf:
         """Runs 'zuerst' until it reaches 'halt', then 'danach' beside it.
 
-        'halt' names the class (or module) and the method to stop at, before
-        it is called or, with 'nach_dem_aufruf', after it has read what it
-        reads. A side in 'fehler_erlaubt' may raise, the test looks at what.
+        A side in 'fehler_erlaubt' may raise, the test looks at what.
         """
-        ziel, name = halt
-        echt = getattr(ziel, name)
-        gehalten = threading.Event()
-        fertig = {"zuerst": threading.Event(), "danach": threading.Event()}
-        ergebnis: dict = {}
-
-        def halten(*args, **kwargs):
-            if gehalten.is_set():
-                return echt(*args, **kwargs)
-            gehalten.set()
-            if not nach_dem_aufruf:
-                _bis_jemand_wartet(fertig["danach"])
-                return echt(*args, **kwargs)
-            gelesen = echt(*args, **kwargs)
-            _bis_jemand_wartet(fertig["danach"])
-            return gelesen
-
-        def laufen(seite, tun):
-            if seite == "danach":
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            except Exception as fehler:  # The test names it, the thread would hide it.
-                ergebnis[f"{seite}_fehler"] = fehler
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("zuerst", zuerst)),
-                threading.Thread(target=laufen, args=("danach", danach)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        for seite in ("zuerst", "danach"):
-            if seite not in fehler_erlaubt:
-                self.assertNotIn(f"{seite}_fehler", ergebnis)
-        return ergebnis
+        return gleichzeitig(
+            zuerst, danach, halt, nach_dem_aufruf=nach_dem_aufruf, fehler_erlaubt=fehler_erlaubt
+        )
 
     def zusammenfuehren(self):
         zusammenfuehren(Ware.objects.get(pk=self.ware.pk), Ware.objects.get(pk=self.ziel.pk))

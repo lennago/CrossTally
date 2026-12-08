@@ -13,10 +13,9 @@ error. Deleting a pack that count positions hang on was one even without a
 second device. The overlap is forced on PostgreSQL in 'GleichzeitigGeloescht'.
 """
 
-import threading
 from decimal import Decimal
 from http import HTTPStatus
-from unittest import mock, skipUnless
+from unittest import skipUnless
 
 from django.db import connection
 from django.test import Client
@@ -25,10 +24,9 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ARTIKEL_WEG, GEBINDE_WEG, ORT_WEG, zahl
-from api.test_closing_race import _bis_jemand_wartet
 from api.test_merge_split_race import abfragen_waehrend
 from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import Lauf, gleichzeitig, inventur_anlegen
 from inventur.models import Zaehlposition
 from katalog.models import (
     Artikel,
@@ -152,7 +150,7 @@ class GleichzeitigGeloescht(APITransactionTestCase):
     """A new row of the app and the website deleting its pack, article or location, both orders.
 
     The side that holds the lock first finishes. Each side waits until the
-    other one waits for a lock ('test_closing_race._bis_jemand_wartet'). Runs
+    other one waits for a lock ('django_project.testing.gleichzeitig'). Runs
     in the CI, which tests against PostgreSQL.
     """
 
@@ -232,44 +230,15 @@ class GleichzeitigGeloescht(APITransactionTestCase):
 
         return schicken
 
-    def gleichzeitig(self, app, website, halt, *, app_zuerst: bool) -> dict:
+    def gleichzeitig(self, app, website, halt, *, app_zuerst: bool) -> Lauf:
         """Runs both in two threads, the first one held while it holds its lock.
 
         The new row is held right before it is written ('Zaehlposition.save'),
         the website where 'halt' names, before it deletes.
         """
-        ziel, name = (Zaehlposition, "save") if app_zuerst else halt
-        gehalten = threading.Event()
-        fertig = {"app": threading.Event(), "website": threading.Event()}
-        ergebnis: dict = {}
-        echt = getattr(ziel, name)
-        warten_auf = fertig["website"] if app_zuerst else fertig["app"]
-
-        def halten(*args, **kwargs):
-            if not gehalten.is_set():
-                gehalten.set()
-                _bis_jemand_wartet(warten_auf)
-            return echt(*args, **kwargs)
-
-        def laufen(seite, tun, zuerst):
-            if not zuerst:
-                gehalten.wait(timeout=10)
-            try:
-                ergebnis[seite] = tun()
-            finally:
-                fertig[seite].set()
-                connection.close()
-
-        with mock.patch.object(ziel, name, autospec=True, side_effect=halten):
-            faeden = [
-                threading.Thread(target=laufen, args=("app", app, app_zuerst)),
-                threading.Thread(target=laufen, args=("website", website, not app_zuerst)),
-            ]
-            for faden in faeden:
-                faden.start()
-            for faden in faeden:
-                faden.join()
-        return ergebnis
+        if app_zuerst:
+            return gleichzeitig(app, website, (Zaehlposition, "save"), namen=("app", "website"))
+        return gleichzeitig(website, app, halt, namen=("website", "app"))
 
     def pruefe_abgelehnt(self, antwort, feld: str, meldung):
         self.assertEqual(antwort.status_code, HTTPStatus.BAD_REQUEST)

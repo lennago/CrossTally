@@ -19,6 +19,29 @@ from django.test import Client, TestCase
 from accounts.models import CustomUser
 from organisation.models import Bereich
 
+from .race import Lauf, Wettlauf, bis_jemand_wartet, gleichzeitig, jemand_wartet_auf_eine_sperre
+
+__all__ = [
+    "AngemeldeteSeiten",
+    "Lauf",
+    "Wettlauf",
+    "administrator",
+    "bereich",
+    "bis_jemand_wartet",
+    "formular_der_seite",
+    "fuehrungskraft",
+    "gesehene_staende",
+    "gleichzeitig",
+    "inventur_anlegen",
+    "jahresinventur",
+    "jemand_wartet_auf_eine_sperre",
+    "monatsinventur",
+    "oeffnet_neuen_tab",
+    "skript",
+    "stylesheet",
+    "ware_zusammenfuehren",
+]
+
 
 def administrator(username: str = "chef", **abweichend) -> CustomUser:
     """Manager and administrator at once, gets onto every page."""

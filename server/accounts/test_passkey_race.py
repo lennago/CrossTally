@@ -12,7 +12,7 @@ that is switched off or gone is refused there.
 Both orders: the deactivation done while the sign-in waits before its
 signature, and the deactivation holding the account's row while the
 sign-in waits for it. The first side is held until the other one waits for
-a lock or is done ('api.test_closing_race._bis_jemand_wartet'). Runs in the
+a lock or is done ('django_project.testing.gleichzeitig'). Runs in the
 CI, which tests against PostgreSQL.
 """
 
