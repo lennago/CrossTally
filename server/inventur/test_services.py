@@ -32,7 +32,6 @@ from katalog.models import (
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
 )
 
 from .evaluation import Warenzeile, warengruppen_einer_inventur
@@ -286,7 +285,7 @@ class EinmalGerundet(Grundlagen):
         )
 
     def in_kilogramm(self, **felder) -> Hausartikel:
-        ware = Ware.objects.create(name="Ware K", basiseinheit=einheit("KILOGRAMM"), **felder)
+        ware = bestand.ware("Ware K", "KILOGRAMM", **felder)
         return hausartikel(self.haus, ware, "101002", warengruppe=self.gruppe, name=ware.name)
 
     def zeile(self, artikel: Hausartikel | None = None) -> Ergebniszeile:

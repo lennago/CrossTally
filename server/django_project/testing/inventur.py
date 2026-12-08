@@ -307,13 +307,8 @@ class Sollgrundlagen(InventurSeiten):
 
     def zweiter_artikel(self, name="Artikel F", nummer="101002", **abweichend) -> Hausartikel:
         ware = bestand.ware(name, self.stueck)
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.get(),
-            artikelnummer=nummer,
-            name=name,
-            **abweichend,
+        return hausartikel(
+            self.haus, ware, nummer, warengruppe=Warengruppe.objects.get(), **abweichend
         )
 
     def dublette(self, ziel=None, **abweichend) -> Hausartikel:
@@ -344,19 +339,13 @@ class InventurGrundlagen(TestCase):
 
     @classmethod
     def ware(cls, name, einheitenname="Stück(e)", **abweichend) -> Ware:
-        return Ware.objects.create(name=name, basiseinheit=einheit(einheitenname), **abweichend)
+        return bestand.ware(name, einheitenname, **abweichend)
 
     @classmethod
     def artikel(cls, ware, haus=None, **abweichend) -> Hausartikel:
         cls.nummer += 1
-        return Hausartikel.objects.create(
-            haus=haus or cls.haus,
-            ware=ware,
-            warengruppe=cls.gruppe,
-            artikelnummer=f"{101000 + cls.nummer}",
-            name=ware.name,
-            **abweichend,
-        )
+        nummer = f"{101000 + cls.nummer}"
+        return hausartikel(haus or cls.haus, ware, nummer, warengruppe=cls.gruppe, **abweichend)
 
     @classmethod
     def inventur(cls, jahr=False, haus=None) -> Inventur:

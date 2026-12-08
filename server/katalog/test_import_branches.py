@@ -102,16 +102,11 @@ class Grundlage(TestCase):
         return " ".join(formset.forms[zeile].errors.get(feld, []))
 
     def ware(self, name: str, einheit=None, **felder) -> Ware:
-        return Ware.objects.create(name=name, basiseinheit=einheit or self.stueck, **felder)
+        return bestand.ware(name, einheit or self.stueck, **felder)
 
     def hausartikel(self, ware: Ware, nummer: str, name: str, haus=None, **felder) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus or self.haus,
-            ware=ware,
-            warengruppe=self.gruppe,
-            artikelnummer=nummer,
-            name=name,
-            **felder,
+        return bestand.hausartikel(
+            haus or self.haus, ware, nummer, name=name, warengruppe=self.gruppe, **felder
         )
 
 

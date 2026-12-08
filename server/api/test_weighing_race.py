@@ -25,7 +25,7 @@ from django_project.testing import (
     MitZaehlung,
     Nebeneinander,
     adresse,
-    einheit,
+    ware,
 )
 from inventur.models import Wiegung, Zaehlposition
 from katalog.models import Ware
@@ -85,7 +85,7 @@ class WiegenWaehrendDesZusammenfuehrens(MitZaehlung, Nebeneinander):
         self.zaehlung_anlegen()
 
     def zusammenfuehren_in(self, **ziel):
-        ziel = Ware.objects.create(name="Ware N neu", basiseinheit=einheit("GRAMM"), **ziel)
+        ziel = ware("Ware N neu", "GRAMM", **ziel)
         return lambda: zusammenfuehren(
             Ware.objects.get(pk=self.lose.pk), Ware.objects.get(pk=ziel.pk)
         )
