@@ -13,8 +13,6 @@ from rest_framework.test import APIClient
 from accounts.models import CustomUser
 from inventur.models import Inventur, Zaehlposition
 from katalog.models import (
-    Basiseinheit,
-    Dimension,
     Einheitenkennung,
     Erwartung,
     ErwartungGebinde,
@@ -28,8 +26,12 @@ from katalog.models import (
 )
 from organisation.models import Bereich, Haus, Ort
 
+from . import bestand
 from .api import adresse
-from .bestand import bereich
+from .bestand import (
+    gebinde_anlegen,
+    hausartikel,
+)
 from .pages import AngemeldeteSeiten
 from .race import Lauf, gleichzeitig
 
@@ -238,29 +240,21 @@ class OrteGrundlagen(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        cls.haus = bestand.haus("Kino Ost")
         cls.bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        stueck = bestand.einheit()
+        gruppe = bestand.warengruppe("Warengruppe G")
         cls.artikel = {}
         cls.kasten = {}
         cls.flasche = {}
         for nummer, name in enumerate(
             ("Artikel C", "Artikel F", "Artikel S", "Artikel W"), start=1
         ):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck)
-            cls.kasten[name] = Gebinde.objects.create(
-                ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-            )
-            cls.flasche[name] = Gebinde.objects.create(
-                ware=ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-            )
-            cls.artikel[name] = Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=f"{101000 + nummer}",
-                name=name,
+            ware = bestand.ware(name, stueck)
+            cls.kasten[name] = gebinde_anlegen(ware, "Kasten", 24)
+            cls.flasche[name] = gebinde_anlegen(ware, "Flasche")
+            cls.artikel[name] = hausartikel(
+                cls.haus, ware, f"{101000 + nummer}", warengruppe=gruppe, name=name
             )
 
         cls.a = Ort.objects.create(name="Front", bereich=cls.bereich)
@@ -290,25 +284,13 @@ class MitLager:
     kasten: Gebinde
 
     def lager_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Ost")
-        theke = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=self.haus)
-        )
+        self.haus = bestand.haus("Kino Ost")
+        theke = bestand.ort(self.haus, "Thekenfront", "Theke")
         self.lager = Bereich.objects.create(name="Lager", haus=self.haus)
         self.kuehlraum = Ort.objects.create(name="Kühlraum", bereich=self.lager)
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        ware = bestand.ware("Artikel C", bestand.einheit())
+        self.kasten = gebinde_anlegen(ware, "Kasten", 20)
+        self.artikel = hausartikel(self.haus, ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel),
             gebinde=self.kasten,
@@ -325,21 +307,17 @@ class KatalogBestand(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gramm = Basiseinheit.objects.get(name="g")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.sammel = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.sammel2 = Ware.objects.create(name="Artikel C 033", basiseinheit=cls.stueck)
-        Gebinde.objects.create(ware=cls.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
-        cls.nachos = Ware.objects.create(name="Artikel N", basiseinheit=cls.gramm, abwiegbar=True)
-        cls.grund = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
+        cls.haus = bestand.haus("Kino Ost")
+        cls.ort = bestand.ort(cls.haus, "Theke")
+        cls.stueck = bestand.einheit()
+        cls.gramm = bestand.einheit("GRAMM")
+        cls.gruppe = bestand.warengruppe("Warengruppe G")
+        cls.sammel = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.sammel2 = bestand.ware("Artikel C 033", cls.stueck)
+        gebinde_anlegen(cls.sammel, "Kasten", 20)
+        cls.nachos = bestand.ware("Artikel N", cls.gramm, abwiegbar=True)
+        cls.grund = hausartikel(
+            cls.haus, cls.sammel, "101001", warengruppe=cls.gruppe, name="Artikel C 0,33 Flasche"
         )
         cls.zaehl = Rezepturartikel.objects.create(name="Portion N", basiseinheit=cls.stueck)
         Rezepturkomponente.objects.create(

@@ -4,7 +4,10 @@ from django.test import override_settings
 from django.urls import reverse
 
 from demo.state import kennzeichnen
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    haus,
+)
 from organisation.models import Haus
 
 
@@ -21,7 +24,7 @@ class DemoBand(AngemeldeteSeiten):
     """A fictional stock says so on every page."""
 
     def test_ohne_kennzeichen_steht_da_nichts(self):
-        Haus.objects.create(name="Kino Nord")
+        haus("Kino Nord")
         antwort = self.client.get(reverse("haus_list"))
         self.assertNotContains(antwort, "Dieser Bestand ist erfunden")
 

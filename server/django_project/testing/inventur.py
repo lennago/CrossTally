@@ -21,7 +21,6 @@ from inventur.services import (
 )
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
@@ -32,10 +31,20 @@ from katalog.models import (
     Warengruppe,
 )
 from katalog.ware_merge import zusammenfuehren
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Haus, Ort
 
+from . import bestand
 from .api import adresse
-from .bestand import STICHTAG, einheit, inventur_anlegen, jahresinventur, monatsinventur
+from .bestand import (
+    STICHTAG,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+    warengruppe,
+)
 from .pages import AngemeldeteSeiten, fuehrungskraft
 from .race import Lauf, gleichzeitig
 
@@ -56,30 +65,18 @@ class MitBestand:
     bleibt: Gebinde
 
     def bestand_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Ost")
-        self.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=self.haus)
-        )
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=stueck)
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        self.haus = bestand.haus("Kino Ost")
+        self.ort = bestand.ort(self.haus, "Thekenfront", "Theke")
+        stueck = einheit()
+        self.ware = bestand.ware("Artikel C", stueck)
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(self.haus, self.ware, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=self.ort, artikel=self.artikel),
             gebinde=self.kasten,
         )
-        self.ziel = Ware.objects.create(name="Artikel C neu", basiseinheit=stueck)
-        self.bleibt = Gebinde.objects.create(
-            ware=self.ziel, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        self.ziel = bestand.ware("Artikel C neu", stueck)
+        self.bleibt = gebinde_anlegen(self.ziel, "Kasten", 20)
 
 
 class Nebeneinander(MitBestand, TransactionTestCase):
@@ -149,23 +146,13 @@ class InventurSeiten(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.zweites = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
+        cls.haus = bestand.haus("Kino Ost")
+        cls.zweites = bestand.haus("Kino Süd")
+        cls.ort = bestand.ort(cls.haus, "Thekenfront", "Theke")
+        cls.stueck = einheit()
+        cls.ware = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.kasten = gebinde_anlegen(cls.ware, "Kasten", 20)
+        cls.artikel = hausartikel(cls.haus, cls.ware, "101001", name="Artikel C 0,33 Flasche")
         erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.artikel)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=cls.kasten)
 
@@ -184,14 +171,12 @@ class LaufSeiten(InventurSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.sued_ort = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Keller", haus=cls.zweites)
-        )
-        cls.sued_artikel = Hausartikel.objects.create(
-            haus=cls.zweites,
-            ware=cls.ware,
+        cls.sued_ort = bestand.ort(cls.zweites, "Lager", "Keller")
+        cls.sued_artikel = hausartikel(
+            cls.zweites,
+            cls.ware,
+            "101002",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101002",
             name="Artikel C 0,33 Flasche",
         )
         erwartung = Erwartung.objects.create(ort=cls.sued_ort, artikel=cls.sued_artikel)
@@ -250,26 +235,22 @@ class Klaerung(InventurSeiten):
         super().setUp()
         self.inv = self.inventur(status=Inventurstatus.ZAEHLUNG)
         self.kasten_vorgabe = ErwartungGebinde.objects.get()
-        self.flasche = Gebinde.objects.create(
-            ware=self.ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-        )
+        self.flasche = gebinde_anlegen(self.ware, "Flasche")
 
     def zaehlen(self, menge="2"):
         self.inv.zaehlpositionen.update(eingabemenge=Decimal(menge))
 
     def nicht_aktiv(self, name, nummer, status=Artikelstatus.INAKTIV):
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        ware = bestand.ware(name, self.stueck)
+        artikel = hausartikel(
+            self.haus,
+            ware,
+            nummer,
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer=nummer,
             name=name,
             status=status,
         )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
+        karton = gebinde_anlegen(ware, "Karton", 10)
         return artikel, karton
 
     def unerwartet(self, artikel, gebinde=None, menge="3", ort=None):
@@ -289,30 +270,22 @@ class DifferenzVonHand(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
+        cls.haus = bestand.haus("Kino Ost")
+        cls.ort = bestand.ort(cls.haus, "Thekenfront", "Theke")
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
+        ware = bestand.ware("Artikel C 0,33", stueck)
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
+        cls.artikel = hausartikel(
+            cls.haus, ware, "101001", warengruppe=gruppe, name="Artikel C 0,33 Flasche"
         )
         erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.artikel)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=kasten)
-        cls.anderer = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=Ware.objects.create(name="Ware N", basiseinheit=stueck),
+        cls.anderer = hausartikel(
+            cls.haus,
+            bestand.ware("Ware N", stueck),
+            "101002",
             warengruppe=gruppe,
-            artikelnummer="101002",
             name="Ware N",
         )
 
@@ -333,7 +306,7 @@ class Sollgrundlagen(InventurSeiten):
         return sollbestand_einlesen(datei(inhalt), inventur)
 
     def zweiter_artikel(self, name="Artikel F", nummer="101002", **abweichend) -> Hausartikel:
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
+        ware = bestand.ware(name, self.stueck)
         return Hausartikel.objects.create(
             haus=self.haus,
             ware=ware,
@@ -363,14 +336,10 @@ class InventurGrundlagen(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.theke = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.lager = Ort.objects.create(
-            name="Trockenlager", bereich=Bereich.objects.create(name="Lager", haus=cls.haus)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = bestand.haus("Kino Ost")
+        cls.theke = bestand.ort(cls.haus, "Thekenfront", "Theke")
+        cls.lager = bestand.ort(cls.haus, "Trockenlager", "Lager")
+        cls.gruppe = warengruppe("Warengruppe G")
         cls.nummer = 0
 
     @classmethod
@@ -409,17 +378,11 @@ class MitZaehlung(MitBestand):
 
     def zaehlung_anlegen(self) -> None:
         self.bestand_anlegen()
-        self.lose = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="g"), abwiegbar=True
-        )
+        self.lose = bestand.ware("Ware N", einheit("GRAMM"), abwiegbar=True)
         self.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         self.lose.behaelter.add(self.schale)
-        self.lose_artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.lose,
-            warengruppe=self.artikel.warengruppe,
-            artikelnummer="101002",
-            name="Ware N",
+        self.lose_artikel = hausartikel(
+            self.haus, self.lose, "101002", warengruppe=self.artikel.warengruppe, name="Ware N"
         )
         Erwartung.objects.create(ort=self.ort, artikel=self.lose_artikel, wiegen_erwartet=True)
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)

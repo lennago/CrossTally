@@ -3,15 +3,17 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from katalog.models import (
-    Basiseinheit,
-    Dimension,
-    Hausartikel,
-    Rezepturartikel,
-    Ware,
-    Warengruppe,
+from django_project.testing import (
+    einheit,
+    haus,
+    hausartikel,
+    ware,
+    warengruppe,
 )
-from organisation.models import Haus, Ort
+from katalog.models import (
+    Rezepturartikel,
+)
+from organisation.models import Ort
 
 from .navigation import HERKUENFTE, stationen
 from .testing import bereich
@@ -20,19 +22,15 @@ from .testing import bereich
 class JedeHerkunft(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
         cls.bereich = bereich(cls.haus)
         cls.ort = Ort.objects.create(name="Theke", bereich=cls.bereich)
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe R")
-        cls.ware = Ware.objects.create(name="Ware N", basiseinheit=stueck)
+        stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe R")
+        cls.ware = ware("Ware N", stueck)
         cls.rezeptur = Rezepturartikel.objects.create(name="Portion N", basiseinheit=stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
+        cls.artikel = hausartikel(
+            cls.haus, cls.ware, "101001", warengruppe=cls.gruppe, name="Artikel C"
         )
 
     def ziele(self) -> dict[str, tuple[int, str]]:

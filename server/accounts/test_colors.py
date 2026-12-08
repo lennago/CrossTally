@@ -17,8 +17,12 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser, Differenzfarben
-from django_project.testing import administrator, inventur_anlegen, stylesheet
-from organisation.models import Haus
+from django_project.testing import (
+    administrator,
+    bestand,
+    inventur_anlegen,
+    stylesheet,
+)
 
 
 class FarbwahlAmKonto(TestCase):
@@ -97,7 +101,7 @@ class AufDemBlatt(TestCase):
     def setUp(self):
         self.user = administrator()
         self.client.force_login(self.user)
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         self.inventur = inventur_anlegen(haus, stichtag=date(2026, 1, 31))
         self.inventur.zaehlung_starten()
         self.inventur.abschliessen()

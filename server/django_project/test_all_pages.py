@@ -32,23 +32,28 @@ from django.utils.http import urlsafe_base64_encode
 from accounts.email_change import token as email_token
 from accounts.models import CustomUser, Passkey
 from django_project.middleware import freie_praefixe
-from django_project.testing import eigene_vorlagen, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    eigene_vorlagen,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    monatsinventur,
+    ware,
+    warengruppe,
+)
 from inventur.models import Wiegung
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
     Inventurart,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
     Warenfamilie,
-    Warengruppe,
 )
-from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
+from organisation.models import Bereich, Erscheinungsbild, Ort
 
 from .testing import AngemeldeteSeiten, stylesheet
 
@@ -162,31 +167,26 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
         fassung.impressum = "Kino Nord GmbH, Musterweg 1, 10101 Musterstadt"
         fassung.save()
         fassung.aktivieren()
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        stueck = einheit()
+        cls.haus = haus("Kino Ost")
         cls.bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
         cls.ort = Ort.objects.create(name="Thekenfront", bereich=cls.bereich)
-        cls.warengruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.warengruppe = warengruppe("Warengruppe G")
         cls.warenfamilie = Warenfamilie.objects.create(name="Warenfamilie M", leiteinheit=stueck)
         cls.behaelter = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         cls.inventurart = Inventurart.objects.create(name="Wochenzählung Theke")
-        cls.ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=stueck, warenfamilie=cls.warenfamilie
-        )
-        cls.gebinde = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.hausartikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
+        cls.ware = ware("Artikel C 0,33", stueck, warenfamilie=cls.warenfamilie)
+        cls.gebinde = gebinde_anlegen(cls.ware, "Kasten", 20)
+        cls.hausartikel = hausartikel(
+            cls.haus,
+            cls.ware,
+            "101001",
             warengruppe=cls.warengruppe,
-            artikelnummer="101001",
             name="Artikel C 0,33 Flasche",
-            # In a type of its own, so the pages also show an inventory of two types.
             inventurart=cls.inventurart,
         )
         cls.rezepturartikel = Rezepturartikel.objects.create(
-            name="Mischung", basiseinheit=Basiseinheit.objects.get(name="g")
+            name="Mischung", basiseinheit=einheit("GRAMM")
         )
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.rezepturartikel,

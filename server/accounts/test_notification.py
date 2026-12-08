@@ -19,11 +19,12 @@ from django_project.testing import (
     administrator,
     formular,
     fuehrungskraft,
+    haus,
     konto_anlegen,
     verwaltungsformular,
 )
 from organisation.mail_texts import Mailart
-from organisation.models import Erscheinungsbild, Haus, Mailtext
+from organisation.models import Erscheinungsbild, Mailtext
 
 from .invitation import einladungs_token
 
@@ -45,7 +46,7 @@ class AenderungAufDerWebsite(TestCase):
         cls.chefin = fuehrungskraft(
             email="chefin@example.com", first_name="Carla", last_name="Chefin"
         )
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def setUp(self):
         self.nele = konto_anlegen()

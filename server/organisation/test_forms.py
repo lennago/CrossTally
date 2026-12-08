@@ -3,15 +3,18 @@
 from django.test import TestCase
 
 from django_project.form_fields import wahlmenge
-from django_project.testing import bereich
+from django_project.testing import (
+    bereich,
+    haus,
+)
 
 from .forms import BereichForm, OrtForm
-from .models import Bereich, Haus, Ort
+from .models import Bereich, Ort
 
 
 class OrtFormTests(TestCase):
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Nord")
+        self.haus = haus("Kino Nord")
         self.lager = bereich(self.haus, "Lager")
         Ort.objects.create(name="Trockenlager", bereich=self.lager)
 
@@ -37,7 +40,7 @@ class OrtFormTests(TestCase):
 
     def test_nur_bereiche_des_eigenen_hauses_stehen_zur_wahl(self):
         """Otherwise a location could be hung into a foreign house."""
-        fremd = bereich(Haus.objects.create(name="Kino Süd"), "Theke")
+        fremd = bereich(haus("Kino Süd"), "Theke")
         form = OrtForm(haus=self.haus)
         self.assertIn(self.lager, wahlmenge(form, "bereich"))
         self.assertNotIn(fremd, wahlmenge(form, "bereich"))
@@ -46,7 +49,7 @@ class OrtFormTests(TestCase):
 class BereichFormTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
         Bereich.objects.create(name="Theke", haus=cls.haus)
 
     def test_doppelter_name_wird_zum_formularfehler(self):
@@ -55,5 +58,5 @@ class BereichFormTests(TestCase):
         self.assertIn("name", form.errors)
 
     def test_name_in_anderem_haus_ist_frei(self):
-        form = BereichForm(data={"name": "Theke"}, haus=Haus.objects.create(name="Kino Süd"))
+        form = BereichForm(data={"name": "Theke"}, haus=haus("Kino Süd"))
         self.assertTrue(form.is_valid())

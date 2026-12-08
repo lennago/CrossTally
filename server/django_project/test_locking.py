@@ -4,8 +4,10 @@ from django.db import connection, transaction
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
+from django_project.testing import (
+    haus,
+)
 from inventur.models import Inventur, Zaehlposition
-from organisation.models import Haus
 
 from .locking import nach_nummer_sperren
 from .testing import inventur_anlegen
@@ -20,8 +22,8 @@ class NachNummerSperren(TestCase):
 
     def test_die_inventur_ohne_ihr_haus(self):
         """'Meta.ordering' sorts by the house's name. Joined, the house would be locked along."""
-        zweite = inventur_anlegen(Haus.objects.create(name="Kino Süd"))
-        erste = inventur_anlegen(Haus.objects.create(name="Kino Nord"))
+        zweite = inventur_anlegen(haus("Kino Süd"))
+        erste = inventur_anlegen(haus("Kino Nord"))
 
         nummern, sql = self.sql(Inventur.objects.all(), ohne_schluessel=True)
 

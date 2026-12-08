@@ -25,10 +25,16 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser, Passkey, Sitzung
 from demo.state import ist_demobestand, kennzeichnen
-from django_project.testing import SCHLUESSEL, ImBackupOrdner, benutzer, inventur_anlegen
+from django_project.testing import (
+    SCHLUESSEL,
+    ImBackupOrdner,
+    benutzer,
+    bestand,
+    inventur_anlegen,
+)
 from inventur.models import Inventur
 from katalog.models import Behaelter
-from organisation.models import Erscheinungsbild, Haus
+from organisation.models import Erscheinungsbild
 
 from . import backup
 from .encryption import ENDUNG, KENNUNG, NichtLesbar
@@ -1110,7 +1116,7 @@ class BackupWaehrendDerZaehlung(ImBackupOrdner):
 
     def setUp(self):
         super().setUp()
-        haus = Haus.objects.create(name="Kino Ost")
+        haus = bestand.haus("Kino Ost")
         self.inventur = inventur_anlegen(haus, stichtag=date(2026, 1, 31))
         self.inventur.zaehlung_starten()
         self.client.force_login(benutzer(is_staff=True, is_superuser=True))
@@ -1285,9 +1291,7 @@ class BackupUndTokens(TransactionTestCase):
         and the pending foreign key checks of an enclosing transaction would make
         the 'TRUNCATE' of the restore refuse under PostgreSQL.
         """
-        inventur = inventur_anlegen(
-            Haus.objects.create(name="Kino Nord"), stichtag=date(2026, 1, 31)
-        )
+        inventur = inventur_anlegen(bestand.haus("Kino Nord"), stichtag=date(2026, 1, 31))
         inventur.zaehlung_starten()
         inventur.abschliessen()
         inventur.zaehlende.add(benutzer(is_staff=True, is_superuser=True))

@@ -26,6 +26,7 @@ from accounts.models import CustomUser
 from django_project.testing import (
     PASSWORT,
     administrator,
+    bestand,
     formular,
     formular_der_seite,
     fuehrungskraft,
@@ -33,7 +34,6 @@ from django_project.testing import (
     meldungen,
     verwaltungsformular,
 )
-from organisation.models import Haus
 
 from .forms import RollenbeschriftungMixin
 from .notification import Kontostand
@@ -158,7 +158,7 @@ class AufDerWebsite(Grundlage):
         self.pruefe_anderes_bleibt()
 
     def test_was_das_formular_aendert_wird_geschrieben(self):
-        haus = Haus.objects.create(name="Kino Nord")
+        haus = bestand.haus("Kino Nord")
 
         antwort = self.bearbeiten(
             username="nela",
@@ -284,8 +284,8 @@ class SeiteVonVorher(TestCase):
 
     def setUp(self):
         self.nele = konto_anlegen()
-        self.kino_nord = Haus.objects.create(name="Kino Nord")
-        self.kino_sued = Haus.objects.create(name="Kino Süd")
+        self.kino_nord = bestand.haus("Kino Nord")
+        self.kino_sued = bestand.haus("Kino Süd")
         self.nele.haeuser.add(self.kino_nord)
         self.chef = administrator(email="chef@example.com")
         self.client.force_login(self.chef)

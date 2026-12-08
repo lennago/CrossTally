@@ -5,7 +5,6 @@ what applies to all: the return accepts no foreign targets, and a
 'ValidationError' becomes a message instead of an error page.
 """
 
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock
 
@@ -20,13 +19,12 @@ from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django_project.testing import (
     STICHTAG,
     AngemeldeteSeiten,
-    bereich,
-    einheit,
+    bestand,
+    gebinde_anlegen,
     hausartikel,
     inventur_anlegen,
 )
-from katalog.models import Erwartung, Gebinde, Ware
-from organisation.models import Haus, Ort
+from katalog.models import Erwartung
 
 from .views import Zeilenaktion, zurueck_zu
 
@@ -115,10 +113,10 @@ class JedeZeilenaktionBleibtAufDerSeite(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        haus = Haus.objects.create(name="Kino Nord")
-        ort = Ort.objects.create(name="Theke", bereich=bereich(haus))
-        ware = Ware.objects.create(name="Artikel A", basiseinheit=einheit("Stück(e)"))
-        Gebinde.objects.create(ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        haus = bestand.haus("Kino Nord")
+        ort = bestand.ort(haus, "Theke")
+        ware = bestand.ware("Artikel A")
+        gebinde_anlegen(ware, "Kasten", 20)
         artikel = hausartikel(haus, ware)
         Erwartung.objects.create(ort=ort, artikel=artikel)
         inventur_anlegen(haus, stichtag=STICHTAG)
