@@ -12,21 +12,19 @@ from django.urls import reverse
 from django_project.testing import (
     AngemeldeteSeiten,
     KatalogBestand,
-    bereich,
+    bestand,
+    hausartikel,
     jahresinventur,
     monatsinventur,
+    ort,
+    warengruppe,
 )
-from organisation.models import Haus, Ort
 
 from .models import (
     QUELLE_EIGEN,
     Artikelstatus,
-    Basiseinheit,
-    Dimension,
-    Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 
 
@@ -136,9 +134,7 @@ class SeitenRendern(KatalogBestand):
 
         Only the display is shortened. The full name stays readable in the tooltip.
         """
-        gruppe = Warengruppe.objects.create(
-            name="Beispielwarengruppe mit einem sehr langen Namen samt Zusatz"
-        )
+        gruppe = warengruppe("Beispielwarengruppe mit einem sehr langen Namen samt Zusatz")
         antwort = self.client.get(reverse("warengruppe_detail", args=[gruppe.pk]))
         self.assertContains(antwort, '<div class="kopf-titel">')
         self.assertContains(
@@ -154,9 +150,9 @@ class Blaettern(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        einheit = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        einheit = bestand.einheit()
         for nummer in range(60):
-            Ware.objects.create(name=f"Ware {nummer:03d}", basiseinheit=einheit)
+            bestand.ware(f"Ware {nummer:03d}", einheit)
 
     def test_navigation_steht_zweimal_auf_der_seite(self):
         antwort = self.client.get(reverse("ware_list"))
@@ -185,17 +181,13 @@ class Herkunftspfad(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(name="Theke Nord", bereich=bereich(cls.haus))
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe B")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.sammel = Ware.objects.create(name="Posten B", basiseinheit=cls.stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer="901001",
-            name="Posten B groß",
+        cls.haus = bestand.haus("Kino Ost")
+        cls.ort = ort(cls.haus, "Theke Nord")
+        cls.gruppe = warengruppe("Warengruppe B")
+        cls.stueck = bestand.einheit()
+        cls.sammel = bestand.ware("Posten B", cls.stueck)
+        cls.artikel = hausartikel(
+            cls.haus, cls.sammel, "901001", warengruppe=cls.gruppe, name="Posten B groß"
         )
 
     def pfad(self, adresse, **parameter):
@@ -379,16 +371,12 @@ class KnoepfeInDenListen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Süd2")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe I")
-        cls.cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.cola,
-            warengruppe=cls.gruppe,
-            artikelnummer="910001",
-            name="Artikel C 0,33",
+        cls.haus = bestand.haus("Kino Süd2")
+        cls.stueck = bestand.einheit()
+        cls.gruppe = warengruppe("Warengruppe I")
+        cls.cola = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.artikel = hausartikel(
+            cls.haus, cls.cola, "910001", warengruppe=cls.gruppe, name="Artikel C 0,33"
         )
 
     # -- What the list delivers ---------------------------------------------
@@ -521,11 +509,11 @@ class KnoepfeInDenListen(AngemeldeteSeiten):
         """The number has been reassigned in the meantime. The message must not lead nowhere."""
         liste = reverse("hausartikel_list", args=[self.haus.pk])
         self.artikel.einstellen()
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel C neu", basiseinheit=self.stueck),
+        hausartikel(
+            self.haus,
+            bestand.ware("Artikel C neu", self.stueck),
+            "910001",
             warengruppe=self.gruppe,
-            artikelnummer="910001",
             name="Artikel C 0,33 neu",
         )
         antwort = self.client.post(
@@ -588,9 +576,9 @@ class LiveFilter(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        Ware.objects.create(name="Artikel C", basiseinheit=cls.stueck)
+        cls.haus = bestand.haus("Kino Ost")
+        cls.stueck = bestand.einheit()
+        bestand.ware("Artikel C", cls.stueck)
 
     def test_zutaten_stehen_in_der_vorlage(self):
         antwort = self.client.get(reverse("ware_list"))
@@ -615,24 +603,18 @@ class SortierenUeberSpaltenkoepfe(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Sortierhaus")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.getraenke = Warengruppe.objects.create(name="Warengruppe G")
-        cls.suesses = Warengruppe.objects.create(name="Warengruppe T")
+        cls.haus = bestand.haus("Sortierhaus")
+        stueck = bestand.einheit()
+        cls.getraenke = warengruppe("Warengruppe G")
+        cls.suesses = warengruppe("Warengruppe T")
         cls.limo = Warenfamilie.objects.create(name="Warenfamilie M", leiteinheit=stueck)
         for nummer, name, gruppe, familie in (
             ("101003", "Artikel C", cls.getraenke, cls.limo),
             ("101001", "Ware S", cls.suesses, None),
             ("101002", "Artikel F", cls.getraenke, cls.limo),
         ):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck, warenfamilie=familie)
-            Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=nummer,
-                name=name,
-            )
+            ware = bestand.ware(name, stueck, warenfamilie=familie)
+            hausartikel(cls.haus, ware, nummer, warengruppe=gruppe, name=name)
         cls.hausartikel = reverse("hausartikel_list", args=[cls.haus.pk])
 
     def nummern(self, **parameter):
@@ -651,14 +633,14 @@ class SortierenUeberSpaltenkoepfe(AngemeldeteSeiten):
 
     def eigene(self, *waren):
         """Own articles without a number, as a workshop carries them."""
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        stueck = bestand.einheit()
         for name in waren:
-            Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(name=name, basiseinheit=stueck),
+            hausartikel(
+                self.haus,
+                bestand.ware(name, stueck),
+                "",
                 warengruppe=self.getraenke,
                 quelle=QUELLE_EIGEN,
-                artikelnummer="",
                 name=name,
             )
 
@@ -735,18 +717,12 @@ class WarengruppeInSeiten(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        stueck = bestand.einheit()
         for nummer in range(45):
-            ware = Ware.objects.create(name=f"Ware {nummer:02d}", basiseinheit=stueck)
-            Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware,
-                warengruppe=cls.gruppe,
-                artikelnummer=f"101{nummer:03d}",
-                name=ware.name,
-            )
+            ware = bestand.ware(f"Ware {nummer:02d}", stueck)
+            hausartikel(cls.haus, ware, f"101{nummer:03d}", warengruppe=cls.gruppe, name=ware.name)
 
     def test_vierzig_je_seite_und_die_zahl_im_kopf_bleibt_die_ganze(self):
         antwort = self.client.get(reverse("warengruppe_detail", args=[self.gruppe.pk]))

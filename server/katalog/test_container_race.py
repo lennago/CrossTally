@@ -27,15 +27,19 @@ from django_project.testing import (
     LoeschenNebeneinander,
     abfragen_waehrend,
     adresse,
+    bestand,
+    einheit,
     erste_abfrage,
     geschuetzt,
+    hausartikel,
     inventur_anlegen,
     loeschseite,
+    ort,
 )
 from inventur.models import Wiegung, Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Haus
 
-from .models import Basiseinheit, Behaelter, Hausartikel, Ware, Warengruppe
+from .models import Behaelter
 
 
 class MitSchale:
@@ -48,20 +52,10 @@ class MitSchale:
     waage: Zaehlposition
 
     def schale_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Ost")
-        kuehlraum = Ort.objects.create(
-            name="Kühlraum", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel N", basiseinheit=Basiseinheit.objects.get(name="g"), abwiegbar=True
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101002",
-            name="Artikel N lose",
-        )
+        self.haus = bestand.haus("Kino Ost")
+        kuehlraum = ort(self.haus, "Kühlraum", "Lager")
+        ware = bestand.ware("Artikel N", einheit("GRAMM"), abwiegbar=True)
+        artikel = hausartikel(self.haus, ware, "101002", name="Artikel N lose")
         # A bowl of the house: the app offers it, and it hangs on no product.
         self.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         self.schale.haeuser.add(self.haus)

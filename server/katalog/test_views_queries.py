@@ -6,20 +6,24 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    ort,
+    warengruppe,
+)
+from organisation.models import Bereich, Ort
 
 from .models import (
-    Basiseinheit,
-    Dimension,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
-    Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
-    Warengruppe,
 )
 
 
@@ -29,29 +33,19 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.kino_sued = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino Ost")
+        cls.kino_sued = bestand.haus("Kino Süd")
+        cls.ort = ort(cls.haus, "Theke", "Theke")
+        cls.stueck = einheit()
         cls.nummer = 700000
 
     def ware(self, gruppe, name):
         """A product in both houses, with pack and counting list: everything a row reads."""
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        ware = bestand.ware(name, self.stueck)
+        kasten = gebinde_anlegen(ware, "Kasten", 20)
         for haus in (self.haus, self.kino_sued):
             type(self).nummer += 1
-            artikel = Hausartikel.objects.create(
-                haus=haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=str(self.nummer),
-                name=name,
-            )
+            artikel = hausartikel(haus, ware, str(self.nummer), warengruppe=gruppe, name=name)
             if haus == self.haus:
                 erwartung = Erwartung.objects.create(ort=self.ort, artikel=artikel)
                 ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=kasten)
@@ -72,7 +66,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
         return len(gezaehlt)
 
     def test_warengruppe(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
         adresse = reverse("warengruppe_detail", args=[gruppe.pk])
@@ -83,14 +77,14 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_warengruppenliste(self):
         for i in range(2):
-            self.ware(Warengruppe.objects.create(name=f"Gruppe {i}"), f"Ware {i}")
+            self.ware(warengruppe(f"Gruppe {i}"), f"Ware {i}")
         wenige = self.abfragen(reverse("warengruppe_list"))
         for i in range(2, 6):
-            self.ware(Warengruppe.objects.create(name=f"Gruppe {i}"), f"Ware {i}")
+            self.ware(warengruppe(f"Gruppe {i}"), f"Ware {i}")
         self.assertEqual(self.abfragen(reverse("warengruppe_list")), wenige)
 
     def test_rezepturartikelliste(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe S")
+        gruppe = warengruppe("Warengruppe S")
         for i in range(2):
             self.rezepturartikel(gruppe, f"Portion {i}")
         wenige = self.abfragen(reverse("rezepturartikel_list"))
@@ -99,7 +93,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
         self.assertEqual(self.abfragen(reverse("rezepturartikel_list")), wenige)
 
     def test_zaehlliste(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
         adresse = reverse("zaehlliste", args=[self.ort.pk])
@@ -110,7 +104,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_zaehlliste_mit_vorgaben_an_inaktiven_gebinden(self):
         """They stand in their row as text, with their pack loaded along for all rows."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
         Gebinde.objects.update(aktiv=False)
@@ -123,7 +117,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_ort_aufteilen(self):
         """Measured on 2026-09-18: 147 queries with 47 articles, three per row for the location."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
         adresse = reverse("ort_aufteilen", args=[self.ort.pk])
@@ -134,7 +128,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_behaelterformular(self):
         """The selection of products names its unit per product, loaded in one go."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe S")
+        gruppe = warengruppe("Warengruppe S")
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
         Ware.objects.update(abwiegbar=True)
@@ -146,7 +140,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_hausartikel_in_der_verwaltung(self):
         """Measured: 107 queries per page, the unit behind every product separately."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         adresse = reverse("admin:katalog_hausartikel_changelist")
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
@@ -158,7 +152,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_hausartikelliste(self):
         """The house's unit per row separately: 50 queries with 50 rows, until 09/2026."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         adresse = reverse("hausartikel_list", args=[self.haus.pk])
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
@@ -169,7 +163,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_hausseite(self):
         """The preview of the newest house articles shows the house's unit too."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         adresse = reverse("haus_detail", args=[self.haus.pk])
         for i in range(2):
             self.ware(gruppe, f"Ware {i}")
@@ -180,7 +174,7 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_erwartungen_in_der_verwaltung(self):
         """The filter "Location" named each with house and area: two queries per location."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         self.ware(gruppe, "Ware A")
         adresse = reverse("admin:katalog_erwartung_changelist")
         erwartung = Erwartung.objects.first()
@@ -199,17 +193,17 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
 
     def test_rezepturartikel_ueber_die_haeuser(self):
         """Whether it can be resolved the page asked twice per house."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         zaehl = self.rezepturartikel(gruppe, "Anteil N")
         adresse = reverse("rezepturartikel_detail", args=[zaehl.pk])
         wenige = self.abfragen(adresse)
         for name in ("Kino Nord", "Kino West", "Kino Mitte"):
-            Haus.objects.create(name=name)
+            bestand.haus(name)
         self.assertEqual(self.abfragen(adresse), wenige)
 
     def test_rezepturformular(self):
         """The products to choose from once per form, not once per ingredient row."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        gruppe = warengruppe("Warengruppe G")
         zaehl = self.rezepturartikel(gruppe, "Anteil N")
         adresse = reverse("rezepturartikel_edit", args=[zaehl.pk])
         wenige = self.abfragen(adresse)

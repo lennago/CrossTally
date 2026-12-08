@@ -9,15 +9,22 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, jahresinventur, skript, stylesheet
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    haus,
+    hausartikel,
+    jahresinventur,
+    skript,
+    stylesheet,
+    warengruppe,
+)
 
 from . import services
 from .forms import ImportFormSet
 from .models import (
     Artikelstatus,
-    Basiseinheit,
-    Dimension,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
@@ -33,7 +40,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def datei(self, *zeilen) -> SimpleUploadedFile:
         """An already transformed table. The loader passes it through."""
@@ -162,16 +169,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_sammelknopf_bietet_kein_ersetzen(self):
         """Replacing demands a second decision per row. A button cannot do that."""
-        Hausartikel.objects.create(
-            haus=self.haus,
-            artikelnummer="101001",
-            name="Alter Name",
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            ware=Ware.objects.create(
-                name="Alter Name",
-                basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK),
-            ),
-        )
+        hausartikel(self.haus, bestand.ware("Alter Name"), "101001", name="Alter Name")
         antwort = self.hochladen("101001;Neuer Name;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         block = next(b for b in antwort.context["formset"].bloecke() if b.kennung == "umbenannt")
         self.assertEqual([wert for wert, _ in block.vorgehen], ["uebergehen", "aktualisieren"])
@@ -207,9 +205,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
     def test_die_waren_stehen_einmal_auf_der_seite(self):
         """All products as options per row: with a thousand rows that was 35 MB."""
         for i in range(3):
-            Ware.objects.create(
-                name=f"Ware {i}", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-            )
+            bestand.ware(f"Ware {i}")
         antwort = self.hochladen(
             "101001;Ware 0;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
             "101002;Neu;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
@@ -223,9 +219,9 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_der_plan_nennt_jede_ware_einmal_und_nicht_je_zeile(self):
         """Until 10/2026 every row named all products anew: twelve seconds for 600 rows."""
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
+        stueck = einheit()
         for nummer in range(30):
-            Ware.objects.create(name=f"Ware {nummer:03d}", basiseinheit=stueck)
+            bestand.ware(f"Ware {nummer:03d}", stueck)
         zeile = "{n};Artikel {n};Warengruppe G;Kasten;24;Stück(e);Kino Nord"
 
         def benennungen(anzahl: int) -> int:
@@ -340,17 +336,9 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertFalse(Hausartikel.objects.exists())
 
     def test_vorhandenen_satz_aktualisieren(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        sammel = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=sammel,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C alt",
-        )
+        gruppe = warengruppe("Warengruppe G")
+        sammel = bestand.ware("Artikel C 0,33")
+        alt = hausartikel(self.haus, sammel, "101001", warengruppe=gruppe, name="Artikel C alt")
         antwort = self.plan_absenden(
             self.hochladen("101001;Artikel C neu;Warengruppe G;Kasten;24;Stück(e);Kino Nord"),
             **{"plan-0-vorgehen": "aktualisieren"},
@@ -362,15 +350,13 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_vorhandener_satz_muss_zu_haus_und_nummer_gehoeren(self):
         """'vorhanden_pk' comes from the form. "Change" would otherwise hit another house."""
-        kino_sued = Haus.objects.create(name="Kino Süd")
-        ware = Ware.objects.create(
-            name="Ware C", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
-        fremd = Hausartikel.objects.create(
-            haus=kino_sued,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe S"),
-            artikelnummer="777777",
+        kino_sued = haus("Kino Süd")
+        ware = bestand.ware("Ware C")
+        fremd = hausartikel(
+            kino_sued,
+            ware,
+            "777777",
+            warengruppe=warengruppe("Warengruppe S"),
             name="Ware C Kino Süd",
         )
         formset = ImportFormSet(
@@ -396,9 +382,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_nicht_zaehlbar_geht_nicht_fuer_eine_ware_in_einer_rezeptur(self):
         """The same rule as on the product's button. The import is no way around it."""
-        dip = Ware.objects.create(
-            name="Artikel D", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
+        dip = bestand.ware("Artikel D")
         portion = Rezepturartikel.objects.create(name="Portion D", basiseinheit=dip.basiseinheit)
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=dip, menge_in_basiseinheit=Decimal("1")
@@ -414,17 +398,9 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertFalse(dip.ist_nicht_zaehlbar)
 
     def test_vorhandenen_satz_ersetzen(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        sammel = Ware.objects.create(
-            name="Irgendwas", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=sammel,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Alte Ware",
-        )
+        gruppe = warengruppe("Warengruppe G")
+        sammel = bestand.ware("Irgendwas")
+        alt = hausartikel(self.haus, sammel, "101001", warengruppe=gruppe, name="Alte Ware")
         antwort = self.plan_absenden(
             self.hochladen("101001;Neue Ware;Warengruppe G;Kasten;24;Stück(e);Kino Nord"),
             **{"plan-0-vorgehen": "ersetzen", "plan-0-ware": ""},
@@ -437,15 +413,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_ersetzen_fragt_womit_der_neue_entsteht(self):
         """The same choice as for a new article, here as "inactive"."""
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(
-                name="Irgendwas", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-            ),
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Alte Ware",
-        )
+        alt = hausartikel(self.haus, bestand.ware("Irgendwas"), "101001", name="Alte Ware")
         plan = self.hochladen("101001;Neue Ware;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         self.assertContains(plan, "data-nur-bei-ersetzen")
         antwort = self.plan_absenden(
@@ -463,16 +431,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_konflikt_zeigt_nach_einem_fehler_noch_worin_er_besteht(self):
         """The hints ride along in the form. Without them the row could not be understood."""
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(
-                name="Artikel C 0,33",
-                basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK),
-            ),
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33",
-        )
+        hausartikel(self.haus, bestand.ware("Artikel C 0,33"), "101001", name="Artikel C 0,33")
         plan = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         self.assertEqual(
             [kennung for kennung, zeilen in self.zeilen_je_block(plan).items() if zeilen],
@@ -495,15 +454,8 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def konflikt_hochladen(self):
         """Artikel C is carried, but the file names a quantity that is not stored."""
-        self.cola = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(
-                name="Artikel C 0,33",
-                basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK),
-            ),
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33",
+        self.cola = hausartikel(
+            self.haus, bestand.ware("Artikel C 0,33"), "101001", name="Artikel C 0,33"
         )
         return self.hochladen(
             "101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
@@ -689,15 +641,12 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_gleiche_bezeichnung_unter_anderer_nummer_braucht_eigenen_ware(self):
         """No conflict as a house article. But the product the house already carries."""
-        ware = Ware.objects.create(
-            name="Beispielartikel",
-            basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK),
-        )
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe V"),
-            artikelnummer="920001",
+        ware = bestand.ware("Beispielartikel")
+        hausartikel(
+            self.haus,
+            ware,
+            "920001",
+            warengruppe=warengruppe("Warengruppe V"),
             name="Beispielartikel",
         )
         plan = self.hochladen("920002;Beispielartikel;Warengruppe E;Karton;12;Stück(e);Kino Nord")
@@ -740,17 +689,8 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_ware_die_das_haus_schon_fuehrt_wird_vor_dem_schreiben_abgewiesen(self):
         """Otherwise the row would end as a server error when writing."""
-        ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101009",
-            name="Artikel C alt",
-            status=Artikelstatus.INAKTIV,
-        )
+        ware = bestand.ware("Artikel C 0,33")
+        hausartikel(self.haus, ware, "101009", name="Artikel C alt", status=Artikelstatus.INAKTIV)
         antwort = self.plan_absenden(
             self.hochladen("101001;Artikel C 0,33 neu;Warengruppe G;Kasten;24;Stück(e);Kino Nord"),
             **{"plan-0-ware": ware.pk, "plan-0-vorgehen": "aktiv"},
@@ -781,9 +721,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertEqual(artikel.ware.name, "Eigener Name 0,33 l")
 
     def test_beides_angegeben_wird_abgewiesen(self):
-        sammel = Ware.objects.create(
-            name="Vorhanden", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
+        sammel = bestand.ware("Vorhanden")
         antwort = self.plan_absenden(
             self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord"),
             **{"plan-0-ware": sammel.pk, "plan-0-neuer_ware": "Noch einer"},
@@ -793,17 +731,8 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_zwei_haeuser_duerfen_dieselbe_ware_fuehren(self):
         """The rule applies per house. A second house is no conflict."""
-        anderes = Haus.objects.create(name="Kino Süd")
-        Hausartikel.objects.create(
-            haus=anderes,
-            ware=Ware.objects.create(
-                name="Artikel C 0,33",
-                basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK),
-            ),
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C Kino Süd",
-        )
+        anderes = haus("Kino Süd")
+        hausartikel(anderes, bestand.ware("Artikel C 0,33"), "101001", name="Artikel C Kino Süd")
         antwort = self.plan_absenden(
             self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         )
@@ -838,14 +767,14 @@ class ImportFehlendeUeberDieSeite(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.alt = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=Ware.objects.create(name="Ware N", basiseinheit=cls.stueck),
+        cls.haus = haus("Kino Nord")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.alt = hausartikel(
+            cls.haus,
+            bestand.ware("Ware N", cls.stueck),
+            "101002",
             warengruppe=cls.gruppe,
-            artikelnummer="101002",
             name="Ware N",
         )
 

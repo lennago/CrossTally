@@ -12,9 +12,13 @@ from unittest import mock
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from django_project.testing import OrteGrundlagen, inventur_anlegen
+from django_project.testing import (
+    OrteGrundlagen,
+    inventur_anlegen,
+    ort,
+)
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Ort
+from organisation.models import Ort
 
 from .models import (
     Erwartung,
@@ -220,9 +224,7 @@ class Seiten(OrteGrundlagen):
         self.assertEqual(self.a.name, "Rückseite")
 
     def test_nur_orte_desselben_bereichs(self):
-        anderer = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        anderer = ort(self.haus, "Lager", "Lager")
         antwort = self.client.post(
             reverse("ort_zusammenfuehren", args=[self.a.pk]),
             {"quelle": anderer.pk, "name": "Front", "gezeigt": anderer.pk},

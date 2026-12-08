@@ -9,13 +9,16 @@ from decimal import Decimal
 
 from django.test import SimpleTestCase, TestCase
 
+from django_project.testing import (
+    bestand,
+)
+
 from .formats.base import menge_lesen
 from .models import (
     GEBINDE_STELLEN,
     MENGE_DOPPELT,
     MENGE_ZU_GROSS,
     MENGE_ZU_KLEIN,
-    Basiseinheit,
     gebindemenge_gerundet,
     gebindemengen_umrechnen,
 )
@@ -24,16 +27,16 @@ from .models.units import menge_kurz
 
 class Rundung(TestCase):
     def test_einheit(self):
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
+        stueck = bestand.einheit()
         self.assertEqual(stueck.runden(Decimal("12.5")), Decimal("13"))
         self.assertEqual(stueck.runden(Decimal("13.5")), Decimal("14"))
-        kilogramm = Basiseinheit.objects.get(name="kg")
+        kilogramm = bestand.einheit("KILOGRAMM")
         self.assertEqual(kilogramm.runden(Decimal("0.0005")), Decimal("0.001"))
 
     def test_keine_negative_null(self):
         """A shortage that rounds to nothing is 0. "-0" would still read like a shortage."""
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        kilogramm = Basiseinheit.objects.get(name="kg")
+        stueck = bestand.einheit()
+        kilogramm = bestand.einheit("KILOGRAMM")
         for einheit, wert in ((stueck, "-0.4"), (kilogramm, "-0.0004")):
             with self.subTest(einheit=einheit.name):
                 gerundet = einheit.runden(Decimal(wert))

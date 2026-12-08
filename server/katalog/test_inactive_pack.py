@@ -11,8 +11,17 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, bereich, inventur_anlegen, monatsinventur
-from organisation.models import Haus, Ort
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    monatsinventur,
+    ort,
+    warengruppe,
+)
 
 from .forms import (
     INAKTIV_LASSEN,
@@ -23,14 +32,11 @@ from .forms import (
 )
 from .models import (
     Artikelstatus,
-    Basiseinheit,
-    Dimension,
     Erwartung,
     Gebinde,
     Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 
 ENTSCHEIDUNG = f"gebinde-0-{NeuesGebindeForm.ENTSCHEIDUNG}"
@@ -47,17 +53,13 @@ class MitInaktivemGebinde(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(bereich=bereich(cls.haus, "Lager"), name="Getränkelager")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.ware = Ware.objects.create(name="Ware N", basiseinheit=cls.stueck)
-        cls.karton = Gebinde.objects.create(
-            ware=cls.ware, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
-        cls.kiste = Gebinde.objects.create(
-            ware=cls.ware, name="Kiste", faktor_in_basiseinheit=Decimal("24"), aktiv=False
-        )
+        cls.haus = haus("Kino Nord")
+        cls.ort = ort(cls.haus, "Getränkelager", "Lager")
+        cls.stueck = bestand.einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.ware = bestand.ware("Ware N", cls.stueck)
+        cls.karton = gebinde_anlegen(cls.ware, "Karton", 12)
+        cls.kiste = gebinde_anlegen(cls.ware, "Kiste", 24, aktiv=False)
 
     @staticmethod
     def antwort(wahl: str, gebinde: Gebinde) -> dict:
@@ -313,9 +315,7 @@ class VeralteteAntwort(Anlegen):
 
     def test_eine_antwort_fuer_ein_anderes_gebinde_fragt_neu(self):
         """Say the page went stale: another inactive pack must not be switched on."""
-        kanister = Gebinde.objects.create(
-            ware=self.ware, name="Kanister", faktor_in_basiseinheit=Decimal("6"), aktiv=False
-        )
+        kanister = gebinde_anlegen(self.ware, "Kanister", 6, aktiv=False)
         antwort = self.anlegen(**self.antwort(WIEDER_AKTIVIEREN, kanister))
 
         self.assertEqual(antwort.redirect_chain, [])
@@ -409,12 +409,8 @@ class BeimBearbeiten(MitInaktivemGebinde):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel N",
+        cls.artikel = hausartikel(
+            cls.haus, cls.ware, "101001", warengruppe=cls.gruppe, name="Artikel N"
         )
 
     def bearbeiten(self, name="Kiste", menge="24", **abweichend):
@@ -550,7 +546,7 @@ class BeimBearbeiten(MitInaktivemGebinde):
 
     def test_eine_andere_ware_fragt_nach_ihren_gebinden(self):
         """The packs land on the product the article has afterwards. Its packs decide."""
-        andere = Ware.objects.create(name="Ware M", basiseinheit=self.stueck)
+        andere = bestand.ware("Ware M", self.stueck)
         antwort = self.bearbeiten(ware=andere.pk)
         self.assertEqual(antwort.redirect_chain[0][1], 302)
         self.assertEqual(list(andere.gebinde.values_list("name", "aktiv")), [("Kiste", True)])
@@ -604,9 +600,7 @@ class FormularAllein(MitInaktivemGebinde):
         self.assertEqual(formset.inaktiv_bleibende_namen, [])
 
     def test_die_antworten_je_gebinde(self):
-        kanister = Gebinde.objects.create(
-            ware=self.ware, name="Kanister", faktor_in_basiseinheit=Decimal("6"), aktiv=False
-        )
+        kanister = gebinde_anlegen(self.ware, "Kanister", 6, aktiv=False)
         formset = self.formset(
             ("Kiste", "24"),
             ("Kasten", "6"),

@@ -12,24 +12,27 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, monatsinventur, ware_zusammenfuehren
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    monatsinventur,
+    ware,
+    ware_zusammenfuehren,
+    warengruppe,
+)
 
 from .models import (
-    Basiseinheit,
     Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
-    Warengruppe,
     umrechnung,
 )
 from .ware_merge import gebindepaare, zusammenfuehren
-
-
-def einheit(name: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(name=name)
 
 
 class Grundlagen(AngemeldeteSeiten):
@@ -38,12 +41,10 @@ class Grundlagen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.ware = Ware.objects.create(name="Ware K", basiseinheit=einheit("kg"))
-        cls.karton = Gebinde.objects.create(
-            ware=cls.ware, name="Karton", faktor_in_basiseinheit=Decimal("6")
-        )
+        cls.haus = haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.ware = ware("Ware K", einheit("KILOGRAMM"))
+        cls.karton = gebinde_anlegen(cls.ware, "Karton", 6)
 
     def hausartikel(self, **abweichend) -> Hausartikel:
         vorgaben = {
@@ -67,7 +68,7 @@ class AmModell(Grundlagen):
         self.assertEqual(artikel.faktor_zur_ware_wirksam, Decimal("1"))
 
     def test_innerhalb_einer_dimension_rechnet_die_einheit(self):
-        artikel = self.hausartikel(basiseinheit=einheit("g"))
+        artikel = self.hausartikel(basiseinheit=einheit("GRAMM"))
         self.assertTrue(artikel.weicht_ab)
         self.assertFalse(artikel.braucht_faktor)
         self.assertEqual(artikel.faktor_zur_ware_wirksam, Decimal("0.001"))
@@ -76,13 +77,13 @@ class AmModell(Grundlagen):
         self.assertEqual(artikel.einheit_hinweis, "1 g = 0,001 kg")
 
     def test_ueber_dimensionen_hinweg_gilt_der_faktor(self):
-        artikel = self.hausartikel(basiseinheit=einheit("Stück(e)"), faktor_zur_ware=Decimal("1"))
+        artikel = self.hausartikel(basiseinheit=einheit(), faktor_zur_ware=Decimal("1"))
         self.assertTrue(artikel.braucht_faktor)
         self.assertEqual(artikel.in_hauseinheit(self.karton.faktor_in_basiseinheit), Decimal("6"))
         self.assertEqual(artikel.in_wareneinheit(Decimal("4")), Decimal("4"))
 
     def test_ohne_faktor_ueber_dimensionen_hinweg_weist_die_pruefung_ab(self):
-        artikel = self.hausartikel(basiseinheit=einheit("Stück(e)"))
+        artikel = self.hausartikel(basiseinheit=einheit())
         with self.assertRaises(ValidationError) as ausnahme:
             artikel.full_clean()
         self.assertIn("faktor_zur_ware", ausnahme.exception.message_dict)
@@ -91,7 +92,7 @@ class AmModell(Grundlagen):
             artikel.faktor_zur_ware_wirksam
 
     def test_innerhalb_einer_dimension_darf_kein_faktor_stehen(self):
-        artikel = self.hausartikel(basiseinheit=einheit("g"), faktor_zur_ware=Decimal("2"))
+        artikel = self.hausartikel(basiseinheit=einheit("GRAMM"), faktor_zur_ware=Decimal("2"))
         with self.assertRaises(ValidationError) as ausnahme:
             artikel.full_clean()
         self.assertIn("faktor_zur_ware", ausnahme.exception.message_dict)
@@ -100,18 +101,20 @@ class AmModell(Grundlagen):
         """The product is in kg, the house counts pieces of 1 kg: 2500 g gross are 2.25 pieces."""
         self.ware.abwiegbar = True
         self.ware.save(update_fields=["abwiegbar"])
-        artikel = self.hausartikel(basiseinheit=einheit("Stück(e)"), faktor_zur_ware=Decimal("1"))
+        artikel = self.hausartikel(basiseinheit=einheit(), faktor_zur_ware=Decimal("1"))
         from .models import Behaelter  # noqa: PLC0415
 
         schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         self.assertEqual(artikel.in_basiseinheit(Decimal("2500"), schale), Decimal("2.25"))
 
     def test_die_modulfunktion_sagt_dasselbe(self):
-        self.assertEqual(umrechnung(einheit("g"), einheit("kg")), Decimal("0.001"))
-        self.assertEqual(umrechnung(einheit("g"), einheit("kg"), Decimal("7")), Decimal("0.001"))
-        self.assertIsNone(umrechnung(einheit("Stück(e)"), einheit("kg")))
-        self.assertIsNone(umrechnung(einheit("Stück(e)"), einheit("kg"), Decimal("0")))
-        self.assertEqual(umrechnung(einheit("Stück(e)"), einheit("kg"), Decimal("2")), Decimal("2"))
+        self.assertEqual(umrechnung(einheit("GRAMM"), einheit("KILOGRAMM")), Decimal("0.001"))
+        self.assertEqual(
+            umrechnung(einheit("GRAMM"), einheit("KILOGRAMM"), Decimal("7")), Decimal("0.001")
+        )
+        self.assertIsNone(umrechnung(einheit(), einheit("KILOGRAMM")))
+        self.assertIsNone(umrechnung(einheit(), einheit("KILOGRAMM"), Decimal("0")))
+        self.assertEqual(umrechnung(einheit(), einheit("KILOGRAMM"), Decimal("2")), Decimal("2"))
 
 
 class UeberDasFormular(Grundlagen):
@@ -150,11 +153,11 @@ class UeberDasFormular(Grundlagen):
         self.assertIsNone(artikel.faktor_zur_ware)
 
     def test_andere_dimension_braucht_den_faktor(self):
-        antwort = self.anlegen(basiseinheit=einheit("Stück(e)").pk)
+        antwort = self.anlegen(basiseinheit=einheit().pk)
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "weiß nur, wer die Ware kennt")
 
-        antwort = self.anlegen(basiseinheit=einheit("Stück(e)").pk, faktor_zur_ware="1,5")
+        antwort = self.anlegen(basiseinheit=einheit().pk, faktor_zur_ware="1,5")
         self.assertEqual(antwort.status_code, 302)
         artikel = Hausartikel.objects.get(artikelnummer="101001")
         self.assertEqual(artikel.basiseinheit.name, "Stück(e)")
@@ -167,11 +170,11 @@ class UeberDasFormular(Grundlagen):
         0.99975 pieces. Editing shows the factor in a text field: a number
         field drops a value written with a comma.
         """
-        flaschen = Ware.objects.create(name="Ware F", basiseinheit=einheit("Stück(e)"))
+        flaschen = ware("Ware F")
         antwort = self.anlegen(
             ware=flaschen.pk,
             name="Ware F",
-            basiseinheit=einheit("Milliliter").pk,
+            basiseinheit=einheit("MILLILITER").pk,
             faktor_zur_ware="0,001333333333",
         )
         self.assertEqual(antwort.status_code, 302)
@@ -188,20 +191,20 @@ class UeberDasFormular(Grundlagen):
         self.assertContains(antwort, 'inputmode="decimal"')
 
     def test_null_ist_keine_umrechnung(self):
-        antwort = self.anlegen(basiseinheit=einheit("Stück(e)").pk, faktor_zur_ware="0")
+        antwort = self.anlegen(basiseinheit=einheit().pk, faktor_zur_ware="0")
         self.assertContains(antwort, "Eine Umrechnung muss größer als null sein.")
         self.assertNotContains(antwort, "1E-12")
 
     def test_innerhalb_der_dimension_faellt_der_faktor_still_weg(self):
         """Without JavaScript the field stays visible. A remainder in it means nothing."""
-        antwort = self.anlegen(basiseinheit=einheit("g").pk, faktor_zur_ware="3")
+        antwort = self.anlegen(basiseinheit=einheit("GRAMM").pk, faktor_zur_ware="3")
         self.assertEqual(antwort.status_code, 302)
         artikel = Hausartikel.objects.get(artikelnummer="101001")
         self.assertEqual(artikel.basiseinheit.name, "g")
         self.assertIsNone(artikel.faktor_zur_ware)
 
     def test_eine_neue_ware_entsteht_in_der_einheit_des_hauses(self):
-        antwort = self.anlegen(ware="", neuer_ware="Ware L", basiseinheit=einheit("Liter").pk)
+        antwort = self.anlegen(ware="", neuer_ware="Ware L", basiseinheit=einheit("LITER").pk)
         self.assertEqual(antwort.status_code, 302)
         artikel = Hausartikel.objects.get(artikelnummer="101001")
         self.assertEqual(artikel.ware.name, "Ware L")
@@ -210,11 +213,11 @@ class UeberDasFormular(Grundlagen):
 
     def test_beim_wechsel_der_ware_zaehlt_die_neue(self):
         """Editing: from the kg product to a piece product, the house stays with pieces."""
-        artikel = self.hausartikel(basiseinheit=einheit("Stück(e)"), faktor_zur_ware=Decimal("1"))
-        stueckware = Ware.objects.create(name="Ware S", basiseinheit=einheit("Stück(e)"))
+        artikel = self.hausartikel(basiseinheit=einheit(), faktor_zur_ware=Decimal("1"))
+        stueckware = ware("Ware S")
         antwort = self.client.post(
             reverse("hausartikel_edit", args=[artikel.pk]),
-            self.daten(ware=stueckware.pk, basiseinheit=einheit("Stück(e)").pk),
+            self.daten(ware=stueckware.pk, basiseinheit=einheit().pk),
         )
         self.assertEqual(antwort.status_code, 302)
         artikel.refresh_from_db()
@@ -232,7 +235,7 @@ class UeberDasFormular(Grundlagen):
         self.assertContains(antwort, "Dann steht hier 1000.")
 
     def test_die_detailseite_nennt_die_abweichung(self):
-        artikel = self.hausartikel(basiseinheit=einheit("Stück(e)"), faktor_zur_ware=Decimal("1"))
+        artikel = self.hausartikel(basiseinheit=einheit(), faktor_zur_ware=Decimal("1"))
         antwort = self.client.get(artikel.get_absolute_url())
         self.assertContains(antwort, "Die Ware wird in kg geführt.")
         self.assertContains(antwort, "1 Stk. = 1 kg")
@@ -243,30 +246,17 @@ class ZusammenfuehrenUeberEinheiten(Grundlagen):
 
     def setUp(self):
         super().setUp()
-        self.stueckware = Ware.objects.create(name="Ware M 1l", basiseinheit=einheit("Stück(e)"))
-        self.kiste = Gebinde.objects.create(
-            ware=self.stueckware, name="Kiste", faktor_in_basiseinheit=Decimal("12")
-        )
-        self.literware = Ware.objects.create(name="Ware M", basiseinheit=einheit("Liter"))
-        self.karton_l = Gebinde.objects.create(
-            ware=self.literware, name="Karton", faktor_in_basiseinheit=Decimal("1")
-        )
+        self.stueckware = ware("Ware M 1l")
+        self.kiste = gebinde_anlegen(self.stueckware, "Kiste", 12)
+        self.literware = ware("Ware M", einheit("LITER"))
+        self.karton_l = gebinde_anlegen(self.literware, "Karton")
         self.kino_nord = self.hausartikel(ware=self.stueckware, artikelnummer="101450")
-        self.kino_ost = Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino West"),
-            ware=self.literware,
-            warengruppe=self.gruppe,
-            artikelnummer="101450",
-            name="Ware M",
+        self.kino_ost = hausartikel(
+            haus("Kino West"), self.literware, "101450", warengruppe=self.gruppe, name="Ware M"
         )
 
     def einzelstueck(self) -> Gebinde:
-        return Gebinde.objects.create(
-            ware=self.stueckware,
-            name="Einzeln",
-            faktor_in_basiseinheit=Decimal("1"),
-            ist_einzeln=True,
-        )
+        return gebinde_anlegen(self.stueckware, "Einzeln", ist_einzeln=True)
 
     def test_das_einzelstueck_der_quelle_wird_im_ziel_ein_gebinde(self):
         """One piece is half a litre. Litres know no single unit, so it moves as a pack."""
@@ -307,7 +297,7 @@ class ZusammenfuehrenUeberEinheiten(Grundlagen):
         self.assertEqual([(p.quelle.name, p.menge) for p in paare], [("Kiste", Decimal("12.000"))])
 
     def test_die_haeuser_zaehlen_weiter_in_ihrer_einheit(self):
-        portion = Rezepturartikel.objects.create(name="Portion M", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion M", basiseinheit=einheit())
         rezeptur = Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.stueckware, menge_in_basiseinheit=Decimal("2")
         )
@@ -330,7 +320,7 @@ class ZusammenfuehrenUeberEinheiten(Grundlagen):
     def test_ein_haus_mit_faktor_bekommt_ihn_neu_gerechnet(self):
         """The house counts in kg, two pieces per kg. One piece is one litre: 1 kg = 2 l."""
         Hausartikel.objects.filter(pk=self.kino_nord.pk).update(
-            basiseinheit=einheit("kg"), faktor_zur_ware=Decimal("2")
+            basiseinheit=einheit("KILOGRAMM"), faktor_zur_ware=Decimal("2")
         )
         zusammenfuehren(self.stueckware, self.literware, faktor=Decimal("1"))
         self.kino_nord.refresh_from_db()
@@ -357,16 +347,10 @@ class ZusammenfuehrenUeberEinheiten(Grundlagen):
 
     def test_innerhalb_einer_dimension_rechnet_die_seite_selbst(self):
         """A box of the g product at 6000 is the same as the box of the kg product at 6."""
-        grammware = Ware.objects.create(name="Ware K roh", basiseinheit=einheit("g"))
-        Gebinde.objects.create(
-            ware=grammware, name="Karton", faktor_in_basiseinheit=Decimal("6000")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Süd"),
-            ware=grammware,
-            warengruppe=self.gruppe,
-            artikelnummer="101390",
-            name="Ware K roh",
+        grammware = ware("Ware K roh", einheit("GRAMM"))
+        gebinde_anlegen(grammware, "Karton", 6000)
+        artikel = hausartikel(
+            haus("Kino Süd"), grammware, "101390", warengruppe=self.gruppe, name="Ware K roh"
         )
         paare = gebindepaare(grammware, self.ware, Decimal("0.001"))
         self.assertEqual(paare[0].art, "gleich")

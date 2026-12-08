@@ -10,17 +10,19 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    haus,
+    hausartikel,
+    ort,
+)
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
-    Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 # The badges, not the words: the help text names every case too.
 FEHLT = '<span class="badge bg-body-secondary text-body border">Komponente fehlt</span>'
@@ -31,19 +33,11 @@ class ZutatInaktiv(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Foyer", haus=cls.haus)
-        )
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        ware = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        cls.zutat = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Ware N",
-        )
+        cls.haus = haus("Kino Nord")
+        cls.ort = ort(cls.haus, "Theke", "Foyer")
+        stueck = einheit()
+        ware = bestand.ware("Ware N", stueck)
+        cls.zutat = hausartikel(cls.haus, ware, "101001", name="Ware N")
         cls.portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=stueck)
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.portion, ware=ware, menge_in_basiseinheit=1
@@ -84,12 +78,12 @@ class BehaelterWieInDerApp(AngemeldeteSeiten):
     """
 
     def test_die_schuessel_eines_hauses_steht_dabei(self):
-        gramm = Basiseinheit.objects.get(name="g")
+        gramm = einheit("GRAMM")
         portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=gramm)
         eimer = Behaelter.objects.create(name="Eimer E", tara=Decimal("400"))
         portion.behaelter.set([eimer])
         schuessel = Behaelter.objects.create(name="Schüssel S", tara=Decimal("250"))
-        schuessel.haeuser.set([Haus.objects.create(name="Kino Nord")])
+        schuessel.haeuser.set([haus("Kino Nord")])
 
         antwort = self.client.get(reverse("rezepturartikel_detail", args=[portion.pk]))
 

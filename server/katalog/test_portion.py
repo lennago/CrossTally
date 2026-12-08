@@ -13,8 +13,13 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from django_project.form_fields import modellwahl
-from django_project.testing import AngemeldeteSeiten
-from organisation.models import Haus
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    haus,
+    warengruppe,
+)
 
 from .forms import WareForm
 from .forms.hausartikel import HausartikelForm
@@ -24,7 +29,6 @@ from .models import (
     Hausartikel,
     Ware,
     Warenfamilie,
-    Warengruppe,
     eingabe_zu_faktor,
     faktor_beschriftung,
     faktor_zu_eingabe,
@@ -103,10 +107,10 @@ class Richtung(SimpleTestCase):
 class Portion(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gramm = Basiseinheit.objects.get(name="g")
-        cls.kilo = Basiseinheit.objects.get(name="kg")
-        cls.portion = Basiseinheit.objects.get(kennung="PORTION")
+        cls.stueck = einheit()
+        cls.gramm = einheit("GRAMM")
+        cls.kilo = einheit("KILOGRAMM")
+        cls.portion = einheit("PORTION")
 
     def test_kommt_aus_der_migration_und_gehoert_den_familien(self):
         self.assertEqual(self.portion.dimension, Dimension.PORTION)
@@ -121,11 +125,11 @@ class Portion(TestCase):
             ware.full_clean()
         self.assertIn("basiseinheit", fehler.exception.message_dict)
 
-        riegel = Ware.objects.create(name="Ware R", basiseinheit=self.stueck)
+        riegel = bestand.ware("Ware R", self.stueck)
         artikel = Hausartikel(
-            haus=Haus.objects.create(name="Kino Nord"),
+            haus=haus("Kino Nord"),
             ware=riegel,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe S"),
+            warengruppe=warengruppe("Warengruppe S"),
             artikelnummer="101001",
             name="Ware R",
             basiseinheit=self.portion,
@@ -135,7 +139,7 @@ class Portion(TestCase):
         self.assertIn("basiseinheit", fehler.exception.message_dict)
 
     def test_die_formulare_bieten_sie_nicht_an(self):
-        for form in (WareForm(), HausartikelForm(haus=Haus.objects.create(name="Kino Ost"))):
+        for form in (WareForm(), HausartikelForm(haus=haus("Kino Ost"))):
             einheiten = modellwahl(form, "basiseinheit").queryset
             assert einheiten is not None
             self.assertNotIn(self.portion, einheiten)
@@ -143,9 +147,9 @@ class Portion(TestCase):
     def test_familie_in_portionen_summiert_riegel_und_nuesse(self):
         """One bar is one portion, a hundred grams of nuts are one: the family adds them."""
         snacks = Warenfamilie.objects.create(name="Warenfamilie S", leiteinheit=self.portion)
-        riegel = Ware.objects.create(name="Ware R", basiseinheit=self.stueck)
+        riegel = bestand.ware("Ware R", self.stueck)
         riegel.umrechnungen_setzen({Dimension.PORTION: Decimal("1")})
-        nuesse = Ware.objects.create(name="Ware N", basiseinheit=self.gramm)
+        nuesse = bestand.ware("Ware N", self.gramm)
         nuesse.umrechnungen_setzen(
             {
                 Dimension.PORTION: eingabe_zu_faktor(
@@ -159,7 +163,9 @@ class Portion(TestCase):
             ware.save()
         self.assertEqual(snacks.waren_ohne_faktor(), [])
         self.assertEqual(riegel.faktor_nach(Dimension.PORTION), Decimal("1"))
-        self.assertEqual(nuesse.faktor_nach(Dimension.PORTION) * 300, Decimal("3"))
+        faktor = nuesse.faktor_nach(Dimension.PORTION)
+        assert faktor is not None
+        self.assertEqual(faktor * 300, Decimal("3"))
         self.assertEqual(nuesse.umrechnungen.get().anzeigetext, "1 Portion = 100 g")
         self.assertEqual(riegel.umrechnungen.get().anzeigetext, "1 Portion = 1 Stk.")
 
@@ -172,9 +178,9 @@ class Portion(TestCase):
 
     def test_aufteilen_behaelt_die_portionen(self):
         snacks = Warenfamilie.objects.create(name="Warenfamilie S", leiteinheit=self.portion)
-        riegel = Ware.objects.create(name="Ware R", basiseinheit=self.stueck, warenfamilie=snacks)
+        riegel = bestand.ware("Ware R", self.stueck, warenfamilie=snacks)
         riegel.umrechnungen_setzen({Dimension.PORTION: Decimal("1")})
-        Ware.objects.create(name="Ware K", basiseinheit=self.stueck, warenfamilie=snacks)
+        bestand.ware("Ware K", self.stueck, warenfamilie=snacks)
         bericht = aufteilen(snacks, "Warenfamilie S", "Warenfamilie T", [riegel])
         self.assertEqual(bericht.bleibt.leiteinheit, self.portion)
         self.assertEqual(bericht.neu.leiteinheit, self.portion)
@@ -184,9 +190,9 @@ class Seiten(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.kilo = Basiseinheit.objects.get(name="kg")
-        cls.portion = Basiseinheit.objects.get(kennung="PORTION")
+        cls.stueck = einheit()
+        cls.kilo = einheit("KILOGRAMM")
+        cls.portion = einheit("PORTION")
 
     def test_warenformular_zeigt_und_speichert_den_kehrwert(self):
         """Entered is "0,125 kg je Stk." and "0,05 kg je Portion", stored the other way round."""
@@ -216,7 +222,7 @@ class Seiten(AngemeldeteSeiten):
         self.assertContains(self.client.get(ware.get_absolute_url()), "1 Portion = 0,05 kg")
 
     def test_familienformular_bietet_die_portion_immer_an(self):
-        riegel = Ware.objects.create(name="Ware R", basiseinheit=self.stueck)
+        riegel = bestand.ware("Ware R", self.stueck)
         antwort = self.client.post(
             reverse("warenfamilie_add"),
             {

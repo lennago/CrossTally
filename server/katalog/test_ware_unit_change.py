@@ -17,7 +17,18 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, ware_zusammenfuehren
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    ort,
+    ware_zusammenfuehren,
+    warengruppe,
+)
 from inventur.models import (
     Inventur,
     Inventurergebnis,
@@ -27,10 +38,8 @@ from inventur.models import (
     Wiegung,
     Zaehlposition,
 )
-from organisation.models import Bereich, Haus, Ort
 
 from .models import (
-    Basiseinheit,
     Behaelter,
     Dimension,
     Gebinde,
@@ -45,38 +54,28 @@ from .models import (
 from .ware_unit_change import einheit_wechseln, umrechnungsfaktor
 
 
-def einheit(name: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(name=name)
-
-
 class Einheitenwechsel(AngemeldeteSeiten):
     """Artikel N: carried in pieces, in the box of 20, built into a portion, counted once."""
 
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=cls.haus)
-        )
+        cls.haus = haus("Kino Ost")
+        cls.ort = ort(cls.haus, "Lager", "Lager")
 
     def setUp(self):
         super().setUp()
-        self.ware = Ware.objects.create(name="Artikel N", basiseinheit=einheit("Stück(e)"))
-        self.karton = Gebinde.objects.create(
-            ware=self.ware, name="Karton", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.einzeln = Gebinde.objects.create(
-            ware=self.ware, name="Einzeln", faktor_in_basiseinheit=Decimal("1"), ist_einzeln=True
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        self.ware = bestand.ware("Artikel N")
+        self.karton = gebinde_anlegen(self.ware, "Karton", 20)
+        self.einzeln = gebinde_anlegen(self.ware, "Einzeln", ist_einzeln=True)
+        self.artikel = hausartikel(
+            self.haus,
+            self.ware,
+            "200001",
             warengruppe=Warengruppe.objects.get_or_create(name="Warengruppe S")[0],
-            artikelnummer="200001",
             name="Artikel N",
         )
-        portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit())
         self.rezeptur = Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.ware, menge_in_basiseinheit=Decimal("2")
         )
@@ -124,9 +123,9 @@ class DerFaktor(Einheitenwechsel):
     def test_ueber_dimensionen_hinweg_nur_mit_angabe(self):
         for angabe in (None, Decimal("0"), Decimal("-1")):
             with self.subTest(angabe=angabe), self.assertRaises(ValidationError):
-                umrechnungsfaktor(einheit("Stück(e)"), einheit("kg"), angabe)
+                umrechnungsfaktor(einheit(), einheit("KILOGRAMM"), angabe)
         self.assertEqual(
-            umrechnungsfaktor(einheit("Stück(e)"), einheit("kg"), Decimal("0.125")),
+            umrechnungsfaktor(einheit(), einheit("KILOGRAMM"), Decimal("0.125")),
             Decimal("0.125"),
         )
 
@@ -144,7 +143,7 @@ class WasUmgerechnetWird(Einheitenwechsel):
             inventur=laufend, hausartikel=self.artikel, menge_basiseinheit=Decimal("16")
         )
 
-        faktor = einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        faktor = einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
 
         self.assertEqual(faktor, Decimal("0.125"))
         self.ware.refresh_from_db()
@@ -172,7 +171,7 @@ class WasUmgerechnetWird(Einheitenwechsel):
         Until 10/2026 that ran into the check constraint, and the change of a
         piece good into kg or litres ended on the error page.
         """
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
 
         self.einzeln.refresh_from_db()
         self.assertFalse(self.einzeln.ist_einzeln)
@@ -181,9 +180,9 @@ class WasUmgerechnetWird(Einheitenwechsel):
         self.einzeln.full_clean()
 
     def test_zurueck_in_stueck_wird_eines_wieder_das_einzelstueck(self):
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
 
-        einheit_wechseln(self.ware, einheit("Stück(e)"), Decimal("8"))
+        einheit_wechseln(self.ware, einheit(), Decimal("8"))
 
         self.einzeln.refresh_from_db()
         self.karton.refresh_from_db()
@@ -194,32 +193,30 @@ class WasUmgerechnetWird(Einheitenwechsel):
 
     def test_ein_anderes_gebinde_mit_eins_wird_nicht_zum_einzelstueck(self):
         """A bag that happens to hold one piece keeps being a bag. Only the name says single."""
-        ware = Ware.objects.create(name="Ware P roh", basiseinheit=einheit("kg"))
-        tuete = Gebinde.objects.create(
-            ware=ware, name="Tüte", faktor_in_basiseinheit=Decimal("0.5")
-        )
+        ware = bestand.ware("Ware P roh", einheit("KILOGRAMM"))
+        tuete = gebinde_anlegen(ware, "Tüte", Decimal("0.5"))
 
-        einheit_wechseln(ware, einheit("Stück(e)"), Decimal("2"))
+        einheit_wechseln(ware, einheit(), Decimal("2"))
 
         tuete.refresh_from_db()
         self.assertEqual((tuete.faktor_in_basiseinheit, tuete.ist_einzeln), (Decimal("1"), False))
 
     def test_ein_haus_mit_eigenem_faktor_bekommt_ihn_neu_gerechnet(self):
         """The house counts in litres, one litre was 4 pieces. One piece weighs 125 g: 0.5 kg."""
-        self.artikel.basiseinheit = einheit("Liter")
+        self.artikel.basiseinheit = einheit("LITER")
         self.artikel.faktor_zur_ware = Decimal("4")
         self.artikel.save()
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.basiseinheit.name, "Liter")
         self.assertEqual(self.artikel.faktor_zur_ware, Decimal("0.5"))
 
     def test_ein_haus_in_der_neuen_dimension_braucht_keinen_faktor_mehr(self):
         """The house counts in g, the product went from pieces to kg: g converts to kg by itself."""
-        self.artikel.basiseinheit = einheit("g")
+        self.artikel.basiseinheit = einheit("GRAMM")
         self.artikel.faktor_zur_ware = Decimal("0.008")
         self.artikel.save()
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
         self.artikel.refresh_from_db()
         self.assertIsNone(self.artikel.faktor_zur_ware)
         self.assertEqual(self.artikel.faktor_zur_ware_wirksam, Decimal("0.001"))
@@ -233,7 +230,7 @@ class WasUmgerechnetWird(Einheitenwechsel):
             grund=Sollgrund.INAKTIV,
             hausartikel=self.artikel,
         )
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
         zeile.refresh_from_db()
         self.assertEqual(zeile.menge_basiseinheit, Decimal("8"))
 
@@ -246,39 +243,39 @@ class WasUmgerechnetWird(Einheitenwechsel):
         position = inventur.zaehlpositionen.create(
             ort=self.ort, artikel=self.artikel, gebinde=self.karton, eingabemenge=Decimal("2")
         )
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
         position.refresh_from_db()
         self.assertEqual(position.eingabemenge, Decimal("2"))
         self.assertEqual(position.menge_in_basiseinheit(), Decimal("40"))
 
     def test_gewogenes_findet_ueber_den_faktor_in_die_neue_einheit(self):
         """From kg into pieces at 8 per kilo: one piece weighs 125 g, 1250 g gross are 10 pieces."""
-        becher = Ware.objects.create(name="Becher", basiseinheit=einheit("kg"), abwiegbar=True)
-        einheit_wechseln(becher, einheit("Stück(e)"), Decimal("8"))
+        becher = bestand.ware("Becher", einheit("KILOGRAMM"), abwiegbar=True)
+        einheit_wechseln(becher, einheit(), Decimal("8"))
         becher.refresh_from_db()
         self.assertEqual(becher.gramm_je_einheit, Decimal("125"))
         self.assertEqual(becher.in_basiseinheit(Decimal("1250")), Decimal("10"))
 
         # And back into a mass unit: the unit weighs itself, and pieces are
         # the foreign dimension now, 0.008 of them per gram.
-        einheit_wechseln(becher, einheit("g"), Decimal("125"))
+        einheit_wechseln(becher, einheit("GRAMM"), Decimal("125"))
         becher.refresh_from_db()
         self.assertEqual(becher.gramm_je_einheit, Decimal("1"))
         self.assertEqual(becher.faktoren(), {Dimension.STUECK: Decimal("0.008")})
 
     def test_alle_umrechnungen_wandern_mit(self):
         """A bottle of 500 ml and 520 g, carried in litres from now on: 1 l is 2 bottles."""
-        flasche = Ware.objects.create(name="Flasche 0,5", basiseinheit=einheit("Stück(e)"))
+        flasche = bestand.ware("Flasche 0,5")
         flasche.umrechnungen_setzen(
             {Dimension.VOLUMEN: Decimal("500"), Dimension.MASSE: Decimal("520")}
         )
-        einheit_wechseln(flasche, einheit("Liter"), Decimal("0.5"))
+        einheit_wechseln(flasche, einheit("LITER"), Decimal("0.5"))
         flasche.refresh_from_db()
         self.assertEqual(
             flasche.faktoren(), {Dimension.MASSE: Decimal("1040"), Dimension.STUECK: Decimal("2")}
         )
         # Within the dimension only the scale changes: 1.04 g per millilitre.
-        einheit_wechseln(flasche, einheit("Milliliter"))
+        einheit_wechseln(flasche, einheit("MILLILITER"))
         flasche.refresh_from_db()
         self.assertEqual(
             flasche.faktoren(),
@@ -287,11 +284,9 @@ class WasUmgerechnetWird(Einheitenwechsel):
 
     def test_die_familie_summiert_nach_dem_wechsel_weiter(self):
         """The old dimension is foreign now, and its factor is known from the change."""
-        familie = Warenfamilie.objects.create(
-            name="Warenfamilie K", leiteinheit=einheit("Stück(e)")
-        )
+        familie = Warenfamilie.objects.create(name="Warenfamilie K", leiteinheit=einheit())
         familie.aufnehmen(self.ware)
-        einheit_wechseln(self.ware, einheit("kg"), Decimal("0.125"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.125"))
         self.ware.refresh_from_db()
         self.assertEqual(self.ware.basiseinheit.name, "kg")
         self.assertEqual(self.ware.faktoren(), {Dimension.STUECK: Decimal("8")})
@@ -299,13 +294,11 @@ class WasUmgerechnetWird(Einheitenwechsel):
 
     def test_jeder_bekannte_weg_bleibt_bekannt(self):
         """A litre product knowing its pieces per litre keeps knowing them per kilogram."""
-        familie = Warenfamilie.objects.create(
-            name="Warenfamilie K", leiteinheit=einheit("Stück(e)")
-        )
-        saft = Ware.objects.create(name="Posten S", basiseinheit=einheit("Liter"))
+        familie = Warenfamilie.objects.create(name="Warenfamilie K", leiteinheit=einheit())
+        saft = bestand.ware("Posten S", einheit("LITER"))
         saft.umrechnungen_setzen({Dimension.STUECK: Decimal("4")})
         familie.aufnehmen(saft)
-        einheit_wechseln(saft, einheit("kg"), Decimal("1.25"))
+        einheit_wechseln(saft, einheit("KILOGRAMM"), Decimal("1.25"))
         saft.refresh_from_db()
         self.assertEqual(
             saft.faktoren(), {Dimension.STUECK: Decimal("3.2"), Dimension.VOLUMEN: Decimal("800")}
@@ -317,7 +310,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
     def test_ein_gebinde_das_zu_klein_wuerde_haelt_alles_auf(self):
         """A piece of 0.2 g would be 0.0002 in kg. The column holds three places."""
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(self.ware, einheit("kg"), Decimal("0.0002"))
+            einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.0002"))
         self.assertIn("Einzeln", " ".join(ausnahme.exception.messages))
         self.ware.refresh_from_db()
         self.karton.refresh_from_db()
@@ -325,9 +318,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(self.karton.faktor_in_basiseinheit, Decimal("20"))
 
     def test_zwei_gebinde_die_zusammenfielen_halten_alles_auf(self):
-        Gebinde.objects.create(
-            ware=self.ware, name="Doppelpack", faktor_in_basiseinheit=Decimal("2")
-        )
+        gebinde_anlegen(self.ware, "Doppelpack", 2)
         # The single unit is always exactly one. For this case it becomes a pack of 1.6.
         Gebinde.objects.filter(pk=self.einzeln.pk).update(
             faktor_in_basiseinheit=Decimal("1.6"), ist_einzeln=False
@@ -335,7 +326,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         # 1.6 and 2 pieces of 0.0008 kg each: both rounded 0.001 and 0.002. That works.
         # Of 0.0006 kg each, 0.00096 and 0.0012 both become 0.001.
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(self.ware, einheit("kg"), Decimal("0.0006"))
+            einheit_wechseln(self.ware, einheit("KILOGRAMM"), Decimal("0.0006"))
         self.assertIn("nicht mehr unterscheiden", " ".join(ausnahme.exception.messages))
 
     def test_ein_gebinde_das_die_spalte_sprengte_haelt_alles_auf(self):
@@ -344,12 +335,10 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         Until 10/2026 PostgreSQL refused it with a numeric overflow, an error
         page, and SQLite stored a number it could not read back.
         """
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("kg"))
-        sack = Gebinde.objects.create(
-            ware=ware, name="Sack", faktor_in_basiseinheit=Decimal("20000")
-        )
+        ware = bestand.ware("Artikel Z", einheit("KILOGRAMM"))
+        sack = gebinde_anlegen(ware, "Sack", 20000)
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(ware, einheit("g"))
+            einheit_wechseln(ware, einheit("GRAMM"))
         self.assertEqual(
             ausnahme.exception.messages,
             ["Gebinde „Sack“ fasste danach 20000000 g. Ein Gebinde fasst höchstens 9999999,999 g."],
@@ -359,9 +348,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
     def test_beim_zusammenfuehren_genauso(self):
         """Merged into a product in g, the sack of the one in kg would not fit either."""
-        quelle = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("kg"))
-        Gebinde.objects.create(ware=quelle, name="Sack", faktor_in_basiseinheit=Decimal("20000"))
-        ziel = Ware.objects.create(name="Artikel Y", basiseinheit=einheit("g"))
+        quelle = bestand.ware("Artikel Z", einheit("KILOGRAMM"))
+        gebinde_anlegen(quelle, "Sack", 20000)
+        ziel = bestand.ware("Artikel Y", einheit("GRAMM"))
 
         antwort = ware_zusammenfuehren(
             self.client, reverse("ware_merge", args=[ziel.pk]), {"quelle": quelle.pk}
@@ -375,14 +364,14 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
     def schwere_ware(self, einheit_der_ware: str = "kg") -> Hausartikel:
         """A container of 1,500 kg, counted in pieces at the house: one piece is 1,500 kg."""
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit(einheit_der_ware))
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        ware = bestand.ware("Artikel Z", einheit(einheit_der_ware))
+        return hausartikel(
+            self.haus,
+            ware,
+            "200009",
             warengruppe=Warengruppe.objects.get_or_create(name="Warengruppe S")[0],
-            artikelnummer="200009",
             name="Container Z",
-            basiseinheit=einheit("Stück(e)"),
+            basiseinheit=einheit(),
             faktor_zur_ware=Decimal("1500"),
         )
 
@@ -394,7 +383,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         """
         container = self.schwere_ware()
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(container.ware, einheit("g"))
+            einheit_wechseln(container.ware, einheit("GRAMM"))
         self.assertEqual(
             ausnahme.exception.messages,
             [
@@ -412,14 +401,14 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         The house's 1.5 pieces per g fit, the result's 1,500 pieces per kg
         would not after a change into millilitres of a thousand per piece.
         """
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("Stück(e)"))
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        ware = bestand.ware("Artikel Z")
+        artikel = hausartikel(
+            self.haus,
+            ware,
+            "200009",
             warengruppe=Warengruppe.objects.get_or_create(name="Warengruppe S")[0],
-            artikelnummer="200009",
             name="Ware Z",
-            basiseinheit=einheit("g"),
+            basiseinheit=einheit("GRAMM"),
             faktor_zur_ware=Decimal("1.5"),
         )
         inventur = inventur_anlegen(self.haus, stichtag=date(2026, 1, 31))
@@ -428,12 +417,12 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
             hausartikel=artikel,
             gesamtmenge_basiseinheit=Decimal("2"),
             eingefroren_am=timezone.now(),
-            einheit=einheit("kg"),
+            einheit=einheit("KILOGRAMM"),
             faktor_zur_ware=Decimal("1500"),
         )
 
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(ware, einheit("Milliliter"), Decimal("1000"))
+            einheit_wechseln(ware, einheit("MILLILITER"), Decimal("1000"))
 
         self.assertEqual(
             ausnahme.exception.messages,
@@ -448,13 +437,13 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
     def test_eine_rezeptur_die_die_spalte_sprengte_haelt_alles_auf(self):
         """2,000 kg of the product per pallet are 2,000,000 g, the column holds six places."""
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("kg"))
-        palette = Rezepturartikel.objects.create(name="Palette Z", basiseinheit=einheit("Stück(e)"))
+        ware = bestand.ware("Artikel Z", einheit("KILOGRAMM"))
+        palette = Rezepturartikel.objects.create(name="Palette Z", basiseinheit=einheit())
         zeile = Rezepturkomponente.objects.create(
             rezepturartikel=palette, ware=ware, menge_in_basiseinheit=Decimal("2000")
         )
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(ware, einheit("g"))
+            einheit_wechseln(ware, einheit("GRAMM"))
         self.assertEqual(
             ausnahme.exception.messages,
             [
@@ -468,7 +457,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
     def test_die_umrechnung_des_hauses_auch_beim_zusammenfuehren(self):
         """Merged into a product in g, the container of the one in kg would not fit either."""
         container = self.schwere_ware()
-        ziel = Ware.objects.create(name="Artikel Y", basiseinheit=einheit("g"))
+        ziel = bestand.ware("Artikel Y", einheit("GRAMM"))
 
         antwort = ware_zusammenfuehren(
             self.client, reverse("ware_merge", args=[ziel.pk]), {"quelle": container.ware_id}
@@ -489,7 +478,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
             reverse("ware_edit", args=[container.ware_id]),
             {
                 "name": container.ware.name,
-                "basiseinheit": einheit("g").pk,
+                "basiseinheit": einheit("GRAMM").pk,
                 "umrechnung": "",
                 "gebinde-TOTAL_FORMS": "0",
                 "gebinde-INITIAL_FORMS": "0",
@@ -509,7 +498,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
     def leichte_ware(self) -> Ware:
         """Pieces of 1 mg with 2 ml each, without packs: those would stop the change sooner."""
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("Stück(e)"))
+        ware = bestand.ware("Artikel Z")
         ware.umrechnungen_setzen({Dimension.VOLUMEN: Decimal("2")})
         return ware
 
@@ -521,7 +510,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         """
         ware = self.leichte_ware()
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(ware, einheit("kg"), Decimal("0.000001"))
+            einheit_wechseln(ware, einheit("KILOGRAMM"), Decimal("0.000001"))
         self.assertEqual(
             ausnahme.exception.messages,
             [
@@ -541,7 +530,7 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
             reverse("ware_edit", args=[ware.pk]),
             {
                 "name": ware.name,
-                "basiseinheit": einheit("kg").pk,
+                "basiseinheit": einheit("KILOGRAMM").pk,
                 "umrechnung": "0,000001",
                 "gebinde-TOTAL_FORMS": "0",
                 "gebinde-INITIAL_FORMS": "0",
@@ -566,11 +555,11 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         with 28. Until 10/2026 it raised 'InvalidOperation', an error page,
         before the check could say that the column does not hold it.
         """
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("Stück(e)"))
+        ware = bestand.ware("Artikel Z")
         ware.umrechnungen_setzen({Dimension.VOLUMEN: Decimal("999999")})
 
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(ware, einheit("kg"), Decimal("0.000000000001"))
+            einheit_wechseln(ware, einheit("KILOGRAMM"), Decimal("0.000000000001"))
 
         self.assertEqual(
             ausnahme.exception.messages,
@@ -586,14 +575,14 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(ware.faktoren(), {Dimension.VOLUMEN: Decimal("999999")})
 
     def test_dieselben_auf_der_seite_am_feld(self):
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("Stück(e)"))
+        ware = bestand.ware("Artikel Z")
         ware.umrechnungen_setzen({Dimension.VOLUMEN: Decimal("999999")})
 
         antwort = self.client.post(
             reverse("ware_edit", args=[ware.pk]),
             {
                 "name": ware.name,
-                "basiseinheit": einheit("kg").pk,
+                "basiseinheit": einheit("KILOGRAMM").pk,
                 "umrechnung": "0,000000000001",
                 "gebinde-TOTAL_FORMS": "0",
                 "gebinde-INITIAL_FORMS": "0",
@@ -613,10 +602,10 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
     def test_wachsende_mengen_stossen_unterwegs_nicht_aneinander(self):
         """1 and 1000 times a thousand: the small one would otherwise hit the large one's value."""
-        ware = Ware.objects.create(name="Artikel Z", basiseinheit=einheit("kg"))
+        ware = bestand.ware("Artikel Z", einheit("KILOGRAMM"))
         for name, menge in (("Beutel", "1"), ("Palette", "1000")):
-            Gebinde.objects.create(ware=ware, name=name, faktor_in_basiseinheit=Decimal(menge))
-        einheit_wechseln(ware, einheit("g"))
+            gebinde_anlegen(ware, name, Decimal(menge))
+        einheit_wechseln(ware, einheit("GRAMM"))
         self.assertEqual(
             sorted(ware.gebinde.values_list("faktor_in_basiseinheit", flat=True)),
             [Decimal("1000"), Decimal("1000000")],
@@ -631,7 +620,7 @@ class UeberDieSeite(Einheitenwechsel):
         self.assertNotContains(self.client.get(reverse("ware_add")), 'name="umrechnung"')
 
     def test_ohne_faktor_bleibt_bei_dimensionswechsel_alles_wie_es_war(self):
-        antwort = self.absenden(basiseinheit=einheit("kg").pk)
+        antwort = self.absenden(basiseinheit=einheit("KILOGRAMM").pk)
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "wechselt die Dimension")
         self.ware.refresh_from_db()
@@ -639,7 +628,7 @@ class UeberDieSeite(Einheitenwechsel):
 
     def test_mit_faktor_wird_umgerechnet_und_gemeldet(self):
         inventur = self.abgeschlossene_inventur()
-        antwort = self.absenden(basiseinheit=einheit("kg").pk, umrechnung="0,125")
+        antwort = self.absenden(basiseinheit=einheit("KILOGRAMM").pk, umrechnung="0,125")
         self.assertEqual(antwort.status_code, 302)
         self.karton.refresh_from_db()
         self.assertEqual(self.karton.faktor_in_basiseinheit, Decimal("2.5"))
@@ -653,12 +642,10 @@ class UeberDieSeite(Einheitenwechsel):
         self.assertIn("„Einzeln“ mit 0,125 kg", meldung)
 
     def test_innerhalb_der_dimension_braucht_es_keine_angabe(self):
-        ware = Ware.objects.create(name="Ware P roh", basiseinheit=einheit("kg"))
-        sack = Gebinde.objects.create(
-            ware=ware, name="Sack", faktor_in_basiseinheit=Decimal("22.68")
-        )
+        ware = bestand.ware("Ware P roh", einheit("KILOGRAMM"))
+        sack = gebinde_anlegen(ware, "Sack", Decimal("22.68"))
         self.ware = ware
-        antwort = self.absenden(basiseinheit=einheit("g").pk)
+        antwort = self.absenden(basiseinheit=einheit("GRAMM").pk)
         self.assertEqual(antwort.status_code, 302)
         sack.refresh_from_db()
         self.assertEqual(sack.faktor_in_basiseinheit, Decimal("22680"))
@@ -666,7 +653,7 @@ class UeberDieSeite(Einheitenwechsel):
     def test_gebinde_der_seite_gelten_in_der_bisherigen_einheit(self):
         """What is sent along stood in pieces, a newly typed pack too."""
         antwort = self.absenden(
-            basiseinheit=einheit("kg").pk,
+            basiseinheit=einheit("KILOGRAMM").pk,
             umrechnung="0,125",
             **{
                 "gebinde-TOTAL_FORMS": "1",
@@ -679,7 +666,7 @@ class UeberDieSeite(Einheitenwechsel):
         self.assertEqual(palette.faktor_in_basiseinheit, Decimal("50"))
 
     def test_was_sich_nicht_rechnen_laesst_nimmt_auch_die_ware_zurueck(self):
-        antwort = self.absenden(basiseinheit=einheit("kg").pk, umrechnung="0,0002")
+        antwort = self.absenden(basiseinheit=einheit("KILOGRAMM").pk, umrechnung="0,0002")
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "So klein lässt sich keine Menge führen")
         self.ware.refresh_from_db()
@@ -688,11 +675,11 @@ class UeberDieSeite(Einheitenwechsel):
         self.assertEqual(self.einzeln.faktor_in_basiseinheit, Decimal("1"))
 
     def test_abgewogene_ware_bekommt_ihr_gewicht_aus_dem_faktor(self):
-        ware = Ware.objects.create(name="Becher", basiseinheit=einheit("kg"), abwiegbar=True)
+        ware = bestand.ware("Becher", einheit("KILOGRAMM"), abwiegbar=True)
         ware.behaelter.add(Behaelter.objects.create(name="Schale", tara=Decimal("250")))
         self.ware = ware
         antwort = self.absenden(
-            basiseinheit=einheit("Stück(e)").pk,
+            basiseinheit=einheit().pk,
             umrechnung="8",
             abwiegbar="on",
             behaelter=[ware.behaelter.get().pk],
@@ -714,7 +701,7 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
     def setUp(self):
         super().setUp()
         # 'absenden' sends the form of this product.
-        self.ware = Ware.objects.create(name="Ware N", basiseinheit=einheit("Milliliter"))
+        self.ware = bestand.ware("Ware N", einheit("MILLILITER"))
         self.ware.umrechnungen_setzen(
             {
                 Dimension.STUECK: eingabe_zu_faktor(
@@ -722,19 +709,15 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
                 )
             }
         )
-        self.flasche = Gebinde.objects.create(
-            ware=self.ware, name="Flasche", faktor_in_basiseinheit=Decimal("750")
-        )
-        self.klein = Gebinde.objects.create(
-            ware=self.ware, name="Fläschchen", faktor_in_basiseinheit=Decimal("200")
-        )
+        self.flasche = gebinde_anlegen(self.ware, "Flasche", 750)
+        self.klein = gebinde_anlegen(self.ware, "Fläschchen", 200)
 
     def test_ohne_angabe_rechnet_der_wechsel_mit_der_umrechnung_der_ware(self):
         """750 and 200 ml become 1 and 0.267 pieces, and a piece stays 750 ml."""
-        familie = Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=einheit("Liter"))
+        familie = Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=einheit("LITER"))
         familie.aufnehmen(self.ware)
 
-        faktor = einheit_wechseln(self.ware, einheit("Stück(e)"))
+        faktor = einheit_wechseln(self.ware, einheit())
 
         # Read back as the 750 the form shows, not as the column's 0.001333333333.
         self.assertEqual(faktor, Decimal(1) / Decimal(750))
@@ -752,7 +735,7 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
 
     def test_auch_aus_litern_bleibt_ein_stueck_750_ml(self):
         """Entered as "0,75 l je Stk.", stored as 1.333333333333 pieces per litre."""
-        ware = Ware.objects.create(name="Ware L", basiseinheit=einheit("Liter"))
+        ware = bestand.ware("Ware L", einheit("LITER"))
         ware.umrechnungen_setzen(
             {
                 Dimension.STUECK: eingabe_zu_faktor(
@@ -760,11 +743,9 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
                 )
             }
         )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("4.5")
-        )
+        karton = gebinde_anlegen(ware, "Karton", Decimal("4.5"))
 
-        einheit_wechseln(ware, einheit("Stück(e)"))
+        einheit_wechseln(ware, einheit())
 
         karton.refresh_from_db()
         self.assertEqual(karton.faktor_in_basiseinheit, Decimal("6"))
@@ -772,15 +753,15 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
         self.assertEqual(ware.umrechnungen.get().anzeigetext, "1 Stk. = 750 ml")
 
     def test_ein_haus_in_litern_bekommt_seinen_faktor_auf_zwoelf_stellen(self):
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        artikel = hausartikel(
+            self.haus,
+            self.ware,
+            "101001",
             warengruppe=Warengruppe.objects.get_or_create(name="Warengruppe S")[0],
-            artikelnummer="101001",
             name="Ware N",
-            basiseinheit=einheit("Liter"),
+            basiseinheit=einheit("LITER"),
         )
-        einheit_wechseln(self.ware, einheit("Stück(e)"))
+        einheit_wechseln(self.ware, einheit())
         artikel.refresh_from_db()
         self.assertEqual(artikel.faktor_zur_ware, Decimal("1.333333333333"))
         self.assertEqual(artikel.einheit_hinweis, "1 l = 1,333333333333 Stk.")
@@ -788,12 +769,10 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
     def test_eine_angabe_geht_der_umrechnung_der_ware_vor(self):
         """Typed is 0.002: from now on a piece is 500 ml, whatever the product said."""
         self.assertEqual(
-            umrechnungsfaktor(
-                einheit("Milliliter"), einheit("Stück(e)"), Decimal("0.002"), self.ware
-            ),
+            umrechnungsfaktor(einheit("MILLILITER"), einheit(), Decimal("0.002"), self.ware),
             Decimal("0.002"),
         )
-        antwort = self.absenden(basiseinheit=einheit("Stück(e)").pk, umrechnung="0,002")
+        antwort = self.absenden(basiseinheit=einheit().pk, umrechnung="0,002")
         self.assertEqual(antwort.status_code, 302)
         self.flasche.refresh_from_db()
         self.assertEqual(self.flasche.faktor_in_basiseinheit, Decimal("1.5"))
@@ -801,7 +780,7 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
         self.assertEqual(self.ware.faktoren(), {Dimension.VOLUMEN: Decimal("500")})
 
     def test_die_seite_wechselt_ohne_angabe_und_nennt_den_faktor(self):
-        antwort = self.absenden(basiseinheit=einheit("Stück(e)").pk)
+        antwort = self.absenden(basiseinheit=einheit().pk)
         self.assertEqual(antwort.status_code, 302)
         self.flasche.refresh_from_db()
         self.assertEqual(self.flasche.faktor_in_basiseinheit, Decimal("1"))
@@ -811,7 +790,7 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
         self.assertIn("1 Stk. = 750 ml", seite)
 
     def test_eine_angabe_mit_zwoelf_stellen_wird_angenommen(self):
-        antwort = self.absenden(basiseinheit=einheit("Stück(e)").pk, umrechnung="0,001333333333")
+        antwort = self.absenden(basiseinheit=einheit().pk, umrechnung="0,001333333333")
         self.assertEqual(antwort.status_code, 302)
         self.flasche.refresh_from_db()
         self.assertEqual(self.flasche.faktor_in_basiseinheit, Decimal("1"))
@@ -820,14 +799,14 @@ class MitDerUmrechnungDerWare(Einheitenwechsel):
         """Ware N knows what a millilitre weighs, but not what a piece holds."""
         self.ware.umrechnungen_setzen({Dimension.MASSE: Decimal("1.03")})
         with self.assertRaises(ValidationError) as ausnahme:
-            einheit_wechseln(self.ware, einheit("Stück(e)"))
+            einheit_wechseln(self.ware, einheit())
         meldung = " ".join(ausnahme.exception.messages)
         self.assertIn("wechselt die Dimension", meldung)
         # Two ways out, and nothing about results: those stay in the house's unit.
         self.assertIn("bei den Umrechnungen der Ware", meldung)
         self.assertNotIn("Ergebnisse", meldung)
 
-        antwort = self.absenden(basiseinheit=einheit("Stück(e)").pk)
+        antwort = self.absenden(basiseinheit=einheit().pk)
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "wechselt die Dimension")
         self.ware.refresh_from_db()
@@ -846,22 +825,18 @@ class AlleZeilenWieDerBrowser(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
+        cls.haus = haus("Kino Ost")
 
     def setUp(self):
         super().setUp()
-        self.ware = Ware.objects.create(name="Artikel N", basiseinheit=einheit("Stück(e)"))
-        self.karton = Gebinde.objects.create(
-            ware=self.ware, name="Karton", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.einzeln = Gebinde.objects.create(
-            ware=self.ware, name="Einzeln", faktor_in_basiseinheit=Decimal("1"), ist_einzeln=True
-        )
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        self.ware = bestand.ware("Artikel N")
+        self.karton = gebinde_anlegen(self.ware, "Karton", 20)
+        self.einzeln = gebinde_anlegen(self.ware, "Einzeln", ist_einzeln=True)
+        hausartikel(
+            self.haus,
+            self.ware,
+            "200001",
             warengruppe=Warengruppe.objects.get_or_create(name="Warengruppe S")[0],
-            artikelnummer="200001",
             name="Artikel N",
         )
 
@@ -869,7 +844,7 @@ class AlleZeilenWieDerBrowser(AngemeldeteSeiten):
         """Every existing pack row rides along, the single unit with its tick."""
         daten = {
             "name": self.ware.name,
-            "basiseinheit": einheit("kg").pk,
+            "basiseinheit": einheit("KILOGRAMM").pk,
             "umrechnung": "0,125",
             "gebinde-TOTAL_FORMS": "3",
             "gebinde-INITIAL_FORMS": "2",
@@ -932,18 +907,16 @@ class AnteileInProzent(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe S")
+        cls.haus = haus("Kino Ost")
+        cls.ort = ort(cls.haus, "Theke", "Theke")
+        cls.gruppe = warengruppe("Warengruppe S")
 
     def setUp(self):
         super().setUp()
-        self.ware = Ware.objects.create(name="Ware A", basiseinheit=einheit("g"))
-        self.andere = Ware.objects.create(name="Ware B", basiseinheit=einheit("g"))
+        self.ware = bestand.ware("Ware A", einheit("GRAMM"))
+        self.andere = bestand.ware("Ware B", einheit("GRAMM"))
         self.mischung = Rezepturartikel.objects.create(
-            name="Mischung M", basiseinheit=einheit("g"), anteilig=True
+            name="Mischung M", basiseinheit=einheit("GRAMM"), anteilig=True
         )
         self.anteil = Rezepturkomponente.objects.create(
             rezepturartikel=self.mischung, ware=self.ware, menge_in_basiseinheit=Decimal("60")
@@ -960,7 +933,7 @@ class AnteileInProzent(AngemeldeteSeiten):
     def test_von_g_nach_kg_bleibt_der_anteil(self):
         self.assertEqual(self.verteilt(), Decimal("600"))
 
-        einheit_wechseln(self.ware, einheit("kg"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"))
 
         self.anteil.refresh_from_db()
         self.assertEqual(self.anteil.menge_in_basiseinheit, Decimal("60"))
@@ -977,13 +950,13 @@ class AnteileInProzent(AngemeldeteSeiten):
 
     def test_von_liter_nach_kg_ueber_das_gewicht_der_ware(self):
         """A syrup of 1250 g per litre: 600 g of it are 0.48 l before and 0.6 kg after."""
-        sirup = Ware.objects.create(name="Sirup S", basiseinheit=einheit("Liter"))
+        sirup = bestand.ware("Sirup S", einheit("LITER"))
         sirup.umrechnungen_setzen({Dimension.MASSE: Decimal("1250")})
         Rezepturkomponente.objects.filter(pk=self.anteil.pk).update(ware=sirup)
         self.ware = sirup
         self.assertEqual(self.verteilt(), Decimal("0.48"))
 
-        einheit_wechseln(sirup, einheit("kg"))
+        einheit_wechseln(sirup, einheit("KILOGRAMM"))
 
         self.anteil.refresh_from_db()
         self.assertEqual(self.anteil.menge_in_basiseinheit, Decimal("60"))
@@ -991,12 +964,12 @@ class AnteileInProzent(AngemeldeteSeiten):
 
     def test_eine_menge_je_einheit_daneben_wird_weiter_umgerechnet(self):
         """The same product in a counted portion: there the number is a quantity in g."""
-        portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=einheit())
         menge = Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.ware, menge_in_basiseinheit=Decimal("140")
         )
 
-        einheit_wechseln(self.ware, einheit("kg"))
+        einheit_wechseln(self.ware, einheit("KILOGRAMM"))
 
         menge.refresh_from_db()
         self.anteil.refresh_from_db()
@@ -1007,12 +980,8 @@ class AnteileInProzent(AngemeldeteSeiten):
         """2000 g of the mix weighed, the house counts in g: 1200 g of Ware A before and after."""
         artikel = {}
         for nummer, ware in (("101001", self.ware), ("101002", self.andere)):
-            artikel[ware] = Hausartikel.objects.create(
-                haus=self.haus,
-                ware=ware,
-                warengruppe=self.gruppe,
-                artikelnummer=nummer,
-                name=ware.name,
+            artikel[ware] = hausartikel(
+                self.haus, ware, nummer, warengruppe=self.gruppe, name=ware.name
             )
         inventur = inventur_anlegen(self.haus)
         position = Zaehlposition.objects.create(
@@ -1029,7 +998,7 @@ class AnteileInProzent(AngemeldeteSeiten):
             reverse("ware_edit", args=[self.ware.pk]),
             {
                 "name": self.ware.name,
-                "basiseinheit": einheit("kg").pk,
+                "basiseinheit": einheit("KILOGRAMM").pk,
                 "umrechnung": "",
                 "gebinde-TOTAL_FORMS": "0",
                 "gebinde-INITIAL_FORMS": "0",
@@ -1040,6 +1009,6 @@ class AnteileInProzent(AngemeldeteSeiten):
 
         self.assertEqual(antwort.status_code, 302)
         self.ware.refresh_from_db()
-        self.assertEqual(self.ware.basiseinheit, einheit("kg"))
+        self.assertEqual(self.ware.basiseinheit, einheit("KILOGRAMM"))
         self.assertEqual(vorher, Decimal("1200"))
         self.assertEqual(inventur.mengen_je_hausartikel()[artikel[self.ware].pk], vorher)

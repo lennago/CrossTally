@@ -14,7 +14,6 @@ check, and there the text is longer.
 import gc
 import tracemalloc
 from collections.abc import Callable
-from decimal import Decimal
 
 import pandas as pd
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -26,20 +25,23 @@ from django_project.testing import (
     HAUPT,
     SPALTEN,
     AngemeldeteSeiten,
+    bestand,
     blatt,
+    gebinde_anlegen,
     grundmappe,
+    haus,
+    hausartikel,
     importzeile,
     inventur_anlegen,
     mappenzeile,
     umbauen,
 )
-from organisation.models import Haus
 
 from .formats import MAX_MELDUNGEN, Zeilenmeldungen, zitat
 from .formats.winticket import WinTicket
 from .formats.winticket.transform import transform_artikelbestandsliste
 from .formats.workbook import MAX_ZEICHEN
-from .models import GEBINDENAME_LAENGE, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import GEBINDENAME_LAENGE, Ware
 from .services import planen
 
 TEXTART = b"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"
@@ -201,7 +203,7 @@ class AufDerSeite(AngemeldeteSeiten):
     """The page shows ten messages and counts the rest. The count of the file stands first."""
 
     def test_die_zahl_der_uebergangenen_zeilen_steht_vorn(self):
-        inventur = inventur_anlegen(Haus.objects.create(name="Kino Nord"))
+        inventur = inventur_anlegen(haus("Kino Nord"))
 
         antwort = self.client.post(
             inventur.get_absolute_url(),
@@ -223,7 +225,7 @@ class Artikelstamm(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def plan(self, *zeilen: dict):
         return planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)
@@ -306,14 +308,8 @@ class Artikelstamm(TestCase):
     def test_ein_langer_gebindename_im_konflikt_ebenso(self):
         """The house carries the article, and the file brings a quantity the product does not."""
         ware = self.ware()
-        Gebinde.objects.create(ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("6"))
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Ware N",
-        )
+        gebinde_anlegen(ware, "Karton", 6)
+        hausartikel(self.haus, ware, "101001", name="Ware N")
 
         (satz,), _meldungen = self.plan(importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
 
@@ -325,9 +321,7 @@ class Artikelstamm(TestCase):
 
     def test_ein_langer_gebindename_mit_der_menge_eines_inaktiven_ebenso(self):
         ware = self.ware()
-        Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("12"), aktiv=False
-        )
+        gebinde_anlegen(ware, "Karton", 12, aktiv=False)
 
         (satz,), _meldungen = self.plan(importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
 
@@ -335,9 +329,7 @@ class Artikelstamm(TestCase):
         self.assertEqual([h for h in satz.hinweise if h.startswith(anfang)], [satz.hinweise[0]])
 
     def ware(self) -> Ware:
-        return Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(kennung="STUECK")
-        )
+        return bestand.ware("Ware N")
 
 
 class Infozeile(SimpleTestCase):

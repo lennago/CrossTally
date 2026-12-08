@@ -12,24 +12,24 @@ from django.urls import reverse
 from django_project.testing import (
     AngemeldeteSeiten,
     KatalogBestand,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
     inventur_anlegen,
     skript,
+    warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
 from .forms import ZaehllisteFormSet
 from .models import (
     Artikelstatus,
-    Basiseinheit,
-    Dimension,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
     waehlbare_artikel,
 )
 
@@ -46,13 +46,11 @@ class ArtikelwahlAmOrt(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Kino")
-        cls.haus = Haus.objects.create(name="Kino Nord2")
-        cls.fremd = Haus.objects.create(name="Kino Süd2")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Kino")
+        cls.haus = bestand.haus("Kino Nord2")
+        cls.fremd = bestand.haus("Kino Süd2")
+        cls.ort = bestand.ort(cls.haus, "Theke", "Theke")
 
         cls.karton = cls.ware("Posten N", cls.haus, "930001")
         cls.nachos = cls.ware("Artikel N lose", cls.haus, "930002")
@@ -65,14 +63,8 @@ class ArtikelwahlAmOrt(AngemeldeteSeiten):
 
     @classmethod
     def ware(cls, name, haus, nummer):
-        sammel = Ware.objects.create(name=name, basiseinheit=cls.stueck)
-        Hausartikel.objects.create(
-            haus=haus,
-            ware=sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer=nummer,
-            name=name,
-        )
+        sammel = bestand.ware(name, cls.stueck)
+        hausartikel(haus, sammel, nummer, warengruppe=cls.gruppe, name=name)
         return sammel
 
     @classmethod
@@ -108,11 +100,11 @@ class ArtikelwahlAmOrt(AngemeldeteSeiten):
     def test_aktive_ware_in_einem_anderen_haus_zaehlt_hier_nicht(self):
         """An 'exclude' over two conditions let that through: active there, discontinued here."""
         dip = self.ware("Artikel D", self.fremd, "930010")
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=dip,
+        hausartikel(
+            self.haus,
+            dip,
+            "930011",
             warengruppe=self.gruppe,
-            artikelnummer="930011",
             name="Artikel D",
             status=Artikelstatus.EINGESTELLT,
         )
@@ -167,13 +159,11 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost6")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.getraenke = Warengruppe.objects.create(name="Warengruppe G6")
-        cls.suesses = Warengruppe.objects.create(name="Warengruppe T6")
+        cls.haus = bestand.haus("Kino Ost6")
+        cls.ort = bestand.ort(cls.haus, "Theke", "Theke")
+        stueck = einheit()
+        cls.getraenke = warengruppe("Warengruppe G6")
+        cls.suesses = warengruppe("Warengruppe T6")
 
         cls.artikel = []
         for nummer, name, gruppe in (
@@ -181,16 +171,8 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
             ("950002", "Artikel F 0,33", cls.getraenke),
             ("950003", "Ware S", cls.suesses),
         ):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck)
-            cls.artikel.append(
-                Hausartikel.objects.create(
-                    haus=cls.haus,
-                    ware=ware,
-                    warengruppe=gruppe,
-                    artikelnummer=nummer,
-                    name=name,
-                )
-            )
+            ware = bestand.ware(name, stueck)
+            cls.artikel.append(hausartikel(cls.haus, ware, nummer, warengruppe=gruppe, name=name))
         cls.portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=stueck)
         Rezepturkomponente.objects.create(
             rezepturartikel=cls.portion,
@@ -251,9 +233,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
 
     def test_zweimal_hinzufuegen_nimmt_nichts_wieder_heraus(self):
         """A second tab, or a send repeated after the network failed. Until 10/2026 it toggled."""
-        karton = Gebinde.objects.create(
-            ware=self.artikel[0].ware, name="Karton", faktor_in_basiseinheit=Decimal("24")
-        )
+        karton = gebinde_anlegen(self.artikel[0].ware, "Karton", 24)
         self.umschalten("aufnehmen")
         ErwartungGebinde.objects.filter(gebinde=karton).update(standard_menge=Decimal("4"))
 
@@ -303,12 +283,8 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         )
 
     def test_nicht_aufloesbarer_rezepturartikel_wird_abgewiesen(self):
-        fremd = Rezepturartikel.objects.create(
-            name="Fremdmenü", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
-        andere = Ware.objects.create(
-            name="Nur woanders", basiseinheit=Basiseinheit.objects.get(name="kg")
-        )
+        fremd = Rezepturartikel.objects.create(name="Fremdmenü", basiseinheit=einheit())
+        andere = bestand.ware("Nur woanders", einheit("KILOGRAMM"))
         Rezepturkomponente.objects.create(
             rezepturartikel=fremd, ware=andere, menge_in_basiseinheit=Decimal("1")
         )
@@ -376,9 +352,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
 
     def test_fremde_erwartung_wird_nicht_entfernt(self):
         """The number comes from the form. It has to belong to this location."""
-        anderer = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
+        anderer = bestand.ort(self.haus, "Lager", "Lager")
         fremd = Erwartung.objects.create(ort=anderer, artikel=self.artikel[0])
         self.client.post(self.liste, self._zeilen(entfernen=str(fremd.pk)))
         self.assertTrue(Erwartung.objects.filter(pk=fremd.pk).exists())
@@ -481,11 +455,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
     def test_halb_getippte_menge_haelt_das_sichern_der_reihenfolge_nicht_auf(self):
         """The message for it comes on the actual save, the order not only then."""
         cola, fassbrause, schokoriegel = self.drei_erwartete()
-        kasten = Gebinde.objects.create(
-            ware=self.artikel[0].ware,
-            name="Kasten",
-            faktor_in_basiseinheit=Decimal("24"),
-        )
+        kasten = gebinde_anlegen(self.artikel[0].ware, "Kasten", 24)
         daten = self._zeilen(reihenfolge=[str(fassbrause.pk), str(cola.pk), str(schokoriegel.pk)])
         # Row 0 is Artikel C. Its quantity is no number, so the formset is invalid.
         daten |= {f"zeilen-0-gebinde_{kasten.pk}": "on", f"zeilen-0-menge_{kasten.pk}": "abc"}
@@ -499,9 +469,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
     def test_ein_menue_wirkt_auf_alle_zeilen(self):
         """Six entries: every pack, the loose single unit and the scale, to tick and to untick."""
         self.drei_erwartete()
-        Gebinde.objects.create(
-            ware=self.artikel[0].ware, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-        )
+        gebinde_anlegen(self.artikel[0].ware, "Kasten", 24)
         html = self.client.get(self.liste).content.decode()
         for stueck in (
             "data-alle-menue",
@@ -526,9 +494,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
     def test_das_einzelstueck_und_die_waage_sind_markiert(self):
         """The script finds them by their marks, not by their names: those carry the row number."""
         erwartung, karton = self._abwiegbar_erwartet()
-        Gebinde.objects.create(
-            ware=karton.ware, name="Einzeln", faktor_in_basiseinheit=Decimal("1"), ist_einzeln=True
-        )
+        gebinde_anlegen(karton.ware, "Einzeln", ist_einzeln=True)
         html = self.client.get(self.liste).content.decode()
         self.assertEqual(html.count(" data-einzeln>"), 1)
         self.assertIn('name="zeilen-0-wiegen"', html)
@@ -581,9 +547,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         erwartung.wiegen_erwartet = False
         erwartung.save(update_fields=["wiegen_erwartet"])
         zweite = Erwartung.objects.create(ort=self.ort, artikel=self.artikel[1])
-        kasten = Gebinde.objects.create(
-            ware=self.artikel[1].ware, name="Kasten", faktor_in_basiseinheit=Decimal("6")
-        )
+        kasten = gebinde_anlegen(self.artikel[1].ware, "Kasten", 6)
 
         daten = self._zeilen(ganz_hoch=str(zweite.pk))
         daten |= {f"zeilen-1-gebinde_{kasten.pk}": "on", f"zeilen-1-menge_{kasten.pk}": "3"}
@@ -628,9 +592,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         erwartung.wiegen_erwartet = False
         erwartung.save(update_fields=["wiegen_erwartet"])
         zweite = Erwartung.objects.create(ort=self.ort, artikel=self.artikel[1])
-        kasten = Gebinde.objects.create(
-            ware=self.artikel[1].ware, name="Kasten", faktor_in_basiseinheit=Decimal("6")
-        )
+        kasten = gebinde_anlegen(self.artikel[1].ware, "Kasten", 6)
         auswahl = f"{self.liste}?reiter=auswahl"
         daten = self._zeilen(weiter=auswahl) | {f"zeilen-1-gebinde_{kasten.pk}": "on"}
         antwort = self.client.post(self.liste, daten, follow=True)
@@ -689,9 +651,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         ware = self.artikel[0].ware
         ware.abwiegbar = True
         ware.save(update_fields=["abwiegbar"])
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("24")
-        )
+        karton = gebinde_anlegen(ware, "Karton", 24)
         erwartung = Erwartung.objects.create(
             ort=self.ort, artikel=self.artikel[0], wiegen_erwartet=True
         )
@@ -736,7 +696,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         ware = self.artikel[0].ware
         ware.abwiegbar = True
         ware.save(update_fields=["abwiegbar"])
-        Gebinde.objects.create(ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("24"))
+        gebinde_anlegen(ware, "Karton", 24)
 
         self.assertFalse(self._aufnehmen(self.artikel[0]).wiegen_erwartet)
         antwort = self.client.get(self.liste)
@@ -749,9 +709,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         ware.abwiegbar = True
         ware.save(update_fields=["abwiegbar"])
         # An inactive pack is not available when counting. It does not count.
-        Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("24"), aktiv=False
-        )
+        gebinde_anlegen(ware, "Karton", 24, aktiv=False)
 
         self.assertTrue(self._aufnehmen(self.artikel[0]).wiegen_erwartet)
 
@@ -764,13 +722,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         for stelle, (name, menge, aktiv) in enumerate(
             (("Karton", "24", True), ("Kiste", "12", True), ("Tray", "6", False)), start=1
         ):
-            Gebinde.objects.create(
-                ware=ware,
-                name=name,
-                faktor_in_basiseinheit=Decimal(menge),
-                sortierung=stelle,
-                aktiv=aktiv,
-            )
+            gebinde_anlegen(ware, name, Decimal(menge), sortierung=stelle, aktiv=aktiv)
 
         erwartung = self._aufnehmen(self.artikel[1])
 
@@ -787,9 +739,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
 
     def test_ohne_gebinde_wird_auch_nicht_abwiegbare_ware_abgewiesen(self):
         """The article would be in the counting list and get no row. Until 10/2026 it was taken."""
-        karton = Gebinde.objects.create(
-            ware=self.artikel[1].ware, name="Karton", faktor_in_basiseinheit=Decimal("24")
-        )
+        karton = gebinde_anlegen(self.artikel[1].ware, "Karton", 24)
         erwartung = Erwartung.objects.create(ort=self.ort, artikel=self.artikel[1])
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=karton)
 
@@ -808,9 +758,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         """Decided 2026-10-18. The default stays for the case the pack comes back."""
         ware = self.artikel[1].ware
         karton, kiste = (
-            Gebinde.objects.create(
-                ware=ware, name=name, faktor_in_basiseinheit=Decimal(menge), sortierung=stelle
-            )
+            gebinde_anlegen(ware, name, Decimal(menge), sortierung=stelle)
             for stelle, (name, menge) in enumerate((("Karton", "24"), ("Kiste", "12")), start=1)
         )
         erwartung = Erwartung.objects.create(ort=self.ort, artikel=self.artikel[1])
@@ -840,12 +788,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
 
     def test_ohne_gebinde_zur_wahl_bleibt_die_zeile_unbeanstandet(self):
         """A product without an active pack has nothing to tick. Its note says what is missing."""
-        Gebinde.objects.create(
-            ware=self.artikel[1].ware,
-            name="Karton",
-            faktor_in_basiseinheit=Decimal("24"),
-            aktiv=False,
-        )
+        gebinde_anlegen(self.artikel[1].ware, "Karton", 24, aktiv=False)
         Erwartung.objects.create(ort=self.ort, artikel=self.artikel[1])
         Erwartung.objects.create(ort=self.ort, artikel=self.portion)
 
@@ -872,11 +815,7 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         goes by the field sent along, not by the position.
         """
         cola, fassbrause, schokoriegel = self.drei_erwartete()
-        kasten = Gebinde.objects.create(
-            ware=self.artikel[0].ware,
-            name="Kasten",
-            faktor_in_basiseinheit=Decimal("24"),
-        )
+        kasten = gebinde_anlegen(self.artikel[0].ware, "Kasten", 24)
         daten_vorher = self._zeilen()  # Row 0 = Artikel C, that is how the page was loaded
 
         Erwartung.neu_sortieren(self.ort.pk, [schokoriegel.pk, fassbrause.pk, cola.pk])
@@ -900,29 +839,19 @@ class OrtswahlAmRezepturartikel(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        gruppe = Warengruppe.objects.create(name="Kino16")
-        cls.kino_nord = Haus.objects.create(name="Kino Nord16")
-        cls.kino_sued = Haus.objects.create(name="Kino Süd16")
-        cls.vorne = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.kino_nord)
-        )
-        cls.drueben = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.kino_sued)
-        )
+        stueck = einheit()
+        gruppe = warengruppe("Kino16")
+        cls.kino_nord = bestand.haus("Kino Nord16")
+        cls.kino_sued = bestand.haus("Kino Süd16")
+        cls.vorne = bestand.ort(cls.kino_nord, "Thekenfront", "Theke")
+        cls.drueben = bestand.ort(cls.kino_sued, "Thekenfront", "Theke")
 
-        karton = Ware.objects.create(name="Posten N16", basiseinheit=stueck)
-        becher = Ware.objects.create(name="Artikel M16", basiseinheit=stueck)
+        karton = bestand.ware("Posten N16", stueck)
+        becher = bestand.ware("Artikel M16", stueck)
         for nummer, (haus, ware) in enumerate(
             ((cls.kino_nord, karton), (cls.kino_nord, becher), (cls.kino_sued, karton)), start=1
         ):
-            Hausartikel.objects.create(
-                haus=haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=f"96000{nummer}",
-                name=ware.name,
-            )
+            hausartikel(haus, ware, f"96000{nummer}", warengruppe=gruppe, name=ware.name)
 
         cls.menue = Rezepturartikel.objects.create(name="Menü M16", basiseinheit=stueck)
         for ware in (karton, becher):
@@ -1014,25 +943,17 @@ class ZeilenSpeichern(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        haus = Haus.objects.create(name="Kino West")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        gruppe = Warengruppe.objects.create(name="Warengruppe W")
+        haus = bestand.haus("Kino West")
+        cls.ort = bestand.ort(haus, "Theke", "Theke")
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe W")
         artikel = {}
         for nummer, name, abwiegbar in (("101001", "Ware N", True), ("101002", "Ware M", False)):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck, abwiegbar=abwiegbar)
-            artikel[name] = Hausartikel.objects.create(
-                haus=haus, ware=ware, warengruppe=gruppe, artikelnummer=nummer, name=name
-            )
+            ware = bestand.ware(name, stueck, abwiegbar=abwiegbar)
+            artikel[name] = hausartikel(haus, ware, nummer, warengruppe=gruppe, name=name)
         cls.n, cls.m = artikel["Ware N"], artikel["Ware M"]
-        cls.karton = Gebinde.objects.create(
-            ware=cls.n.ware, name="Karton", faktor_in_basiseinheit=Decimal("24")
-        )
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.m.ware, name="Kasten", faktor_in_basiseinheit=Decimal("6")
-        )
+        cls.karton = gebinde_anlegen(cls.n.ware, "Karton", 24)
+        cls.kasten = gebinde_anlegen(cls.m.ware, "Kasten", 6)
 
     def setUp(self):
         self.erwartung_n = Erwartung.anlegen(
@@ -1352,9 +1273,7 @@ class ZaehllisteImBestand(KatalogBestand):
 
     def _zweites_gebinde(self) -> Gebinde:
         """A row needs one ticked pack. Whatever a test leaves out stands beside it."""
-        return Gebinde.objects.create(
-            ware=self.sammel, name="Flasche", faktor_in_basiseinheit=Decimal("1"), sortierung=2
-        )
+        return gebinde_anlegen(self.sammel, "Flasche", sortierung=2)
 
     def test_menge_ohne_haken_legt_keine_vorgabe_an(self):
         gebinde = self.sammel.gebinde.get()

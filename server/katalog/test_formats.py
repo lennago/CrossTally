@@ -10,9 +10,12 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from django_project.form_fields import auswahl
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import (
+    AngemeldeteSeiten,
+    haus,
+    inventur_anlegen,
+)
 from inventur.forms import SollbestandImportForm
-from organisation.models import Haus
 
 from . import formats
 from .formats import Format, Lesefehler, format_holen, formatwahl
@@ -442,7 +445,7 @@ class SollbestandSeite(AngemeldeteSeiten):
 
     def setUp(self):
         super().setUp()
-        self.inventur = inventur_anlegen(Haus.objects.create(name="Kino Nord"))
+        self.inventur = inventur_anlegen(haus("Kino Nord"))
 
     def hochladen(self, inhalt: str):
         return self.client.post(
@@ -476,7 +479,7 @@ class ImportSeite(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def test_lesefehler_steht_am_feld(self):
         antwort = self.client.post(

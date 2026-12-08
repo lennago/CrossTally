@@ -16,18 +16,25 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from django_project.testing import SPALTEN, AngemeldeteSeiten, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    SPALTEN,
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    monatsinventur,
+    warengruppe,
+)
 from inventur.evaluation import Warenzeile, familien_eines_laufs, familien_ueber_inventuren
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
-from .models import FAKTOR_MINDESTENS, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import FAKTOR_MINDESTENS, Gebinde, Hausartikel, Ware
 from .services import AKTUALISIEREN, WARENGRUPPE, als_daten, ausfuehren, planen
 from .ware_merge import zusammenfuehren
 from .ware_unit_change import einheit_wechseln
-
-
-def einheit(kennung: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(kennung=kennung)
 
 
 class ErgebnisNimmtDenWegUeberDenArtikel(AngemeldeteSeiten):
@@ -36,22 +43,18 @@ class ErgebnisNimmtDenWegUeberDenArtikel(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
         cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
 
     def setUp(self):
         super().setUp()
-        self.lose = Ware.objects.create(name="Ware G", basiseinheit=einheit("GRAMM"))
-        self.beutel = Gebinde.objects.create(
-            ware=self.lose, name="Beutel", faktor_in_basiseinheit=Decimal("500")
-        )
-        self.stueckware = Ware.objects.create(name="Ware S", basiseinheit=einheit("STUECK"))
-        self.karton = Gebinde.objects.create(
-            ware=self.stueckware, name="Karton", faktor_in_basiseinheit=Decimal("4")
-        )
-        self.fluessig = Ware.objects.create(name="Ware L", basiseinheit=einheit("LITER"))
+        self.lose = bestand.ware("Ware G", einheit("GRAMM"))
+        self.beutel = gebinde_anlegen(self.lose, "Beutel", 500)
+        self.stueckware = bestand.ware("Ware S", einheit("STUECK"))
+        self.karton = gebinde_anlegen(self.stueckware, "Karton", 4)
+        self.fluessig = bestand.ware("Ware L", einheit("LITER"))
 
     def abschliessen(self, ware: Ware, gebinde: Gebinde, **artikel) -> None:
         """One pack counted and the inventory closed. The article counts as 'artikel' says."""
@@ -222,22 +225,20 @@ class FaktorUeberDerSpalte(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
         cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
 
     def setUp(self):
         super().setUp()
-        self.kilo = Ware.objects.create(name="Ware K", basiseinheit=einheit("KILOGRAMM"))
-        palette = Gebinde.objects.create(
-            ware=self.kilo, name="Palette", faktor_in_basiseinheit=Decimal("1000")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.kilo,
+        self.kilo = bestand.ware("Ware K", einheit("KILOGRAMM"))
+        palette = gebinde_anlegen(self.kilo, "Palette", 1000)
+        self.artikel = hausartikel(
+            self.haus,
+            self.kilo,
+            "101301",
             warengruppe=self.gruppe,
-            artikelnummer="101301",
             name="Ware K",
             basiseinheit=einheit("STUECK"),
             faktor_zur_ware=Decimal("1000"),
@@ -251,7 +252,7 @@ class FaktorUeberDerSpalte(AngemeldeteSeiten):
         # The house counts in kg since. The pallet keeps its factor.
         self.artikel.basiseinheit, self.artikel.faktor_zur_ware = einheit("KILOGRAMM"), None
         self.artikel.save()
-        self.gramm = Ware.objects.create(name="Ware G", basiseinheit=einheit("GRAMM"))
+        self.gramm = bestand.ware("Ware G", einheit("GRAMM"))
 
     def meldung(self, ware: str) -> str:
         return (
@@ -345,7 +346,7 @@ class FaktorUeberDerSpalte(AngemeldeteSeiten):
         """The house counts in g, the product moves to ml at 1 ml per g: a million ml."""
         self.artikel.basiseinheit = einheit("GRAMM")
         self.artikel.save()
-        milli = Ware.objects.create(name="Ware M", basiseinheit=einheit("MILLILITER"))
+        milli = bestand.ware("Ware M", einheit("MILLILITER"))
         self.artikel.ware, self.artikel.faktor_zur_ware = milli, Decimal("1")
 
         with self.assertRaises(ValidationError) as fang:
@@ -410,21 +411,19 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
+        cls.haus = haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
         bereich = Bereich.objects.create(name="Lager", haus=cls.haus)
         cls.ort = Ort.objects.create(name="Trockenlager", bereich=bereich)
 
     def setUp(self):
-        self.lose = Ware.objects.create(name="Ware G", basiseinheit=einheit("GRAMM"))
-        beutel = Gebinde.objects.create(
-            ware=self.lose, name="Beutel", faktor_in_basiseinheit=Decimal("500")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.lose,
+        self.lose = bestand.ware("Ware G", einheit("GRAMM"))
+        beutel = gebinde_anlegen(self.lose, "Beutel", 500)
+        self.artikel = hausartikel(
+            self.haus,
+            self.lose,
+            "101401",
             warengruppe=self.gruppe,
-            artikelnummer="101401",
             name="Artikel C",
             basiseinheit=einheit("KILOGRAMM"),
         )
@@ -439,7 +438,7 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
         self.artikel.faktor_zur_ware = FAKTOR_MINDESTENS
         self.artikel.full_clean()
         self.artikel.save()
-        self.milli = Ware.objects.create(name="Ware M", basiseinheit=einheit("MILLILITER"))
+        self.milli = bestand.ware("Ware M", einheit("MILLILITER"))
 
     def meldung(self, menge: str, einheit: str) -> str:
         return (

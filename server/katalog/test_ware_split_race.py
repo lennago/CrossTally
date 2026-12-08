@@ -10,7 +10,6 @@ the old name until the next full sync. Forced on PostgreSQL with two
 connections, in the CI as well.
 """
 
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
@@ -19,12 +18,21 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
-from django_project.testing import STICHTAG, LoeschenNebeneinander, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    LoeschenNebeneinander,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    ort,
+    ware,
+    warengruppe,
+)
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
 
 from . import ware_split
-from .models import Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import Ware
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
@@ -34,26 +42,14 @@ class BleibendeWareUmbenannt(LoeschenNebeneinander, APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Ost")
-        self.lager = Ort.objects.create(
-            name="Trockenlager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        self.ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus, ware=self.ware, warengruppe=gruppe, artikelnummer="101001", name="C"
-        )
-        self.wandert = Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Nord"),
-            ware=self.ware,
-            warengruppe=gruppe,
-            artikelnummer="101002",
-            name="C groß",
+        self.haus = haus("Kino Ost")
+        self.lager = ort(self.haus, "Trockenlager", "Lager")
+        gruppe = warengruppe("Warengruppe G")
+        self.ware = ware("Artikel C")
+        self.kasten = gebinde_anlegen(self.ware, "Kasten", 20)
+        self.artikel = hausartikel(self.haus, self.ware, "101001", warengruppe=gruppe, name="C")
+        self.wandert = hausartikel(
+            haus("Kino Nord"), self.ware, "101002", warengruppe=gruppe, name="C groß"
         )
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
         self.konto = CustomUser.objects.create_user(

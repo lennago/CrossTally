@@ -12,21 +12,24 @@ from unittest import skipUnless
 from django.db import connection
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, skript
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    hausartikel,
+    skript,
+    warengruppe,
+)
+from organisation.models import Bereich, Ort
 
 from .forms import HausartikelFilterForm
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
-    Dimension,
-    Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 
 
@@ -36,12 +39,12 @@ class Sortiment(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Filterhaus")
-        cls.anderes = Haus.objects.create(name="Nebenan")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.getraenke = Warengruppe.objects.create(name="Warengruppe G")
-        cls.suesses = Warengruppe.objects.create(name="Warengruppe T")
-        cls.merch = Warengruppe.objects.create(name="Warengruppe N")
+        cls.haus = bestand.haus("Filterhaus")
+        cls.anderes = bestand.haus("Nebenan")
+        cls.stueck = einheit()
+        cls.getraenke = warengruppe("Warengruppe G")
+        cls.suesses = warengruppe("Warengruppe T")
+        cls.merch = warengruppe("Warengruppe N")
         cls.limo = Warenfamilie.objects.create(name="Warenfamilie M", leiteinheit=cls.stueck)
         cls.riegel = Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=cls.stueck)
         cls.nummer = 200000
@@ -58,13 +61,7 @@ class Sortiment(AngemeldeteSeiten):
         ware, _ = Ware.objects.get_or_create(
             name=name, defaults={"basiseinheit": cls.stueck, "warenfamilie": familie}
         )
-        return Hausartikel.objects.create(
-            haus=haus or cls.haus,
-            ware=ware,
-            warengruppe=gruppe,
-            artikelnummer=str(cls.nummer),
-            name=name,
-        )
+        return hausartikel(haus or cls.haus, ware, str(cls.nummer), warengruppe=gruppe, name=name)
 
     def namen(self, adresse=None, **parameter):
         antwort = self.client.get(adresse or self.liste, parameter)
@@ -114,7 +111,7 @@ class HausartikelNachFamilieUndGruppe(Sortiment):
                 self.assertEqual(self.namen(**angaben), erwartet)
 
     def test_zur_wahl_steht_nur_was_das_haus_fuehrt(self):
-        fremd = Warengruppe.objects.create(name="Nur nebenan")
+        fremd = warengruppe("Nur nebenan")
         familie = Warenfamilie.objects.create(name="Warenfamilie E", leiteinheit=self.stueck)
         self.artikel("Ware M", fremd, familie, haus=self.anderes)
         form = HausartikelFilterForm({}, haus=self.haus)
@@ -355,7 +352,7 @@ class WarengruppenSuchenUndFiltern(Sortiment):
         self.assertEqual(self.gruppen(status="aktiv"), ["Warengruppe N", "Warengruppe T"])
 
     def test_leere_gruppe_gilt_als_aktiv(self):
-        Warengruppe.objects.create(name="Ganz neu")
+        warengruppe("Ganz neu")
         self.assertIn("Ganz neu", self.gruppen(status="aktiv"))
 
     def test_sortierung_bleibt(self):

@@ -8,19 +8,21 @@ from django.urls import reverse
 from django_project.testing import (
     AngemeldeteSeiten,
     KatalogBestand,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
     jahresinventur,
     monatsinventur,
     skript,
+    warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
-    Dimension,
     Erwartung,
-    Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
@@ -36,9 +38,9 @@ class FormsetZeilen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.cola = Ware.objects.create(name="Artikel C 1l", basiseinheit=cls.stueck)
-        cls.becher = Ware.objects.create(name="Becher 0,4", basiseinheit=cls.stueck)
+        cls.stueck = einheit()
+        cls.cola = bestand.ware("Artikel C 1l", cls.stueck)
+        cls.becher = bestand.ware("Becher 0,4", cls.stueck)
         cls.zaehl = Rezepturartikel.objects.create(name="Portion G", basiseinheit=cls.stueck)
         cls.komponente = Rezepturkomponente.objects.create(
             rezepturartikel=cls.zaehl, ware=cls.cola, menge_in_basiseinheit=Decimal("1")
@@ -121,20 +123,14 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost2")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G4")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.sammel = Ware.objects.create(name="Artikel C 0,25", basiseinheit=cls.stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer="601001",
-            name="Artikel C klein",
+        cls.haus = bestand.haus("Kino Ost2")
+        cls.gruppe = warengruppe("Warengruppe G4")
+        cls.stueck = einheit()
+        cls.sammel = bestand.ware("Artikel C 0,25", cls.stueck)
+        cls.artikel = hausartikel(
+            cls.haus, cls.sammel, "601001", warengruppe=cls.gruppe, name="Artikel C klein"
         )
-        cls.gebinde = Gebinde.objects.create(
-            ware=cls.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-        )
+        cls.gebinde = gebinde_anlegen(cls.sammel, "Kasten", 24)
 
     def status(self, status, **weiter):
         return self.client.post(
@@ -168,11 +164,11 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
     def test_reaktivieren_scheitert_am_nachfolger(self):
         """The number has been reassigned in the meantime. The partial index would not allow it."""
         self.artikel.einstellen()
-        nachfolger = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel F 0,25", basiseinheit=self.stueck),
+        nachfolger = hausartikel(
+            self.haus,
+            bestand.ware("Artikel F 0,25", self.stueck),
+            "601001",
             warengruppe=self.gruppe,
-            artikelnummer="601001",
             name="Artikel F klein",
         )
         antwort = self.client.post(
@@ -199,11 +195,11 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
     def test_eingestellten_artikel_bearbeiten_kollidiert_nicht(self):
         """A discontinued row may carry the number of its successor."""
         self.artikel.einstellen()
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel S 0,25", basiseinheit=self.stueck),
+        hausartikel(
+            self.haus,
+            bestand.ware("Artikel S 0,25", self.stueck),
+            "601001",
             warengruppe=self.gruppe,
-            artikelnummer="601001",
             name="Artikel S klein",
         )
         antwort = self.client.post(
@@ -250,9 +246,7 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
         )
 
     def test_nicht_zaehlbar_ueber_das_formular_und_zurueck(self):
-        pfand = Ware.objects.create(
-            name="Artikel P", basiseinheit=self.stueck, warenfamilie=Warenfamilie.nicht_zaehlbar()
-        )
+        pfand = bestand.ware("Artikel P", self.stueck, warenfamilie=Warenfamilie.nicht_zaehlbar())
         antwort = self.bearbeiten(ware=pfand.pk)
         self.assertEqual(antwort.status_code, 302)
         self.artikel.refresh_from_db()
@@ -265,13 +259,9 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
     def test_zurueckholen_scheitert_am_belegten_platz(self):
         """Taken up again means active, and that only works if the product is free."""
         self.artikel.ignorieren()
-        fassbrause = Ware.objects.create(name="Artikel F 0,25", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=fassbrause,
-            warengruppe=self.gruppe,
-            artikelnummer="601002",
-            name="Artikel F klein",
+        fassbrause = bestand.ware("Artikel F 0,25", self.stueck)
+        hausartikel(
+            self.haus, fassbrause, "601002", warengruppe=self.gruppe, name="Artikel F klein"
         )
         antwort = self.bearbeiten(ware=fassbrause.pk)
         self.assertEqual(antwort.status_code, 200)
@@ -351,9 +341,9 @@ class WarengruppeBeimAnlegen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino West2")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G5")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino West2")
+        cls.gruppe = warengruppe("Warengruppe G5")
+        cls.stueck = einheit()
 
     def daten(self, **abweichend):
         basis = {
@@ -413,16 +403,12 @@ class GebindeBeimHausartikel(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Süd3")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G6")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.sammel = Ware.objects.create(name="Artikel B 0,33", basiseinheit=cls.stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.sammel,
-            warengruppe=cls.gruppe,
-            artikelnummer="800001",
-            name="Artikel B klein",
+        cls.haus = bestand.haus("Kino Süd3")
+        cls.gruppe = warengruppe("Warengruppe G6")
+        cls.stueck = einheit()
+        cls.sammel = bestand.ware("Artikel B 0,33", cls.stueck)
+        cls.artikel = hausartikel(
+            cls.haus, cls.sammel, "800001", warengruppe=cls.gruppe, name="Artikel B klein"
         )
 
     def bearbeiten(self, **abweichend):
@@ -446,9 +432,7 @@ class GebindeBeimHausartikel(AngemeldeteSeiten):
         )
 
     def test_seite_zeigt_die_gebinde_des_wares(self):
-        Gebinde.objects.create(
-            ware=self.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        gebinde_anlegen(self.sammel, "Kasten", 20)
         antwort = self.client.get(reverse("hausartikel_edit", args=[self.artikel.pk]))
         self.assertContains(antwort, "Kasten")
 
@@ -467,9 +451,7 @@ class GebindeBeimHausartikel(AngemeldeteSeiten):
 
     def test_ein_vergebener_name_mit_anderer_menge_wird_gemeldet(self):
         """Until 10/2026 the second pack vanished without a word."""
-        sixpack = Gebinde.objects.create(
-            ware=self.sammel, name="Sixpack", faktor_in_basiseinheit=Decimal("6")
-        )
+        sixpack = gebinde_anlegen(self.sammel, "Sixpack", 6)
         antwort = self.bearbeiten(
             **{"gebinde-0-name": "Sixpack", "gebinde-0-faktor_in_basiseinheit": "8"}
         )
@@ -487,28 +469,20 @@ class BehaelterAmHausartikel(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        kg = Basiseinheit.objects.get(name="kg")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        haus = Haus.objects.create(name="Kino Ost8")
-        gruppe = Warengruppe.objects.create(name="Kino8")
+        kg = einheit("KILOGRAMM")
+        stueck = einheit()
+        haus = bestand.haus("Kino Ost8")
+        gruppe = warengruppe("Kino8")
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         cls.eimer = Behaelter.objects.create(name="Eimer", tara=Decimal("900"))
 
-        cls.nachos = Ware.objects.create(name="Artikel N lose", basiseinheit=kg, abwiegbar=True)
-        cls.cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
-        cls.gewogen = Hausartikel.objects.create(
-            haus=haus,
-            ware=cls.nachos,
-            warengruppe=gruppe,
-            artikelnummer="960001",
-            name="Artikel N lose",
+        cls.nachos = bestand.ware("Artikel N lose", kg, abwiegbar=True)
+        cls.cola = bestand.ware("Artikel C 0,33", stueck)
+        cls.gewogen = hausartikel(
+            haus, cls.nachos, "960001", warengruppe=gruppe, name="Artikel N lose"
         )
-        cls.gezaehlt = Hausartikel.objects.create(
-            haus=haus,
-            ware=cls.cola,
-            warengruppe=gruppe,
-            artikelnummer="960002",
-            name="Artikel C 0,33",
+        cls.gezaehlt = hausartikel(
+            haus, cls.cola, "960002", warengruppe=gruppe, name="Artikel C 0,33"
         )
 
     # -- What the page shows -----------------------------------------------
@@ -590,19 +564,19 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost9")
+        cls.haus = bestand.haus("Kino Ost9")
         cls.theke = Bereich.objects.create(name="Theke", haus=cls.haus)
         cls.lager = Bereich.objects.create(name="Lager", haus=cls.haus)
         cls.vorne = Ort.objects.create(name="Thekenfront", bereich=cls.theke)
         cls.fach = Ort.objects.create(name="Gefrierfach", bereich=cls.theke)
         cls.trocken = Ort.objects.create(name="Trockenlager", bereich=cls.lager)
 
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=Ware.objects.create(name="Artikel C 0,9", basiseinheit=stueck),
-            warengruppe=Warengruppe.objects.create(name="Warengruppe H"),
-            artikelnummer="940001",
+        stueck = einheit()
+        cls.artikel = hausartikel(
+            cls.haus,
+            bestand.ware("Artikel C 0,9", stueck),
+            "940001",
+            warengruppe=warengruppe("Warengruppe H"),
             name="Artikel C 0,9",
         )
 
@@ -668,12 +642,7 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
         )
 
     def test_fremdes_haus_steht_nicht_zur_wahl(self):
-        fremd = Ort.objects.create(
-            name="Theke",
-            bereich=Bereich.objects.create(
-                name="Theke", haus=Haus.objects.create(name="Kino Süd9")
-            ),
-        )
+        fremd = bestand.ort(bestand.haus("Kino Süd9"), "Theke", "Theke")
         antwort = self.client.get(self.artikel.get_absolute_url())
         alle = [ort for _, orte in antwort.context["ortswahl"] for ort, _ in orte]
         self.assertNotIn(fremd, alle)
@@ -721,27 +690,17 @@ class StatusFilter(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.stueck = einheit()
 
-        cls.laufend = Ware.objects.create(name="Artikel C", basiseinheit=cls.stueck)
-        cls.inaktiv = Ware.objects.create(name="Artikel B", basiseinheit=cls.stueck)
-        cls.ohne = Ware.objects.create(name="Frisch angelegt", basiseinheit=cls.stueck)
+        cls.laufend = bestand.ware("Artikel C", cls.stueck)
+        cls.inaktiv = bestand.ware("Artikel B", cls.stueck)
+        cls.ohne = bestand.ware("Frisch angelegt", cls.stueck)
 
-        Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.laufend,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33",
-        )
-        alt = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.inaktiv,
-            warengruppe=cls.gruppe,
-            artikelnummer="101002",
-            name="Artikel B alt",
+        hausartikel(cls.haus, cls.laufend, "101001", warengruppe=cls.gruppe, name="Artikel C 0,33")
+        alt = hausartikel(
+            cls.haus, cls.inaktiv, "101002", warengruppe=cls.gruppe, name="Artikel B alt"
         )
         alt.deaktivieren()
 
@@ -784,23 +743,15 @@ class GebindereihenfolgeAmHausartikel(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C klein",
+        cls.haus = bestand.haus("Kino Nord")
+        gruppe = warengruppe("Warengruppe G")
+        stueck = einheit()
+        cls.ware = bestand.ware("Artikel C 0,33", stueck)
+        cls.artikel = hausartikel(
+            cls.haus, cls.ware, "101001", warengruppe=gruppe, name="Artikel C klein"
         )
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-        )
-        cls.flasche = Gebinde.objects.create(
-            ware=cls.ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-        )
+        cls.kasten = gebinde_anlegen(cls.ware, "Kasten", 24)
+        cls.flasche = gebinde_anlegen(cls.ware, "Flasche")
 
     def reihenfolge(self):
         return list(self.ware.gebinde.order_by("sortierung").values_list("name", flat=True))
@@ -906,24 +857,16 @@ class HausartikelImBestand(KatalogBestand):
         """The same product stands together, even if the houses name it differently."""
         # Smaller number, but the product comes later alphabetically: only that
         # way the test says something. Otherwise every sort would happen to agree.
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.sammel2,  # "Artikel C 033", i.e. after "Artikel C 0,33"
-            warengruppe=self.gruppe,
-            artikelnummer="101000",
-            name="Anders benannt",
+        hausartikel(
+            self.haus, self.sammel2, "101000", warengruppe=self.gruppe, name="Anders benannt"
         )
         self.assertEqual(self._gefundene_nummern({"sortierung": "ware"}), ["101001", "101000"])
         self.assertEqual(self._gefundene_nummern({"sortierung": "nummer"}), ["101000", "101001"])
 
     def test_hausartikelliste_zeigt_nur_das_eigene_haus(self):
-        anderes = Haus.objects.create(name="Kino Süd")
-        Hausartikel.objects.create(
-            haus=anderes,
-            ware=self.sammel,
-            warengruppe=self.gruppe,
-            artikelnummer="200002",
-            name="Artikel C Kino Süd",
+        anderes = bestand.haus("Kino Süd")
+        hausartikel(
+            anderes, self.sammel, "200002", warengruppe=self.gruppe, name="Artikel C Kino Süd"
         )
         self.assertEqual(self._gefundene_nummern({}), ["101001"])
 
@@ -1079,8 +1022,8 @@ class HausartikelImBestand(KatalogBestand):
         self.assertTrue(Erwartung.objects.filter(ort=self.ort, artikel=artikel).exists())
 
     def test_vorhandene_gebinde_des_wares_stehen_zur_wahl(self):
-        sammel = Ware.objects.create(name="Artikel W 0,5", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=sammel, name="Karton", faktor_in_basiseinheit=Decimal("12"))
+        sammel = bestand.ware("Artikel W 0,5", self.stueck)
+        gebinde_anlegen(sammel, "Karton", 12)
         self.client.post(
             reverse("hausartikel_add", args=[self.haus.pk]),
             self._anlegen_daten(ware=sammel.pk, **{"orte-0-gebinde": ["Karton"]}),
@@ -1090,8 +1033,8 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_abwiegbare_ware_mit_gebinde_am_ort_wird_dort_nicht_gewogen(self):
         """Whoever ticks the box has said how it is counted there."""
-        sammel = Ware.objects.create(name="Ware N", basiseinheit=self.stueck, abwiegbar=True)
-        Gebinde.objects.create(ware=sammel, name="Karton", faktor_in_basiseinheit=Decimal("12"))
+        sammel = bestand.ware("Ware N", self.stueck, abwiegbar=True)
+        gebinde_anlegen(sammel, "Karton", 12)
         self.client.post(
             reverse("hausartikel_add", args=[self.haus.pk]),
             self._anlegen_daten(ware=sammel.pk, **{"orte-0-gebinde": ["Karton"]}),
@@ -1101,7 +1044,7 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_abwiegbare_ware_ohne_gebinde_am_ort_bleibt_bei_der_waage(self):
         """Otherwise the article would be expected there and get no row."""
-        sammel = Ware.objects.create(name="Ware N", basiseinheit=self.stueck, abwiegbar=True)
+        sammel = bestand.ware("Ware N", self.stueck, abwiegbar=True)
         self.client.post(
             reverse("hausartikel_add", args=[self.haus.pk]),
             self._anlegen_daten(ware=sammel.pk, **{"orte-0-erwartet": "on"}),
@@ -1130,8 +1073,8 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_danach_stehen_die_gebinde_der_vorhandenen_ware_zur_wahl(self):
         """The first view does not know them yet. With the message they stand at every location."""
-        sammel = Ware.objects.create(name="Artikel W 0,5", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=sammel, name="Karton", faktor_in_basiseinheit=Decimal("12"))
+        sammel = bestand.ware("Artikel W 0,5", self.stueck)
+        gebinde_anlegen(sammel, "Karton", 12)
         antwort = self.client.post(
             reverse("hausartikel_add", args=[self.haus.pk]),
             self._anlegen_daten(ware=sammel.pk, **{"orte-0-erwartet": "on"}),
@@ -1141,9 +1084,7 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_nicht_zaehlbar_fragt_nicht_nach_gebinden(self):
         """A product in "Not countable" is expected nowhere. The location's tick falls away."""
-        sammel = Ware.objects.create(
-            name="Ware N", basiseinheit=self.stueck, warenfamilie=Warenfamilie.nicht_zaehlbar()
-        )
+        sammel = bestand.ware("Ware N", self.stueck, warenfamilie=Warenfamilie.nicht_zaehlbar())
         antwort = self.client.post(
             reverse("hausartikel_add", args=[self.haus.pk]),
             self._anlegen_daten(ware=sammel.pk, **{"orte-0-erwartet": "on"}),
@@ -1170,9 +1111,7 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_ein_vergebener_name_mit_anderer_menge_wird_gemeldet(self):
         """Until 10/2026 the new pack vanished silently, and the location hung on the old one."""
-        karton = Gebinde.objects.create(
-            ware=self.sammel2, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
+        karton = gebinde_anlegen(self.sammel2, "Karton", 12)
         antwort = self.anlegen_mit_gebinde("Karton", "24")
 
         self.assertContains(
@@ -1189,9 +1128,7 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_eine_belegte_menge_gibt_dem_ort_das_gebinde_das_sie_traegt(self):
         """Until 10/2026 the location got no pack at all and stood in the list without a row."""
-        kiste = Gebinde.objects.create(
-            ware=self.sammel2, name="Kiste", faktor_in_basiseinheit=Decimal("24")
-        )
+        kiste = gebinde_anlegen(self.sammel2, "Kiste", 24)
         antwort = self.anlegen_mit_gebinde("Kasten", "24")
 
         self.assertContains(antwort, "„Kiste“ steht bei „Artikel C 033“ schon für diese Menge.")
@@ -1203,9 +1140,7 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_ein_vergebener_name_mit_gleicher_menge_bleibt_still(self):
         """The row names the pack the product carries already: nothing to report, nothing new."""
-        karton = Gebinde.objects.create(
-            ware=self.sammel2, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
+        karton = gebinde_anlegen(self.sammel2, "Karton", 12)
         antwort = self.anlegen_mit_gebinde("Karton", "12")
 
         self.assertNotContains(antwort, "schon für")
@@ -1222,9 +1157,7 @@ class HausartikelImBestand(KatalogBestand):
         One default per pack, the database allows no second. Until 10/2026 that
         ended as a server error and nothing was created.
         """
-        kiste = Gebinde.objects.create(
-            ware=self.sammel2, name="Kiste", faktor_in_basiseinheit=Decimal("24")
-        )
+        kiste = gebinde_anlegen(self.sammel2, "Kiste", 24)
         antwort = self.anlegen_mit_gebinde(
             "Kasten", "24", **{"orte-0-gebinde": ["Kiste", "Kasten"]}
         )
@@ -1238,9 +1171,7 @@ class HausartikelImBestand(KatalogBestand):
 
     def test_die_meldung_zaehlt_nur_die_neuen_gebinde(self):
         """The product's existing packs do not count. Until 10/2026 they did."""
-        Gebinde.objects.create(
-            ware=self.sammel2, name="Kiste", faktor_in_basiseinheit=Decimal("24")
-        )
+        gebinde_anlegen(self.sammel2, "Kiste", 24)
         antwort = self.anlegen_mit_gebinde("Sixpack", "6")
         self.assertContains(antwort, "1 neue Gebinde an der Ware")
 

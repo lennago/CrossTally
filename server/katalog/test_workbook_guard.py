@@ -33,11 +33,11 @@ from django_project.testing import (
     AngemeldeteSeiten,
     blatt,
     grundmappe,
+    haus,
     inventur_anlegen,
     mappenzeile,
     umbauen,
 )
-from organisation.models import Haus
 
 from .formats import Lesefehler, workbook
 from .formats.winticket import WinTicket
@@ -531,7 +531,7 @@ class UeberDieSeite(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def test_ein_kaputter_strom_steht_am_feld(self):
         mappe = Beschaedigt().kaputter_strom(zipfile.ZIP_LZMA)

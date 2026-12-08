@@ -16,8 +16,14 @@ from django.urls import reverse
 
 from accounts.models import CustomUser
 from django_project.form_fields import auswahl
-from django_project.testing import bereich, hausartikel, ware
-from organisation.models import Haus, Ort
+from django_project.testing import (
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    ware,
+    warengruppe,
+)
 
 from .admin import ErwartungGebindeInline
 from .models import (
@@ -27,7 +33,6 @@ from .models import (
     Behaelter,
     Dimension,
     Erwartung,
-    Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
@@ -49,7 +54,7 @@ def administrator():
 
 
 def stueck() -> Basiseinheit:
-    return Basiseinheit.objects.get(dimension=Dimension.STUECK)
+    return einheit()
 
 
 class GesperrteStammdatenTests(TestCase):
@@ -99,7 +104,7 @@ class ArtikelkernTests(TestCase):
 
     def test_autocomplete_findet_beide_artikelarten(self):
         """Without 'search_fields' on the article the expectation would be unusable in the admin."""
-        haus = Haus.objects.create(name="Kino Nord")
+        haus = bestand.haus("Kino Nord")
         hausartikel(haus, ware("Artikel B 0,33"))
         Rezepturartikel.objects.create(name="Portion N", basiseinheit=stueck())
         self.client.force_login(self.admin_konto)
@@ -124,25 +129,16 @@ class ErwartungGebindeInlineTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.ort = Ort.objects.create(name="Theke", bereich=bereich(cls.haus))
+        cls.haus = bestand.haus("Kino Nord")
+        cls.ort = bestand.ort(cls.haus, "Theke")
         cls.bier = ware("Artikel B 0,33")
         cls.cola = ware("Artikel C 0,33")
         cls.artikel = hausartikel(cls.haus, cls.bier)
         hausartikel(cls.haus, cls.cola, nummer="101002")
 
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.bier, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.inaktiv = Gebinde.objects.create(
-            ware=cls.bier,
-            name="Palette",
-            faktor_in_basiseinheit=Decimal("400"),
-            aktiv=False,
-        )
-        cls.fremdes = Gebinde.objects.create(
-            ware=cls.cola, name="Kiste", faktor_in_basiseinheit=Decimal("12")
-        )
+        cls.kasten = gebinde_anlegen(cls.bier, "Kasten", 20)
+        cls.inaktiv = gebinde_anlegen(cls.bier, "Palette", 400, aktiv=False)
+        cls.fremdes = gebinde_anlegen(cls.cola, "Kiste", 12)
 
     def setUp(self):
         self.inline = ErwartungGebindeInline(Erwartung, site)
@@ -196,8 +192,8 @@ class MassenaktionenTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe U")
+        cls.haus = bestand.haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe U")
         cls.eine = ware("Ware G")
         cls.andere = ware("Artikel L")
         cls.artikel = hausartikel(cls.haus, cls.eine, warengruppe=cls.gruppe)
@@ -221,7 +217,7 @@ class MassenaktionenTests(TestCase):
 
     def test_hausartikel_einstellen(self):
         """Saved individually: discontinued drops out of the counting lists."""
-        ort = Ort.objects.create(name="Lager", bereich=bereich(self.artikel.haus))
+        ort = bestand.ort(self.artikel.haus, "Lager")
         Erwartung.objects.create(ort=ort, artikel=self.artikel)
         self.ausfuehren("hausartikel", "einstellen", [self.artikel.pk])
         self.artikel.refresh_from_db()
@@ -256,7 +252,7 @@ class HausartikelStatusImAdmin(TestCase):
         self.admin_konto = administrator()
         self.request.user = self.admin_konto
         self.admin = site._registry[Hausartikel]
-        self.haus = Haus.objects.create(name="Kino")
+        self.haus = bestand.haus("Kino")
 
     def test_nicht_zaehlbar_steht_nicht_zur_wahl(self):
         form = self.admin.get_form(self.request)()
@@ -283,12 +279,12 @@ class AdminSeitenSmokeTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        haus = Haus.objects.create(name="Kino Nord")
-        ort = Ort.objects.create(name="Theke", bereich=bereich(haus))
+        haus = bestand.haus("Kino Nord")
+        ort = bestand.ort(haus, "Theke")
         cls.bier = ware("Artikel B 0,33")
         cls.nachos = ware("Artikel N", "kg")
         cls.artikel = hausartikel(haus, cls.bier)
-        Gebinde.objects.create(ware=cls.bier, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        gebinde_anlegen(cls.bier, "Kasten", 20)
         cls.nachos.abwiegbar = True
         cls.nachos.save(update_fields=["abwiegbar"])
 
@@ -367,7 +363,7 @@ class DimensionTests(TestCase):
     """Make sure the test data above hits the units correctly."""
 
     def test_kg_ist_masse(self):
-        self.assertEqual(Basiseinheit.objects.get(name="kg").dimension, Dimension.MASSE)
+        self.assertEqual(einheit("KILOGRAMM").dimension, Dimension.MASSE)
 
 
 class NurUeberDieSeiteAenderbar(TestCase):
@@ -389,7 +385,7 @@ class NurUeberDieSeiteAenderbar(TestCase):
         self.assertNotIn("basiseinheit", verwaltung.get_readonly_fields(self.request))
 
     def test_die_inventurart_des_hausartikels_ebenso(self):
-        satz = hausartikel(Haus.objects.create(name="Kino Nord"), ware("Artikel C"))
+        satz = hausartikel(bestand.haus("Kino Nord"), ware("Artikel C"))
         verwaltung = site._registry[Hausartikel]
         self.assertIn("inventurart", verwaltung.get_readonly_fields(self.request, satz))
         self.assertNotIn("inventurart", verwaltung.get_readonly_fields(self.request))

@@ -14,14 +14,22 @@ from django.urls import reverse
 from django.utils import timezone
 
 from api.master_data import ware_name
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, jahresinventur
+from django_project.testing import (
+    AngemeldeteSeiten,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    ort,
+    warengruppe,
+)
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
 
 from . import ware_split
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Behaelter,
     Dimension,
     Erwartung,
@@ -32,7 +40,6 @@ from .models import (
     Rezepturkomponente,
     Ware,
     Warenfamilie,
-    Warengruppe,
 )
 from .ware_split import aufteilen
 
@@ -43,15 +50,13 @@ class Grundlagen(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kino_nord = Haus.objects.create(name="Kino Nord")
-        cls.kino_ost = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=cls.kino_ost)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe R")
+        cls.stueck = einheit()
+        cls.kino_nord = bestand.haus("Kino Nord")
+        cls.kino_ost = bestand.haus("Kino Ost")
+        cls.ort = ort(cls.kino_ost, "Theke", "Theke")
+        cls.gruppe = warengruppe("Warengruppe R")
 
-        cls.ware = Ware.objects.create(name="Artikel C", basiseinheit=cls.stueck)
+        cls.ware = bestand.ware("Artikel C", cls.stueck)
         cls.flasche = cls.gebinde(cls.ware, "Flasche", "1", sortierung=1)
         cls.kasten = cls.gebinde(cls.ware, "Kasten", "20", sortierung=2)
         cls.nord = cls.hausartikel(cls.ware, cls.kino_nord, "101001")
@@ -59,23 +64,11 @@ class Grundlagen(AngemeldeteSeiten):
 
     @classmethod
     def gebinde(cls, ware, name, faktor, sortierung=1, aktiv=True) -> Gebinde:
-        return Gebinde.objects.create(
-            ware=ware,
-            name=name,
-            faktor_in_basiseinheit=Decimal(faktor),
-            sortierung=sortierung,
-            aktiv=aktiv,
-        )
+        return gebinde_anlegen(ware, name, Decimal(faktor), sortierung=sortierung, aktiv=aktiv)
 
     @classmethod
     def hausartikel(cls, ware, haus, nummer) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=cls.gruppe,
-            artikelnummer=nummer,
-            name=f"{ware.name} {nummer}",
-        )
+        return hausartikel(haus, ware, nummer, warengruppe=cls.gruppe, name=f"{ware.name} {nummer}")
 
     def aufteilen_ueber_die_seite(self, folgen=False, **daten):
         return self.client.post(
@@ -144,7 +137,7 @@ class Aufteilen(Grundlagen):
         self.assertEqual(self.ware.gebinde.count(), 3)
 
     def test_fremde_hausartikel_werden_uebergangen(self):
-        andere = Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
+        andere = bestand.ware("Ware N", self.stueck)
         fremd = self.hausartikel(andere, self.kino_nord, "101003")
 
         bericht = aufteilen(self.ware, "Artikel C", "Artikel C Ost", [fremd])
@@ -193,9 +186,7 @@ class Verweise(Grundlagen):
 
     def test_die_vorgabe_eines_bleibenden_satzes_ruehrt_sich_nicht(self):
         erwartung = Erwartung.objects.create(
-            ort=Ort.objects.create(
-                name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.kino_nord)
-            ),
+            ort=ort(self.kino_nord, "Lager", "Lager"),
             artikel=self.nord,
         )
         vorgabe = ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=self.kasten)
@@ -220,9 +211,7 @@ class DerNameDerBleibenden(Grundlagen):
 
     def setUp(self):
         super().setUp()
-        lager = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.kino_nord)
-        )
+        lager = ort(self.kino_nord, "Lager", "Lager")
         inventur = inventur_anlegen(self.kino_nord, stichtag=date(2026, 1, 31))
         self.position = Zaehlposition.objects.create(
             inventur=inventur, ort=lager, artikel=self.nord, gebinde=self.kasten
@@ -271,7 +260,7 @@ class UeberDieSeite(Grundlagen):
         self.assertContains(antwort, 'name="wandern"')
 
     def test_namen_muessen_frei_und_verschieden_sein(self):
-        Ware.objects.create(name="Ware N", basiseinheit=self.stueck)
+        bestand.ware("Ware N", self.stueck)
 
         antwort = self.aufteilen_ueber_die_seite(neuer_name="Ware N")
         self.assertContains(antwort, "gibt es schon")
@@ -282,7 +271,7 @@ class UeberDieSeite(Grundlagen):
 
     def test_rezepturen_bleiben_und_werden_gemeldet(self):
         rezepturartikel = Rezepturartikel.objects.create(
-            name="Mischung R", basiseinheit=Basiseinheit.objects.get(name="g")
+            name="Mischung R", basiseinheit=einheit("GRAMM")
         )
         Rezepturkomponente.objects.create(
             rezepturartikel=rezepturartikel, ware=self.ware, menge_in_basiseinheit=Decimal("2")
@@ -314,11 +303,11 @@ class Dubletten(Grundlagen):
     """A duplicate counts as another row of the same product. The split may separate them."""
 
     def dublette(self) -> Hausartikel:
-        return Hausartikel.objects.create(
-            haus=self.kino_nord,
-            ware=self.ware,
+        return hausartikel(
+            self.kino_nord,
+            self.ware,
+            "101009",
             warengruppe=self.gruppe,
-            artikelnummer="101009",
             name="Artikel C alt",
             status=Artikelstatus.EINGESTELLT,
             gueltig_bis=timezone.now(),

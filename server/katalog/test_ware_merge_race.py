@@ -10,7 +10,6 @@ created meanwhile kept the old name until the next full sync. Forced on
 PostgreSQL with two connections, in the CI as well.
 """
 
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
@@ -19,19 +18,24 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
-from django_project.testing import STICHTAG, LoeschenNebeneinander, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    LoeschenNebeneinander,
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    ware,
+)
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 from . import ware_merge
 from .models import (
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
     Ware,
-    Warengruppe,
 )
 
 
@@ -42,30 +46,20 @@ class UmbenanntesGebindeDesZiels(LoeschenNebeneinander, APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Ost")
+        self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
         theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
         self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        self.ziel = Ware.objects.create(name="Artikel C", basiseinheit=stueck)
-        self.kiste = Gebinde.objects.create(
-            ware=self.ziel, name="Kiste", faktor_in_basiseinheit=Decimal("24")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ziel,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
+        stueck = einheit()
+        self.ziel = ware("Artikel C", stueck)
+        self.kiste = gebinde_anlegen(self.ziel, "Kiste", 24)
+        self.artikel = hausartikel(self.haus, self.ziel, "101001", name="Artikel C")
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel),
             gebinde=self.kiste,
         )
-        self.quelle = Ware.objects.create(name="Artikel C alt", basiseinheit=stueck)
-        self.kasten = Gebinde.objects.create(
-            ware=self.quelle, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-        )
+        self.quelle = ware("Artikel C alt", stueck)
+        self.kasten = gebinde_anlegen(self.quelle, "Kasten", 24)
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
         self.inventur.zaehlpositionen_anlegen()
         self.konto = CustomUser.objects.create_user(

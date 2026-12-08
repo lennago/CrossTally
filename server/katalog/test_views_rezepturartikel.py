@@ -4,14 +4,16 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import KatalogBestand
+from django_project.testing import (
+    KatalogBestand,
+    einheit,
+    ware,
+)
 
 from .models import (
-    Basiseinheit,
     Behaelter,
     Dimension,
     Rezepturartikel,
-    Ware,
 )
 
 
@@ -33,7 +35,7 @@ class RezepturartikelImBestand(KatalogBestand):
 
     def test_gewogenen_rezepturartikel_anlegen(self):
         """A mix that is weighed once and booked onto two products."""
-        gramm = Basiseinheit.objects.get(name="g")
+        gramm = einheit("GRAMM")
         eimer = Behaelter.objects.create(name="Eimer", tara=Decimal("300"))
         daten = (
             {
@@ -64,11 +66,11 @@ class RezepturartikelImBestand(KatalogBestand):
 
         Syrup A always knows its grams per litre, syrup B only with 'gewicht_b'.
         """
-        gramm = Basiseinheit.objects.get(name="g")
-        liter = Basiseinheit.objects.get(name="Liter")
+        gramm = einheit("GRAMM")
+        liter = einheit("LITER")
         sirupe = []
         for kennung, gewicht in (("A", Decimal("1250")), ("B", gewicht_b)):
-            sirup = Ware.objects.create(name=f"Sirup {kennung} {name}", basiseinheit=liter)
+            sirup = ware(f"Sirup {kennung} {name}", liter)
             if gewicht is not None:
                 sirup.umrechnungen_setzen({Dimension.MASSE: gewicht})
             sirupe.append(sirup)

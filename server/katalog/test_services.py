@@ -14,13 +14,21 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 
-from django_project.testing import SPALTEN, STUECK, importzeile, jahresinventur
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    SPALTEN,
+    STUECK,
+    bestand,
+    einheit,
+    gebinde_anlegen,
+    hausartikel,
+    importzeile,
+    jahresinventur,
+    warengruppe,
+)
 
 from .formats.winticket import WinTicket
 from .models import (
     Artikelstatus,
-    Basiseinheit,
     Dimension,
     Einheitenkennung,
     Erwartung,
@@ -64,8 +72,8 @@ class ImportAnlegen(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino Ost")
+        cls.stueck = einheit()
 
     def importieren(self, *zeilen):
         plan, _ = planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)
@@ -103,11 +111,11 @@ class ImportAnlegen(TestCase):
         """That is why it is the suggestion for dead entries. They are in nobody's way."""
         self.importieren(importzeile("101002", "Karteileiche", "Karton", 0.0))
         ware = Ware.objects.get(name="Karteileiche")
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        hausartikel(
+            self.haus,
+            ware,
+            "101002",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101002",
             name="Echte Ware",
         )
 
@@ -209,8 +217,8 @@ class ImportplanTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino West")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        cls.haus = bestand.haus("Kino West")
+        cls.stueck = einheit()
 
     def planen(self, *zeilen):
         plan, _ = planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)
@@ -218,16 +226,14 @@ class ImportplanTests(TestCase):
 
     def test_eine_dublette_steht_nicht_im_plan(self):
         """Discontinued on purpose: "bring back?" would stand there on every import."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=self.stueck)
-        bleibt = Hausartikel.objects.create(
-            haus=self.haus, ware=ware, warengruppe=gruppe, artikelnummer="101001", name="Artikel C"
-        )
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
+        gruppe = warengruppe("Warengruppe G")
+        ware = bestand.ware("Artikel C 0,33", self.stueck)
+        bleibt = hausartikel(self.haus, ware, "101001", warengruppe=gruppe, name="Artikel C")
+        hausartikel(
+            self.haus,
+            ware,
+            "101002",
             warengruppe=gruppe,
-            artikelnummer="101002",
             name="Artikel C Dose",
             status=Artikelstatus.EINGESTELLT,
             zaehlt_als=bleibt,
@@ -297,15 +303,9 @@ class ImportplanTests(TestCase):
         self.assertIn("unbekannte Einheit „Furlong“", meldungen[0])
 
     def test_vorhandener_artikel_wird_erkannt_und_verglichen(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        sammel = Ware.objects.create(name="Artikel C 0,33", basiseinheit=self.stueck)
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=sammel,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C alt",
-        )
+        gruppe = warengruppe("Warengruppe G")
+        sammel = bestand.ware("Artikel C 0,33", self.stueck)
+        alt = hausartikel(self.haus, sammel, "101001", warengruppe=gruppe, name="Artikel C alt")
         satz = self.planen(importzeile("101001", "Artikel C neu", "Kasten", 24.0))[0]
         self.assertEqual(satz.art, UMBENANNT)
         self.assertEqual(satz.vorhanden_pk, alt.pk)
@@ -328,20 +328,14 @@ class ImportplanTests(TestCase):
 
     def test_die_vorgewaehlte_ware_des_bisherigen_satzes_will_geprueft_sein(self):
         """For "Rename" right, a reassigned number mostly belongs to another product."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        alt_ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=alt_ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C alt",
-        )
+        gruppe = warengruppe("Warengruppe G")
+        alt_ware = bestand.ware("Artikel C 0,33", self.stueck)
+        hausartikel(self.haus, alt_ware, "101001", warengruppe=gruppe, name="Artikel C alt")
         satz = self.planen(importzeile("101001", "Artikel M", "Kasten", 24.0))[0]
         self.assertEqual(satz.ware_pk, alt_ware.pk)
         self.assertIn("Für „Ersetzen“ bitte die Ware prüfen.", " ".join(satz.hinweise))
 
-        neue = Ware.objects.create(name="Artikel M", basiseinheit=self.stueck)
+        neue = bestand.ware("Artikel M", self.stueck)
         satz = self.planen(importzeile("101001", "Artikel M", "Kasten", 24.0))[0]
         self.assertEqual(satz.ware_pk, neue.pk)
         self.assertNotIn("bitte die Ware prüfen", " ".join(satz.hinweise))
@@ -352,12 +346,12 @@ class ImportplanTests(TestCase):
         The product is counted annually in Kino Ost. The new house counts it
         the same, and the house that already carries it stays as it is.
         """
-        becher = Ware.objects.create(name="Artikel M", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Ost"),
-            ware=becher,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe N"),
-            artikelnummer="400001",
+        becher = bestand.ware("Artikel M", self.stueck)
+        hausartikel(
+            bestand.haus("Kino Ost"),
+            becher,
+            "400001",
+            warengruppe=warengruppe("Warengruppe N"),
             name="Artikel M",
             inventurart=jahresinventur(),
         )
@@ -383,11 +377,11 @@ class ImportplanTests(TestCase):
         )
 
     def test_der_vorhandene_satz_bringt_seine_art_in_den_plan(self):
-        alt = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Artikel R", basiseinheit=self.stueck),
-            warengruppe=Warengruppe.objects.create(name="Warengruppe R"),
-            artikelnummer="400003",
+        alt = hausartikel(
+            self.haus,
+            bestand.ware("Artikel R", self.stueck),
+            "400003",
+            warengruppe=warengruppe("Warengruppe R"),
             name="Artikel R alt",
             inventurart=jahresinventur(),
         )
@@ -395,15 +389,9 @@ class ImportplanTests(TestCase):
         self.assertEqual((satz.vorhanden_pk, satz.inventurart), (alt.pk, jahresinventur().pk))
 
     def test_ware_schon_unter_anderer_nummer(self):
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        sammel = Ware.objects.create(name="Artikel C 0,33", basiseinheit=self.stueck)
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=sammel,
-            warengruppe=gruppe,
-            artikelnummer="999999",
-            name="Artikel C 0,33",
-        )
+        gruppe = warengruppe("Warengruppe G")
+        sammel = bestand.ware("Artikel C 0,33", self.stueck)
+        hausartikel(self.haus, sammel, "999999", warengruppe=gruppe, name="Artikel C 0,33")
         satz = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))[0]
         # Same designation, other number: new as a house article, only the
         # product is taken, and therefore not preselected.
@@ -444,9 +432,9 @@ class ImportplanTests(TestCase):
     def test_planen_fragt_nicht_je_zeile(self):
         """On the first import of a house it is over a thousand rows."""
         bekannte = 3
-        Warengruppe.objects.create(name="Warengruppe G")
+        warengruppe("Warengruppe G")
         for i in range(bekannte):
-            Ware.objects.create(name=f"Bekannt {i}", basiseinheit=self.stueck)
+            bestand.ware(f"Bekannt {i}", self.stueck)
 
         def abfragen(anzahl):
             zeilen = [
@@ -475,8 +463,8 @@ class ImportIgnorierte(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.anderes = Haus.objects.create(name="Kino Süd")
+        cls.haus = bestand.haus("Kino Ost")
+        cls.anderes = bestand.haus("Kino Süd")
 
     def planen(self, *zeilen, haus=None):
         return planen(pd.DataFrame(list(zeilen), columns=SPALTEN), haus or self.haus)
@@ -536,9 +524,7 @@ class ImportIgnorierte(TestCase):
 
         The same rule applies on the product's button.
         """
-        dip = Ware.objects.create(
-            name="Artikel D", basiseinheit=Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        )
+        dip = bestand.ware("Artikel D")
         portion = Rezepturartikel.objects.create(name="Portion D", basiseinheit=dip.basiseinheit)
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=dip, menge_in_basiseinheit=Decimal("1")
@@ -575,17 +561,13 @@ class ImportBekannte(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        Gebinde.objects.create(ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("24"))
-        cls.cola = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33",
+        cls.haus = bestand.haus("Kino Ost")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.ware = bestand.ware("Artikel C 0,33", cls.stueck)
+        gebinde_anlegen(cls.ware, "Kasten", 24)
+        cls.cola = hausartikel(
+            cls.haus, cls.ware, "101001", warengruppe=cls.gruppe, name="Artikel C 0,33"
         )
 
     def planen(self, *zeilen):
@@ -667,14 +649,12 @@ class ImportBekannte(TestCase):
         self.assertEqual(self.planen(datei)[0], [])
 
     def test_eine_neue_art_stellt_den_artikel_ans_ende_der_zaehlliste(self):
-        ort = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=self.haus)
-        )
-        ware_d = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware D", basiseinheit=self.stueck),
+        ort = bestand.ort(self.haus, "Lager", "Lager")
+        ware_d = hausartikel(
+            self.haus,
+            bestand.ware("Ware D", self.stueck),
+            "101002",
             warengruppe=self.gruppe,
-            artikelnummer="101002",
             name="Ware D",
             inventurart=jahresinventur(),
         )
@@ -761,13 +741,7 @@ class ImportBekannte(TestCase):
 
     def test_zurueckholen_meldet_was_das_modell_verweigert(self):
         self.cola.einstellen()
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer="101002",
-            name="Artikel C neu",
-        )
+        hausartikel(self.haus, self.ware, "101002", warengruppe=self.gruppe, name="Artikel C neu")
         plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertIn("inzwischen unter 101002", " ".join(plan[0].hinweise))
         bericht = ausfuehren([als_daten(plan[0]) | {"vorgehen": ZURUECKHOLEN}], self.haus)
@@ -776,7 +750,7 @@ class ImportBekannte(TestCase):
         self.assertEqual(self.cola.status, Artikelstatus.EINGESTELLT)
 
     def test_mehrere_mengen_in_der_datei_allein_sind_kein_konflikt(self):
-        Gebinde.objects.create(ware=self.ware, name="Tray", faktor_in_basiseinheit=Decimal("12"))
+        gebinde_anlegen(self.ware, "Tray", 12)
         plan, _ = self.planen(
             importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
             importzeile("101001", "Artikel C 0,33", "Kasten", 12.0),
@@ -841,10 +815,10 @@ class NamensregisterTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
-        cls.fassbrause = Ware.objects.create(name="Artikel F 0,33", basiseinheit=stueck)
+        cls.haus = bestand.haus("Kino Nord")
+        stueck = einheit()
+        cls.cola = bestand.ware("Artikel C 0,33", stueck)
+        cls.fassbrause = bestand.ware("Artikel F 0,33", stueck)
 
     def gewaehlt(self, name: str):
         tabelle = pd.DataFrame([importzeile("101001", name, "Kasten", 24.0)], columns=SPALTEN)
@@ -912,37 +886,37 @@ class GebinderegelnTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.kg = Basiseinheit.objects.filter(dimension=Dimension.MASSE).first()
+        cls.stueck = einheit()
+        cls.gramm = einheit("GRAMM")
 
     def test_zweites_festgebinde_mit_gleicher_menge(self):
-        sammel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=sammel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        sammel = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(sammel, "Kasten", 20)
         zweites = Gebinde(ware=sammel, name="Kiste", faktor_in_basiseinheit=Decimal("20"))
         with self.assertRaises(ValidationError) as fehler:
             zweites.full_clean()
         self.assertIn("faktor_in_basiseinheit", fehler.exception.message_dict)
 
     def test_andere_menge_geht(self):
-        sammel = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=sammel, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        sammel = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(sammel, "Kasten", 20)
         Gebinde(ware=sammel, name="Sixpack", faktor_in_basiseinheit=Decimal("6")).full_clean()
 
     def test_gleiche_menge_bei_anderer_ware_geht(self):
-        andere = Ware.objects.create(name="Artikel F", basiseinheit=self.stueck)
-        cola = Ware.objects.create(name="Artikel C", basiseinheit=self.stueck)
-        Gebinde.objects.create(ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20"))
+        andere = bestand.ware("Artikel F", self.stueck)
+        cola = bestand.ware("Artikel C", self.stueck)
+        gebinde_anlegen(cola, "Kasten", 20)
         Gebinde(ware=andere, name="Kasten", faktor_in_basiseinheit=Decimal("20")).full_clean()
 
     def test_abwiegen_geht_auch_ohne_masse_einheit(self):
         """Through the piece weight the scale converts into pieces."""
-        stueckware = Ware.objects.create(name="Becher", basiseinheit=self.stueck, abwiegbar=True)
+        stueckware = bestand.ware("Becher", self.stueck, abwiegbar=True)
         stueckware.umrechnungen_setzen({Dimension.MASSE: Decimal("4.5")})
         stueckware.full_clean()
         self.assertEqual(stueckware.in_basiseinheit(Decimal("45")), Decimal("10"))
 
     def test_abwiegbare_ware_bleibt_bearbeitbar(self):
-        nachos = Ware.objects.create(name="Artikel N", basiseinheit=self.kg, abwiegbar=True)
+        nachos = bestand.ware("Artikel N", self.gramm, abwiegbar=True)
         nachos.name = "Artikel N lose"
         nachos.full_clean()
 
@@ -952,12 +926,10 @@ class ImportGebindefeld(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino West2")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.sammel = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        cls.haus = bestand.haus("Kino West2")
+        cls.stueck = einheit()
+        cls.sammel = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.kasten = gebinde_anlegen(cls.sammel, "Kasten", 20)
 
     def planzeile(self, name="Artikel C 0,33", gebinde="Kasten", anzahl=24.0):
         tabelle = pd.DataFrame([importzeile("101001", name, gebinde, anzahl)], columns=SPALTEN)
@@ -1006,12 +978,10 @@ class ImportGebindeAbgleich(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino West3")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.sammel = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.sammel, name="Kiste(n)", faktor_in_basiseinheit=Decimal("20")
-        )
+        cls.haus = bestand.haus("Kino West3")
+        cls.stueck = einheit()
+        cls.sammel = bestand.ware("Artikel C 0,33", cls.stueck)
+        cls.kasten = gebinde_anlegen(cls.sammel, "Kiste(n)", 20)
 
     def ausfuehren(self, gebinde: dict):
         tabelle = pd.DataFrame(
@@ -1044,9 +1014,7 @@ class ImportGebindeAbgleich(TestCase):
         self.assertTrue(self.kasten.aktiv)
 
     def test_ein_schon_vergebener_name_bleibt_beim_alten_gebinde(self):
-        Gebinde.objects.create(
-            ware=self.sammel, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-        )
+        gebinde_anlegen(self.sammel, "Kasten", 24)
         bericht = self.ausfuehren({"Kasten": Decimal("20.000"), "Karton": Decimal("24.000")})
         self.kasten.refresh_from_db()
         self.assertEqual(self.kasten.name, "Kiste(n)")
@@ -1063,18 +1031,18 @@ class ImportFehlende(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.andere = Warengruppe.objects.create(name="Warenfamilie R")
+        cls.haus = bestand.haus("Kino Ost")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.andere = warengruppe("Warenfamilie R")
 
     @classmethod
     def artikel(cls, nummer, name, gruppe=None, status=Artikelstatus.AKTIV):
-        return Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=Ware.objects.create(name=name, basiseinheit=cls.stueck),
+        return hausartikel(
+            cls.haus,
+            bestand.ware(name, cls.stueck),
+            nummer,
             warengruppe=gruppe or cls.gruppe,
-            artikelnummer=nummer,
             name=name,
             status=status,
         )
@@ -1102,7 +1070,7 @@ class ImportFehlende(TestCase):
         Read from the raw export: the transformation decided it. The carried
         one counts as known, the new one is suggested discontinued.
         """
-        self.artikel("101002", "Ware N", gruppe=Warengruppe.objects.create(name="01 Warengruppe G"))
+        self.artikel("101002", "Ware N", gruppe=warengruppe("01 Warengruppe G"))
         kopf = "Artikel;Lieferant;Unnamed: 2;VKPreis;Lagerwert"
         zeilen = [
             "01 Warengruppe G;;;;",

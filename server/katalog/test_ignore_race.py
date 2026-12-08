@@ -31,9 +31,10 @@ from django_project.testing import (
     abfragen_waehrend,
     administrator,
     erste_abfrage,
+    haus,
+    hausartikel,
 )
 from inventur.models import Zaehlposition
-from organisation.models import Haus
 
 from . import hausartikel_status
 from .models import (
@@ -78,11 +79,11 @@ class ErstGesperrt(MitZaehlung, TestCase):
         its rows by number, could hold a row of the second article while
         waiting for one of the first.
         """
-        Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Süd"),
-            ware=self.ware,
+        hausartikel(
+            haus("Kino Süd"),
+            self.ware,
+            "102001",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="102001",
             name="Artikel C",
         )
 

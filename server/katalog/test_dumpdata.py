@@ -15,7 +15,16 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from accounts.models import CustomUser
-from django_project.testing import alles_loeschen, bereich
+from django_project.testing import (
+    alles_loeschen,
+    bestand,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    ort,
+    ware,
+    warengruppe,
+)
 from organisation.models import Bereich, Haus, Ort
 
 from .models import (
@@ -37,49 +46,37 @@ from .models import (
 
 def stand_aufbauen():
     """A small but complete data set: every table occurs."""
-    stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-    kg = Basiseinheit.objects.filter(dimension=Dimension.MASSE).first()
+    stueck = bestand.einheit()
 
-    kino_nord = Haus.objects.create(name="Kino Nord")
-    kino_sued = Haus.objects.create(name="Kino Süd")
-    theke = Ort.objects.create(name="Theke", bereich=bereich(kino_nord))
-    Ort.objects.create(name="Lager", bereich=bereich(kino_nord))
+    kino_nord = haus("Kino Nord")
+    kino_sued = haus("Kino Süd")
+    theke = ort(kino_nord, "Theke")
+    ort(kino_nord, "Lager")
 
-    getraenke = Warengruppe.objects.create(name="Warengruppe G")
-    snacks = Warengruppe.objects.create(name="Warengruppe S")
+    getraenke = warengruppe("Warengruppe G")
+    snacks = warengruppe("Warengruppe S")
 
-    cola = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
-    nachos = Ware.objects.create(name="Artikel N", basiseinheit=kg)
+    cola = ware("Artikel C 0,33", stueck)
+    nachos = ware("Artikel N", "GRAMM")
     woche = Inventurart.objects.create(name="Wochenzählung Bar")
-    Gebinde.objects.create(ware=cola, name="Kasten", faktor_in_basiseinheit=24)
-    Gebinde.objects.create(ware=cola, name="Flasche(n)", faktor_in_basiseinheit=1)
-    Gebinde.objects.create(ware=nachos, name="Karton", faktor_in_basiseinheit=5)
+    gebinde_anlegen(cola, "Kasten", 24)
+    gebinde_anlegen(cola, "Flasche(n)")
+    gebinde_anlegen(nachos, "Karton", 5)
     nachos.abwiegbar = True
     nachos.save(update_fields=["abwiegbar"])
     nachos.behaelter.set([Behaelter.objects.create(name="Schale", tara=250)])
 
-    grund = Hausartikel.objects.create(
-        haus=kino_nord,
-        ware=cola,
+    grund = hausartikel(
+        kino_nord,
+        cola,
+        "101001",
         warengruppe=getraenke,
-        artikelnummer="101001",
         name="Artikel C 0,33 Fl",
         ean="4001234567890",
     )
-    Hausartikel.objects.create(
-        haus=kino_sued,
-        ware=cola,
-        warengruppe=getraenke,
-        artikelnummer="200001",
-        name="Artikel C Kino Süd",
-    )
-    alt = Hausartikel.objects.create(
-        haus=kino_nord,
-        ware=nachos,
-        warengruppe=snacks,
-        artikelnummer="101009",
-        name="Artikel N alt",
-        inventurart=woche,
+    hausartikel(kino_sued, cola, "200001", warengruppe=getraenke, name="Artikel C Kino Süd")
+    alt = hausartikel(
+        kino_nord, nachos, "101009", warengruppe=snacks, name="Artikel N alt", inventurart=woche
     )
     alt.deaktivieren()
 
@@ -286,19 +283,11 @@ class DumpdataRundlauf(TestCase):
 
     def test_ein_backup_ohne_schalter_bekommt_ihn_zurueck(self):
         """Otherwise the loose single unit would stand in German again after restoring."""
-        stueckware = Ware.objects.create(
-            name="Artikel F 0,33", basiseinheit=Basiseinheit.objects.get(kennung="STUECK")
-        )
-        einzeln = Gebinde.objects.create(
-            ware=stueckware, name="Stück(e)", faktor_in_basiseinheit=Decimal("1")
-        )
+        stueckware = ware("Artikel F 0,33")
+        einzeln = gebinde_anlegen(stueckware, "Stück(e)")
         # A litre in a bottle is rightly called so and stays untouched.
-        literware = Ware.objects.create(
-            name="Artikel S", basiseinheit=Basiseinheit.objects.get(kennung="LITER")
-        )
-        flasche = Gebinde.objects.create(
-            ware=literware, name="Einzeln", faktor_in_basiseinheit=Decimal("1")
-        )
+        literware = ware("Artikel S", bestand.einheit("LITER"))
+        flasche = gebinde_anlegen(literware, "Einzeln")
 
         self.assertEqual(Gebinde.einzelstuecke_nachtragen(), 1)
 

@@ -11,15 +11,18 @@ from decimal import Decimal
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from django_project.testing import OrteGrundlagen, skript
-from organisation.models import Bereich, Haus, Ort
+from django_project.testing import (
+    OrteGrundlagen,
+    einheit,
+    haus,
+    hausartikel,
+    skript,
+)
+from organisation.models import Bereich, Ort
 
 from .models import (
-    Basiseinheit,
-    Dimension,
     Erwartung,
     ErwartungGebinde,
-    Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
     Warengruppe,
@@ -34,15 +37,15 @@ class KopierGrundlagen(OrteGrundlagen):
     def setUpTestData(cls):
         super().setUpTestData()
         cls.lager = Bereich.objects.create(name="Lager", haus=cls.haus)
-        cls.west = Haus.objects.create(name="Kino West")
+        cls.west = haus("Kino West")
         cls.theke_west = Bereich.objects.create(name="Theke", haus=cls.west)
         gruppe = Warengruppe.objects.get(name="Warengruppe G")
         cls.artikel_west = {
-            name: Hausartikel.objects.create(
-                haus=cls.west,
-                ware=cls.artikel[name].ware,
+            name: hausartikel(
+                cls.west,
+                cls.artikel[name].ware,
+                f"{101100 + nummer}",
                 warengruppe=gruppe,
-                artikelnummer=f"{101100 + nummer}",
                 name=f"{name} West",
             )
             for nummer, name in enumerate(("Artikel C", "Artikel S"), start=1)
@@ -109,7 +112,7 @@ class Kopieren(KopierGrundlagen):
         self.assertEqual(bericht.ausgelassen, ["Artikel C"])
 
     def test_rezepturartikel_nur_wo_er_sich_aufloesen_laesst(self):
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
+        stueck = einheit()
         portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=stueck)
         Rezepturkomponente.objects.create(
             rezepturartikel=portion,

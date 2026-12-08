@@ -18,23 +18,23 @@ from django_project.testing import (
     SPALTEN,
     STICHTAG,
     AngemeldeteSeiten,
+    bestand,
     datei,
+    einheit,
+    hausartikel,
     importzeile,
     inventur_anlegen,
     monatsinventur,
+    warengruppe,
 )
 from inventur.services import sollbestand_einlesen, sollpflege
-from organisation.models import Haus
 
 from .formats import STANDARD
 from .forms import HausartikelForm
 from .models import (
     QUELLE_EIGEN,
     Artikelstatus,
-    Basiseinheit,
     Hausartikel,
-    Ware,
-    Warengruppe,
     quellenwahl,
 )
 from .services import FEHLT, als_daten, ausfuehren, planen
@@ -43,12 +43,12 @@ from .services import FEHLT, als_daten, ausfuehren, planen
 class Grundlage(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Restaurant Süd")
-        cls.kino = Haus.objects.create(name="Kino Nord")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.sahne = Ware.objects.create(name="Ware S", basiseinheit=cls.stueck)
-        cls.zucker = Ware.objects.create(name="Ware Z", basiseinheit=cls.stueck)
+        cls.haus = bestand.haus("Restaurant Süd")
+        cls.kino = bestand.haus("Kino Nord")
+        cls.stueck = einheit()
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.sahne = bestand.ware("Ware S", cls.stueck)
+        cls.zucker = bestand.ware("Ware Z", cls.stueck)
 
     def artikel(self, ware, quelle=QUELLE_EIGEN, nummer="", haus=None, **abweichend):
         satz = Hausartikel(
@@ -203,10 +203,10 @@ class Import(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.sahne = Ware.objects.create(name="Ware S", basiseinheit=cls.stueck)
-        cls.zucker = Ware.objects.create(name="Ware Z", basiseinheit=cls.stueck)
+        cls.haus = bestand.haus("Kino Nord")
+        cls.stueck = einheit()
+        cls.sahne = bestand.ware("Ware S", cls.stueck)
+        cls.zucker = bestand.ware("Ware Z", cls.stueck)
 
     def test_die_vorgabe_des_modells_ist_das_standardformat(self):
         feld = Hausartikel._meta.get_field("quelle")
@@ -215,21 +215,10 @@ class Import(AngemeldeteSeiten):
 
     def test_fehlt_in_der_datei_gilt_nur_fuer_dieselbe_quelle(self):
         """An own article is in no file. It must not appear there as "missing"."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.sahne,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
-        )
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.zucker,
-            warengruppe=gruppe,
-            artikelnummer="",
-            name="Ware Z",
-            quelle=QUELLE_EIGEN,
+        gruppe = warengruppe("Warengruppe G")
+        hausartikel(self.haus, self.sahne, "101001", warengruppe=gruppe, name="Artikel C")
+        hausartikel(
+            self.haus, self.zucker, "", warengruppe=gruppe, name="Ware Z", quelle=QUELLE_EIGEN
         )
         tabelle = pd.DataFrame(
             [importzeile("101003", "Artikel D", "Kasten", 24.0)], columns=SPALTEN

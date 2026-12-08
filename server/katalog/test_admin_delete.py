@@ -12,7 +12,6 @@ server error. 'ErstGesperrt' reads the lock off the queries on SQLite,
 """
 
 import itertools
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
@@ -29,25 +28,29 @@ from django_project.testing import (
     LoeschenNebeneinander,
     abfragen_waehrend,
     alle_loeschen,
+    bestand,
+    einheit,
+    gebinde_anlegen,
     geschuetzt,
+    haus,
+    hausartikel,
     inventur_anlegen,
     loeschseite,
+    warengruppe,
     zuerst_gesperrt,
 )
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 from .admin import HausartikelAdmin
 from .models import (
     Artikel,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
     Gebinde,
     Hausartikel,
     Rezepturartikel,
     Ware,
-    Warengruppe,
 )
 
 #: Numbers for the articles created along the way, each one new.
@@ -103,9 +106,7 @@ class ErstGesperrt(ApiGrundlagen):
         """A new row locks its article, not its pack: so the product's articles, without the key."""
         for wie in (loeschseite, alle_loeschen):
             with self.subTest(wie.__name__):
-                flasche = Gebinde.objects.create(
-                    ware=self.ware, name="Glas", faktor_in_basiseinheit=Decimal("2")
-                )
+                flasche = gebinde_anlegen(self.ware, "Glas", 2)
                 antwort, abfragen = self.loeschen(lambda: wie(self.verwaltung, flasche))
 
                 self.assertEqual(antwort.status_code, HTTPStatus.FOUND)
@@ -115,11 +116,11 @@ class ErstGesperrt(ApiGrundlagen):
     def hausartikel(self) -> Hausartikel:
         """One more house article nobody expects, with a number of its own."""
         nummer = f"101{next(NUMMERN)}"
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name=f"Ware {nummer}", basiseinheit=self.stueck),
+        return hausartikel(
+            self.haus,
+            bestand.ware(f"Ware {nummer}", self.stueck),
+            nummer,
             warengruppe=self.gruppe,
-            artikelnummer=nummer,
             name=f"Ware {nummer}",
         )
 
@@ -201,38 +202,26 @@ class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     serialized_rollback = True
 
     def setUp(self):
-        self.haus = Haus.objects.create(name="Kino Ost")
+        self.haus = haus("Kino Ost")
         bereich = Bereich.objects.create(name="Theke", haus=self.haus)
         theke = Ort.objects.create(name="Thekenfront", bereich=bereich)
         self.lager = Ort.objects.create(name="Trockenlager", bereich=bereich)
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        self.ware = Ware.objects.create(name="Artikel C", basiseinheit=stueck)
-        kasten = Gebinde.objects.create(
-            ware=self.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        stueck = einheit()
+        gruppe = warengruppe("Warengruppe G")
+        self.ware = bestand.ware("Artikel C", stueck)
+        kasten = gebinde_anlegen(self.ware, "Kasten", 20)
         # Nobody counted on the pallet yet: the administration may delete it.
-        self.palette = Gebinde.objects.create(
-            ware=self.ware, name="Palette", faktor_in_basiseinheit=Decimal("480")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C",
+        self.palette = gebinde_anlegen(self.ware, "Palette", 480)
+        self.artikel = hausartikel(
+            self.haus, self.ware, "101001", warengruppe=gruppe, name="Artikel C"
         )
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel), gebinde=kasten
         )
         # Expected nowhere: the administration may delete it.
-        ware_n = Ware.objects.create(name="Ware N", basiseinheit=stueck)
-        self.karton = Gebinde.objects.create(
-            ware=ware_n, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
-        self.ware_n = Hausartikel.objects.create(
-            haus=self.haus, ware=ware_n, warengruppe=gruppe, artikelnummer="101002", name="Ware N"
-        )
+        ware_n = bestand.ware("Ware N", stueck)
+        self.karton = gebinde_anlegen(ware_n, "Karton", 12)
+        self.ware_n = hausartikel(self.haus, ware_n, "101002", warengruppe=gruppe, name="Ware N")
         self.inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
         self.inventur.zaehlpositionen_anlegen()
         self.konto = CustomUser.objects.create_user(

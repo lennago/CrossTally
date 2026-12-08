@@ -13,12 +13,20 @@ from decimal import Decimal
 import pandas as pd
 from django.test import TestCase
 
-from django_project.testing import SPALTEN, inventur_anlegen
+from django_project.testing import (
+    SPALTEN,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    inventur_anlegen,
+    ort,
+    ware,
+    warengruppe,
+)
 from inventur.models import Sollbestand
-from organisation.models import Bereich, Haus, Ort
 
 from .forms import ImportFormSet
-from .models import Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
+from .models import Basiseinheit, Hausartikel
 from .services import AKTUALISIEREN, WARENGRUPPE, als_daten, ausfuehren, planen
 from .services.apply import faktor_behalten
 
@@ -32,20 +40,16 @@ class Grundlage(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Nord")
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.ort = Ort.objects.create(
-            name="Lager", bereich=Bereich.objects.create(name="Lager", haus=cls.haus)
-        )
-        cls.ware = Ware.objects.create(name="Ware N", basiseinheit=einheit("KILOGRAMM"))
-        cls.kanister = Gebinde.objects.create(
-            ware=cls.ware, name="Kanister", faktor_in_basiseinheit=Decimal("10")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
+        cls.haus = haus("Kino Nord")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.ort = ort(cls.haus, "Lager", "Lager")
+        cls.ware = ware("Ware N", einheit("KILOGRAMM"))
+        cls.kanister = gebinde_anlegen(cls.ware, "Kanister", 10)
+        cls.artikel = hausartikel(
+            cls.haus,
+            cls.ware,
+            "101001",
             warengruppe=cls.gruppe,
-            artikelnummer="101001",
             name="Ware N Liter",
             basiseinheit=einheit("LITER"),
             faktor_zur_ware=Decimal("1"),
@@ -138,7 +142,7 @@ class FaktorBehalten(Grundlage):
     """The conversion itself, for the cases the plan does not reach as easily."""
 
     def test_eine_andere_ware_in_gramm_rechnet_den_eigenen_faktor_um(self):
-        in_gramm = Ware.objects.create(name="Ware N in Gramm", basiseinheit=einheit("GRAMM"))
+        in_gramm = ware("Ware N in Gramm", einheit("GRAMM"))
         self.assertEqual(
             faktor_behalten(
                 self.artikel, einheit("KILOGRAMM"), in_gramm, einheit("MILLILITER"), None

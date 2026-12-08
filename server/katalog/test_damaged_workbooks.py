@@ -14,10 +14,13 @@ import openpyxl
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import (
+    AngemeldeteSeiten,
+    haus,
+    inventur_anlegen,
+)
 from inventur.models import Sollbestand
 from katalog.models import Hausartikel
-from organisation.models import Haus
 
 MELDUNG = "keine Excel-Arbeitsmappe oder beschädigt"
 
@@ -59,7 +62,7 @@ class HalbKopierteDatei(AngemeldeteSeiten):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Nord")
+        cls.haus = haus("Kino Nord")
 
     def test_der_artikelimport_meldet_sie_am_feld(self):
         antwort = self.client.post(

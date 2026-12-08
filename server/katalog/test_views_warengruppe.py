@@ -4,14 +4,15 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from django_project.testing import KatalogBestand
-from organisation.models import Haus
+from django_project.testing import (
+    KatalogBestand,
+    bestand,
+    hausartikel,
+)
 
 from .models import (
     Artikelstatus,
-    Hausartikel,
     Rezepturkomponente,
-    Ware,
     Warenfamilie,
     Warengruppe,
 )
@@ -39,22 +40,14 @@ class WarengruppeImBestand(KatalogBestand):
 
     def pfandgruppe(self):
         """Two deposit products. Kino Süd carries them under another product group."""
-        gruppe = Warengruppe.objects.create(name="Warengruppe P")
-        kino_sued = Haus.objects.create(name="Kino Süd")
-        leergut = Warengruppe.objects.create(name="Warengruppe K")
+        gruppe = bestand.warengruppe("Warengruppe P")
+        kino_sued = bestand.haus("Kino Süd")
+        leergut = bestand.warengruppe("Warengruppe K")
         artikel = []
         for nummer, name in (("901001", "Artikel P 0,25"), ("901002", "Artikel P 0,5")):
-            ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
+            ware = bestand.ware(name, self.stueck)
             for haus, warengruppe in ((self.haus, gruppe), (kino_sued, leergut)):
-                artikel.append(
-                    Hausartikel.objects.create(
-                        haus=haus,
-                        ware=ware,
-                        warengruppe=warengruppe,
-                        artikelnummer=nummer,
-                        name=name,
-                    )
-                )
+                artikel.append(hausartikel(haus, ware, nummer, warengruppe=warengruppe, name=name))
         return gruppe, artikel
 
     def test_ganze_warengruppe_nicht_zaehlbar(self):
