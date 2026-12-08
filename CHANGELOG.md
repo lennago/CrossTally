@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1](https://github.com/lennago/CrossTally/compare/v0.2.0...v0.2.1) (2026-12-08)
+
+
+### Behoben
+
+* **deps:** bump the npm group across 1 directory with 7 updates ([#53](https://github.com/lennago/CrossTally/issues/53)) ([c94091d](https://github.com/lennago/CrossTally/commit/c94091d66bf71302033e3ab5598b583fefa0e8d2))
+* **deps:** bump the python group across 1 directory with 4 updates ([#51](https://github.com/lennago/CrossTally/issues/51)) ([b42e86b](https://github.com/lennago/CrossTally/commit/b42e86bfd43726721309f888241bf7adb77662d4))
+* Qualitätsaudit umgesetzt, gut zwanzig Korrekturen und Regeln an einer Stelle ([#52](https://github.com/lennago/CrossTally/issues/52)) ([47b8331](https://github.com/lennago/CrossTally/commit/47b8331016ff36d47de43f1a797b84b98eb674c2))
+
 ## [0.2.0](https://github.com/lennago/CrossTally/compare/v0.1.5...v0.2.0) (2026-12-06)
 
 
