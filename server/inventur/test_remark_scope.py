@@ -25,8 +25,10 @@ from django_project.testing import (
     PruefGrundlagen,
     adresse,
     fuehrungskraft,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
+    ware,
 )
 from katalog.models import Hausartikel, Ware
 
@@ -53,21 +55,17 @@ class Grundlage(PruefGrundlagen):
     """
 
     def setUp(self):
-        pfand = Ware.objects.create(name="Ware P", basiseinheit=self.stueck)
-        self.ignoriert = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=pfand,
-            warengruppe=self.gruppe,
-            artikelnummer="101005",
-            name="Ware P",
+        pfand = ware("Ware P", self.stueck)
+        self.ignoriert = hausartikel(
+            self.haus, pfand, "101005", warengruppe=self.gruppe, name="Ware P"
         )
         Zaehlposition.objects.create(inventur=self.inventur, ort=self.theke, artikel=self.ignoriert)
         pfand.ignorieren()
-        self.jahr = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=Ware.objects.create(name="Ware J", basiseinheit=self.stueck),
+        self.jahr = hausartikel(
+            self.haus,
+            ware("Ware J", self.stueck),
+            "101006",
             warengruppe=self.gruppe,
-            artikelnummer="101006",
             name="Ware J",
             inventurart=jahresinventur(),
         )
@@ -195,12 +193,8 @@ class InDerPruefliste(Grundlage):
 
     def test_ein_fremder_artikel_bleibt_wie_bisher(self):
         """Of another house: the page drops it without a word, the app hears 400 as before."""
-        fremd = Hausartikel.objects.create(
-            haus=self.fremdes_haus,
-            ware=self.ware,
-            warengruppe=self.gruppe,
-            artikelnummer="101001",
-            name="Artikel C fremd",
+        fremd = hausartikel(
+            self.fremdes_haus, self.ware, "101001", warengruppe=self.gruppe, name="Artikel C fremd"
         )
 
         antwort = self.senden({f"notiz_{fremd.pk}": "Bruch", f"notiz_vorher_{fremd.pk}": ""})

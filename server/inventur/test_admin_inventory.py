@@ -20,13 +20,15 @@ from accounts.models import CustomUser
 from django_project.form_fields import wahlmenge
 from django_project.testing import (
     abfragen_waehrend,
+    bestand,
     erste_abfrage,
     formular_der_seite,
+    haus,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
+    ort,
 )
-from katalog.models import Basiseinheit, Hausartikel, Ware, Warengruppe
-from organisation.models import Bereich, Haus, Ort
 
 from .models import (
     Inventur,
@@ -48,21 +50,11 @@ class Grundlage(TestCase):
         cls.admin = CustomUser.objects.create_superuser(
             username="ada", password="geheim", email="ada@example.org"
         )
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.anderes_haus = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
+        cls.haus = haus("Kino Ost")
+        cls.anderes_haus = haus("Kino Süd")
+        cls.ort = ort(cls.haus, "Thekenfront", "Theke")
+        ware = bestand.ware("Artikel C 0,33")
+        cls.artikel = hausartikel(cls.haus, ware, "101001", name="Artikel C 0,33 Flasche")
         cls.zoe, cls.nele, cls.kim = (
             CustomUser.objects.create_user(username=name, password="x", email=f"{name}@example.org")
             for name in ("zoe", "nele", "kim")

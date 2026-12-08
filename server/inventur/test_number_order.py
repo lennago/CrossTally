@@ -10,8 +10,12 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
-from django_project.testing import InventurSeiten
-from katalog.models import Hausartikel, Ware, Warengruppe, nummer_sortierschluessel
+from django_project.testing import (
+    InventurSeiten,
+    bestand,
+    hausartikel,
+)
+from katalog.models import Warengruppe, nummer_sortierschluessel
 
 from .evaluation import warengruppen_einer_inventur
 from .models import Inventurergebnis, Inventurstatus, Zaehlposition
@@ -27,10 +31,8 @@ class NummernWieInDerApp(InventurSeiten):
         inventur.abschliessen()
         gruppe = Warengruppe.objects.get(name="Warengruppe G")
         for nummer in NUMMERN:
-            ware = Ware.objects.create(name=f"Ware {nummer}", basiseinheit=self.stueck)
-            artikel = Hausartikel.objects.create(
-                haus=self.haus, ware=ware, warengruppe=gruppe, artikelnummer=nummer, name=ware.name
-            )
+            ware = bestand.ware(f"Ware {nummer}", self.stueck)
+            artikel = hausartikel(self.haus, ware, nummer, warengruppe=gruppe, name=ware.name)
             Inventurergebnis.objects.create(
                 inventur=inventur,
                 hausartikel=artikel,
@@ -54,10 +56,8 @@ class NummernWieInDerApp(InventurSeiten):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         gruppe = Warengruppe.objects.get(name="Warengruppe G")
         for nummer in NUMMERN:
-            ware = Ware.objects.create(name=f"Ware {nummer}", basiseinheit=self.stueck)
-            artikel = Hausartikel.objects.create(
-                haus=self.haus, ware=ware, warengruppe=gruppe, artikelnummer=nummer, name=ware.name
-            )
+            ware = bestand.ware(f"Ware {nummer}", self.stueck)
+            artikel = hausartikel(self.haus, ware, nummer, warengruppe=gruppe, name=ware.name)
             Zaehlposition.objects.create(
                 inventur=inventur,
                 ort=self.ort,

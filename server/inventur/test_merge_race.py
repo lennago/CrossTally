@@ -34,6 +34,7 @@ from django_project.testing import (
     abfragen_waehrend,
     erste_abfrage,
     fuehrungskraft,
+    haus,
     inventur_anlegen,
     monatsinventur,
 )
@@ -126,7 +127,7 @@ class ErstGesperrt(MitBestand, TestCase):
 
     def test_das_loeschen_eines_laufs_sperrt_seine_inventuren_ohne_schluessel(self):
         inventur_anlegen(self.haus, stichtag=STICHTAG)
-        inventur_anlegen(Haus.objects.create(name="Kino Nord"), stichtag=STICHTAG)
+        inventur_anlegen(haus("Kino Nord"), stichtag=STICHTAG)
         abfragen = self.loeschen(reverse("inventur_lauf_delete", args=[STICHTAG.isoformat()]))
 
         self.pruefe_erst_gesperrt(abfragen)

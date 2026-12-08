@@ -25,8 +25,11 @@ from django_project.testing import (
     MitBestand,
     Nebeneinander,
     abfragen_waehrend,
+    einheit,
     erste_abfrage,
+    gebinde_anlegen,
     gesehene_staende,
+    hausartikel,
     inventur_anlegen,
     monatsinventur,
 )
@@ -40,10 +43,8 @@ from katalog import ort_split_merge
 from katalog.models import (
     Artikel,
     Artikelstatus,
-    Basiseinheit,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Inventurart,
     Ware,
@@ -61,11 +62,11 @@ class MehrBestand(MitBestand):
         ort = Ort.objects.create(
             name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
         )
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=self.ware,
+        artikel = hausartikel(
+            haus,
+            self.ware,
+            "101001",
             warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer="101001",
             name="Artikel C",
         )
         ErwartungGebinde.objects.create(
@@ -75,12 +76,8 @@ class MehrBestand(MitBestand):
 
     def ware_n(self, ort: Ort, **felder) -> Hausartikel:
         """A second product in cartons of 12, expected at 'ort'."""
-        ware = Ware.objects.create(
-            name="Ware N", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
+        ware = Ware.objects.create(name="Ware N", basiseinheit=einheit())
+        karton = gebinde_anlegen(ware, "Karton", 12)
         artikel = Hausartikel.objects.create(
             haus=self.haus,
             ware=ware,

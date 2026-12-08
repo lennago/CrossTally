@@ -21,7 +21,10 @@ from api.serializers import InventurSerializer
 from django_project.testing import (
     STICHTAG,
     InventurSeiten,
+    bestand,
+    gebinde_anlegen,
     gesehene_staende,
+    hausartikel,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
@@ -35,11 +38,9 @@ from katalog.models import (
     Inventurart,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
     Warengruppe,
     Zaehlumfang,
 )
-from organisation.models import Bereich, Ort
 
 from .closing import (
     FELDER,
@@ -71,18 +72,16 @@ class MitArten(InventurSeiten):
         cls.monat = monatsinventur()
         cls.becherart = Inventurart.objects.create(name="Becherinventur")
         cls.gruppe = Warengruppe.objects.get(name="Warengruppe G")
-        cls.becherware = Ware.objects.create(name="Ware B", basiseinheit=cls.stueck)
-        cls.becher = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.becherware,
+        cls.becherware = bestand.ware("Ware B", cls.stueck)
+        cls.becher = hausartikel(
+            cls.haus,
+            cls.becherware,
+            "101002",
             warengruppe=cls.gruppe,
-            artikelnummer="101002",
             name="Ware B Becher",
             inventurart=cls.becherart,
         )
-        cls.karton = Gebinde.objects.create(
-            ware=cls.becherware, name="Karton", faktor_in_basiseinheit=Decimal("50")
-        )
+        cls.karton = gebinde_anlegen(cls.becherware, "Karton", 50)
         erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.becher)
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=cls.karton)
 
@@ -100,14 +99,12 @@ class MitArten(InventurSeiten):
 
     def zweites_haus_mit_artikel_c(self) -> Hausartikel:
         """Kino Süd carries Artikel C too, with a counting list: the product has two articles."""
-        ort = Ort.objects.create(
-            name="Theke", bereich=Bereich.objects.create(name="Theke", haus=self.zweites)
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.zweites,
-            ware=self.ware,
+        ort = bestand.ort(self.zweites, "Theke", "Theke")
+        artikel = hausartikel(
+            self.zweites,
+            self.ware,
+            "101001",
             warengruppe=self.gruppe,
-            artikelnummer="101001",
             name="Artikel C 0,33 Flasche",
         )
         erwartung = Erwartung.objects.create(ort=ort, artikel=artikel)
@@ -145,11 +142,11 @@ class Zeilen(MitArten):
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.becherware, menge_in_basiseinheit=Decimal("1")
         )
-        Hausartikel.objects.create(
-            haus=self.zweites,
-            ware=self.becherware,
+        hausartikel(
+            self.zweites,
+            self.becherware,
+            "101002",
             warengruppe=self.gruppe,
-            artikelnummer="101002",
             name="Ware B Becher",
             inventurart=self.monat,
         )

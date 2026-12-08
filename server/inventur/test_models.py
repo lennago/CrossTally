@@ -14,7 +14,10 @@ from django.utils import timezone
 from accounts.models import CustomUser
 from django_project.testing import (
     InventurGrundlagen,
+    bestand,
     einheit,
+    gebinde_anlegen,
+    haus,
     jahresinventur,
     monatsinventur,
 )
@@ -23,12 +26,10 @@ from katalog.models import (
     Dimension,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
 )
-from organisation.models import Bereich, Haus, Ort
 
 from .models import (
     Inventur,
@@ -85,7 +86,7 @@ class LaufUeberMehrereHaeuser(InventurGrundlagen):
 
     def test_der_gleiche_tag_bildet_den_lauf(self):
         eigene = self.inventur()
-        andere = self.inventur(haus=Haus.objects.create(name="Kino Süd"))
+        andere = self.inventur(haus=haus("Kino Süd"))
         self.assertCountEqual(eigene.lauf(), [eigene, andere])
         self.assertTrue(eigene.gehoert_zu_lauf)
 
@@ -96,7 +97,7 @@ class LaufUeberMehrereHaeuser(InventurGrundlagen):
 
     def test_andere_arten_am_selben_tag_gehoeren_dazu(self):
         eigene = self.inventur()
-        andere = self.inventur(jahr=True, haus=Haus.objects.create(name="Kino Süd"))
+        andere = self.inventur(jahr=True, haus=haus("Kino Süd"))
         self.assertCountEqual(eigene.lauf(), [eigene, andere])
 
 
@@ -120,12 +121,8 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
 
     def test_je_gebinde_eine_position(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        einzeln = Gebinde.objects.create(
-            ware=cola, name="Einzeln", faktor_in_basiseinheit=Decimal("1")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
+        einzeln = gebinde_anlegen(cola, "Einzeln")
         self.erwartung(self.theke, self.artikel(cola), kasten, einzeln)
 
         self.assertEqual(self.inv.zaehlpositionen_anlegen(), 2)
@@ -139,9 +136,7 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
 
     def test_abwiegbare_ware_bekommt_eine_zusaetzliche_position(self):
         nachos = self.ware("Artikel N", "kg", abwiegbar=True)
-        karton = Gebinde.objects.create(
-            ware=nachos, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
+        karton = gebinde_anlegen(nachos, "Karton", 5)
         self.erwartung(self.theke, self.artikel(nachos), karton, wiegen=True)
 
         self.inv.zaehlpositionen_anlegen()
@@ -153,9 +148,7 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
     def test_ohne_wiegen_am_ort_entsteht_keine_wiegezeile(self):
         """In storage stands the box. A weighing row would stay open there at every inventory."""
         nachos = self.ware("Artikel N", "kg", abwiegbar=True)
-        karton = Gebinde.objects.create(
-            ware=nachos, name="Karton", faktor_in_basiseinheit=Decimal("5")
-        )
+        karton = gebinde_anlegen(nachos, "Karton", 5)
         # Nobody has said anything about the scale: then it is not expected.
         erwartung = Erwartung.objects.create(ort=self.theke, artikel=self.artikel(nachos))
         ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=karton)
@@ -167,7 +160,7 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
     def test_rezepturartikel_bekommt_genau_eine(self):
         cola = self.ware("Artikel C 0,33")
         self.artikel(cola)
-        portion = Rezepturartikel.objects.create(name="Menü", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Menü", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=cola, menge_in_basiseinheit=Decimal("1")
         )
@@ -179,12 +172,8 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
     def test_inaktives_gebinde_bekommt_keine_die_vorgabe_bleibt(self):
         """No longer carried in it (decided 2026-10-18). Until 10/2026 it had a row."""
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        kiste = Gebinde.objects.create(
-            ware=cola, name="Kiste", faktor_in_basiseinheit=Decimal("12"), aktiv=False
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
+        kiste = gebinde_anlegen(cola, "Kiste", 12, aktiv=False)
         erwartung = self.erwartung(self.theke, self.artikel(cola), kasten, kiste)
 
         self.assertEqual(self.inv.zaehlpositionen_anlegen(), 1)
@@ -198,9 +187,7 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
 
     def test_orte_werden_getrennt_gefuehrt(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         artikel = self.artikel(cola)
         self.erwartung(self.theke, artikel, kasten)
         self.erwartung(self.lager, artikel, kasten)
@@ -216,9 +203,7 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
 
     def test_zweiter_aufruf_verdoppelt_nichts(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         self.erwartung(self.theke, self.artikel(cola), kasten)
 
         self.inv.zaehlpositionen_anlegen()
@@ -226,14 +211,9 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
         self.assertEqual(self.inv.zaehlpositionen.count(), 1)
 
     def test_fremdes_haus_bleibt_aussen_vor(self):
-        fremd = Ort.objects.create(
-            name="Theke",
-            bereich=Bereich.objects.create(name="Theke", haus=Haus.objects.create(name="Kino Süd")),
-        )
+        fremd = bestand.ort(haus("Kino Süd"), "Theke", "Theke")
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         self.erwartung(fremd, self.artikel(cola, haus=fremd.bereich.haus), kasten)
 
         self.assertEqual(self.inv.zaehlpositionen_anlegen(), 0)
@@ -241,9 +221,7 @@ class ZaehlpositionenAnlegen(InventurGrundlagen):
     def test_inaktiver_artikel_bekommt_keine_bleibt_aber_erwartet(self):
         """Seasonal goods out of season. If they are there anyway, the app counts them as new."""
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         artikel = self.artikel(cola)
         erwartung = self.erwartung(self.theke, artikel, kasten)
         artikel.deaktivieren()
@@ -262,13 +240,9 @@ class JahreswareBeiDerMonatsinventur(InventurGrundlagen):
 
     def setUp(self):
         self.wein = self.ware("Ware W")
-        self.karton = Gebinde.objects.create(
-            ware=self.wein, name="Karton", faktor_in_basiseinheit=Decimal("12")
-        )
+        self.karton = gebinde_anlegen(self.wein, "Karton", 12)
         self.cola = self.ware("Artikel C 0,33")
-        self.kasten = Gebinde.objects.create(
-            ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        self.kasten = gebinde_anlegen(self.cola, "Kasten", 20)
         for ware, gebinde, art in (
             (self.wein, self.karton, jahresinventur()),
             (self.cola, self.kasten, monatsinventur()),
@@ -325,9 +299,7 @@ class RezepturartikelNurAusJahresware(InventurGrundlagen):
     def setUp(self):
         self.jahresware = self.ware("Ware W")
         self.artikel(self.jahresware, inventurart=jahresinventur())
-        self.portion = Rezepturartikel.objects.create(
-            name="Portion W", basiseinheit=einheit("Stück(e)")
-        )
+        self.portion = Rezepturartikel.objects.create(name="Portion W", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=self.portion,
             ware=self.jahresware,
@@ -356,9 +328,7 @@ class RezepturartikelMitInaktiverZutat(InventurGrundlagen):
     def setUp(self):
         self.karton = self.ware("Posten N")
         self.artikel_karton = self.artikel(self.karton)
-        self.portion = Rezepturartikel.objects.create(
-            name="Portion N", basiseinheit=einheit("Stück(e)")
-        )
+        self.portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=self.portion, ware=self.karton, menge_in_basiseinheit=Decimal("1")
         )
@@ -405,9 +375,7 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
 
     def test_gebinde_mal_faktor(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         position = self.position(self.artikel(cola), kasten, Decimal("3"))
         self.assertEqual(position.menge_in_basiseinheit(), Decimal("60"))
         self.assertFalse(position.wird_gewogen)
@@ -457,9 +425,7 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
 
     def test_wiegung_nur_wo_gewogen_wird(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         position = self.position(self.artikel(cola), kasten)
         wiegung = Wiegung(
             zaehlposition=position,
@@ -471,16 +437,11 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
 
     def test_ohne_eingabe_keine_menge(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         self.assertIsNone(self.position(self.artikel(cola), kasten).menge_in_basiseinheit())
 
     def test_ort_muss_zum_haus_der_inventur_passen(self):
-        fremd = Ort.objects.create(
-            name="Theke",
-            bereich=Bereich.objects.create(name="Theke", haus=Haus.objects.create(name="Kino Süd")),
-        )
+        fremd = bestand.ort(haus("Kino Süd"), "Theke", "Theke")
         cola = self.ware("Artikel C 0,33")
         position = Zaehlposition(inventur=self.inv, ort=fremd, artikel=self.artikel(cola))
         with self.assertRaises(ValidationError):
@@ -489,10 +450,8 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
     def test_artikel_muss_zum_haus_der_inventur_passen(self):
         """Otherwise closing would freeze a quantity onto a foreign house article."""
         cola = self.ware("Artikel C 0,33")
-        fremd = self.artikel(cola, haus=Haus.objects.create(name="Kino Süd"))
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        fremd = self.artikel(cola, haus=haus("Kino Süd"))
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         position = Zaehlposition(
             inventur=self.inv, ort=self.theke, artikel_id=fremd.pk, gebinde=kasten
         )
@@ -504,7 +463,7 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
         """It has none. Only what a house carries is checked."""
         nachos = self.ware("Artikel N", "kg")
         self.artikel(nachos)
-        portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=portion,
             ware=nachos,
@@ -530,10 +489,8 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
 
     def test_ein_rezepturartikel_zaehlt_nicht_in_gebinden(self):
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit("Stück(e)"))
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
+        portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit())
         position = Zaehlposition(
             inventur=self.inv, ort=self.theke, artikel_id=portion.pk, gebinde=kasten
         )
@@ -547,9 +504,7 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
     def test_die_menge_muss_in_ein_ergebnis_passen(self):
         """99,999,999 crates of 20 are two billion bottles: the result keeps nine digits."""
         cola = self.ware("Artikel C 0,33")
-        kasten = Gebinde.objects.create(
-            ware=cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
+        kasten = gebinde_anlegen(cola, "Kasten", 20)
         artikel = self.artikel(cola)
         position = Zaehlposition(
             inventur=self.inv,
@@ -574,11 +529,7 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
 
     def test_gebinde_muss_zum_artikel_gehoeren(self):
         cola = self.ware("Artikel C 0,33")
-        fremdes = Gebinde.objects.create(
-            ware=self.ware("Artikel F 0,33"),
-            name="Kasten",
-            faktor_in_basiseinheit=Decimal("20"),
-        )
+        fremdes = gebinde_anlegen(self.ware("Artikel F 0,33"), "Kasten", 20)
         position = Zaehlposition(
             inventur=self.inv, ort=self.theke, artikel=self.artikel(cola), gebinde=fremdes
         )
@@ -600,11 +551,9 @@ class HausZaehltAnders(InventurGrundlagen):
     def setUp(self):
         self.inv = self.inventur()
         self.kaffee = self.ware("Ware K", "kg", abwiegbar=True)
-        self.karton = Gebinde.objects.create(
-            ware=self.kaffee, name="Karton", faktor_in_basiseinheit=Decimal("6")
-        )
+        self.karton = gebinde_anlegen(self.kaffee, "Karton", 6)
         self.bohnen = self.artikel(
-            self.kaffee, basiseinheit=einheit("Stück(e)"), faktor_zur_ware=Decimal("1")
+            self.kaffee, basiseinheit=einheit(), faktor_zur_ware=Decimal("1")
         )
 
     def position(self, **abweichend) -> Zaehlposition:
@@ -628,7 +577,7 @@ class HausZaehltAnders(InventurGrundlagen):
 
     def test_die_rezeptur_loest_in_die_einheit_des_hauses_auf(self):
         """A portion needs 0.5 kg. Four portions are 2 pieces for the house."""
-        portion = Rezepturartikel.objects.create(name="Portion K", basiseinheit=einheit("Stück(e)"))
+        portion = Rezepturartikel.objects.create(name="Portion K", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=self.kaffee, menge_in_basiseinheit=Decimal("0.5")
         )
@@ -658,12 +607,8 @@ class InventurAbschluss(InventurGrundlagen):
         # Frozen is only from the count ('Inventur.abschluss_pruefen').
         self.inv.zaehlung_starten()
         self.cola = self.ware("Artikel C 0,33")
-        self.kasten = Gebinde.objects.create(
-            ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.einzeln = Gebinde.objects.create(
-            ware=self.cola, name="Einzeln", faktor_in_basiseinheit=Decimal("1")
-        )
+        self.kasten = gebinde_anlegen(self.cola, "Kasten", 20)
+        self.einzeln = gebinde_anlegen(self.cola, "Einzeln")
         self.artikel_cola = self.artikel(self.cola)
 
     def zaehlen(self, ort, gebinde, menge):
@@ -791,9 +736,7 @@ class RezepturartikelAufloesen(InventurGrundlagen):
         self.artikel_karton = self.artikel(self.karton)
         self.artikel_nachos = self.artikel(self.nachos)
 
-        self.portion = Rezepturartikel.objects.create(
-            name="Portion N", basiseinheit=einheit("Stück(e)")
-        )
+        self.portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=einheit())
         Rezepturkomponente.objects.create(
             rezepturartikel=self.portion,
             ware=self.karton,
@@ -815,9 +758,7 @@ class RezepturartikelAufloesen(InventurGrundlagen):
         )
 
     def test_gezaehlte_ware_und_portionen_addieren_sich(self):
-        karton_gebinde = Gebinde.objects.create(
-            ware=self.karton, name="Stück(e)", faktor_in_basiseinheit=Decimal("1")
-        )
+        karton_gebinde = gebinde_anlegen(self.karton, "Stück(e)")
         Zaehlposition.objects.create(
             inventur=self.inv,
             ort=self.lager,
@@ -837,7 +778,7 @@ class RezepturartikelAufloesen(InventurGrundlagen):
         sirup_b.umrechnungen_setzen({Dimension.MASSE: Decimal("1000")})
         a_a, a_b = self.artikel(sirup_a), self.artikel(sirup_b)
         mix = Rezepturartikel.objects.create(
-            name="Sirupmischung", basiseinheit=einheit("g"), anteilig=True
+            name="Sirupmischung", basiseinheit=einheit("GRAMM"), anteilig=True
         )
         for ware, anteil in ((sirup_a, "60"), (sirup_b, "40")):
             Rezepturkomponente.objects.create(
@@ -856,7 +797,7 @@ class RezepturartikelAufloesen(InventurGrundlagen):
 
     def test_gewogener_rezepturartikel_verteilt_das_nettogewicht(self):
         """A mix of two products, weighed once."""
-        gramm = einheit("g")
+        gramm = einheit("GRAMM")
         erdnuesse, cashews = self.ware("Ware E", "g"), self.ware("Posten C", "g")
         a_erd, a_cash = self.artikel(erdnuesse), self.artikel(cashews)
         mix = Rezepturartikel.objects.create(name="Mischung N", basiseinheit=gramm)
@@ -877,7 +818,7 @@ class RezepturartikelAufloesen(InventurGrundlagen):
 
     def test_zwei_eimer_nussmix_zaehlen_zweimal_tara_ab(self):
         """The same case as with raw goods: the tare belongs to the weighing."""
-        gramm = einheit("g")
+        gramm = einheit("GRAMM")
         erdnuesse, cashews = self.ware("Ware E", "g"), self.ware("Posten C", "g")
         a_erd, a_cash = self.artikel(erdnuesse), self.artikel(cashews)
         mix = Rezepturartikel.objects.create(name="Mischung N", basiseinheit=gramm)
@@ -925,12 +866,8 @@ class WareWechselt(InventurGrundlagen):
     def setUp(self):
         self.cola = self.ware("Artikel C 0,33")
         self.zero = self.ware("Artikel C Zero")
-        self.kasten = Gebinde.objects.create(
-            ware=self.cola, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.kiste = Gebinde.objects.create(
-            ware=self.zero, name="Kiste", faktor_in_basiseinheit=Decimal("24")
-        )
+        self.kasten = gebinde_anlegen(self.cola, "Kasten", 20)
+        self.kiste = gebinde_anlegen(self.zero, "Kiste", 24)
         self.artikel_cola = self.artikel(self.cola)
         erwartung = Erwartung.objects.create(ort=self.theke, artikel=self.artikel_cola)
         self.vorgabe = ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=self.kasten)
@@ -991,7 +928,7 @@ class SollbestandTests(InventurGrundlagen):
             )
 
     def test_artikel_muss_zum_haus_gehoeren(self):
-        fremd = self.artikel(self.ware("Artikel F 0,33"), haus=Haus.objects.create(name="Kino Süd"))
+        fremd = self.artikel(self.ware("Artikel F 0,33"), haus=haus("Kino Süd"))
         satz = Sollbestand(inventur=self.inv, hausartikel=fremd, menge_basiseinheit=Decimal("5"))
         with self.assertRaises(ValidationError):
             satz.full_clean()
@@ -1009,7 +946,7 @@ class NotizTests(InventurGrundlagen):
         Through the check page only the own house comes in anyway. But the rule
         also has to hold where someone creates past it.
         """
-        fremd = self.artikel(self.ware("Artikel F 0,33"), haus=Haus.objects.create(name="Kino Süd"))
+        fremd = self.artikel(self.ware("Artikel F 0,33"), haus=haus("Kino Süd"))
         notiz = Inventurnotiz(inventur=self.inv, hausartikel=fremd, text="geht nicht")
         with self.assertRaises(ValidationError) as fehler:
             notiz.full_clean()

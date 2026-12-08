@@ -16,19 +16,17 @@ from django.urls import reverse
 from accounts.models import CustomUser
 from django_project.testing import (
     abfragen_waehrend,
+    bestand,
     erste_abfrage,
     formular_der_seite,
+    gebinde_anlegen,
+    hausartikel,
     inventur_anlegen,
 )
 from katalog.models import (
     Artikel,
-    Basiseinheit,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Ort
 
 from .models import Inventur, Inventurergebnis, Wiegung, Zaehlposition
 
@@ -43,23 +41,11 @@ class InventurLoeschen(TestCase):
         cls.admin = CustomUser.objects.create_superuser(
             username="ada", password="geheim", email="ada@example.org"
         )
-        haus = Haus.objects.create(name="Kino Ost")
-        ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        gebinde = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
+        haus = bestand.haus("Kino Ost")
+        ort = bestand.ort(haus, "Thekenfront", "Theke")
+        ware = bestand.ware("Artikel C 0,33")
+        gebinde = gebinde_anlegen(ware, "Kasten", 20)
+        artikel = hausartikel(haus, ware, "101001", name="Artikel C 0,33 Flasche")
         cls.inventur = inventur_anlegen(haus, stichtag=STICHTAG)
         cls.inventur.zaehlpositionen.create(
             ort=ort, artikel=artikel, gebinde=gebinde, eingabemenge=Decimal("2")
@@ -135,26 +121,12 @@ class ZaehlpositionInDerVerwaltung(TestCase):
         cls.admin = CustomUser.objects.create_superuser(
             username="ada", password="geheim", email="ada@example.org"
         )
-        haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=haus)
-        )
-        ware = Ware.objects.create(
-            name="Artikel C 0,33", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        cls.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.sixpack = Gebinde.objects.create(
-            ware=ware, name="Sixpack", faktor_in_basiseinheit=Decimal("6")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
+        haus = bestand.haus("Kino Ost")
+        cls.ort = bestand.ort(haus, "Thekenfront", "Theke")
+        ware = bestand.ware("Artikel C 0,33")
+        cls.kasten = gebinde_anlegen(ware, "Kasten", 20)
+        cls.sixpack = gebinde_anlegen(ware, "Sixpack", 6)
+        cls.artikel = hausartikel(haus, ware, "101001", name="Artikel C 0,33 Flasche")
         cls.inventur = inventur_anlegen(haus, stichtag=STICHTAG)
         cls.kastenzeile = cls.inventur.zaehlpositionen.create(
             ort=cls.ort, artikel=cls.artikel, gebinde=cls.kasten, eingabemenge=Decimal("2")
@@ -211,16 +183,12 @@ class ZaehlpositionInDerVerwaltung(TestCase):
 
     def test_eine_gewogene_zeile_nimmt_keine_zahl(self):
         """The scale fills it, as in the app ('Zaehlposition.clean')."""
-        ware = Ware.objects.create(
-            name="Artikel N",
-            basiseinheit=Basiseinheit.objects.get(name="Stück(e)"),
-            abwiegbar=True,
-        )
-        artikel = Hausartikel.objects.create(
-            haus=self.artikel.haus,
-            ware=ware,
+        ware = bestand.ware("Artikel N", abwiegbar=True)
+        artikel = hausartikel(
+            self.artikel.haus,
+            ware,
+            "101002",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="101002",
             name="Artikel N",
         )
         waage = self.inventur.zaehlpositionen.create(ort=self.ort, artikel=artikel)

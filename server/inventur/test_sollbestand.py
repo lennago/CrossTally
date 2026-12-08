@@ -21,20 +21,19 @@ from django.urls import reverse
 
 from django_project.testing import (
     Sollgrundlagen,
+    bestand,
     datei,
+    einheit,
+    gebinde_anlegen,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
 )
 from katalog.models import (
     Artikelstatus,
-    Basiseinheit,
-    Einheitenkennung,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
     Hausartikel,
-    Ware,
     Warengruppe,
 )
 
@@ -214,9 +213,9 @@ class Dubletten(Sollgrundlagen):
         self.assertEqual(Sollbestand.objects.get().name_in_datei, "Artikel C")
 
     def test_in_der_einheit_des_bleibenden(self):
-        gramm = Basiseinheit.objects.get(kennung=Einheitenkennung.GRAMM)
-        kilo = Basiseinheit.objects.get(kennung=Einheitenkennung.KILOGRAMM)
-        ware = Ware.objects.create(name="Ware N", basiseinheit=gramm)
+        gramm = einheit("GRAMM")
+        kilo = einheit("KILOGRAMM")
+        ware = bestand.ware("Ware N", gramm)
         lose = self.zweiter_artikel("Ware N lose", "101005")
         Hausartikel.objects.filter(pk=lose.pk).update(ware=ware, basiseinheit=gramm)
         lose.refresh_from_db()
@@ -246,9 +245,9 @@ class Dubletten(Sollgrundlagen):
 
     def lose_mit_dublette_in_kilo(self) -> Hausartikel:
         """Ware N carried in g, its discontinued duplicate in kg counts as it."""
-        gramm = Basiseinheit.objects.get(kennung=Einheitenkennung.GRAMM)
-        kilo = Basiseinheit.objects.get(kennung=Einheitenkennung.KILOGRAMM)
-        ware = Ware.objects.create(name="Ware N", basiseinheit=gramm)
+        gramm = einheit("GRAMM")
+        kilo = einheit("KILOGRAMM")
+        ware = bestand.ware("Ware N", gramm)
         lose = self.zweiter_artikel("Ware N lose", "101005")
         Hausartikel.objects.filter(pk=lose.pk).update(ware=ware, basiseinheit=gramm)
         lose.refresh_from_db()
@@ -391,9 +390,9 @@ class Dazurechnen(Sollgrundlagen):
         )
 
     def test_in_der_einheit_des_aktiven(self):
-        gramm = Basiseinheit.objects.get(kennung=Einheitenkennung.GRAMM)
-        kilo = Basiseinheit.objects.get(kennung=Einheitenkennung.KILOGRAMM)
-        ware = Ware.objects.create(name="Ware N", basiseinheit=gramm)
+        gramm = einheit("GRAMM")
+        kilo = einheit("KILOGRAMM")
+        ware = bestand.ware("Ware N", gramm)
         lose = self.zweiter_artikel("Ware N lose", "101005")
         Hausartikel.objects.filter(pk=lose.pk).update(ware=ware, basiseinheit=gramm)
         lose.refresh_from_db()
@@ -405,9 +404,9 @@ class Dazurechnen(Sollgrundlagen):
         self.assertEqual(Sollbestand.objects.get(hausartikel=lose).menge_basiseinheit, 3000)
 
     def test_eine_summe_ueber_der_spalte_bleibt_offen(self):
-        gramm = Basiseinheit.objects.get(kennung=Einheitenkennung.GRAMM)
-        kilo = Basiseinheit.objects.get(kennung=Einheitenkennung.KILOGRAMM)
-        ware = Ware.objects.create(name="Ware N", basiseinheit=gramm)
+        gramm = einheit("GRAMM")
+        kilo = einheit("KILOGRAMM")
+        ware = bestand.ware("Ware N", gramm)
         lose = self.zweiter_artikel("Ware N lose", "101005")
         Hausartikel.objects.filter(pk=lose.pk).update(ware=ware, basiseinheit=gramm)
         lose.refresh_from_db()
@@ -678,9 +677,7 @@ class Antworten(Sollgrundlagen):
     def test_eine_in_der_app_entfernte_zeile_bleibt_entfernt(self):
         """Only the rows of the article that comes back, not another one a counter removed."""
         anderer = self.zweiter_artikel()
-        karton = Gebinde.objects.create(
-            ware=anderer.ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
+        karton = gebinde_anlegen(anderer.ware, "Karton", 10)
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=self.ort, artikel=anderer), gebinde=karton
         )
@@ -699,9 +696,7 @@ class Antworten(Sollgrundlagen):
     def test_aktivieren_zaehlt_nur_neue_zeilen(self):
         """The message names what arose, not every row of the inventory."""
         anderer = self.zweiter_artikel()
-        karton = Gebinde.objects.create(
-            ware=anderer.ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
+        karton = gebinde_anlegen(anderer.ware, "Karton", 10)
         ErwartungGebinde.objects.create(
             erwartung=Erwartung.objects.create(ort=self.ort, artikel=anderer), gebinde=karton
         )

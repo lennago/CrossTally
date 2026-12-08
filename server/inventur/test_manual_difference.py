@@ -13,15 +13,18 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
-from django_project.testing import DifferenzVonHand, gesehen
+from django_project.testing import (
+    DifferenzVonHand,
+    einheit,
+    gesehen,
+    haus,
+    hausartikel,
+    ware,
+)
 from katalog.models import (
-    Basiseinheit,
-    Hausartikel,
-    Ware,
     Warenfamilie,
     Warengruppe,
 )
-from organisation.models import Haus
 
 from .evaluation import familien_eines_laufs
 from .models import Inventur, Inventurstatus, Sollbestand, Sollgrund, Sollzeile
@@ -218,17 +221,15 @@ class DieEingetrageneDifferenz(DifferenzVonHand):
         Until 10/2026 the check list and the run summed the typed values:
         -1.2 pieces made "-1 Stk." at the family, and after closing it was 0.
         """
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
+        stueck = einheit()
         familie = Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=stueck)
         inventur = self.inventur()
         for nummer in ("101101", "101102", "101103"):
-            artikel = Hausartikel.objects.create(
-                haus=self.haus,
-                ware=Ware.objects.create(
-                    name=f"Ware {nummer}", basiseinheit=stueck, warenfamilie=familie
-                ),
+            artikel = hausartikel(
+                self.haus,
+                ware(f"Ware {nummer}", stueck, warenfamilie=familie),
+                nummer,
                 warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-                artikelnummer=nummer,
                 name=f"Ware {nummer}",
             )
             vermerk_aendern(inventur, artikel.pk, differenz=Decimal("-0.4"))
@@ -308,11 +309,11 @@ class VermerkAendern(DifferenzVonHand):
 
     def test_ein_fremder_artikel_wird_abgewiesen(self):
         inventur = self.inventur()
-        fremd = Hausartikel.objects.create(
-            haus=Haus.objects.create(name="Kino Süd"),
-            ware=self.artikel.ware,
+        fremd = hausartikel(
+            haus("Kino Süd"),
+            self.artikel.ware,
+            "301001",
             warengruppe=self.artikel.warengruppe,
-            artikelnummer="301001",
             name="Artikel C Kino Süd",
         )
         with self.assertRaises(ValidationError):

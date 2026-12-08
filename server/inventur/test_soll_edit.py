@@ -13,8 +13,14 @@ from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from django_project.testing import InventurSeiten, datei, jahresinventur, skript
-from katalog.models import Artikelstatus, Hausartikel, Ware, Warengruppe
+from django_project.testing import (
+    InventurSeiten,
+    bestand,
+    datei,
+    jahresinventur,
+    skript,
+)
+from katalog.models import Artikelstatus, Hausartikel, Warengruppe
 
 from .closing import klaeren
 from .forms import SollPflegeForm
@@ -34,7 +40,7 @@ class Sollpflege(InventurSeiten):
         self.adresse = reverse("inventur_soll_pflegen", args=[self.inv.pk])
 
     def artikel_anlegen(self, name, nummer, haus=None, **abweichend) -> Hausartikel:
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
+        ware = bestand.ware(name, self.stueck)
         return Hausartikel.objects.create(
             haus=haus or self.haus,
             ware=ware,

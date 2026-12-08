@@ -31,6 +31,7 @@ from django_project.testing import (
     abfragen_waehrend,
     datei,
     erste_abfrage,
+    hausartikel,
     inventur_anlegen,
     meldungen,
 )
@@ -304,11 +305,11 @@ class KlaerungNebeneinander(Nebeneinander):
 
     def setUp(self):
         super().setUp()
-        Hausartikel.objects.create(
-            haus=self.haus,
-            ware=self.ware,
+        hausartikel(
+            self.haus,
+            self.ware,
+            "101009",
             warengruppe=Warengruppe.objects.get(),
-            artikelnummer="101009",
             name="Artikel C Dose",
             status=Artikelstatus.EINGESTELLT,
         )
