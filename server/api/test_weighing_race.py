@@ -10,7 +10,7 @@ once more under the row's lock whether the row still weighs and offers its
 container. A merge of the product locks the row first. Until 10/2026 the
 bowl checked before the merge landed after it, on a row that no longer
 weighed. Forced here with two connections. What another device does in
-between is done by hand in 'tests.BerichtigteWiegungUnterDerSperre' and
+between is done by hand in 'test_counting.BerichtigteWiegungUnterDerSperre' and
 'test_row_lock_checks', on SQLite as well.
 """
 

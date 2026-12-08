@@ -482,7 +482,7 @@ class SperreOhneAeusserenJoin(PruefGrundlagen):
     """The write locks the remark's row. PostgreSQL refuses that on an outer join.
 
     The same trap as with the weighings on 2026-10-12: SQLite locks nothing,
-    so the lock query itself is looked at here ('api/tests.py').
+    so the lock query itself is looked at here ('api/test_counting.py').
     """
 
     def test_notiz_und_differenz_sperren_ohne_aeusseren_join(self):

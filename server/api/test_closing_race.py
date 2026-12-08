@@ -149,7 +149,7 @@ class DerAbschlussSperrtSeineZeilen(ApiGrundlagen):
     """Before it compares or reads anything, the closing locks every row of the inventory.
 
     SQLite locks nothing, so the queries themselves are looked at, as in
-    'tests.SperreOhneAeusserenJoin': the first query on the count positions
+    'test_counting.SperreOhneAeusserenJoin': the first query on the count positions
     is the one that locks them, and no locking query joins the nullable pack
     ('Zaehlposition.Meta.ordering'), which PostgreSQL refuses. The inventory
     is locked without its key: a merge that holds rows checks their keys
