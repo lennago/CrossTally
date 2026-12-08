@@ -68,7 +68,7 @@ test("an expired sign-in keeps the waiting number and sends it after signing in"
             timeout: 25_000,
         });
         // The storage stays, and the form says what still lies here.
-        await expect(page.locator(".hint")).toContainText("1 Eingabe wartet noch");
+        await expect(page.locator(".hint")).toHaveText(text("login.expired", { n: 1 }));
     });
 
     await test.step("signing in anew sends it", async () => {
