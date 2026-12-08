@@ -60,6 +60,7 @@ from .base import (
     freier_gebindename,
     menge_text,
 )
+from .checks import nicht_zaehlbar_verwehrt
 from .planning import saetze_je_nummer
 
 
@@ -543,11 +544,10 @@ def _ignorierte_ware(
 ) -> Ware | None:
     """The product in "Not countable" an ignored row hangs on.
 
-    The chosen or the one of the same name, otherwise a new one. A product a
-    house really carries is not ignored along with it: that would concern
-    every house, and the form already rejects the case. Here it remains a
-    message. What 'pruefe_familienwechsel' otherwise forbids (a product in a
-    recipe) applies here too: the import is no way around the rule.
+    The chosen or the one of the same name, otherwise a new one. Whether it
+    may go to "Not countable" is the form's rule ('checks.nicht_zaehlbar_verwehrt'),
+    asked once more under the lock and for the paths past the form. Here it
+    remains a message.
     """
     ware = zeile.get("ware") or (Ware.objects.filter(name=warename(zeile)).first())
     if ware is None:
@@ -561,22 +561,10 @@ def _ignorierte_ware(
         return ware
     if ware.warenfamilie_id == nicht_zaehlbar.pk:
         return ware
-    if ware.hausartikel.exclude(status=Artikelstatus.IGNORIERT).exists():
+    if meldungen := nicht_zaehlbar_verwehrt(ware, nicht_zaehlbar):
         bericht.fehler.append(
-            _(
-                "%(nummer)s: „%(name)s“ wird als Ware geführt. Die Zeile wurde nicht auf "
-                "nicht zählbar gesetzt. Dafür braucht sie eine eigene Bezeichnung."
-            )
-            % {"nummer": zeile["artikelnummer"], "name": ware.name}
-        )
-        return None
-    try:
-        ware.pruefe_familienwechsel(nicht_zaehlbar)
-    except ValidationError as fehler:
-        grund = " ".join(fehler.messages)
-        bericht.fehler.append(
-            _("%(nummer)s: „%(name)s“ %(grund)s")
-            % {"nummer": zeile["artikelnummer"], "name": ware.name, "grund": grund}
+            _("%(nummer)s: %(meldung)s")
+            % {"nummer": zeile["artikelnummer"], "meldung": " ".join(meldungen)}
         )
         return None
     nicht_zaehlbar.aufnehmen(ware)

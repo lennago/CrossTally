@@ -262,8 +262,8 @@ class AmFormularVorbei(Grundlage):
         self.assertEqual(
             bericht.fehler,
             [
-                "101001: „Cola“ wird als Ware geführt. Die Zeile wurde nicht auf nicht zählbar "
-                "gesetzt. Dafür braucht sie eine eigene Bezeichnung."
+                "101001: „Cola“ wird als Ware geführt. Nicht zählbar wäre sie dann in jedem "
+                "Haus. Für diese Zeile deshalb eine neue Ware benennen."
             ],
         )
         self.assertFalse(Hausartikel.objects.filter(artikelnummer="101001").exists())

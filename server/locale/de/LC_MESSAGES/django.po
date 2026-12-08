@@ -3070,13 +3070,6 @@ msgstr ""
 "„%(name)s“ gehört zu „Nicht zählbar“. Entweder „Nicht zählbar“ wählen "
 "oder eine andere Ware wählen."
 
-msgid ""
-"„%(name)s“ wird als Ware geführt. Nicht zählbar ist die Ware in jedem "
-"Haus. Hier deshalb eine neue Ware benennen."
-msgstr ""
-"„%(name)s“ wird als Ware geführt. Nicht zählbar ist die Ware in jedem "
-"Haus. Hier deshalb eine neue Ware benennen."
-
 msgid "Ihre Artikel kommen nach"
 msgstr "Ihre Artikel kommen nach"
 
@@ -4069,16 +4062,6 @@ msgstr ""
 "Übernommen wurde nichts. Seit dem Einlesen hat sich der Bestand von "
 "%(haus)s geändert."
 
-msgid ""
-"%(nummer)s: „%(name)s“ wird als Ware geführt. Die Zeile wurde nicht auf "
-"nicht zählbar gesetzt. Dafür braucht sie eine eigene Bezeichnung."
-msgstr ""
-"%(nummer)s: „%(name)s“ wird als Ware geführt. Die Zeile wurde nicht auf "
-"nicht zählbar gesetzt. Dafür braucht sie eine eigene Bezeichnung."
-
-msgid "%(nummer)s: „%(name)s“ %(grund)s"
-msgstr "%(nummer)s: „%(name)s“ %(grund)s"
-
 msgid "%(nummer)s: unbekannte Einheit „%(einheit)s“, übersprungen."
 msgstr "%(nummer)s: unbekannte Einheit „%(einheit)s“, übersprungen."
 
@@ -4146,6 +4129,16 @@ msgstr "„%(name)s“ ist als Name zu lang. Erlaubt sind %(laenge)s Zeichen."
 
 msgid "„%(name)s“ steht mehrfach in der Liste."
 msgstr "„%(name)s“ steht mehrfach in der Liste."
+
+msgid ""
+"„%(name)s“ wird als Ware geführt. Nicht zählbar wäre sie dann in jedem "
+"Haus. Für diese Zeile deshalb eine neue Ware benennen."
+msgstr ""
+"„%(name)s“ wird als Ware geführt. Nicht zählbar wäre sie dann in jedem "
+"Haus. Für diese Zeile deshalb eine neue Ware benennen."
+
+msgid "„%(name)s“ %(grund)s"
+msgstr "„%(name)s“ %(grund)s"
 
 msgid ""
 "Mengen der Ware in %(einheit)s lassen sich erst mit der Umrechnung "

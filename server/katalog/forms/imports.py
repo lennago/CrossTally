@@ -29,16 +29,15 @@ from ..models import (
     GEFUEHRT,
     OHNE_WARENGRUPPE,
     OHNE_WARENGRUPPE_ANZEIGE,
-    Artikelstatus,
     Hausartikel,
     Inventurart,
     Ware,
-    Warenfamilie,
     braucht_faktor,
     einheit_gebunden,
     einheit_kurz,
     faktor_fehlt,
 )
+from ..services import checks
 
 
 class DateiImportForm(forms.Form):
@@ -955,8 +954,9 @@ class BaseImportFormSet(forms.BaseFormSet):
     def _nicht_zaehlbar_pruefen(form) -> None:
         """Ignored is the product, and thus in every house.
 
-        A product from "Not countable" therefore cannot be created active, and a
-        product a house really carries cannot be ignored.
+        A product from "Not countable" therefore cannot be created active. Whether
+        an ignored row may take its product there, adopting asks once more
+        ('services.checks').
         """
         daten = form.cleaned_data
         vorgehen = daten["vorgehen"]
@@ -978,22 +978,8 @@ class BaseImportFormSet(forms.BaseFormSet):
                 )
                 % {"name": gewaehlt.name},
             )
-        elif ignorieren and not gewaehlt.ist_nicht_zaehlbar:
-            if gewaehlt.hausartikel.exclude(status=Artikelstatus.IGNORIERT).exists():
-                form.add_error(
-                    "ware",
-                    _(
-                        "„%(name)s“ wird als Ware geführt. Nicht zählbar ist die Ware in "
-                        "jedem Haus. Hier deshalb eine neue Ware benennen."
-                    )
-                    % {"name": gewaehlt.name},
-                )
-                return
-            # The same rule as on the product's button: in a recipe it does not work.
-            try:
-                gewaehlt.pruefe_familienwechsel(Warenfamilie.nicht_zaehlbar())
-            except ValidationError as fehler:
-                form.add_error("ware", [f"„{gewaehlt.name}“ {t}" for t in fehler.messages])
+        elif ignorieren and (meldungen := checks.nicht_zaehlbar_verwehrt(gewaehlt)):
+            form.add_error("ware", meldungen)
 
     def _belegte_waren(self) -> dict[int, Hausartikel]:
         """Per product the row that occupies it in the house, without those vacating their slot."""
