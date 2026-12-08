@@ -42,7 +42,6 @@ from ..models import (
 from .base import (
     AKTIV,
     AKTUALISIEREN,
-    EINGESTELLT,
     EINHEIT,
     EINSTELLEN,
     ERSETZEN,
@@ -60,7 +59,7 @@ from .base import (
     freier_gebindename,
     menge_text,
 )
-from .checks import nicht_zaehlbar_verwehrt
+from .checks import nicht_zaehlbar_verwehrt, noch_wie_geplant, passt_nicht_mehr
 from .planning import saetze_je_nummer
 
 
@@ -388,26 +387,22 @@ def _artikel_zuerst(zeilen: list[dict], haus: Haus) -> None:
 def _bestand_unter_der_sperre(zeilen: list[dict], haus: Haus) -> list[str]:
     """Why the plan no longer fits the stock, read once its articles are locked ('_artikel_zuerst').
 
-    The form measured it before any lock ('BaseImportFormSet._bestand_pruefen').
+    The form measured it before any lock ('checks.wie_eingeordnet').
     Between that and the locks someone may have deleted, discontinued or
     brought back a row the plan changes, given a new row's number to another
     carried one, or deleted a product a row chose. Until 10/2026 adopting
     wrote the plan regardless: a discontinued row was renamed as if it were
     carried, and a deleted row, a taken number or a deleted product ended in
-    a server error. Asked for the rows that write ('_wie_geplant'). Back
+    a server error. Asked for the rows that write ('checks.noch_wie_geplant'). Back
     come the messages, the first one saying that nothing was adopted. Empty
     while the plan fits.
     """
     schreibend = [zeile for zeile in zeilen if zeile.get("vorgehen") not in (None, "", UEBERGEHEN)]
     saetze = saetze_je_nummer(haus, {zeile["artikelnummer"] for zeile in schreibend})
     meldungen = [
-        _(
-            "Diese Zeile passt nicht mehr zu dem, was %(haus)s unter %(nummer)s hat. Bitte die "
-            "Datei neu einlesen."
-        )
-        % {"haus": haus, "nummer": zeile["artikelnummer"]}
+        passt_nicht_mehr(haus, zeile["artikelnummer"])
         for zeile in schreibend
-        if not _wie_geplant(zeile, saetze.get(zeile["artikelnummer"], []))
+        if not noch_wie_geplant(zeile, saetze.get(zeile["artikelnummer"], []))
     ]
     gewaehlt = {zeile["ware"].pk for zeile in schreibend if zeile.get("ware") is not None}
     noch_da = set(Ware.objects.filter(pk__in=gewaehlt).values_list("pk", flat=True))
@@ -427,21 +422,6 @@ def _bestand_unter_der_sperre(zeilen: list[dict], haus: Haus) -> list[str]:
         % {"haus": haus},
         *meldungen,
     ]
-
-
-def _wie_geplant(zeile: dict, saetze: list[Hausartikel]) -> bool:
-    """Whether what the house has under the row's number is still what the plan found there.
-
-    The row a plan row concerns still stands under its number, carried or
-    discontinued as the plan found it. A new row finds no carried one there
-    under another designation: the house carries a number once. A twin by
-    designation is left to the steps, which report it row by row as for
-    every path past the form ('_zwilling_melden').
-    """
-    if (pk := zeile.get("vorhanden_pk")) is None:
-        return not any(satz.status in GEFUEHRT and satz.name != zeile["name"] for satz in saetze)
-    satz = next((satz for satz in saetze if satz.pk == pk), None)
-    return satz is not None and (satz.status in GEFUEHRT) == (zeile.get("art") != EINGESTELLT)
 
 
 def _platz_machen(
