@@ -7,20 +7,23 @@ from rest_framework.test import APITestCase
 
 from accounts.models import CustomUser
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
 
-from .bestand import STICHTAG, inventur_anlegen
+from .bestand import (
+    einheit,
+    gebinde_anlegen,
+    haus,
+    hausartikel,
+    laufende_inventur,
+    ort,
+    ware,
+    warengruppe,
+)
 from .pages import fuehrungskraft
 
 
@@ -33,43 +36,21 @@ class ApiGrundlagen(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.fremdes_haus = Haus.objects.create(name="Kino Süd")
-        cls.theke = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.lager = Ort.objects.create(
-            name="Trockenlager", bereich=Bereich.objects.create(name="Lager", haus=cls.haus)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.gramm = Basiseinheit.objects.get(name="g")
+        cls.haus = haus("Kino Ost")
+        cls.fremdes_haus = haus("Kino Süd")
+        cls.theke = ort(cls.haus, "Thekenfront", "Theke")
+        cls.lager = ort(cls.haus, "Trockenlager", "Lager")
+        cls.gruppe = warengruppe()
+        cls.stueck = einheit()
+        cls.gramm = einheit("GRAMM")
 
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.einzeln = Gebinde.objects.create(
-            ware=cls.ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-        )
-        cls.cola = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
+        cls.ware = ware("Artikel C 0,33")
+        cls.kasten = gebinde_anlegen(cls.ware, "Kasten", 20)
+        cls.einzeln = gebinde_anlegen(cls.ware, "Flasche", 1)
+        cls.cola = hausartikel(cls.haus, cls.ware, "101001", name="Artikel C 0,33 Flasche")
 
-        cls.nachos_ware = Ware.objects.create(
-            name="Artikel N", basiseinheit=cls.gramm, abwiegbar=True
-        )
-        cls.nachos = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.nachos_ware,
-            warengruppe=cls.gruppe,
-            artikelnummer="101002",
-            name="Artikel N lose",
-        )
+        cls.nachos_ware = ware("Artikel N", "GRAMM", abwiegbar=True)
+        cls.nachos = hausartikel(cls.haus, cls.nachos_ware, "101002", name="Artikel N lose")
         cls.schale = Behaelter.objects.create(name="Schale", tara=Decimal("250"))
         cls.nachos_ware.behaelter.add(cls.schale)
 
@@ -101,10 +82,7 @@ class ApiGrundlagen(APITestCase):
 
         # The running inventory, with its rows. A test that changes it works
         # on a copy per test and in a transaction that is rolled back.
-        cls.inventur = inventur_anlegen(cls.haus, stichtag=STICHTAG)
-        cls.inventur.zaehlpositionen_anlegen()
-        cls.inventur.zaehlende.add(cls.zaehler)
-        cls.inventur.zaehlung_starten()
+        cls.inventur = laufende_inventur(cls.haus, zaehlende=[cls.zaehler])
 
     def anmelden(self, benutzer=None) -> str:
         """Fetches an access token like the PWA and attaches it to the client."""
