@@ -24,9 +24,14 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    LoeschenNebeneinander,
+    abfragen_waehrend,
+    adresse,
+    inventur_anlegen,
+)
 from inventur.models import Zaehlposition
 from organisation.models import Bereich, Haus, Ort
 
@@ -40,7 +45,6 @@ from .models import (
     Ware,
     Warengruppe,
 )
-from .test_admin_delete import Nebeneinander
 
 
 class DieAppErfaehrtEs(ApiGrundlagen):
@@ -187,7 +191,7 @@ HIER = sys.modules[__name__]
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     """A new row of the app while its product or its location gets a new name, both orders.
 
     The rename runs as a page saves the model, in one transaction. Runs in

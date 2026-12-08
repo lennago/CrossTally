@@ -21,11 +21,8 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from accounts import passkey as website_passkey
 from accounts.passkey import user_handle
-from accounts.test_sign_out_race import MitEchtemSchluessel, Nebeneinander
 from api import passkey as api_passkey
-from django_project.testing import Wettlauf
-
-from .tests import adresse
+from django_project.testing import KontenNebeneinander, MitEchtemSchluessel, Wettlauf, adresse
 
 
 def anmelden(koerper: dict):
@@ -35,7 +32,7 @@ def anmelden(koerper: dict):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class ZweiAntwortenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
+class ZweiAntwortenGleichzeitig(MitEchtemSchluessel, KontenNebeneinander):
     """The phone answers, and a copy of its request arrives beside it."""
 
     def setUp(self):

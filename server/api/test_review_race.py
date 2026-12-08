@@ -14,12 +14,9 @@ from unittest import skipUnless
 
 from django.db import connection
 
+from django_project.testing import MitZaehlung, Nebeneinander, adresse
 from inventur.models import Inventur, Inventurnotiz, Inventurstatus
 from inventur.services import notes
-from inventur.test_merge_race import Nebeneinander
-from katalog.test_ignore_race import MitZaehlung
-
-from .tests import adresse
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")

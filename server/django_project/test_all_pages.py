@@ -32,7 +32,7 @@ from django.utils.http import urlsafe_base64_encode
 from accounts.email_change import token as email_token
 from accounts.models import CustomUser, Passkey
 from django_project.middleware import freie_praefixe
-from django_project.testing import inventur_anlegen, monatsinventur
+from django_project.testing import eigene_vorlagen, inventur_anlegen, monatsinventur
 from inventur.models import Wiegung
 from katalog.models import (
     Basiseinheit,
@@ -50,7 +50,6 @@ from katalog.models import (
 )
 from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
 
-from .test_csp import eigene_vorlagen
 from .testing import AngemeldeteSeiten, stylesheet
 
 #: Reference point from the measurement of 2026-09-18: the pages average

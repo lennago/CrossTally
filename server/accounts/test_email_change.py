@@ -9,30 +9,30 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import CustomUser, Passkey
-from django_project.testing import administrator, fuehrungskraft
-
-from .email_change import token
-from .passkey import user_handle
-from .test_notification import PASSWORT, formular, konto_anlegen, verwaltungsformular
-from .test_passkey import (
+from django_project.testing import (
     BESTAETIGUNG_ABGELAUFEN,
     BESTAETIGUNG_FEHLT,
     KEIN_PASSKEY,
+    PASSWORT,
     ZWEI_MINUTEN,
     Authenticator,
+    administrator,
+    formular,
+    fuehrungskraft,
     hinterlegen,
+    konto_anlegen,
+    link_aus,
     spaeter,
+    verwaltungsformular,
 )
+
+from .email_change import token
+from .passkey import user_handle
 
 #: The console backend: the mail would only end in the log.
 NUR_LOG = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
 
 NEU = "nele@example.org"
-
-
-def link_aus(nachricht) -> str:
-    """The address of the link in a mail, as the person would click it."""
-    return next(zeile for zeile in nachricht.body.splitlines() if "/bestaetigen/" in zeile)
 
 
 class SelbstAufDerWebsite(TestCase):

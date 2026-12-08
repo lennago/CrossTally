@@ -15,7 +15,7 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from accounts.models import CustomUser
-from django_project.testing import bereich
+from django_project.testing import alles_loeschen, bereich
 from organisation.models import Bereich, Haus, Ort
 
 from .models import (
@@ -144,22 +144,6 @@ def abbild() -> dict:
         ),
         "inventurarten": sorted(Inventurart.objects.values_list("name", "reihenfolge")),
     }
-
-
-def alles_loeschen():
-    """Everything except the master data from the migration, the monthly inventory included."""
-    ErwartungGebinde.objects.all().delete()
-    Erwartung.objects.all().delete()
-    Rezepturkomponente.objects.all().delete()
-    Rezepturartikel.objects.all().delete()
-    Hausartikel.objects.all().delete()
-    # After the house articles: they hold their type ('PROTECT').
-    Inventurart.objects.exclude(pk=Inventurart.erste().pk).delete()
-    Gebinde.objects.all().delete()
-    Ware.objects.all().delete()
-    Warengruppe.objects.all().delete()
-    Ort.objects.all().delete()
-    Haus.objects.all().delete()
 
 
 class DumpdataRundlauf(TestCase):

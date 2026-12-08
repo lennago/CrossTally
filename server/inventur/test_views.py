@@ -14,13 +14,15 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.messages import get_messages
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
 from django.urls import reverse
 
 from accounts.models import CustomUser
 from django_project.testing import (
-    AngemeldeteSeiten,
+    STICHTAG,
+    InventurSeiten,
+    datei,
+    gesehen,
     inventur_anlegen,
     jahresinventur,
     monatsinventur,
@@ -38,7 +40,7 @@ from katalog.models import (
     Warenfamilie,
     Warengruppe,
 )
-from organisation.models import Bereich, Erscheinungsbild, Haus, Ort
+from organisation.models import Erscheinungsbild, Ort
 
 from .closing import NEUE_WERTE
 from .closing import klaeren as klaeren_echt
@@ -59,52 +61,6 @@ from .services import (
     zaehlstand,
 )
 from .views import InventurDeleteView
-
-STICHTAG = date(2026, 1, 31)
-
-
-def gesehen(inventur: Inventur) -> dict[str, str]:
-    """What the check list of 'inventur' sends at closing: what its numbers and remarks show."""
-    return {"zaehlstand": zaehlstand(inventur), "bemerkungsstand": bemerkungsstand(inventur)}
-
-
-def datei(inhalt: str, name: str = "soll.csv") -> SimpleUploadedFile:
-    return SimpleUploadedFile(name, inhalt.encode("utf-8"), content_type="text/csv")
-
-
-class InventurSeiten(AngemeldeteSeiten):
-    """Shared setup: a house, a location, a product with pack."""
-
-    @classmethod
-    def setUpTestData(cls):
-        super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.zweites = Haus.objects.create(name="Kino Süd")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.stueck = Basiseinheit.objects.get(name="Stück(e)")
-        cls.ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=cls.stueck)
-        cls.kasten = Gebinde.objects.create(
-            ware=cls.ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=cls.ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
-        erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.artikel)
-        ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=cls.kasten)
-
-    def inventur(self, status=Inventurstatus.VORBEREITUNG, haus=None, **abweichend) -> Inventur:
-        """An inventory including its count positions, optionally already in the count."""
-        inventur = inventur_anlegen(haus or self.haus, stichtag=STICHTAG, **abweichend)
-        inventur.zaehlpositionen_anlegen()
-        if status != Inventurstatus.VORBEREITUNG:
-            inventur.zaehlung_starten()
-        return inventur
 
 
 class SeitenRendern(InventurSeiten):

@@ -10,7 +10,6 @@ commits ended in a server error. SQLite locks nothing: 'ErstGesperrt' reads
 the lock off the queries, 'Gleichzeitig' forces the overlap on PostgreSQL.
 """
 
-from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
@@ -21,55 +20,18 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ORT_WEG
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, adresse
-from django_project.testing import Lauf, fuehrungskraft, gleichzeitig, inventur_anlegen
-from inventur.models import Zaehlposition
-from katalog.models import (
-    Basiseinheit,
-    Erwartung,
-    ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
+from django_project.testing import (
+    STICHTAG,
+    Lauf,
+    MitLager,
+    abfragen_waehrend,
+    adresse,
+    fuehrungskraft,
+    gleichzeitig,
+    inventur_anlegen,
 )
-from organisation.models import Bereich, Haus, Ort
-
-
-class MitLager:
-    """A counter expected at the counter, and a store area with a cold room nobody expects it in."""
-
-    haus: Haus
-    lager: Bereich
-    kuehlraum: Ort
-    artikel: Hausartikel
-    kasten: Gebinde
-
-    def lager_anlegen(self) -> None:
-        self.haus = Haus.objects.create(name="Kino Ost")
-        theke = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=self.haus)
-        )
-        self.lager = Bereich.objects.create(name="Lager", haus=self.haus)
-        self.kuehlraum = Ort.objects.create(name="Kühlraum", bereich=self.lager)
-        ware = Ware.objects.create(
-            name="Artikel C", basiseinheit=Basiseinheit.objects.get(name="Stück(e)")
-        )
-        self.kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        self.artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.create(name="Warengruppe G"),
-            artikelnummer="101001",
-            name="Artikel C",
-        )
-        ErwartungGebinde.objects.create(
-            erwartung=Erwartung.objects.create(ort=theke, artikel=self.artikel),
-            gebinde=self.kasten,
-        )
+from inventur.models import Zaehlposition
+from organisation.models import Bereich, Ort
 
 
 class ErstGesperrt(MitLager, TestCase):

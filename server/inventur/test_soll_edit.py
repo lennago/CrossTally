@@ -13,7 +13,7 @@ from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from django_project.testing import jahresinventur, skript
+from django_project.testing import InventurSeiten, datei, jahresinventur, skript
 from katalog.models import Artikelstatus, Hausartikel, Ware, Warengruppe
 
 from .closing import klaeren
@@ -25,7 +25,6 @@ from .services import (
     sollklaerung,
     sollpflege,
 )
-from .test_views import InventurSeiten, datei
 
 
 class Sollpflege(InventurSeiten):

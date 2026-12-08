@@ -22,10 +22,9 @@ import pandas as pd
 from django.db import connection, transaction
 from django.test import TestCase
 
-from django_project.testing import gesehene_staende, inventur_anlegen
+from django_project.testing import SPALTEN, Nebeneinander, gesehene_staende, inventur_anlegen
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.models import Inventurstatus
-from inventur.test_merge_race import Nebeneinander
 from organisation.models import Bereich, Haus, Ort
 
 from .models import (
@@ -39,7 +38,6 @@ from .models import (
 )
 from .services import AKTIV, AKTUALISIEREN, als_daten, ausfuehren, planen
 from .services import apply as anwenden
-from .test_import_kept_unit import SPALTEN
 
 
 class Bestand:

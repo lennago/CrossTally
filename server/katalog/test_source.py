@@ -14,9 +14,16 @@ from django.urls import reverse
 
 from accounts.models import CustomUser
 from api.master_data import _mit_freiem_platz
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    SPALTEN,
+    STICHTAG,
+    AngemeldeteSeiten,
+    datei,
+    importzeile,
+    inventur_anlegen,
+    monatsinventur,
+)
 from inventur.services import sollbestand_einlesen, sollpflege
-from inventur.test_views import STICHTAG, datei
 from organisation.models import Haus
 
 from .formats import STANDARD
@@ -31,7 +38,6 @@ from .models import (
     quellenwahl,
 )
 from .services import FEHLT, als_daten, ausfuehren, planen
-from .test_services import SPALTEN, zeile
 
 
 class Grundlage(TestCase):
@@ -225,12 +231,16 @@ class Import(AngemeldeteSeiten):
             name="Ware Z",
             quelle=QUELLE_EIGEN,
         )
-        tabelle = pd.DataFrame([zeile("101003", "Artikel D", "Kasten", 24.0)], columns=SPALTEN)
+        tabelle = pd.DataFrame(
+            [importzeile("101003", "Artikel D", "Kasten", 24.0)], columns=SPALTEN
+        )
         plan, _uebergangen = planen(tabelle, self.haus)
         self.assertEqual([satz.name for satz in plan if satz.art == FEHLT], ["Artikel C"])
 
     def test_ausfuehren_schreibt_die_quelle(self):
-        tabelle = pd.DataFrame([zeile("101001", "Artikel C", "Kasten", 24.0)], columns=SPALTEN)
+        tabelle = pd.DataFrame(
+            [importzeile("101001", "Artikel C", "Kasten", 24.0)], columns=SPALTEN
+        )
         plan, _uebergangen = planen(tabelle, self.haus)
         ausfuehren([als_daten(satz) for satz in plan], self.haus, "winticket")
         self.assertEqual(Hausartikel.objects.get().quelle, "winticket")

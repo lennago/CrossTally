@@ -13,7 +13,7 @@ from decimal import Decimal
 import pandas as pd
 from django.test import TestCase
 
-from django_project.testing import inventur_anlegen
+from django_project.testing import SPALTEN, inventur_anlegen
 from inventur.models import Sollbestand
 from organisation.models import Bereich, Haus, Ort
 
@@ -21,8 +21,6 @@ from .forms import ImportFormSet
 from .models import Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
 from .services import AKTUALISIEREN, WARENGRUPPE, als_daten, ausfuehren, planen
 from .services.apply import faktor_behalten
-
-SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
 
 
 def einheit(kennung: str) -> Basiseinheit:

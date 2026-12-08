@@ -12,8 +12,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from accounts.models import CustomUser, Passkey
 from api.serializers import EinstellungenSerializer
 from api.views import account as konto_ansichten
-
-from .tests import adresse
+from django_project.testing import adresse
 
 PASSWORT = "ziemlich-geheim-2026"
 NEU = "ganz-anderes-Passwort-47"

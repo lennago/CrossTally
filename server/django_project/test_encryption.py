@@ -12,6 +12,8 @@ from unittest import mock, skipUnless
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, override_settings
 
+from django_project.testing import Strom
+
 from .encryption import (
     ENDUNG,
     KENNUNG,
@@ -216,16 +218,6 @@ class DerSchluesselBleibtVerborgen(ImTempOrdner):
         self.assertNotIn(SCHLUESSEL, " ".join(argumente))
         self.assertIn("env:BACKUP_KEY", argumente)
         self.assertEqual(angaben["env"]["BACKUP_KEY"], SCHLUESSEL)
-
-
-class Strom:
-    """Stands in for the standard input and output of a command: text outside, bytes inside."""
-
-    def __init__(self, datei):
-        self.buffer = datei
-
-    def flush(self) -> None:
-        self.buffer.flush()
 
 
 class Befehl(ImTempOrdner):

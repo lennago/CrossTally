@@ -19,18 +19,16 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
-from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen
+from django_project.testing import STICHTAG, LoeschenNebeneinander, inventur_anlegen
 from inventur.models import Zaehlposition
 from organisation.models import Bereich, Haus, Ort
 
 from . import ware_split
 from .models import Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
-from .test_admin_delete import Nebeneinander
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class BleibendeWareUmbenannt(Nebeneinander, APITransactionTestCase):
+class BleibendeWareUmbenannt(LoeschenNebeneinander, APITransactionTestCase):
     """Kino Ost keeps the product as "Artikel C klein", Kino Nord's article goes to a new one."""
 
     serialized_rollback = True

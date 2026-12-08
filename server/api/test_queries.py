@@ -13,12 +13,11 @@ from unittest import mock
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from django_project.testing import inventur_anlegen
+from django_project.testing import STICHTAG, ApiGrundlagen, adresse, inventur_anlegen
 from inventur.models import Inventur, Inventurnotiz, Zaehlposition
 from katalog.models import Gebinde, Hausartikel, Ware
 
 from .serializers import GebindeSerializer
-from .tests import STICHTAG, ApiGrundlagen, adresse
 
 
 class AbfragenWachsenNichtMitDenZeilen(ApiGrundlagen):

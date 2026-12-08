@@ -20,16 +20,23 @@ from decimal import Decimal
 from http import HTTPStatus
 from unittest import mock, skipUnless
 
-from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG
-from django_project.testing import gesehene_staende, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    InventurSeiten,
+    Nebeneinander,
+    abfragen_waehrend,
+    datei,
+    erste_abfrage,
+    gesehene_staende,
+    inventur_anlegen,
+    meldungen,
+)
 from katalog.formats import STANDARD, Lesefehler, format_holen
 from katalog.formats.winticket import WinTicket
 
@@ -37,8 +44,6 @@ from .closing import Entscheidungen, abschliessen
 from .forms import SollbestandImportForm, ZaehlendeForm
 from .models import Inventur, Inventurstatus, Sollbestand, Sollzeile
 from .services import soll_von_hand_speichern, sollbestand_einlesen, target_stock
-from .test_merge_race import Nebeneinander
-from .test_views import InventurSeiten, datei
 
 #: What the counters page says about a closed inventory.
 NICHT_UMBESETZT = "Eine abgeschlossene Inventur wird nicht mehr umbesetzt."
@@ -49,17 +54,11 @@ OHNE_SOLL = (
 )
 
 
-def meldungen(antwort) -> list[str]:
-    return [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
-
-
 def erste_sperre(abfragen) -> int:
     """The place of the first query that locks the inventory, without the key."""
-    for stelle, (modell, gesperrt, ohne_schluessel, *_rest) in enumerate(abfragen):
-        if modell is Inventur and gesperrt:
-            assert ohne_schluessel, "FOR UPDATE statt FOR NO KEY UPDATE"
-            return stelle
-    raise AssertionError("keine Sperre der Inventur")
+    stelle = erste_abfrage(abfragen, Inventur, gesperrt=True)
+    assert abfragen[stelle][2], "FOR UPDATE statt FOR NO KEY UPDATE"
+    return stelle
 
 
 class ZaehlendeNachDemAbschluss(InventurSeiten):

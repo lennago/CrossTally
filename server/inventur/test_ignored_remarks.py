@@ -17,8 +17,7 @@ from decimal import Decimal
 from django.test import Client
 from django.urls import reverse
 
-from api.test_review_list import PruefGrundlagen
-from django_project.testing import fuehrungskraft, jahresinventur
+from django_project.testing import PruefGrundlagen, fuehrungskraft, jahresinventur
 from katalog.models import Artikelstatus, Hausartikel, Ware
 
 from .closing import Entscheidungen, NeueBemerkungen, abschliessen

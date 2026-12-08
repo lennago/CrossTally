@@ -10,12 +10,12 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
+from django_project.testing import InventurSeiten
 from katalog.models import Hausartikel, Ware, Warengruppe, nummer_sortierschluessel
 
 from .evaluation import warengruppen_einer_inventur
 from .models import Inventurergebnis, Inventurstatus, Zaehlposition
 from .services import ergebniszeilen
-from .test_views import InventurSeiten
 
 NUMMERN = ("1012", "101002", "101003-1", "9", "101003")
 ERWARTET = ["9", "1012", "101002", "101003", "101003-1"]

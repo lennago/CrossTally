@@ -16,13 +16,12 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, monatsinventur
+from django_project.testing import SPALTEN, AngemeldeteSeiten, inventur_anlegen, monatsinventur
 from inventur.evaluation import Warenzeile, familien_eines_laufs, familien_ueber_inventuren
 from organisation.models import Bereich, Haus, Ort
 
 from .models import FAKTOR_MINDESTENS, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
 from .services import AKTUALISIEREN, WARENGRUPPE, als_daten, ausfuehren, planen
-from .test_import_kept_unit import SPALTEN
 from .ware_merge import zusammenfuehren
 from .ware_unit_change import einheit_wechseln
 

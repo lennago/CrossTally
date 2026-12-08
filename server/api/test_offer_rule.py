@@ -16,7 +16,13 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikel,
     Artikelstatus,
@@ -29,7 +35,6 @@ from katalog.models import (
 
 from .checks import pruefe_nicht_aktiv
 from .master_data import artikel_des_hauses
-from .tests import STICHTAG, ApiGrundlagen
 
 
 class AngebotUndPruefung(ApiGrundlagen):

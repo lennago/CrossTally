@@ -9,7 +9,7 @@ stays only at the end, the clarification activated an article before it
 locked, and a change of the types took rows out before it locked.
 'ZuerstGesperrt' reads the order off the queries and runs everywhere. The
 classes after it force each overlap on PostgreSQL with two connections
-('test_merge_race.Nebeneinander').
+('django_project.testing.Nebeneinander').
 """
 
 from decimal import Decimal
@@ -19,21 +19,23 @@ from django.db import connection
 from django.db.models import ProtectedError
 from django.test import TestCase
 
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG
-from django_project.testing import gesehene_staende, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    STICHTAG,
+    ZUSAMMENFUEHREN_HAELT,
+    MitBestand,
+    Nebeneinander,
+    abfragen_waehrend,
+    erste_abfrage,
+    gesehene_staende,
+    inventur_anlegen,
+    monatsinventur,
+)
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as entscheidungen_modul
 from inventur.closing.questions import klaeren
 from inventur.models import Inventur, Inventurstatus, Sollgrund, Sollzeile, Zaehlposition
 from inventur.services import inventuren_anlegen
 from inventur.services.clarification import sollzeile_aktivieren
-from inventur.test_merge_race import (
-    ZUSAMMENFUEHREN_HAELT,
-    MitBestand,
-    Nebeneinander,
-    erste_abfrage,
-)
 from katalog import ort_split_merge
 from katalog.models import (
     Artikel,

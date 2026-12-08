@@ -19,14 +19,18 @@ from unittest import mock, skipUnless
 
 from django.db import connection
 
+from django_project.testing import (
+    ApiGrundlagen,
+    MitZaehlung,
+    Nebeneinander,
+    abfragen_waehrend,
+    adresse,
+    erste_abfrage,
+)
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
-from inventur.test_merge_race import Nebeneinander, erste_abfrage
 from katalog.models import Artikel
-from katalog.test_ignore_race import MitZaehlung
 
 from .serializers import counting
-from .test_merge_split_race import abfragen_waehrend
-from .tests import ApiGrundlagen, adresse
 
 
 class ErstDieZeilen(ApiGrundlagen):

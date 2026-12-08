@@ -19,14 +19,22 @@ from unittest import skipUnless
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
-from rest_framework.test import APIClient, APITransactionTestCase
+from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ARTIKEL_WEG, GEBINDE_WEG, zahl
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import Lauf, gleichzeitig, inventur_anlegen
-from inventur.models import Inventur, Zaehlposition
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    LoeschenNebeneinander,
+    abfragen_waehrend,
+    alle_loeschen,
+    geschuetzt,
+    inventur_anlegen,
+    loeschseite,
+    zuerst_gesperrt,
+)
+from inventur.models import Zaehlposition
 from organisation.models import Bereich, Haus, Ort
 
 from .admin import HausartikelAdmin
@@ -44,46 +52,6 @@ from .models import (
 
 #: Numbers for the articles created along the way, each one new.
 NUMMERN = itertools.count(901)
-
-
-def geschuetzt(antwort) -> bool:
-    """Whether the administration answered that PROTECT holds what it was to delete.
-
-    The delete page and the action name it in 'protected', an inline in the
-    error of its formset.
-    """
-    if antwort.status_code != HTTPStatus.OK:
-        return False
-    kontext = antwort.context
-    if "protected" in kontext:
-        return bool(kontext["protected"])
-    return any(
-        fehler.code == "deleting_protected"
-        for satz in kontext["inline_admin_formsets"]
-        for fehler in satz.formset.non_form_errors().as_data()
-    )
-
-
-def loeschseite(client, satz):
-    """The delete page of the administration, confirmed."""
-    meta = type(satz)._meta
-    return client.post(
-        reverse(f"admin:{meta.app_label}_{meta.model_name}_delete", args=[satz.pk]),
-        {"post": "yes"},
-    )
-
-
-def alle_loeschen(client, *saetze):
-    """The action "Delete selected", confirmed, as the page sends it after asking."""
-    meta = type(saetze[0])._meta
-    return client.post(
-        reverse(f"admin:{meta.app_label}_{meta.model_name}_changelist"),
-        {
-            "action": "delete_selected",
-            "_selected_action": [str(satz.pk) for satz in saetze],
-            "post": "yes",
-        },
-    )
 
 
 def formular_der_ware(client, ware: Ware, loeschen: set[int]):
@@ -112,20 +80,6 @@ def formular_der_ware(client, ware: Ware, loeschen: set[int]):
         if satz.pk in loeschen:
             daten[f"gebinde-{stelle}-DELETE"] = "on"
     return client.post(reverse("admin:katalog_ware_change", args=[ware.pk]), daten)
-
-
-def zuerst_gesperrt(test, abfragen, modell, *, ohne_schluessel: bool) -> None:
-    """'modell' locked by number and alone, before PROTECT looks at the count positions."""
-    gesperrt = [
-        stelle for stelle, (art, sperre, *_rest) in enumerate(abfragen) if art is modell and sperre
-    ]
-    test.assertTrue(gesperrt, f"{modell.__name__} nicht gesperrt")
-    _art, _sperre, ohne, reihenfolge, sql = abfragen[gesperrt[0]]
-    test.assertEqual(ohne, ohne_schluessel)
-    test.assertEqual(reihenfolge, ("pk",))
-    test.assertNotIn("JOIN", sql.upper())
-    geschaut = next(stelle for stelle, (art, *_rest) in enumerate(abfragen) if art is Zaehlposition)
-    test.assertLess(gesperrt[0], geschaut)
 
 
 class ErstGesperrt(ApiGrundlagen):
@@ -237,62 +191,8 @@ class ErstGesperrt(ApiGrundlagen):
         self.assertFalse([eintrag for eintrag in abfragen if eintrag[1]])
 
 
-class Nebeneinander:
-    """Two threads: the app's new row and the administration, the first one held at its lock.
-
-    Each side waits until the other one waits for a lock or is done
-    ('django_project.testing.gleichzeitig'), as 'api.test_deletion_race' does
-    for the website. The new row is held right before it is written
-    ('Zaehlposition.save'), the administration where 'halt' names.
-    """
-
-    konto: CustomUser
-    chef: CustomUser
-    inventur: Inventur
-
-    def neue_zeile(self, ort: Ort, artikel: Hausartikel, gebinde: Gebinde):
-        """What the app sends for a row nobody expected."""
-
-        def senden():
-            client = APIClient(raise_request_exception=False)
-            client.force_authenticate(self.konto)
-            return client.post(
-                adresse("zaehlposition-list"),
-                {
-                    "inventur": self.inventur.pk,
-                    "ort": ort.pk,
-                    "artikel": artikel.pk,
-                    "gebinde": gebinde.pk,
-                    "eingabemenge": "2",
-                },
-                format="json",
-            )
-
-        return senden
-
-    def in_der_verwaltung(self, senden):
-        def schicken():
-            client = Client(raise_request_exception=False)
-            client.force_login(self.chef)
-            return senden(client)
-
-        return schicken
-
-    def gleichzeitig(self, app, verwaltung, halt, *, app_zuerst: bool) -> Lauf:
-        """Runs both in two threads, the first one held while it holds its lock.
-
-        The new row is held right before it is written ('Zaehlposition.save'),
-        the administration where 'halt' names, before it deletes.
-        """
-        if app_zuerst:
-            return gleichzeitig(
-                app, verwaltung, (Zaehlposition, "save"), namen=("app", "verwaltung")
-            )
-        return gleichzeitig(verwaltung, app, halt, namen=("verwaltung", "app"))
-
-
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(LoeschenNebeneinander, APITransactionTestCase):
     """A new row of the app and the administration deleting its pack or article, both orders.
 
     Runs in the CI, which tests against PostgreSQL.

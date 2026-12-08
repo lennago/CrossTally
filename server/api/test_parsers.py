@@ -16,7 +16,7 @@ from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .tests import adresse
+from django_project.testing import adresse
 
 #: Set by 'MeldenderHandler' when Django starts to receive an uploaded file.
 #: A module level list, because 'FILE_UPLOAD_HANDLERS' names the handler by a

@@ -7,77 +7,25 @@ the typed difference counts at closing and in the check list instead of a
 computed one, and that it waits while switched off.
 """
 
-from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import DifferenzVonHand, gesehen
 from katalog.models import (
     Basiseinheit,
-    Erwartung,
-    ErwartungGebinde,
-    Gebinde,
     Hausartikel,
     Ware,
     Warenfamilie,
     Warengruppe,
 )
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Haus
 
 from .evaluation import familien_eines_laufs
 from .models import Inventur, Inventurstatus, Sollbestand, Sollgrund, Sollzeile
 from .services import NotizenVeraltet, ergebniszeilen, notizen_speichern, vermerk_aendern
-from .test_views import gesehen
-
-STICHTAG = date(2026, 1, 31)
-
-
-class DifferenzVonHand(AngemeldeteSeiten):
-    """Kino Ost counts Artikel C in crates of 20. Ware N is carried but not expected."""
-
-    @classmethod
-    def setUpTestData(cls):
-        super().setUpTestData()
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.ort = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        stueck = Basiseinheit.objects.get(name="Stück(e)")
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        ware = Ware.objects.create(name="Artikel C 0,33", basiseinheit=stueck)
-        kasten = Gebinde.objects.create(
-            ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("20")
-        )
-        cls.artikel = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=ware,
-            warengruppe=gruppe,
-            artikelnummer="101001",
-            name="Artikel C 0,33 Flasche",
-        )
-        erwartung = Erwartung.objects.create(ort=cls.ort, artikel=cls.artikel)
-        ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=kasten)
-        cls.anderer = Hausartikel.objects.create(
-            haus=cls.haus,
-            ware=Ware.objects.create(name="Ware N", basiseinheit=stueck),
-            warengruppe=gruppe,
-            artikelnummer="101002",
-            name="Ware N",
-        )
-
-    def inventur(self, status=Inventurstatus.ZAEHLUNG, von_hand=True) -> Inventur:
-        """Two crates of Artikel C counted, the difference by hand switched on."""
-        inventur = inventur_anlegen(self.haus, stichtag=STICHTAG)
-        inventur.zaehlpositionen_anlegen()
-        inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
-        if von_hand:
-            inventur.differenz_von_hand_setzen(True)
-        if status != Inventurstatus.VORBEREITUNG:
-            inventur.zaehlung_starten()
-        return inventur
 
 
 class DerSchalter(DifferenzVonHand):

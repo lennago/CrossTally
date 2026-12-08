@@ -16,7 +16,7 @@ from django.urls import reverse
 
 from accounts.models import CustomUser
 from django_project.form_fields import auswahl
-from django_project.testing import bereich
+from django_project.testing import bereich, hausartikel, ware
 from organisation.models import Haus, Ort
 
 from .admin import ErwartungGebindeInline
@@ -34,7 +34,6 @@ from .models import (
     Ware,
     Warengruppe,
 )
-from .test_models import hausartikel, ware
 
 User = CustomUser
 

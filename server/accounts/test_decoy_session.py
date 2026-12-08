@@ -13,14 +13,9 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from accounts.models import Anmeldeversuch
-from accounts.test_passkey import Authenticator
-from django_project.testing import administrator, fuehrungskraft
+from django_project.testing import Authenticator, administrator, fuehrungskraft, sitzungsschluessel
 
 migration = import_module("accounts.migrations.0006_anmeldeversuch_ohne_sitzung")
-
-
-def sitzungsschluessel(browser: Client) -> str:
-    return browser.cookies["sessionid"].value
 
 
 class KeinSchluesselImVersuch(TestCase):

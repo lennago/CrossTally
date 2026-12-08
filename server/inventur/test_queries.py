@@ -14,7 +14,12 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import gesehene_staende, inventur_anlegen, jahresinventur
+from django_project.testing import (
+    InventurSeiten,
+    gesehene_staende,
+    inventur_anlegen,
+    jahresinventur,
+)
 from katalog.models import (
     Artikelstatus,
     Erwartung,
@@ -37,7 +42,6 @@ from .models import (
     Zaehlposition,
 )
 from .services import notizen_speichern
-from .test_views import InventurSeiten
 
 
 class AbfragenWachsenNichtMitDenZeilen(InventurSeiten):

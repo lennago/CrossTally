@@ -20,19 +20,18 @@ from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ORT_WEG
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen
-from katalog.test_admin_delete import (
-    Nebeneinander,
+from django_project.testing import (
+    STICHTAG,
+    LoeschenNebeneinander,
+    MitLager,
+    abfragen_waehrend,
     alle_loeschen,
     geschuetzt,
+    inventur_anlegen,
     loeschseite,
     zuerst_gesperrt,
 )
 from organisation.models import Bereich, Haus, Ort
-
-from .test_delete_race import MitLager
 
 
 def formular(client, eltern: Haus | Bereich, kinder, loeschen: set[int]):
@@ -164,7 +163,7 @@ class ErstGesperrt(MitLager, TestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class Gleichzeitig(MitLager, Nebeneinander, APITransactionTestCase):
+class Gleichzeitig(MitLager, LoeschenNebeneinander, APITransactionTestCase):
     """A new row in the cold room and the administration deleting it or its area, both orders.
 
     Runs in the CI, which tests against PostgreSQL.

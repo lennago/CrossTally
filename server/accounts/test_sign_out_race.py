@@ -23,7 +23,7 @@ from unittest import skipUnless
 
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.db import connection
-from django.test import Client, TestCase, TransactionTestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
@@ -33,48 +33,21 @@ from accounts import passkey as website_passkey
 from accounts import passkey_views, sign_out
 from accounts.models import CustomUser, Passkey, Sitzung
 from accounts.passkey import user_handle
-from accounts.test_passkey import Authenticator
-from accounts.test_sign_out import erneuern, schluessel, zaehlerin
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import adresse
-from django_project.testing import Lauf, administrator, gleichzeitig
-
-
-def erneuerung(refresh: str):
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh})
-
-
-class Nebeneinander(TransactionTestCase):
-    """An account with a passkey, and two sides in two threads, the first one held at 'halt'.
-
-    The administrator comes after the counter, with the higher number: the
-    passkey's removal locks the administrators first ('administratoren_sperren').
-    """
-
-    serialized_rollback = True
-
-    def setUp(self):
-        self.zoe = zaehlerin()
-        self.chef = administrator(email="chef@example.com")
-        self.passkey = schluessel(self.zoe)
-
-    def gleichzeitig(
-        self, zuerst, danach, halt, *, nach_dem_aufruf: bool = False, autospec: bool = True
-    ) -> Lauf:
-        """Runs 'zuerst' until it reaches 'halt', then 'danach' beside it. Neither may raise."""
-        return gleichzeitig(
-            zuerst, danach, halt, nach_dem_aufruf=nach_dem_aufruf, autospec=autospec
-        )
-
-    def pruefe_nichts_gilt_mehr(self, *tokens: str) -> None:
-        """Every token the phone holds afterwards is refused."""
-        for token in tokens:
-            with self.subTest(token=token[-12:]):
-                self.assertEqual(erneuern(token), HTTPStatus.UNAUTHORIZED)
+from django_project.testing import (
+    KontenNebeneinander,
+    MitEchtemSchluessel,
+    abfragen_waehrend,
+    administrator,
+    adresse,
+    erneuern,
+    erneuerung,
+    schluessel,
+    zaehlerin,
+)
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class AbmeldenUndErneuernGleichzeitig(Nebeneinander):
+class AbmeldenUndErneuernGleichzeitig(KontenNebeneinander):
     """The phone renews while its account is signed out everywhere, in both orders."""
 
     def setUp(self):
@@ -189,7 +162,7 @@ class AbmeldenUndErneuernGleichzeitig(Nebeneinander):
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class PaarAusDerSitzungUndEntfernenGleichzeitig(Nebeneinander):
+class PaarAusDerSitzungUndEntfernenGleichzeitig(KontenNebeneinander):
     """The app takes its sign-in from a website session while a removal ends that session.
 
     The key is removed on one browser, the app beside another one asks its
@@ -237,29 +210,8 @@ class PaarAusDerSitzungUndEntfernenGleichzeitig(Nebeneinander):
         )
 
 
-class MitEchtemSchluessel:
-    """The counter's own key, registered on a software device ('test_passkey.Authenticator')."""
-
-    zoe: CustomUser
-
-    def schluessel_des_geraets(self) -> Passkey:
-        self.geraet = Authenticator()
-        return Passkey.objects.create(
-            benutzer=self.zoe,
-            kennung=self.geraet.kennung,
-            oeffentlicher_schluessel=self.geraet.cose_key(),
-            name="Handy",
-        )
-
-    def in_der_app_vorbereitet(self) -> dict:
-        """The answer of the device to the app's question, before anyone starts."""
-        schritt = APIClient().post(adresse("passkey_anmelden_optionen_api")).data
-        credential = self.geraet.anmeldung(schritt["options"]["challenge"], user_handle(self.zoe))
-        return {"credential": credential, "challenge": schritt["challenge"]}
-
-
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
+class PasskeyAnmeldungUndEntfernenGleichzeitig(MitEchtemSchluessel, KontenNebeneinander):
     """One device signs in with the key while another one removes it.
 
     The removal comes from the website, on a browser that stays signed in.
@@ -397,7 +349,7 @@ class SperrenVorDemLesen(TestCase):
     """Who reads the tokens or swaps one locks the account's row first, and without its key.
 
     SQLite locks nothing, so the lock is read off the queries
-    ('api.test_merge_split_race.abfragen_waehrend'): 'select_for_no_key_update'
+    ('django_project.testing.abfragen_waehrend'): 'select_for_no_key_update'
     is the 'FOR NO KEY UPDATE' PostgreSQL gets.
     """
 

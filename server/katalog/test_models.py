@@ -19,7 +19,15 @@ from django.db.models import ProtectedError
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone, translation
 
-from django_project.testing import bereich, inventur_anlegen, jahresinventur, monatsinventur
+from django_project.testing import (
+    bereich,
+    einheit,
+    hausartikel,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+    ware,
+)
 from organisation.models import Haus, Ort
 
 from .models import (
@@ -45,28 +53,6 @@ from .models import (
     menge_mit_vorzeichen,
     portion_abgekuerzt,
 )
-
-
-def einheit(name: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(name=name)
-
-
-def ware(name: str, einheitenname: str = "Stück(e)", umrechnungen=None, **abweichend) -> Ware:
-    """A product, with 'umrechnungen' as its factors per foreign dimension."""
-    satz = Ware.objects.create(name=name, basiseinheit=einheit(einheitenname), **abweichend)
-    if umrechnungen:
-        satz.umrechnungen_setzen(umrechnungen)
-    return satz
-
-
-def hausartikel(haus: Haus, ware: Ware, nummer="101001", **abweichend):
-    vorgaben = {
-        "name": ware.name,
-        "warengruppe": Warengruppe.objects.get_or_create(name="Warengruppe G")[0],
-    }
-    return Hausartikel.objects.create(
-        haus=haus, ware=ware, artikelnummer=nummer, **(vorgaben | abweichend)
-    )
 
 
 class MengeKurzTests(SimpleTestCase):
@@ -377,10 +363,10 @@ class GebinderegelnTests(TestCase):
     def test_abwiegen_geht_in_jeder_einheit(self):
         """The scale delivers grams. The rest is done by the conversion into grams."""
         self.cola.umrechnungen_setzen({Dimension.MASSE: Decimal("4.5")})
-        for ware in (self.cola, self.nachos):
-            with self.subTest(ware=ware.name):
-                ware.abwiegbar = True
-                ware.full_clean()
+        for satz in (self.cola, self.nachos):
+            with self.subTest(ware=satz.name):
+                satz.abwiegbar = True
+                satz.full_clean()
 
     def test_eigene_dimension_hat_keinen_faktor(self):
         """A gram weighs a gram, anything else would be a calculation error."""
@@ -1401,14 +1387,14 @@ class EinzelstueckTests(TestCase):
 
     def test_die_kernregel_kennt_nur_stueck_und_genau_eines(self):
         stueck, liter = self.cola.basiseinheit, self.sirup.basiseinheit
-        for menge, einheit, erwartet in (
+        for menge, basis, erwartet in (
             (Decimal("1"), stueck, True),
             (Decimal("1.000"), stueck, True),
             (Decimal("6"), stueck, False),
             (Decimal("1"), liter, False),
         ):
-            with self.subTest(menge=menge, einheit=einheit.name):
-                self.assertEqual(Gebinde.kann_einzeln_sein(menge, einheit), erwartet)
+            with self.subTest(menge=menge, einheit=basis.name):
+                self.assertEqual(Gebinde.kann_einzeln_sein(menge, basis), erwartet)
 
 
 class GebindemengeEindeutigTests(TestCase):

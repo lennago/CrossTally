@@ -6,9 +6,9 @@ from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
+from django_project.testing import InventurSeiten, LaufSeiten, gesehen
+
 from .models import Inventurstatus
-from .test_run import LaufSeiten
-from .test_views import InventurSeiten, gesehen
 
 
 class SperreAmModell(InventurSeiten):

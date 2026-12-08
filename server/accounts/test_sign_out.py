@@ -26,25 +26,14 @@ from accounts.sign_out import (
     geltendes_token,
     token_gilt,
 )
-from accounts.test_passkey import bestaetigt
-from api.tests import adresse
-from django_project.testing import administrator
-
-
-def zaehlerin() -> CustomUser:
-    return CustomUser.objects.create_user(
-        username="zoe", email="zoe@example.com", password="x", first_name="Z", last_name="Z"
-    )
-
-
-def schluessel(konto: CustomUser, kennung: str = "abc") -> Passkey:
-    return Passkey.objects.create(
-        benutzer=konto, kennung=kennung, oeffentlicher_schluessel=b"x", name="Handy"
-    )
-
-
-def erneuern(refresh: str) -> int:
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh}).status_code
+from django_project.testing import (
+    administrator,
+    adresse,
+    bestaetigt,
+    erneuern,
+    schluessel,
+    zaehlerin,
+)
 
 
 class Abmelden(TestCase):

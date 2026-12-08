@@ -5,18 +5,20 @@ the expectations, that recipe articles resolve over their recipe at
 closing, and that after freezing only the results remain.
 """
 
-from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import TestCase
 from django.utils import timezone
 
 from accounts.models import CustomUser
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from django_project.testing import (
+    InventurGrundlagen,
+    einheit,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
-    Basiseinheit,
     Behaelter,
     Dimension,
     Erwartung,
@@ -25,8 +27,6 @@ from katalog.models import (
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
-    Ware,
-    Warengruppe,
 )
 from organisation.models import Bereich, Haus, Ort
 
@@ -41,50 +41,6 @@ from .models import (
     Wiegung,
     Zaehlposition,
 )
-
-STICHTAG = date(2026, 1, 31)
-
-
-def einheit(name: str) -> Basiseinheit:
-    return Basiseinheit.objects.get(name=name)
-
-
-class InventurGrundlagen(TestCase):
-    """Shared setup: a house with counter and storage, a few products."""
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.theke = Ort.objects.create(
-            name="Thekenfront", bereich=Bereich.objects.create(name="Theke", haus=cls.haus)
-        )
-        cls.lager = Ort.objects.create(
-            name="Trockenlager", bereich=Bereich.objects.create(name="Lager", haus=cls.haus)
-        )
-        cls.gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.nummer = 0
-
-    @classmethod
-    def ware(cls, name, einheitenname="Stück(e)", **abweichend) -> Ware:
-        return Ware.objects.create(name=name, basiseinheit=einheit(einheitenname), **abweichend)
-
-    @classmethod
-    def artikel(cls, ware, haus=None, **abweichend) -> Hausartikel:
-        cls.nummer += 1
-        return Hausartikel.objects.create(
-            haus=haus or cls.haus,
-            ware=ware,
-            warengruppe=cls.gruppe,
-            artikelnummer=f"{101000 + cls.nummer}",
-            name=ware.name,
-            **abweichend,
-        )
-
-    @classmethod
-    def inventur(cls, jahr=False, haus=None) -> Inventur:
-        """A monthly inventory, or with 'jahr' one that also counts the annual goods."""
-        arten = [monatsinventur(), jahresinventur()] if jahr else [monatsinventur()]
-        return inventur_anlegen(haus or cls.haus, *arten, stichtag=STICHTAG)
 
 
 class InventurModellTests(InventurGrundlagen):

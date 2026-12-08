@@ -26,8 +26,15 @@ from accounts.models import CustomUser
 from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import counting as counting_serializers
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import Lauf, gesehene_staende, gleichzeitig, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    Lauf,
+    adresse,
+    gesehene_staende,
+    gleichzeitig,
+    inventur_anlegen,
+)
 from inventur.closing import Entscheidungen, NeueWerte, abschliessen
 from inventur.closing import decisions as abschluss_dienst
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition

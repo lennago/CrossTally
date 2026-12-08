@@ -4,12 +4,16 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser, Passkey
-from accounts.test_passkey import bestaetigt
-from api.test_passkey import in_der_app_entfernen
 from django_project.roles import ist_letzter_administrator, nimmt_letzte_administratoren
-from django_project.testing import administrator
-
-from .test_notification import formular, konto_anlegen, verwaltungsformular
+from django_project.testing import (
+    administrator,
+    bestaetigt,
+    formular,
+    in_der_app_entfernen,
+    konto_anlegen,
+    nur_mit_passkey,
+    verwaltungsformular,
+)
 
 PASSWORT = "ein-langes-Passwort-7"  # gitleaks:allow
 
@@ -271,17 +275,6 @@ class LetzterAdministratorBehaeltDenPasskey(TestCase):
         bestaetigt(self.client, self.chef)
         self.client.post(reverse("passkey_delete", args=[self.passkey.pk]))
         self.assertFalse(self.bleibt())
-
-
-def nur_mit_passkey(username: str, kennung: str) -> CustomUser:
-    """An administrator without a password who signs in with one passkey."""
-    konto = administrator(username=username, email=f"{username}@example.com")
-    konto.set_unusable_password()
-    konto.save()
-    Passkey.objects.create(
-        benutzer=konto, kennung=kennung, oeffentlicher_schluessel=b"x", name="Handy"
-    )
-    return konto
 
 
 def ohne_weg_hinein(username: str) -> CustomUser:

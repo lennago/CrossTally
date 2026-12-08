@@ -19,7 +19,13 @@ from django.http import QueryDict
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from django_project.testing import inventur_anlegen, jahresinventur, monatsinventur
+from django_project.testing import (
+    Sollgrundlagen,
+    datei,
+    inventur_anlegen,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikelstatus,
     Basiseinheit,
@@ -43,43 +49,11 @@ from .models import (
 from .services import (
     ergebniszeilen,
     ohne_soll_ausscheiden,
-    sollbestand_einlesen,
     sollklaerung,
     sollzeile_aktivieren,
     sollzeile_dazurechnen,
     sollzeilen_erneut_zuordnen,
 )
-from .test_views import InventurSeiten, datei
-
-
-class Sollgrundlagen(InventurSeiten):
-    def einlesen(self, inventur, inhalt: str):
-        return sollbestand_einlesen(datei(inhalt), inventur)
-
-    def zweiter_artikel(self, name="Artikel F", nummer="101002", **abweichend) -> Hausartikel:
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
-        return Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.get(),
-            artikelnummer=nummer,
-            name=name,
-            **abweichend,
-        )
-
-    def dublette(self, ziel=None, **abweichend) -> Hausartikel:
-        """The same product under a second number, discontinued and counting as 'ziel'."""
-        ziel = ziel or self.artikel
-        angaben = {
-            "haus": self.haus,
-            "ware": ziel.ware,
-            "warengruppe": Warengruppe.objects.get(),
-            "artikelnummer": "101009",
-            "name": "Artikel C Dose",
-            "status": Artikelstatus.EINGESTELLT,
-            "zaehlt_als": ziel,
-        }
-        return Hausartikel.objects.create(**(angaben | abweichend))
 
 
 class DateiEinlesen(Sollgrundlagen):

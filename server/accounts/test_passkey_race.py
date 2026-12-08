@@ -30,11 +30,14 @@ from accounts import account_update
 from accounts import passkey as website_passkey
 from accounts.models import CustomUser
 from accounts.passkey import user_handle
-from accounts.test_notification import formular
-from accounts.test_sign_out import erneuern
-from accounts.test_sign_out_race import MitEchtemSchluessel, Nebeneinander
-from api.tests import adresse
-from django_project.testing import fuehrungskraft
+from django_project.testing import (
+    KontenNebeneinander,
+    MitEchtemSchluessel,
+    adresse,
+    erneuern,
+    formular,
+    fuehrungskraft,
+)
 
 #: Where the sign-in stands after its checks and before the signature.
 VOR_DER_SIGNATUR = (website_passkey, "verify_authentication_response")
@@ -44,7 +47,7 @@ NACH_DEM_ABMELDEN = (account_update, "ueberall_abmelden")
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class AnmeldenUndDeaktivierenGleichzeitig(MitEchtemSchluessel, Nebeneinander):
+class AnmeldenUndDeaktivierenGleichzeitig(MitEchtemSchluessel, KontenNebeneinander):
     """The counter signs in with the key while the manager switches the account off."""
 
     def setUp(self):

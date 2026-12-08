@@ -22,20 +22,16 @@ from accounts import passkey as website_passkey
 from accounts import views as konto_ansichten
 from accounts.admin import CustomUserAdmin
 from accounts.models import CustomUser, Passkey
-from accounts.test_notification import formular, verwaltungsformular
-from api.test_passkey import in_der_app_entfernen
 from django_project.roles import administratoren
-from django_project.testing import Lauf, administrator, gleichzeitig
-
-
-def nur_mit_passkey(username: str, kennung: str) -> CustomUser:
-    konto = administrator(username=username, email=f"{username}@example.com")
-    konto.set_unusable_password()
-    konto.save()
-    Passkey.objects.create(
-        benutzer=konto, kennung=kennung, oeffentlicher_schluessel=b"x", name="Handy"
-    )
-    return konto
+from django_project.testing import (
+    Lauf,
+    administrator,
+    formular,
+    gleichzeitig,
+    in_der_app_entfernen,
+    nur_mit_passkey,
+    verwaltungsformular,
+)
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")

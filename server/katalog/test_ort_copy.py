@@ -11,7 +11,7 @@ from decimal import Decimal
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from django_project.testing import skript
+from django_project.testing import OrteGrundlagen, skript
 from organisation.models import Bereich, Haus, Ort
 
 from .models import (
@@ -25,7 +25,6 @@ from .models import (
     Warengruppe,
 )
 from .ort_copy import kopieren, vorschau
-from .test_ort_split_merge import OrteGrundlagen
 
 
 class KopierGrundlagen(OrteGrundlagen):

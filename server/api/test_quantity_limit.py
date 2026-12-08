@@ -9,9 +9,8 @@ person typed, and the app lists the job as not accepted with that reason.
 from decimal import Decimal
 from http import HTTPStatus
 
+from django_project.testing import ApiGrundlagen, adresse
 from inventur.models import Wiegung, Zaehlposition
-
-from .tests import ApiGrundlagen, adresse
 
 #: Ten million portions of 140 g each ('ApiGrundlagen.portion').
 PORTIONEN_ZU_VIEL = (

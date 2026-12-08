@@ -19,8 +19,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APITransactionTestCase
 
 from accounts.models import CustomUser
-from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen
+from django_project.testing import STICHTAG, LoeschenNebeneinander, inventur_anlegen
 from inventur.models import Zaehlposition
 from organisation.models import Bereich, Haus, Ort
 
@@ -34,11 +33,10 @@ from .models import (
     Ware,
     Warengruppe,
 )
-from .test_admin_delete import Nebeneinander
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class UmbenanntesGebindeDesZiels(Nebeneinander, APITransactionTestCase):
+class UmbenanntesGebindeDesZiels(LoeschenNebeneinander, APITransactionTestCase):
     """The target's crate takes the source's name "Kasten", the app counts on it at the store."""
 
     serialized_rollback = True

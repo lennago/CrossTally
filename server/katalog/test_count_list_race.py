@@ -18,7 +18,7 @@ from django.db import IntegrityError, connection
 from django.test import Client
 from django.urls import reverse
 
-from inventur.test_merge_race import MitBestand, Nebeneinander
+from django_project.testing import MitBestand, Nebeneinander
 
 from . import ware_split
 from .models import Erwartung, ErwartungGebinde, Hausartikel, Ware

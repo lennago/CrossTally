@@ -19,14 +19,19 @@ from django.test import Client
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from api.test_review_list import PruefGrundlagen
-from api.tests import STICHTAG, adresse
-from django_project.testing import fuehrungskraft, inventur_anlegen, jahresinventur
+from django_project.testing import (
+    STICHTAG,
+    Nebeneinander,
+    PruefGrundlagen,
+    adresse,
+    fuehrungskraft,
+    inventur_anlegen,
+    jahresinventur,
+)
 from katalog.models import Hausartikel, Ware
 
 from .models import Inventur, Inventurnotiz, Zaehlposition
 from .services import notes
-from .test_merge_race import Nebeneinander
 from .views.review import NICHT_GESPEICHERT_KOPF
 
 #: What the app and the page hear for an article in "Not countable".

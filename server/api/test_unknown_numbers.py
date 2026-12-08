@@ -11,12 +11,10 @@ number learns that waiting makes no sense ('checks.pruefe_zugeordnet').
 
 from decimal import Decimal
 
-from django_project.testing import inventur_anlegen
+from django_project.testing import STICHTAG, ApiGrundlagen, adresse, inventur_anlegen
 from inventur.models import Wiegung, Zaehlposition
 from katalog.models import Hausartikel
 from organisation.models import Bereich, Ort
-
-from .tests import STICHTAG, ApiGrundlagen, adresse
 
 #: Far beyond every number the tests create.
 WEG = 99999999

@@ -7,12 +7,10 @@ once more with the values of operation and questioned. That way it shows
 when a setting only looks as if it applied ('CONN_MAX_AGE' did that once).
 """
 
-import importlib.util
 import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -22,51 +20,10 @@ from django.core import mail
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail.backends.smtp import EmailBackend as SmtpBackend
 from django.test import SimpleTestCase, override_settings
-from environs import Env, EnvError
+from environs import EnvError
 
+from django_project.testing import EINSTELLUNGEN, geladen
 from django_project.validation import MAX_UPLOAD_MB
-
-EINSTELLUNGEN = Path(__file__).with_name("settings.py")
-
-#: What the probe keeps from the real environment: what Python itself needs.
-GEERBT = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "VIRTUAL_ENV", "PYTHONPATH", "SYSTEMROOT")
-
-
-def geladen(testlauf: str = "", datei: str | Path = EINSTELLUNGEN, **umgebung):
-    """'settings.py' freshly executed, with this environment on top.
-
-    'environs' reads the '.env' only for names missing from the environment.
-    What is set here therefore wins. 'testlauf' simulates a test run: "argv"
-    like 'manage.py test', "pipe" like the panel of VS Code. 'datei' is
-    another copy of the file, and with it another 'BASE_DIR'. It also takes
-    a 'str' because callers unpack dictionaries of strings, and pyright
-    checks those against every keyword.
-    """
-    vorgaben = {
-        "SECRET_KEY": "nur-fuer-den-test",
-        "BACKUP_KEY": "nur-fuer-den-test-und-lang-genug-dafuer",
-        "ADMIN_URL": "verwaltung/",
-        "DATABASE_URL": "sqlite:///test.sqlite3",
-    }
-    # From a fixed base, not from the developer's shell, and without the local
-    # '.env': both would decide what the settings of operation look like, and
-    # the test would pass or fail with them (until 10/2026 it did). Without the
-    # markers of a test run ('settings.TESTLAUF'): here the values of operation
-    # count, not the deviations of the suite.
-    basis = {name: os.environ[name] for name in GEERBT if name in os.environ}
-    if testlauf == "pipe":
-        basis["TEST_RUN_PIPE"] = "/run/probe"
-    argv = ["manage.py", "test"] if testlauf == "argv" else ["manage.py"]
-    with (
-        patch.dict(os.environ, basis | vorgaben | umgebung, clear=True),
-        patch.object(sys, "argv", argv),
-        patch.object(Env, "read_env", lambda *args, **kwargs: None),
-    ):
-        spec = importlib.util.spec_from_file_location("einstellungen_probe", datei)
-        assert spec is not None and spec.loader is not None
-        modul = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modul)
-    return modul
 
 
 class ImTestlauf(SimpleTestCase):

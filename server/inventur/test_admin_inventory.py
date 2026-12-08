@@ -17,11 +17,14 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
 from django_project.form_fields import wahlmenge
-from django_project.testing import inventur_anlegen, jahresinventur
-from inventur.test_admin import formular
-from inventur.test_merge_race import erste_abfrage
+from django_project.testing import (
+    abfragen_waehrend,
+    erste_abfrage,
+    formular_der_seite,
+    inventur_anlegen,
+    jahresinventur,
+)
 from katalog.models import Basiseinheit, Hausartikel, Ware, Warengruppe
 from organisation.models import Bereich, Haus, Ort
 
@@ -84,7 +87,7 @@ class Grundlage(TestCase):
 
     def seite(self) -> dict[str, list[str]]:
         antwort = self.client.get(self.adresse("inventur_change", self.inventur.pk))
-        return formular(antwort, "inventur_form")
+        return formular_der_seite(antwort, "inventur_form")
 
     def senden(self, daten: dict[str, list[str]], **weiter):
         return self.client.post(
@@ -221,7 +224,7 @@ class SoGeschrieben(Grundlage):
         self.assertEqual(set(angeboten), {self.zoe, self.nele, self.kim})
         for konto in (self.admin, self.ina):
             with self.subTest(konto=konto.username):
-                daten = formular(seite, "inventur_form")
+                daten = formular_der_seite(seite, "inventur_form")
                 daten["zaehlende"] = [str(self.zoe.pk), str(konto.pk)]
 
                 antwort = self.senden(daten)

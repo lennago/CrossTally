@@ -16,7 +16,13 @@ from django.db import IntegrityError
 from django.urls import reverse
 from django.utils import translation
 
-from django_project.testing import gesehene_staende, jahresinventur, monatsinventur
+from django_project.testing import (
+    Klaerung,
+    gesehen,
+    gesehene_staende,
+    jahresinventur,
+    monatsinventur,
+)
 from katalog.models import (
     Artikelstatus,
     Basiseinheit,
@@ -56,53 +62,12 @@ from .models import (
     Zaehlposition,
 )
 from .services import bemerkungsstand, zaehlstand
-from .test_views import InventurSeiten, gesehen
 from .views import review as pruefliste
 
 
 #: The switch of the fourth block into a type.
 def nach(art) -> str:
     return f"{WECHSEL_PRAEFIX}{art.pk}"
-
-
-class Klaerung(InventurSeiten):
-    """The basis: Artikel C is expected at the counter in the crate."""
-
-    def setUp(self):
-        super().setUp()
-        self.inv = self.inventur(status=Inventurstatus.ZAEHLUNG)
-        self.kasten_vorgabe = ErwartungGebinde.objects.get()
-        self.flasche = Gebinde.objects.create(
-            ware=self.ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-        )
-
-    def zaehlen(self, menge="2"):
-        self.inv.zaehlpositionen.update(eingabemenge=Decimal(menge))
-
-    def nicht_aktiv(self, name, nummer, status=Artikelstatus.INAKTIV):
-        ware = Ware.objects.create(name=name, basiseinheit=self.stueck)
-        artikel = Hausartikel.objects.create(
-            haus=self.haus,
-            ware=ware,
-            warengruppe=Warengruppe.objects.get(name="Warengruppe G"),
-            artikelnummer=nummer,
-            name=name,
-            status=status,
-        )
-        karton = Gebinde.objects.create(
-            ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("10")
-        )
-        return artikel, karton
-
-    def unerwartet(self, artikel, gebinde=None, menge="3", ort=None):
-        return Zaehlposition.objects.create(
-            inventur=self.inv,
-            ort=ort or self.ort,
-            artikel=artikel,
-            gebinde=gebinde,
-            eingabemenge=Decimal(menge),
-            unerwartet=True,
-        )
 
 
 class MehrAlsEinErgebnisFasst(Klaerung):

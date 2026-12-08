@@ -18,11 +18,17 @@ from django.test import Client, TransactionTestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from django_project.testing import Lauf, administrator, gleichzeitig
+from django_project.testing import (
+    Lauf,
+    administrator,
+    formular,
+    gleichzeitig,
+    konto_anlegen,
+    verwaltungsformular,
+)
 
 from .forms import RollenbeschriftungMixin
 from .notification import Kontostand
-from .test_notification import formular, konto_anlegen, verwaltungsformular
 
 NEU = "ganz-anderes-Passwort-47"
 

@@ -24,9 +24,15 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import ARTIKEL_WEG, GEBINDE_WEG, ORT_WEG, zahl
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import Lauf, gleichzeitig, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    Lauf,
+    abfragen_waehrend,
+    adresse,
+    gleichzeitig,
+    inventur_anlegen,
+)
 from inventur.models import Zaehlposition
 from katalog.models import (
     Artikel,

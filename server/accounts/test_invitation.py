@@ -11,11 +11,10 @@ from django.utils import timezone
 
 from accounts.models import CustomUser, Passkey
 from django_project.mail import mail_moeglich
-from django_project.testing import administrator, fuehrungskraft
+from django_project.testing import administrator, formular, fuehrungskraft, verwaltungsformular
 from organisation.models import Haus
 
 from .invitation import einladungs_token, einladungslink
-from .test_notification import formular, verwaltungsformular
 
 PASSWORT = "ziemlich-geheim-2026"
 

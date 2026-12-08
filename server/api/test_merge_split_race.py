@@ -26,7 +26,6 @@ from http import HTTPStatus
 from unittest import mock, skipUnless
 
 from django.db import connection
-from django.db.models.sql.compiler import SQLCompiler, SQLInsertCompiler, SQLUpdateCompiler
 from django.utils import timezone
 from rest_framework.test import APIClient, APITransactionTestCase
 
@@ -36,8 +35,16 @@ from api import serializers as api_serializers
 from api import views as api_views
 from api.serializers import GEBINDE_WEG
 from api.serializers import counting as counting_serializers
-from api.tests import STICHTAG, ApiGrundlagen, adresse
-from django_project.testing import Lauf, gleichzeitig, inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    ApiGrundlagen,
+    Lauf,
+    abfragen_waehrend,
+    adresse,
+    erste_abfrage,
+    gleichzeitig,
+    inventur_anlegen,
+)
 from inventur.models import Inventur, Inventurstatus, Wiegung, Zaehlposition
 from katalog.models import (
     Artikel,
@@ -360,47 +367,6 @@ class UmhaengenZwischenLadenUndSchreiben(ApiGrundlagen):
         self.assertEqual((entfernt.aktiv, entfernt.eingabemenge), (False, None))
 
 
-def abfragen_waehrend(schreiben) -> list[tuple[type, bool, bool, tuple, str]]:
-    """Model, lock, lock without key, order and SQL of every query compiled while 'schreiben' runs.
-
-    Selects, updates and inserts, in their order. SQLite locks nothing, so
-    the lock is read off the query: 'select_for_no_key_update' is the
-    'FOR NO KEY UPDATE' PostgreSQL gets.
-    """
-    gesehen = []
-    lesen, aendern, einfuegen = (
-        SQLCompiler.as_sql,
-        SQLUpdateCompiler.as_sql,
-        SQLInsertCompiler.as_sql,
-    )
-
-    def aufzeichnen(echt):
-        def compiliert(compiler, *args, **kwargs):
-            ergebnis = echt(compiler, *args, **kwargs)
-            abfrage = compiler.query
-            sql = ergebnis[0][0] if isinstance(compiler, SQLInsertCompiler) else ergebnis[0]
-            gesehen.append(
-                (
-                    abfrage.model,
-                    bool(getattr(abfrage, "select_for_update", False)),
-                    bool(getattr(abfrage, "select_for_no_key_update", False)),
-                    tuple(getattr(abfrage, "order_by", ())),
-                    sql,
-                )
-            )
-            return ergebnis
-
-        return compiliert
-
-    with (
-        mock.patch.object(SQLCompiler, "as_sql", aufzeichnen(lesen)),
-        mock.patch.object(SQLUpdateCompiler, "as_sql", aufzeichnen(aendern)),
-        mock.patch.object(SQLInsertCompiler, "as_sql", aufzeichnen(einfuegen)),
-    ):
-        schreiben()
-    return gesehen
-
-
 class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
     """Before they change anything, merging and splitting lock the articles and rows they re-hang.
 
@@ -413,21 +379,16 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
     'WaehrendDesUmhaengens'.
     """
 
-    def erste(self, abfragen, modell, *, gesperrt: bool = False) -> int:
-        """The place of the first query on 'modell', or of the first one that locks it."""
-        for stelle, (art, sperre, *_rest) in enumerate(abfragen):
-            if art is modell and (sperre or not gesperrt):
-                return stelle
-        self.fail(f"keine {'sperrende ' if gesperrt else ''}Abfrage auf {modell.__name__}")
-
     def pruefe_zuerst_gesperrt(self, abfragen):
         zeilen = [eintrag[1:] for eintrag in abfragen if eintrag[0] is Zaehlposition]
         self.assertTrue(zeilen, "ohne Abfrage auf die Zählpositionen prüft der Test nichts")
         gesperrt, _ohne_schluessel, reihenfolge, sql = zeilen[0]
         self.assertTrue(gesperrt, f"zuerst geschrieben oder gelesen statt gesperrt: {sql}")
         self.assertEqual(reihenfolge, ("pk",))
-        artikel = self.erste(abfragen, Artikel, gesperrt=True)
-        self.assertLess(artikel, self.erste(abfragen, Zaehlposition), "die Artikel nach den Zeilen")
+        artikel = erste_abfrage(abfragen, Artikel, gesperrt=True)
+        self.assertLess(
+            artikel, erste_abfrage(abfragen, Zaehlposition), "die Artikel nach den Zeilen"
+        )
         _modell, _gesperrt, ohne_schluessel, reihenfolge, _sql = abfragen[artikel]
         self.assertTrue(ohne_schluessel, "die Artikel mit FOR UPDATE statt FOR NO KEY UPDATE")
         self.assertEqual(reihenfolge, ("pk",))
@@ -471,9 +432,9 @@ class ZusammenfuehrenUndAufteilenSperrenZuerst(ApiGrundlagen):
             )
         )
         self.assertEqual(antworten[0].status_code, HTTPStatus.CREATED, antworten[0].data)
-        inventur = self.erste(abfragen, Inventur, gesperrt=True)
-        ort = self.erste(abfragen, Ort, gesperrt=True)
-        artikel = self.erste(abfragen, Artikel, gesperrt=True)
+        inventur = erste_abfrage(abfragen, Inventur, gesperrt=True)
+        ort = erste_abfrage(abfragen, Ort, gesperrt=True)
+        artikel = erste_abfrage(abfragen, Artikel, gesperrt=True)
         neu = next(
             stelle
             for stelle, (modell, _gesperrt, _ohne, _reihe, sql) in enumerate(abfragen)

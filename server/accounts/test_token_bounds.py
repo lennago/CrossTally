@@ -25,7 +25,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts import sign_out
 from accounts.models import CustomUser, Passkey
-from api.tests import adresse
+from django_project.testing import adresse, ausgegeben, erneuerung
 
 PASSWORT = "ziemlich-geheim-2026"
 VIERZIG_MINUTEN = 40 * 60
@@ -47,30 +47,8 @@ def anmelden(name: str = "zoe"):
     )
 
 
-def erneuern(refresh: str):
-    return APIClient().post(adresse("token_erneuern"), {"refresh": refresh}, format="json")
-
-
 def offen(benutzer: CustomUser):
     return OutstandingToken.objects.filter(user=benutzer, blacklistedtoken__isnull=True)
-
-
-def ausgegeben(benutzer: CustomUser, anzahl: int, vor: timedelta = timedelta(0)) -> None:
-    """Tokens the account got earlier, written as the package writes them, all valid.
-
-    A millisecond apart, the newest 'vor' ago: thousands of them still fit into an hour.
-    """
-    jetzt = timezone.now() - vor
-    OutstandingToken.objects.bulk_create(
-        OutstandingToken(
-            user=benutzer,
-            jti=f"101{benutzer.pk:04d}{i:025d}",
-            token="x",
-            created_at=jetzt - timedelta(milliseconds=i),
-            expires_at=jetzt + timedelta(days=14),
-        )
-        for i in range(anzahl)
-    )
 
 
 class HoechstensSoVieleGelten(TestCase):
@@ -90,7 +68,7 @@ class HoechstensSoVieleGelten(TestCase):
         self.assertEqual(offen(self.zoe).count(), grenze)
         gesperrt = set(BlacklistedToken.objects.values_list("token__jti", flat=True))
         self.assertEqual(gesperrt, aelteste)
-        self.assertEqual(erneuern(antwort.json()["refresh"]).status_code, HTTPStatus.OK)
+        self.assertEqual(erneuerung(antwort.json()["refresh"]).status_code, HTTPStatus.OK)
 
     def test_jeder_weg_zu_einem_paar_haelt_die_grenze(self):
         """The password, the website's session and a new password issue through one helper."""
@@ -121,7 +99,7 @@ class HoechstensSoVieleGelten(TestCase):
         ausgegeben(self.zoe, grenze - 1, vor=timedelta(hours=2))
         refresh = anmelden().json()["refresh"]
 
-        self.assertEqual(erneuern(refresh).status_code, HTTPStatus.OK)
+        self.assertEqual(erneuerung(refresh).status_code, HTTPStatus.OK)
 
         self.assertEqual(offen(self.zoe).count(), grenze)
         getauscht = RefreshToken(refresh, verify=False)["jti"]
@@ -167,13 +145,13 @@ class HoechstensSoVieleJeStunde(TestCase):
             created_at=timezone.now() - timedelta(hours=2)
         )
 
-        self.pruefe_abgewiesen(erneuern(str(refresh)))
+        self.pruefe_abgewiesen(erneuerung(str(refresh)))
 
         self.assertFalse(BlacklistedToken.objects.exists())
         OutstandingToken.objects.exclude(jti=refresh["jti"]).update(
             created_at=timezone.now() - timedelta(hours=2)
         )
-        self.assertEqual(erneuern(str(refresh)).status_code, HTTPStatus.OK)
+        self.assertEqual(erneuerung(str(refresh)).status_code, HTTPStatus.OK)
 
     def test_das_paar_aus_der_sitzung_ebenso(self):
         website = APIClient()

@@ -23,9 +23,8 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.test_sign_out_race import Nebeneinander
 from api.serializers import account as account_serializers
-from api.tests import adresse
+from django_project.testing import KontenNebeneinander, adresse
 
 from . import backup
 
@@ -45,7 +44,7 @@ def tokens_vorn(introspection, *args, **kwargs) -> list[str]:
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
-class EinspielenUndErneuernGleichzeitig(Nebeneinander):
+class EinspielenUndErneuernGleichzeitig(KontenNebeneinander):
     def setUp(self):
         super().setUp()
         ordner = tempfile.TemporaryDirectory()

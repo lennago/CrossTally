@@ -22,10 +22,9 @@ from django.urls import reverse
 
 from accounts import notification
 from accounts.models import CustomUser, Passkey
-from django_project.testing import administrator
+from django_project.testing import administrator, konto_anlegen, verwaltungsformular
 
 from .email_change import token
-from .test_notification import konto_anlegen, verwaltungsformular
 
 
 class Mitschreiben(TransactionTestCase):

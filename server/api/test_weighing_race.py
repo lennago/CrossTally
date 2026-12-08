@@ -20,14 +20,12 @@ from unittest import skipUnless
 
 from django.db import connection
 
+from django_project.testing import ZUSAMMENFUEHREN_HAELT, MitZaehlung, Nebeneinander, adresse
 from inventur.models import Wiegung, Zaehlposition
-from inventur.test_merge_race import ZUSAMMENFUEHREN_HAELT, Nebeneinander
 from katalog.models import Basiseinheit, Ware
-from katalog.test_ignore_race import MitZaehlung
 from katalog.ware_merge import zusammenfuehren
 
 from .serializers import counting
-from .tests import adresse
 
 
 @skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")

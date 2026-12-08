@@ -29,13 +29,11 @@ from django.utils import timezone, translation
 from rest_framework.test import APIClient
 
 from accounts.models import CustomUser, Passkey
-from accounts.test_notification import formular
-from accounts.test_passkey import Authenticator
 from api.checks import pruefe_nicht_aktiv
 from api.rows import erwartete_mengen
 from api.serializers import IchSerializer
 from django_project import backup
-from django_project.testing import gesehene_staende, skript
+from django_project.testing import Authenticator, formular, gesehene_staende, skript
 from inventur import closing, services
 from inventur.evaluation import familien_eines_laufs, warengruppen_einer_inventur
 from inventur.forms import ohne_artikel_der_arten

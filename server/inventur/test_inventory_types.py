@@ -19,6 +19,8 @@ from api.master_data import artikel_des_hauses
 from api.rows import reiter_der_artikel
 from api.serializers import InventurSerializer
 from django_project.testing import (
+    STICHTAG,
+    InventurSeiten,
     gesehene_staende,
     inventur_anlegen,
     jahresinventur,
@@ -57,7 +59,6 @@ from .models import (
     arten_des_laufs,
 )
 from .services import inventuren_anlegen
-from .test_views import STICHTAG, InventurSeiten
 from .views import positionszeilen
 
 

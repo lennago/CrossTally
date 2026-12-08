@@ -21,7 +21,18 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import (
+    BLATT,
+    HAUPT,
+    SPALTEN,
+    AngemeldeteSeiten,
+    blatt,
+    grundmappe,
+    importzeile,
+    inventur_anlegen,
+    mappenzeile,
+    umbauen,
+)
 from organisation.models import Haus
 
 from .formats import MAX_MELDUNGEN, Zeilenmeldungen, zitat
@@ -30,9 +41,6 @@ from .formats.winticket.transform import transform_artikelbestandsliste
 from .formats.workbook import MAX_ZEICHEN
 from .models import GEBINDENAME_LAENGE, Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
 from .services import planen
-from .test_services import SPALTEN
-from .test_services import zeile as artikelzeile
-from .test_workbook_guard import BLATT, HAUPT, blatt, grundmappe, umbauen, zeile
 
 TEXTART = b"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"
 
@@ -54,7 +62,7 @@ def geteilte_mappe(texte: list[str], zeilen: list[list[int]]) -> SimpleUploadedF
     """A workbook as Excel writes it: every text once, each cell points at one by its number."""
     spalten = "ABCDEFGH"
     inhalt = "".join(
-        zeile(
+        mappenzeile(
             nummer,
             *(
                 f'<c r="{spalten[stelle]}{nummer}" t="s"><v>{text}</v></c>'
@@ -245,9 +253,9 @@ class Artikelstamm(TestCase):
     def test_jede_meldung_zitiert_die_zelle_kurz(self):
         """A sum row is no number, one of 1000 digits is too long, the name is cut."""
         _plan, meldungen = self.plan(
-            artikelzeile("Summe " + "x" * 994, "Ware N", "Karton", 6),
-            artikelzeile("1" * 1000, "Ware M", "Karton", 6),
-            artikelzeile("101003", "N" * 150, "Karton", 6, warengruppe="W" * 101),
+            importzeile("Summe " + "x" * 994, "Ware N", "Karton", 6),
+            importzeile("1" * 1000, "Ware M", "Karton", 6),
+            importzeile("101003", "N" * 150, "Karton", 6, warengruppe="W" * 101),
         )
 
         self.assertEqual(
@@ -267,7 +275,7 @@ class Artikelstamm(TestCase):
         with a message, as for the other columns.
         """
         zeilen = [
-            artikelzeile(f"{101000 + i}", f"Ware {i}", LANG, menge)
+            importzeile(f"{101000 + i}", f"Ware {i}", LANG, menge)
             for i in range(150)
             for menge in (6, 12)
         ]
@@ -287,8 +295,8 @@ class Artikelstamm(TestCase):
 
     def test_der_hinweis_auf_zwei_mengen_zitiert_den_gebindenamen_kurz(self):
         (satz,), _meldungen = self.plan(
-            artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 6),
-            artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 12),
+            importzeile("101001", "Ware N", GEBINDE_AM_RAND, 6),
+            importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12),
         )
 
         self.assertIn(
@@ -307,7 +315,7 @@ class Artikelstamm(TestCase):
             name="Ware N",
         )
 
-        (satz,), _meldungen = self.plan(artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
+        (satz,), _meldungen = self.plan(importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
 
         self.assertIn(
             f"In der Datei steht „{'K' * 60}… = 12“. Diese Menge ist bei „Ware N“ nicht "
@@ -321,7 +329,7 @@ class Artikelstamm(TestCase):
             ware=ware, name="Karton", faktor_in_basiseinheit=Decimal("12"), aktiv=False
         )
 
-        (satz,), _meldungen = self.plan(artikelzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
+        (satz,), _meldungen = self.plan(importzeile("101001", "Ware N", GEBINDE_AM_RAND, 12))
 
         anfang = f"„{'K' * 60}… = 12“ hat die Menge des inaktiven Gebindes „Karton“."
         self.assertEqual([h for h in satz.hinweise if h.startswith(anfang)], [satz.hinweise[0]])

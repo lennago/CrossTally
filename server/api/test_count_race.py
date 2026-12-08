@@ -15,8 +15,7 @@ from rest_framework.test import APIClient, APITransactionTestCase
 
 from accounts.models import CustomUser
 from api.serializers import counting as counting_serializers
-from api.tests import STICHTAG, adresse
-from django_project.testing import gleichzeitig, inventur_anlegen
+from django_project.testing import STICHTAG, adresse, gleichzeitig, inventur_anlegen
 from inventur.models import Inventur, Inventurstatus, Zaehlposition
 from katalog.models import (
     Basiseinheit,

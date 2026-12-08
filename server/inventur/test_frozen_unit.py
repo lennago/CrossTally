@@ -23,10 +23,14 @@ from django.urls import reverse
 from django.utils import timezone
 
 from django_project.backup_upgrade import umschreiben
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen, monatsinventur
+from django_project.testing import (
+    AngemeldeteSeiten,
+    alles_loeschen,
+    inventur_anlegen,
+    monatsinventur,
+)
 from katalog.models import Basiseinheit, Gebinde, Hausartikel, Ware, Warengruppe
 from katalog.services import AKTUALISIEREN, als_daten, ausfuehren, planen
-from katalog.test_dumpdata import alles_loeschen
 from katalog.ware_merge import zusammenfuehren
 from katalog.ware_unit_change import einheit_wechseln
 from organisation.models import Bereich, Haus, Ort

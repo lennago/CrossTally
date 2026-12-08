@@ -14,7 +14,7 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 
-from django_project.testing import jahresinventur
+from django_project.testing import SPALTEN, STUECK, importzeile, jahresinventur
 from organisation.models import Bereich, Haus, Ort
 
 from .formats.winticket import WinTicket
@@ -56,24 +56,7 @@ from .services import (
     planen,
 )
 
-#: The ids as they stand in the table after normalisation.
-STUECK = Einheitenkennung.STUECK.value
 LITER = Einheitenkennung.LITER.value
-
-SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
-
-
-def zeile(nummer, name, gebinde, anzahl, einheit=STUECK, warengruppe="Warengruppe G"):
-    """A row as it comes from normalisation: 'einheit' is the id."""
-    return {
-        "artikelnummer": nummer,
-        "name": name,
-        "warengruppe": warengruppe,
-        "gebinde": gebinde,
-        "anzahl": anzahl,
-        "einheit": einheit,
-        "haus": "Kino Ost",
-    }
 
 
 class ImportAnlegen(TestCase):
@@ -89,7 +72,7 @@ class ImportAnlegen(TestCase):
         return ausfuehren([als_daten(satz) for satz in plan], self.haus)
 
     def test_artikel_mit_anzahl_wird_aktiv(self):
-        self.importieren(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        self.importieren(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         artikel = Hausartikel.objects.get(artikelnummer="101001")
         self.assertTrue(artikel.aktiv)
         self.assertIsNone(artikel.gueltig_bis)
@@ -102,7 +85,7 @@ class ImportAnlegen(TestCase):
 
     def test_anzahl_null_wird_eingestellt_angelegt(self):
         """The case from the file: 'gekauft in Karton zu 0 Stück(e)', a dead entry."""
-        bericht = self.importieren(zeile("101002", "Karteileiche", "Karton", 0.0))
+        bericht = self.importieren(importzeile("101002", "Karteileiche", "Karton", 0.0))
         artikel = Hausartikel.objects.get(artikelnummer="101002")
         self.assertEqual(artikel.status, Artikelstatus.EINGESTELLT)
         self.assertIsNotNone(artikel.gueltig_bis)
@@ -111,14 +94,14 @@ class ImportAnlegen(TestCase):
         self.assertFalse(artikel.ware.gebinde.exists())
 
     def test_fehlende_anzahl_wird_eingestellt_angelegt(self):
-        self.importieren(zeile("101003", "Ohne Angabe", "", float("nan")))
+        self.importieren(importzeile("101003", "Ohne Angabe", "", float("nan")))
         self.assertEqual(
             Hausartikel.objects.get(artikelnummer="101003").status, Artikelstatus.EINGESTELLT
         )
 
     def test_eingestellt_angelegt_belegt_weder_nummer_noch_ware(self):
         """That is why it is the suggestion for dead entries. They are in nobody's way."""
-        self.importieren(zeile("101002", "Karteileiche", "Karton", 0.0))
+        self.importieren(importzeile("101002", "Karteileiche", "Karton", 0.0))
         ware = Ware.objects.get(name="Karteileiche")
         Hausartikel.objects.create(
             haus=self.haus,
@@ -131,28 +114,28 @@ class ImportAnlegen(TestCase):
     def test_eine_zeile_mit_anzahl_genuegt(self):
         """Several packs per article: one maintained row makes the article active."""
         self.importieren(
-            zeile("101004", "Artikel N", "Karton", 0.0),
-            zeile("101004", "Artikel N", "Beutel", 6.0),
+            importzeile("101004", "Artikel N", "Karton", 0.0),
+            importzeile("101004", "Artikel N", "Beutel", 6.0),
         )
         self.assertTrue(Hausartikel.objects.get(artikelnummer="101004").aktiv)
 
     def test_zweiter_import_verdoppelt_die_karteileiche_nicht(self):
         """On the second run it stands under "Discontinued", with "Leave" as suggestion."""
         for _ in range(2):
-            self.importieren(zeile("101005", "Karteileiche", "Karton", 0.0))
+            self.importieren(importzeile("101005", "Karteileiche", "Karton", 0.0))
         self.assertEqual(Hausartikel.objects.filter(artikelnummer="101005").count(), 1)
 
     def test_eingestellter_satz_wird_nicht_wieder_angelegt(self):
         """The partial index does not exist for discontinued rows. The import has to watch out."""
-        self.importieren(zeile("101005", "Alte Ware", "Karton", 6.0))
+        self.importieren(importzeile("101005", "Alte Ware", "Karton", 6.0))
         Hausartikel.objects.get().einstellen()
-        self.importieren(zeile("101005", "Alte Ware", "Karton", 6.0))
+        self.importieren(importzeile("101005", "Alte Ware", "Karton", 6.0))
         self.assertEqual(Hausartikel.objects.filter(artikelnummer="101005").count(), 1)
 
     def test_ersetzen_stellt_den_alten_satz_ein(self):
-        self.importieren(zeile("101008", "Artikel C alt", "Kasten", 24.0))
+        self.importieren(importzeile("101008", "Artikel C alt", "Kasten", 24.0))
         plan, _ = planen(
-            pd.DataFrame([zeile("101008", "Artikel F neu", "Kasten", 20.0)], columns=SPALTEN),
+            pd.DataFrame([importzeile("101008", "Artikel F neu", "Kasten", 20.0)], columns=SPALTEN),
             self.haus,
         )
         self.assertEqual(plan[0].art, UMBENANNT)
@@ -171,9 +154,11 @@ class ImportAnlegen(TestCase):
             ("101013", IGNORIEREN, Artikelstatus.IGNORIERT),
         ):
             with self.subTest(status_neu=status_neu):
-                self.importieren(zeile(nummer, f"Alt {nummer}", "Kasten", 24.0))
+                self.importieren(importzeile(nummer, f"Alt {nummer}", "Kasten", 24.0))
                 plan, _ = planen(
-                    pd.DataFrame([zeile(nummer, f"Neu {nummer}", "Kasten", 20.0)], columns=SPALTEN),
+                    pd.DataFrame(
+                        [importzeile(nummer, f"Neu {nummer}", "Kasten", 20.0)], columns=SPALTEN
+                    ),
                     self.haus,
                 )
                 daten = als_daten(plan[0]) | {
@@ -188,7 +173,7 @@ class ImportAnlegen(TestCase):
 
     def test_ersetzen_durch_einen_zwilling_laesst_den_alten_stehen(self):
         """Otherwise the number would stand without a carried article in the end."""
-        self.importieren(zeile("101008", "Artikel C alt", "Kasten", 24.0))
+        self.importieren(importzeile("101008", "Artikel C alt", "Kasten", 24.0))
         alt = Hausartikel.objects.get(name="Artikel C alt")
         daten = als_daten(
             Planzeile(
@@ -208,8 +193,8 @@ class ImportAnlegen(TestCase):
 
     def test_warengruppe_ist_aktiv_sobald_ein_artikel_aktiv_ist(self):
         self.importieren(
-            zeile("101006", "Leiche", "Karton", 0.0, warengruppe="Warengruppe U"),
-            zeile("101007", "Echte Ware", "Karton", 12.0, warengruppe="Warengruppe U"),
+            importzeile("101006", "Leiche", "Karton", 0.0, warengruppe="Warengruppe U"),
+            importzeile("101007", "Echte Ware", "Karton", 12.0, warengruppe="Warengruppe U"),
         )
         gruppe = Warengruppe.objects.get(name="Warengruppe U")
         self.assertTrue(gruppe.aktiv)
@@ -248,35 +233,37 @@ class ImportplanTests(TestCase):
             zaehlt_als=bleibt,
         )
         plan, meldungen = planen(
-            pd.DataFrame([zeile("101002", "Artikel C Dose", "Kasten", 24.0)], columns=SPALTEN),
+            pd.DataFrame(
+                [importzeile("101002", "Artikel C Dose", "Kasten", 24.0)], columns=SPALTEN
+            ),
             self.haus,
         )
         self.assertNotIn("101002", [satz.artikelnummer for satz in plan])
         self.assertTrue(any("eingestellte Dubletten" in str(text) for text in meldungen))
 
     def test_planen_schreibt_nichts(self):
-        plan = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertEqual(len(plan), 1)
         self.assertFalse(Hausartikel.objects.exists())
         self.assertFalse(Ware.objects.echte().exists())
         self.assertFalse(Warengruppe.objects.exists())
 
     def test_zeile_mit_menge_wird_aktiv_vorgeschlagen(self):
-        satz = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))[0]
+        satz = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))[0]
         self.assertEqual(satz.vorgehen, AKTIV)
         self.assertEqual(satz.gebinde, {"Kasten": Decimal("24.000"), "Einzeln": Decimal("1.000")})
         self.assertEqual(satz.gebindetext, "Kasten = 24\nEinzeln = 1")
 
     def test_zeile_ohne_menge_wird_eingestellt_vorgeschlagen(self):
-        satz = self.planen(zeile("101002", "Karteileiche", "Karton", 0.0))[0]
+        satz = self.planen(importzeile("101002", "Karteileiche", "Karton", 0.0))[0]
         self.assertEqual(satz.vorgehen, EINSTELLEN)
         self.assertIn("keine Anzahl je Gebinde", " ".join(satz.hinweise))
 
     def test_eine_nummer_unter_zwei_warengruppen_faellt_auf(self):
         """The first row applies, but the second product group must not drop away silently."""
         satz = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0, warengruppe="Warengruppe G"),
-            zeile("101001", "Artikel C 0,33", "Einzeln", 1.0, warengruppe="Warengruppe H"),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0, warengruppe="Warengruppe G"),
+            importzeile("101001", "Artikel C 0,33", "Einzeln", 1.0, warengruppe="Warengruppe H"),
         )[0]
         self.assertEqual(satz.warengruppe, "Warengruppe G")
         self.assertIn(
@@ -285,15 +272,15 @@ class ImportplanTests(TestCase):
 
     def test_eine_nummer_mit_zwei_einheiten_faellt_auf(self):
         satz = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
-            zeile("101001", "Artikel C 0,33", "Karton", 6.0, einheit="LITER"),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+            importzeile("101001", "Artikel C 0,33", "Karton", 6.0, einheit="LITER"),
         )[0]
         self.assertIn("mehreren Einheiten", " ".join(satz.hinweise))
 
     def test_zwei_zeilen_derselben_gruppe_sind_kein_hinweis(self):
         satz = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
-            zeile("101001", "Artikel C 0,33", "Karton", 6.0),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+            importzeile("101001", "Artikel C 0,33", "Karton", 6.0),
         )[0]
         self.assertEqual([h for h in satz.hinweise if "mehreren" in str(h)], [])
 
@@ -301,7 +288,8 @@ class ImportplanTests(TestCase):
         """Not creating is not available. The row does not even get into the plan."""
         plan, meldungen = planen(
             pd.DataFrame(
-                [zeile("101003", "Merkwürdig", "Karton", 5.0, einheit="Furlong")], columns=SPALTEN
+                [importzeile("101003", "Merkwürdig", "Karton", 5.0, einheit="Furlong")],
+                columns=SPALTEN,
             ),
             self.haus,
         )
@@ -318,7 +306,7 @@ class ImportplanTests(TestCase):
             artikelnummer="101001",
             name="Artikel C alt",
         )
-        satz = self.planen(zeile("101001", "Artikel C neu", "Kasten", 24.0))[0]
+        satz = self.planen(importzeile("101001", "Artikel C neu", "Kasten", 24.0))[0]
         self.assertEqual(satz.art, UMBENANNT)
         self.assertEqual(satz.vorhanden_pk, alt.pk)
         self.assertEqual(satz.vorgehen, UEBERGEHEN)
@@ -328,8 +316,8 @@ class ImportplanTests(TestCase):
     def test_eine_zweite_bezeichnung_derselben_nummer_wird_genannt(self):
         """The first applies, as for the product group. Until 10/2026 the second went unsaid."""
         satz = self.planen(
-            zeile("101001", "Artikel A", "Kasten", 24.0),
-            zeile("101001", "Artikel B", "Karton", 12.0),
+            importzeile("101001", "Artikel A", "Kasten", 24.0),
+            importzeile("101001", "Artikel B", "Karton", 12.0),
         )[0]
         self.assertEqual(satz.name, "Artikel A")
         self.assertIn(
@@ -349,12 +337,12 @@ class ImportplanTests(TestCase):
             artikelnummer="101001",
             name="Artikel C alt",
         )
-        satz = self.planen(zeile("101001", "Artikel M", "Kasten", 24.0))[0]
+        satz = self.planen(importzeile("101001", "Artikel M", "Kasten", 24.0))[0]
         self.assertEqual(satz.ware_pk, alt_ware.pk)
         self.assertIn("Für „Ersetzen“ bitte die Ware prüfen.", " ".join(satz.hinweise))
 
         neue = Ware.objects.create(name="Artikel M", basiseinheit=self.stueck)
-        satz = self.planen(zeile("101001", "Artikel M", "Kasten", 24.0))[0]
+        satz = self.planen(importzeile("101001", "Artikel M", "Kasten", 24.0))[0]
         self.assertEqual(satz.ware_pk, neue.pk)
         self.assertNotIn("bitte die Ware prüfen", " ".join(satz.hinweise))
 
@@ -374,7 +362,7 @@ class ImportplanTests(TestCase):
             inventurart=jahresinventur(),
         )
         plan = self.planen(
-            zeile("400001", "Artikel M", "Karton", 50.0, warengruppe="Warengruppe N")
+            importzeile("400001", "Artikel M", "Karton", 50.0, warengruppe="Warengruppe N")
         )
         self.assertEqual(plan[0].ware_pk, becher.pk)
         self.assertIsNone(plan[0].inventurart)
@@ -387,7 +375,7 @@ class ImportplanTests(TestCase):
         self.assertEqual(becher.hausartikel.count(), 2)
 
     def test_eine_gewaehlte_art_gilt_fuer_den_neuen_artikel(self):
-        plan = self.planen(zeile("400002", "Artikel P", "Karton", 10.0))
+        plan = self.planen(importzeile("400002", "Artikel P", "Karton", 10.0))
         daten = [als_daten(satz) | {"inventurart": jahresinventur().pk} for satz in plan]
         ausfuehren(daten, self.haus)
         self.assertEqual(
@@ -403,7 +391,7 @@ class ImportplanTests(TestCase):
             name="Artikel R alt",
             inventurart=jahresinventur(),
         )
-        (satz,) = self.planen(zeile("400003", "Artikel R neu", "Karton", 10.0))
+        (satz,) = self.planen(importzeile("400003", "Artikel R neu", "Karton", 10.0))
         self.assertEqual((satz.vorhanden_pk, satz.inventurart), (alt.pk, jahresinventur().pk))
 
     def test_ware_schon_unter_anderer_nummer(self):
@@ -416,7 +404,7 @@ class ImportplanTests(TestCase):
             artikelnummer="999999",
             name="Artikel C 0,33",
         )
-        satz = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))[0]
+        satz = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))[0]
         # Same designation, other number: new as a house article, only the
         # product is taken, and therefore not preselected.
         self.assertEqual(satz.vorgehen, AKTIV)
@@ -427,8 +415,8 @@ class ImportplanTests(TestCase):
     def test_gleiche_bezeichnung_zweimal_in_der_datei(self):
         """The "Beispielartikel" exists as sales and as purchase article: two products."""
         erste, zweite = self.planen(
-            zeile("920001", "Beispielartikel", "Stück", 1.0),
-            zeile("920002", "Beispielartikel", "Karton", 12.0),
+            importzeile("920001", "Beispielartikel", "Stück", 1.0),
+            importzeile("920002", "Beispielartikel", "Karton", 12.0),
         )
         self.assertEqual(erste.hinweise, [])
         self.assertEqual(zweite.vorgehen, AKTIV)
@@ -438,8 +426,8 @@ class ImportplanTests(TestCase):
         """Subtotals and headings: they must not vanish silently."""
         tabelle = pd.DataFrame(
             [
-                zeile("Summe: VK - Warenfamilie E", "", "", 0.0),
-                zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+                importzeile("Summe: VK - Warenfamilie E", "", "", 0.0),
+                importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
             ],
             columns=SPALTEN,
         )
@@ -450,7 +438,7 @@ class ImportplanTests(TestCase):
 
     def test_kurze_artikelnummer_bleibt_kurz(self):
         """WinTICKET also carries five-digit numbers. Padded it would look different from there."""
-        satz = self.planen(zeile("1234", "Kurz", "Karton", 1.0))[0]
+        satz = self.planen(importzeile("1234", "Kurz", "Karton", 1.0))[0]
         self.assertEqual(satz.artikelnummer, "1234")
 
     def test_planen_fragt_nicht_je_zeile(self):
@@ -462,7 +450,7 @@ class ImportplanTests(TestCase):
 
         def abfragen(anzahl):
             zeilen = [
-                zeile(
+                importzeile(
                     f"{500000 + i}", f"Bekannt {i}" if i < bekannte else f"Neu {i}", "Kasten", 10.0
                 )
                 for i in range(anzahl)
@@ -475,8 +463,8 @@ class ImportplanTests(TestCase):
 
     def test_widersprechende_mengen_werden_gemeldet(self):
         satz = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
-            zeile("101001", "Artikel C 0,33", "Kasten", 20.0),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 20.0),
         )[0]
         self.assertIn("mehreren Mengen", " ".join(satz.hinweise))
         self.assertEqual(satz.gebinde["Kasten"], Decimal("24.000"))
@@ -498,7 +486,9 @@ class ImportIgnorierte(TestCase):
         return ausfuehren([als_daten(satz) | abweichend for satz in plan], haus or self.haus)
 
     def test_ignorieren_legt_die_ware_in_nicht_zaehlbar(self):
-        bericht = self.importieren(zeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
+        bericht = self.importieren(
+            importzeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN
+        )
         artikel = Hausartikel.objects.get()
         self.assertEqual(artikel.ware.name, "Artikel P")
         self.assertEqual(artikel.ware.warenfamilie, Warenfamilie.nicht_zaehlbar())
@@ -509,34 +499,35 @@ class ImportIgnorierte(TestCase):
         self.assertFalse(Gebinde.objects.exists())
 
     def test_ignorierte_nummer_kommt_nicht_wieder_in_den_plan(self):
-        self.importieren(zeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
+        self.importieren(importzeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
         plan, meldungen = self.planen(
-            zeile("901001", "Artikel P", "Stück", 1.0), zeile("101001", "Artikel C", "Kasten", 24.0)
+            importzeile("901001", "Artikel P", "Stück", 1.0),
+            importzeile("101001", "Artikel C", "Kasten", 24.0),
         )
         self.assertEqual([satz.artikelnummer for satz in plan], ["101001"])
         self.assertIn("1 nicht zählbare Artikel übersprungen", meldungen[0])
 
     def test_neu_belegte_ignorierte_nummer_steht_im_plan(self):
         """The same number under another name may be a real product."""
-        self.importieren(zeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
-        plan, _ = self.planen(zeile("901001", "Artikel L", "Kasten", 12.0))
+        self.importieren(importzeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
+        plan, _ = self.planen(importzeile("901001", "Artikel L", "Kasten", 12.0))
         self.assertEqual(plan[0].vorgehen, AKTIV)
 
     def test_anderswo_ignorierte_ware_wird_wiedererkannt(self):
         """Through the ordinary name match: the product is the same, and it is none."""
-        self.importieren(zeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
-        plan, _ = self.planen(zeile("800001", "ARTIKEL P", "Stück", 1.0), haus=self.anderes)
+        self.importieren(importzeile("901001", "Artikel P", "Stück", 1.0), vorgehen=IGNORIEREN)
+        plan, _ = self.planen(importzeile("800001", "ARTIKEL P", "Stück", 1.0), haus=self.anderes)
         self.assertEqual(plan[0].vorgehen, IGNORIEREN)
         self.assertEqual(plan[0].ware_pk, Ware.objects.get(name="Artikel P").pk)
 
-        self.importieren(zeile("800001", "ARTIKEL P", "Stück", 1.0), haus=self.anderes)
+        self.importieren(importzeile("800001", "ARTIKEL P", "Stück", 1.0), haus=self.anderes)
         self.assertEqual(Ware.objects.count(), 1)
         self.assertEqual(Hausartikel.objects.get(haus=self.anderes).status, Artikelstatus.IGNORIERT)
 
     def test_vorschlag_auch_ohne_bekannte_einheit(self):
-        self.importieren(zeile("901001", "Posten G", "Stück", 1.0), vorgehen=IGNORIEREN)
+        self.importieren(importzeile("901001", "Posten G", "Stück", 1.0), vorgehen=IGNORIEREN)
         plan, _ = self.planen(
-            zeile("800002", "Posten G", "Stück", 1.0, einheit="Euro"), haus=self.anderes
+            importzeile("800002", "Posten G", "Stück", 1.0, einheit="Euro"), haus=self.anderes
         )
         self.assertEqual(plan[0].vorgehen, IGNORIEREN)
 
@@ -552,7 +543,9 @@ class ImportIgnorierte(TestCase):
         Rezepturkomponente.objects.create(
             rezepturartikel=portion, ware=dip, menge_in_basiseinheit=Decimal("1")
         )
-        bericht = self.importieren(zeile("901003", "Artikel D", "Stück", 1.0), vorgehen=IGNORIEREN)
+        bericht = self.importieren(
+            importzeile("901003", "Artikel D", "Stück", 1.0), vorgehen=IGNORIEREN
+        )
         self.assertEqual(len(bericht.fehler), 1)
         self.assertIn("Rezeptur", bericht.fehler[0])
         dip.refresh_from_db()
@@ -561,8 +554,8 @@ class ImportIgnorierte(TestCase):
 
     def test_echte_gleichnamige_ware_wird_nicht_mit_ignoriert(self):
         """That would concern every house that carries it. The row stays, with a message."""
-        self.importieren(zeile("101001", "Posten G", "Stück", 1.0), haus=self.anderes)
-        plan, _ = self.planen(zeile("901002", "Posten G", "Stück", 1.0))
+        self.importieren(importzeile("101001", "Posten G", "Stück", 1.0), haus=self.anderes)
+        plan, _ = self.planen(importzeile("901002", "Posten G", "Stück", 1.0))
         daten = als_daten(plan[0]) | {"vorgehen": IGNORIEREN, "ware": None}
         bericht = ausfuehren([daten], self.haus)
         self.assertEqual(len(bericht.fehler), 1)
@@ -571,8 +564,8 @@ class ImportIgnorierte(TestCase):
 
     def test_inaktiver_satz_gilt_als_bekannt(self):
         """Even inactive it holds number and designation. Without deviation it is not planned."""
-        self.importieren(zeile("101001", "Artikel G", "Kasten", 6.0), vorgehen=INAKTIV)
-        plan, meldungen = self.planen(zeile("101001", "Artikel G", "Kasten", 6.0))
+        self.importieren(importzeile("101001", "Artikel G", "Kasten", 6.0), vorgehen=INAKTIV)
+        plan, meldungen = self.planen(importzeile("101001", "Artikel G", "Kasten", 6.0))
         self.assertEqual(plan, [])
         self.assertIn("1 Artikel führt Kino Ost schon genau so", meldungen[0])
 
@@ -599,21 +592,21 @@ class ImportBekannte(TestCase):
         return planen(pd.DataFrame(list(zeilen), columns=SPALTEN), self.haus)
 
     def test_ohne_abweichung_nicht_im_plan(self):
-        plan, meldungen = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, meldungen = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertEqual(plan, [])
         self.assertIn("stehen nicht im Plan", meldungen[0])
 
     def test_menge_zaehlt_nicht_der_gebindename(self):
         """A "Kiste" of 24 is stored if the product knows a "Kasten" of 24."""
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kiste", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kiste", 24.0))
         self.assertEqual(plan, [])
 
     def test_ohne_anzahl_kein_konflikt(self):
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 0.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 0.0))
         self.assertEqual(plan, [])
 
     def test_anzahl_nicht_hinterlegt_ist_ein_konflikt(self):
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 20.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 20.0))
         satz = plan[0]
         self.assertEqual((satz.art, satz.vorgehen), (KONFLIKT, UEBERGEHEN))
         self.assertEqual(satz.vorhanden_pk, self.cola.pk)
@@ -636,8 +629,8 @@ class ImportBekannte(TestCase):
     def test_unbekanntes_gebinde_steht_schon_im_feld(self):
         """If the name is free on the product, it stays as the file names it."""
         plan, _ = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
-            zeile("101001", "Artikel C 0,33", "Tray", 6.0),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+            importzeile("101001", "Artikel C 0,33", "Tray", 6.0),
         )
         self.assertEqual(
             plan[0].gebinde,
@@ -657,7 +650,7 @@ class ImportBekannte(TestCase):
 
     def test_nur_ein_teil_des_konflikts_laesst_sich_uebernehmen(self):
         """What is not adopted stays and is there again on the next import."""
-        datei = zeile("101001", "Artikel C 0,33", "Tray", 6.0, warengruppe="Warengruppe M")
+        datei = importzeile("101001", "Artikel C 0,33", "Tray", 6.0, warengruppe="Warengruppe M")
         plan, _ = self.planen(datei)
         self.assertEqual(plan[0].abweichungen, [WARENGRUPPE, GEBINDE])
 
@@ -688,7 +681,7 @@ class ImportBekannte(TestCase):
         Erwartung.objects.create(ort=ort, artikel=self.cola)
         Erwartung.objects.create(ort=ort, artikel=ware_d)
 
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 20.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 20.0))
         daten = als_daten(plan[0]) | {"vorgehen": AKTUALISIEREN, "inventurart": jahresinventur().pk}
         ausfuehren([daten], self.haus)
 
@@ -697,7 +690,7 @@ class ImportBekannte(TestCase):
 
     def test_nur_die_warengruppe_laesst_die_gebinde_liegen(self):
         plan, _ = self.planen(
-            zeile("101001", "Artikel C 0,33", "Tray", 6.0, warengruppe="Warengruppe M")
+            importzeile("101001", "Artikel C 0,33", "Tray", 6.0, warengruppe="Warengruppe M")
         )
         daten = als_daten(plan[0]) | {"vorgehen": AKTUALISIEREN, "uebernehmen": [WARENGRUPPE]}
         ausfuehren([daten], self.haus)
@@ -707,7 +700,9 @@ class ImportBekannte(TestCase):
 
     def test_einheit_in_fremder_dimension_braucht_die_umrechnung(self):
         """Pieces against litres: without the factor the row stays as it was."""
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0, einheit=LITER))
+        plan, _ = self.planen(
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0, einheit=LITER)
+        )
         self.assertIn("Bitte die Umrechnung angeben", " ".join(plan[0].hinweise))
         bericht = ausfuehren([als_daten(plan[0]) | {"vorgehen": AKTUALISIEREN}], self.haus)
         self.assertIn("Ohne die Umrechnung", " ".join(bericht.fehler))
@@ -727,7 +722,9 @@ class ImportBekannte(TestCase):
         )
 
     def test_andere_einheit_ist_ein_konflikt(self):
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0, einheit=LITER))
+        plan, _ = self.planen(
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0, einheit=LITER)
+        )
         self.assertEqual(plan[0].art, KONFLIKT)
         # Both sides in the short form: the file says the id, the product is in
         # the database. The hint should be readable, not technical.
@@ -735,7 +732,7 @@ class ImportBekannte(TestCase):
 
     def test_andere_warengruppe_ist_ein_konflikt_und_aendern_uebernimmt_sie(self):
         plan, _ = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0, warengruppe="Warengruppe M")
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0, warengruppe="Warengruppe M")
         )
         self.assertEqual(plan[0].art, KONFLIKT)
         ausfuehren([als_daten(plan[0]) | {"vorgehen": AKTUALISIEREN}], self.haus)
@@ -743,18 +740,18 @@ class ImportBekannte(TestCase):
         self.assertEqual(self.cola.warengruppe.name, "Warengruppe M")
         # After that the file says nothing different any more.
         plan, _ = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0, warengruppe="Warengruppe M")
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0, warengruppe="Warengruppe M")
         )
         self.assertEqual(plan, [])
 
     def test_konflikt_bei_einem_neuen_namen_ist_keiner(self):
         """Same number, other designation: that is the question of rename or replace."""
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,5", "Kasten", 20.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,5", "Kasten", 20.0))
         self.assertEqual(plan[0].art, UMBENANNT)
 
     def test_eingestellter_laesst_sich_zurueckholen(self):
         self.cola.einstellen()
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         satz = plan[0]
         self.assertEqual((satz.art, satz.vorgehen), (EINGESTELLT, UEBERGEHEN))
         bericht = ausfuehren([als_daten(satz) | {"vorgehen": ZURUECKHOLEN}], self.haus)
@@ -771,7 +768,7 @@ class ImportBekannte(TestCase):
             artikelnummer="101002",
             name="Artikel C neu",
         )
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertIn("inzwischen unter 101002", " ".join(plan[0].hinweise))
         bericht = ausfuehren([als_daten(plan[0]) | {"vorgehen": ZURUECKHOLEN}], self.haus)
         self.assertEqual(len(bericht.fehler), 1)
@@ -781,8 +778,8 @@ class ImportBekannte(TestCase):
     def test_mehrere_mengen_in_der_datei_allein_sind_kein_konflikt(self):
         Gebinde.objects.create(ware=self.ware, name="Tray", faktor_in_basiseinheit=Decimal("12"))
         plan, _ = self.planen(
-            zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
-            zeile("101001", "Artikel C 0,33", "Kasten", 12.0),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+            importzeile("101001", "Artikel C 0,33", "Kasten", 12.0),
         )
         self.assertEqual(plan, [])
 
@@ -850,7 +847,7 @@ class NamensregisterTests(TestCase):
         cls.fassbrause = Ware.objects.create(name="Artikel F 0,33", basiseinheit=stueck)
 
     def gewaehlt(self, name: str):
-        tabelle = pd.DataFrame([zeile("101001", name, "Kasten", 24.0)], columns=SPALTEN)
+        tabelle = pd.DataFrame([importzeile("101001", name, "Kasten", 24.0)], columns=SPALTEN)
         return planen(tabelle, self.haus)[0][0].ware_pk
 
     def test_gleicher_name_ist_vorausgewaehlt(self):
@@ -869,8 +866,8 @@ class NamensregisterTests(TestCase):
         """The search used to find only what a row had written exactly."""
         tabelle = pd.DataFrame(
             [
-                zeile("101001", "Artikel C 0,33", "Kasten", 24.0),
-                zeile("101002", "artikel f 0,33", "Kasten", 6.0),
+                importzeile("101001", "Artikel C 0,33", "Kasten", 24.0),
+                importzeile("101002", "artikel f 0,33", "Kasten", 6.0),
             ],
             columns=SPALTEN,
         )
@@ -878,7 +875,9 @@ class NamensregisterTests(TestCase):
         self.assertEqual(plan, {"101001": self.cola.pk, "101002": self.fassbrause.pk})
 
     def test_uebernehmen_legt_keinen_zweiten_an(self):
-        tabelle = pd.DataFrame([zeile("101001", "ARTIKEL C 0,33", "Kasten", 24.0)], columns=SPALTEN)
+        tabelle = pd.DataFrame(
+            [importzeile("101001", "ARTIKEL C 0,33", "Kasten", 24.0)], columns=SPALTEN
+        )
         ausfuehren([als_daten(satz) for satz in planen(tabelle, self.haus)[0]], self.haus)
         self.assertEqual(Ware.objects.filter(name__iexact="artikel c 0,33").count(), 1)
         self.assertEqual(Hausartikel.objects.get(artikelnummer="101001").ware, self.cola)
@@ -961,7 +960,7 @@ class ImportGebindefeld(TestCase):
         )
 
     def planzeile(self, name="Artikel C 0,33", gebinde="Kasten", anzahl=24.0):
-        tabelle = pd.DataFrame([zeile("101001", name, gebinde, anzahl)], columns=SPALTEN)
+        tabelle = pd.DataFrame([importzeile("101001", name, gebinde, anzahl)], columns=SPALTEN)
         return planen(tabelle, self.haus)[0][0]
 
     def test_feld_zeigt_die_gefuehrten_gebinde(self):
@@ -1015,7 +1014,9 @@ class ImportGebindeAbgleich(TestCase):
         )
 
     def ausfuehren(self, gebinde: dict):
-        tabelle = pd.DataFrame([zeile("101001", "Artikel C 0,33", "Kasten", 20.0)], columns=SPALTEN)
+        tabelle = pd.DataFrame(
+            [importzeile("101001", "Artikel C 0,33", "Kasten", 20.0)], columns=SPALTEN
+        )
         daten = als_daten(planen(tabelle, self.haus)[0][0])
         daten["gebinde"] = gebinde
         return ausfuehren([daten], self.haus)
@@ -1083,7 +1084,7 @@ class ImportFehlende(TestCase):
 
     def test_was_in_der_datei_fehlt_steht_im_plan(self):
         alt = self.artikel("101002", "Ware N")
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         fehlend = [satz for satz in plan if satz.art == FEHLT]
         self.assertEqual([satz.artikelnummer for satz in fehlend], ["101002"])
         satz = fehlend[0]
@@ -1123,20 +1124,20 @@ class ImportFehlende(TestCase):
 
     def test_eine_nicht_exportierte_warengruppe_bleibt_unberuehrt(self):
         self.artikel("101002", "Ware N", gruppe=self.andere)
-        plan, meldungen = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, meldungen = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertEqual([satz for satz in plan if satz.art == FEHLT], [])
         self.assertIn("bleiben unberührt: Warenfamilie R", meldungen[0])
 
     def test_eine_nummer_in_der_datei_fehlt_nicht(self):
         """If the number is there, the row from the file already holds the row."""
         self.artikel("101001", "Alter Name")
-        plan, _ = self.planen(zeile("101001", "Neuer Name", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Neuer Name", "Kasten", 24.0))
         self.assertEqual([satz.art for satz in plan], [UMBENANNT])
 
     def test_eingestellte_und_nicht_zaehlbare_fehlen_nicht(self):
         """Only what the house carries can be delisted."""
         self.artikel("101002", "Ware N", status=Artikelstatus.EINGESTELLT)
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertEqual([satz for satz in plan if satz.art == FEHLT], [])
 
     def test_eine_leere_datei_listet_nichts_aus(self):
@@ -1146,7 +1147,7 @@ class ImportFehlende(TestCase):
 
     def test_ein_inaktiver_satz_sagt_es(self):
         self.artikel("101002", "Ware N", status=Artikelstatus.INAKTIV)
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         satz = next(satz for satz in plan if satz.art == FEHLT)
         self.assertEqual(satz.hinweise, ["Steht schon auf inaktiv."])
 
@@ -1155,12 +1156,12 @@ class ImportFehlende(TestCase):
         for nummer in ("101002", "101003", "101004"):
             self.artikel(nummer, f"Ware {nummer}")
         self.artikel("101001", "Artikel C 0,33")
-        _, meldungen = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        _, meldungen = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         self.assertIn("fehlen 3 von 4 Artikeln", " ".join(meldungen))
 
     def test_lassen_ruehrt_nichts_an(self):
         alt = self.artikel("101002", "Ware N")
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         satz = next(satz for satz in plan if satz.art == FEHLT)
         ausfuehren([als_daten(satz)], self.haus)
         alt.refresh_from_db()
@@ -1168,7 +1169,7 @@ class ImportFehlende(TestCase):
 
     def test_inaktiv_setzt_den_satz_inaktiv(self):
         alt = self.artikel("101002", "Ware N")
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         satz = next(satz for satz in plan if satz.art == FEHLT)
         satz.vorgehen = INAKTIV
         bericht = ausfuehren([als_daten(satz)], self.haus)
@@ -1178,7 +1179,7 @@ class ImportFehlende(TestCase):
 
     def test_eingestellt_gibt_nummer_und_ware_frei(self):
         alt = self.artikel("101002", "Ware N")
-        plan, _ = self.planen(zeile("101001", "Artikel C 0,33", "Kasten", 24.0))
+        plan, _ = self.planen(importzeile("101001", "Artikel C 0,33", "Kasten", 24.0))
         satz = next(satz for satz in plan if satz.art == FEHLT)
         satz.vorgehen = EINSTELLEN
         bericht = ausfuehren([als_daten(satz)], self.haus)

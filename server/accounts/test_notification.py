@@ -12,62 +12,31 @@ from django.utils.http import urlsafe_base64_encode
 
 from accounts.models import CustomUser, Passkey
 from accounts.notification import Kontostand, aenderung_melden
-from accounts.test_passkey import PASSWORT as PASSWORT_DER_LEITUNG
-from accounts.test_passkey import PasskeyTests
-from django_project.testing import administrator, fuehrungskraft
+from django_project.testing import (
+    PASSWORT,
+    PASSWORT_DER_LEITUNG,
+    PasskeyTests,
+    administrator,
+    formular,
+    fuehrungskraft,
+    konto_anlegen,
+    verwaltungsformular,
+)
 from organisation.mail_texts import Mailart
 from organisation.models import Erscheinungsbild, Haus, Mailtext
 
 from .invitation import einladungs_token
 
-PASSWORT = "ziemlich-geheim-2026"
 NEU = "ganz-anderes-Passwort-47"
 
 #: The console backend: the mail would only end in the log.
 NUR_LOG = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
 
 
-def konto_anlegen(**abweichend) -> CustomUser:
-    angaben = {
-        "username": "nele",
-        "email": "nele@example.com",
-        "password": PASSWORT,
-        "first_name": "Nele",
-        "last_name": "Nachtigall",
-    } | abweichend
-    return CustomUser.objects.create_user(**angaben)
-
-
-def formular(konto: CustomUser, **abweichend) -> dict:
-    """The site's user form as the browser sends it. An unticked box is missing."""
-    daten = {
-        "username": konto.username,
-        "email": konto.email,
-        "first_name": konto.first_name,
-        "last_name": konto.last_name,
-        "is_staff": konto.is_staff,
-        "is_active": konto.is_active,
-        "haeuser": [haus.pk for haus in konto.haeuser.all()],
-    } | abweichend
-    return {
-        feld: "on" if wert is True else wert for feld, wert in daten.items() if wert is not False
-    }
-
-
 def vorher_von(konto: CustomUser) -> dict:
     """The stored state as a dict, to build a 'Kontostand' with one field changed."""
     stand = Kontostand.aus_der_datenbank(konto)
     return {feld: getattr(stand, feld) for feld in stand.__dataclass_fields__}
-
-
-def verwaltungsformular(konto: CustomUser, **abweichend) -> dict:
-    """The administration's change form as the browser sends it."""
-    verwaltung = {
-        "is_superuser": konto.is_superuser,
-        "date_joined_0": konto.date_joined.strftime("%Y-%m-%d"),
-        "date_joined_1": konto.date_joined.strftime("%H:%M:%S"),
-    }
-    return formular(konto, **(verwaltung | abweichend))
 
 
 class AenderungAufDerWebsite(TestCase):

@@ -11,7 +11,7 @@ line open beside the answer or ended in a server error.
 
 The first classes force the moment in between in one connection, on SQLite
 as on PostgreSQL, and read the locks off the queries. 'KlaerungNebeneinander'
-runs both sides in two connections on PostgreSQL ('test_merge_race.Nebeneinander').
+runs both sides in two connections on PostgreSQL ('django_project.testing.Nebeneinander').
 """
 
 from decimal import Decimal
@@ -23,9 +23,17 @@ from django.db import connection
 from django.test import Client
 from django.urls import reverse
 
-from api.test_merge_split_race import abfragen_waehrend
-from api.tests import STICHTAG
-from django_project.testing import inventur_anlegen
+from django_project.testing import (
+    STICHTAG,
+    InventurSeiten,
+    Nebeneinander,
+    Sollgrundlagen,
+    abfragen_waehrend,
+    datei,
+    erste_abfrage,
+    inventur_anlegen,
+    meldungen,
+)
 from katalog.formats import STANDARD
 from katalog.models import Artikel, Artikelstatus, Hausartikel, Warengruppe
 
@@ -42,10 +50,6 @@ from .services import (
     sollzeilen_verwerfen,
     target_stock,
 )
-from .test_check_under_lock import meldungen
-from .test_merge_race import Nebeneinander, erste_abfrage
-from .test_sollbestand import Sollgrundlagen
-from .test_views import InventurSeiten, datei
 from .views import sollbestand as klaerungsseite
 from .views.sollbestand import SollbestandKlaerungView
 

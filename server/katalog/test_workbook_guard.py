@@ -27,16 +27,23 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 from django.urls import reverse
 
-from django_project.testing import AngemeldeteSeiten, inventur_anlegen
+from django_project.testing import (
+    BLATT,
+    HAUPT,
+    AngemeldeteSeiten,
+    blatt,
+    grundmappe,
+    inventur_anlegen,
+    mappenzeile,
+    umbauen,
+)
 from organisation.models import Haus
 
 from .formats import Lesefehler, workbook
 from .formats.winticket import WinTicket
 from .formats.workbook import MAX_BLAETTER, MAX_ZEILEN, arbeitsmappe_pruefen
 
-HAUPT = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 BEZIEHUNG = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-BLATT = "xl/worksheets/sheet1.xml"
 KAPUTT = "Die Datei ist keine Excel-Arbeitsmappe oder beschädigt."
 ZU_UMFANGREICH = "Die Arbeitsmappe ist zu umfangreich, um sie zu lesen."
 ZU_VIELE_ZEILEN = "Die Arbeitsmappe hat mehr als 50000 Zeilen."
@@ -44,56 +51,6 @@ ZU_VIELE_SPALTEN = "Die Arbeitsmappe hat mehr als 100 Spalten."
 ZU_LANG = "Eine Zelle der Arbeitsmappe hat mehr als 1000 Zeichen."
 ZU_VIELE_BLAETTER = f"Die Arbeitsmappe hat mehr als {MAX_BLAETTER} Blätter."
 TEXTART = b"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"
-
-
-def grundmappe() -> bytes:
-    """A real workbook as openpyxl writes it: one sheet, one row."""
-    arbeitsmappe = openpyxl.Workbook()
-    blatt = arbeitsmappe.active
-    assert blatt is not None
-    blatt.append(["101001", "Artikel C", "12"])
-    puffer = io.BytesIO()
-    arbeitsmappe.save(puffer)
-    return puffer.getvalue()
-
-
-def umbauen(
-    mappe: bytes,
-    teile: dict[str, bytes] | None = None,
-    ersetzen: dict[str, tuple[bytes, bytes]] | None = None,
-    methode: int = zipfile.ZIP_DEFLATED,
-) -> bytes:
-    """The workbook with parts swapped or added ('teile') and text replaced in parts."""
-    teile, ersetzen = teile or {}, ersetzen or {}
-    puffer = io.BytesIO()
-    with (
-        zipfile.ZipFile(io.BytesIO(mappe)) as alt,
-        zipfile.ZipFile(puffer, "w", methode) as neu,
-    ):
-        for eintrag in alt.infolist():
-            if eintrag.filename in teile:
-                continue
-            inhalt = alt.read(eintrag.filename)
-            if eintrag.filename in ersetzen:
-                vorher, nachher = ersetzen[eintrag.filename]
-                assert vorher in inhalt, (eintrag.filename, vorher)
-                inhalt = inhalt.replace(vorher, nachher)
-            neu.writestr(eintrag.filename, inhalt)
-        for name, inhalt in teile.items():
-            neu.writestr(name, inhalt)
-    return puffer.getvalue()
-
-
-def blatt(*zeilen: str, vorne: str = "") -> bytes:
-    """A sheet in the namespace openpyxl reads, with the given rows."""
-    return (
-        f'<worksheet xmlns="{HAUPT}">{vorne}<sheetData>{"".join(zeilen)}</sheetData></worksheet>'
-    ).encode()
-
-
-def zeile(nummer: int | None, *zellen: str) -> str:
-    kopf = "<row>" if nummer is None else f'<row r="{nummer}">'
-    return kopf + "".join(zellen) + "</row>"
 
 
 def zelle(wo: str, wert: str = "1") -> str:
@@ -234,13 +191,13 @@ class Durchgelassen(SimpleTestCase):
         """Two rows, numbered 1 and 300000. pandas fills the numbers between with empty rows."""
         mappe = umbauen(
             grundmappe(),
-            {BLATT: blatt(zeile(1, zelle("A1")), zeile(300_000, zelle("C300000")))},
+            {BLATT: blatt(mappenzeile(1, zelle("A1")), mappenzeile(300_000, zelle("C300000")))},
         )
         self.assertAbgewiesen(mappe, ZU_VIELE_ZEILEN)
 
     def test_zeilen_ohne_nummer_zaehlen_weiter(self):
         """Without 'r' a row follows the one before, also behind a numbered one."""
-        zeilen = [zeile(49_990, zelle("A49990"))] + [zeile(None, zelle("A1"))] * 11
+        zeilen = [mappenzeile(49_990, zelle("A49990"))] + [mappenzeile(None, zelle("A1"))] * 11
         self.assertAbgewiesen(umbauen(grundmappe(), {BLATT: blatt(*zeilen)}), ZU_VIELE_ZEILEN)
 
     def test_zeilen_mit_einer_nummer_die_schon_war(self):
@@ -250,8 +207,9 @@ class Durchgelassen(SimpleTestCase):
         and pandas made an empty table of a million such rows.
         """
         faelle = {
-            "dieselbe": [zeile(1)] * (MAX_ZEILEN + 1),
-            "fallend": [zeile(nummer) for nummer in range(MAX_ZEILEN, 0, -1)] + [zeile(1)],
+            "dieselbe": [mappenzeile(1)] * (MAX_ZEILEN + 1),
+            "fallend": [mappenzeile(nummer) for nummer in range(MAX_ZEILEN, 0, -1)]
+            + [mappenzeile(1)],
         }
         for fall, zeilen in faelle.items():
             with self.subTest(fall):
@@ -261,17 +219,19 @@ class Durchgelassen(SimpleTestCase):
 
     def test_eine_zelle_in_spalte_xfd(self):
         """pandas pads every row to the widest: 16,384 columns per row."""
-        mappe = umbauen(grundmappe(), {BLATT: blatt(zeile(1, zelle("A1"), zelle("XFD1", "x")))})
+        mappe = umbauen(
+            grundmappe(), {BLATT: blatt(mappenzeile(1, zelle("A1"), zelle("XFD1", "x")))}
+        )
         self.assertAbgewiesen(mappe, ZU_VIELE_SPALTEN)
 
     def test_zellen_ohne_adresse_zaehlen_weiter(self):
         """openpyxl takes every child of a row as a cell, behind the one before."""
-        mappe = umbauen(grundmappe(), {BLATT: blatt(zeile(1, "<c/>" * 101))})
+        mappe = umbauen(grundmappe(), {BLATT: blatt(mappenzeile(1, "<c/>" * 101))})
         self.assertAbgewiesen(mappe, ZU_VIELE_SPALTEN)
 
     def test_ein_blatt_an_anderer_stelle(self):
         """The sheet lies where the relationships say, not necessarily under 'xl/worksheets/'."""
-        zeilen = "".join(zeile(nummer, zelle(f"A{nummer}")) for nummer in range(1, 60_001))
+        zeilen = "".join(mappenzeile(nummer, zelle(f"A{nummer}")) for nummer in range(1, 60_001))
         mappe = umbauen(
             grundmappe(),
             {BLATT: b"", "xl/blatt/sheet1.xml": blatt(zeilen)},
@@ -313,7 +273,7 @@ class Durchgelassen(SimpleTestCase):
         """Its entities could make more of a part than it weighs. No workbook carries one."""
         mappe = umbauen(
             grundmappe(),
-            {BLATT: b'<!DOCTYPE worksheet [<!ENTITY z "1">]>' + blatt(zeile(1, zelle("A1")))},
+            {BLATT: b'<!DOCTYPE worksheet [<!ENTITY z "1">]>' + blatt(mappenzeile(1, zelle("A1")))},
         )
         self.assertAbgewiesen(mappe, KAPUTT)
 
@@ -322,7 +282,7 @@ class WasOpenpyxlZugleichHaelt(SimpleTestCase):
     """A row is let go after it is read. A part read whole is held whole."""
 
     #: 6,000 rows of 99 cells: about 600,000 elements, few per row.
-    VIELE_ZEILEN = "".join(zeile(nummer, "<c/>" * 99) for nummer in range(1, 6_001))
+    VIELE_ZEILEN = "".join(mappenzeile(nummer, "<c/>" * 99) for nummer in range(1, 6_001))
 
     def test_viele_kleine_zeilen_im_blatt_gehen(self):
         pruefen(umbauen(grundmappe(), {BLATT: blatt(self.VIELE_ZEILEN)}))
@@ -349,7 +309,7 @@ class WasOpenpyxlZugleichHaelt(SimpleTestCase):
 
     def test_eine_riesige_zeile(self):
         """One cell of 6,000 elements: openpyxl builds the whole row before it lets go."""
-        mappe = umbauen(grundmappe(), {BLATT: blatt(zeile(1, f"<c>{'<x/>' * 6_000}</c>"))})
+        mappe = umbauen(grundmappe(), {BLATT: blatt(mappenzeile(1, f"<c>{'<x/>' * 6_000}</c>"))})
         with self.assertRaisesMessage(Lesefehler, ZU_UMFANGREICH):
             pruefen(mappe)
 
@@ -409,7 +369,7 @@ class LangerText(SimpleTestCase):
     def test_der_leser_weist_die_mappe_ab_bevor_er_sie_liest(self):
         """1001 digits in the column of the quantity, in 500 rows."""
         zeilen = "".join(
-            zeile(
+            mappenzeile(
                 nummer,
                 f'<c r="A{nummer}" t="s"><v>1</v></c>',
                 f'<c r="C{nummer}" t="s"><v>0</v></c>',
@@ -468,7 +428,7 @@ class Echt(SimpleTestCase):
 
     def test_bis_an_die_grenze(self):
         zeilen = "".join(
-            zeile(nummer, zelle(f"A{nummer}", "101001"), zelle(f"E{nummer}", "_____"))
+            mappenzeile(nummer, zelle(f"A{nummer}", "101001"), zelle(f"E{nummer}", "_____"))
             for nummer in range(1, MAX_ZEILEN + 1)
         )
         pruefen(umbauen(grundmappe(), {BLATT: blatt(zeilen)}))
@@ -608,7 +568,9 @@ class UeberDieSeite(AngemeldeteSeiten):
             grundmappe(),
             {
                 BLATT: blatt(
-                    zeile(1, zelle("A1", "101001"), zelle("B1", "Artikel C"), zelle("C1", "12"))
+                    mappenzeile(
+                        1, zelle("A1", "101001"), zelle("B1", "Artikel C"), zelle("C1", "12")
+                    )
                 )
             },
         )

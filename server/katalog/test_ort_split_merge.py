@@ -9,73 +9,19 @@ from datetime import date
 from decimal import Decimal
 from unittest import mock
 
-from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from django_project.testing import inventur_anlegen
+from django_project.testing import OrteGrundlagen, inventur_anlegen
 from inventur.models import Zaehlposition
-from organisation.models import Bereich, Haus, Ort
+from organisation.models import Bereich, Ort
 
 from .models import (
-    Basiseinheit,
-    Dimension,
     Erwartung,
     ErwartungGebinde,
-    Gebinde,
-    Hausartikel,
-    Ware,
-    Warengruppe,
 )
 from .ort_split_merge import aufteilen, vorschau, zusammenfuehren
 from .views import zaehlliste as zaehlliste_views
-
-
-class OrteGrundlagen(TestCase):
-    """An area with two locations and four products, each with crate and bottle."""
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.haus = Haus.objects.create(name="Kino Ost")
-        cls.bereich = Bereich.objects.create(name="Theke", haus=cls.haus)
-        stueck = Basiseinheit.objects.get(dimension=Dimension.STUECK)
-        gruppe = Warengruppe.objects.create(name="Warengruppe G")
-        cls.artikel = {}
-        cls.kasten = {}
-        cls.flasche = {}
-        for nummer, name in enumerate(
-            ("Artikel C", "Artikel F", "Artikel S", "Artikel W"), start=1
-        ):
-            ware = Ware.objects.create(name=name, basiseinheit=stueck)
-            cls.kasten[name] = Gebinde.objects.create(
-                ware=ware, name="Kasten", faktor_in_basiseinheit=Decimal("24")
-            )
-            cls.flasche[name] = Gebinde.objects.create(
-                ware=ware, name="Flasche", faktor_in_basiseinheit=Decimal("1")
-            )
-            cls.artikel[name] = Hausartikel.objects.create(
-                haus=cls.haus,
-                ware=ware,
-                warengruppe=gruppe,
-                artikelnummer=f"{101000 + nummer}",
-                name=name,
-            )
-
-        cls.a = Ort.objects.create(name="Front", bereich=cls.bereich)
-        cls.b = Ort.objects.create(name="Rückseite", bereich=cls.bereich)
-
-    def erwarten(self, ort, name, *gebinde, menge=None):
-        erwartung = Erwartung.objects.create(ort=ort, artikel=self.artikel[name])
-        for satz in gebinde:
-            ErwartungGebinde.objects.create(erwartung=erwartung, gebinde=satz, standard_menge=menge)
-        return erwartung
-
-    def liste(self, ort):
-        return list(
-            Erwartung.objects.filter(ort=ort)
-            .order_by("sortierung")
-            .values_list("artikel__name", "sortierung")
-        )
 
 
 class Aufteilen(OrteGrundlagen):

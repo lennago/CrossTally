@@ -9,15 +9,17 @@ system check.
 
 from datetime import date
 from decimal import Decimal
-from html.parser import HTMLParser
 
 from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from api.test_merge_split_race import abfragen_waehrend
-from django_project.testing import inventur_anlegen
-from inventur.test_merge_race import erste_abfrage
+from django_project.testing import (
+    abfragen_waehrend,
+    erste_abfrage,
+    formular_der_seite,
+    inventur_anlegen,
+)
 from katalog.models import (
     Artikel,
     Basiseinheit,
@@ -119,88 +121,6 @@ class InventurLoeschen(TestCase):
         self.assertEqual(Inventurergebnis.objects.count(), 1)
 
 
-class _Formular(HTMLParser):
-    """What a browser sends from the form with this id: every value of every name.
-
-    Hidden fields too, ticked boxes only, the chosen options of a selection or
-    its first one, the text of a text area. Nothing of what is disabled. No
-    buttons: the test names the one it presses. A selection of several
-    counters sends each of them, and so does the hidden field beside it with
-    what the page showed.
-    """
-
-    def __init__(self, kennung: str):
-        super().__init__()
-        self.kennung = kennung
-        self.drin = False
-        self.daten: dict[str, list[str]] = {}
-        # The open selection: its name, whether it takes several, its options.
-        self.auswahl: str | None = None
-        self.mehrere = False
-        self.optionen: list[tuple[str, bool]] = []
-        # The open text area and its text.
-        self.textfeld: str | None = None
-        self.text: list[str] = []
-
-    def dazu(self, name: str, wert: str) -> None:
-        self.daten.setdefault(name, []).append(wert)
-
-    def handle_starttag(self, tag, attrs):
-        werte = dict(attrs)
-        if tag == "form":
-            self.drin = werte.get("id") == self.kennung
-            return
-        if not self.drin:
-            return
-        if tag == "option":
-            if self.auswahl and "disabled" not in werte:
-                self.optionen.append((werte.get("value") or "", "selected" in werte))
-            return
-        if not (name := werte.get("name")) or "disabled" in werte:
-            return
-        if tag == "select":
-            self.auswahl, self.mehrere, self.optionen = name, "multiple" in werte, []
-        elif tag == "textarea":
-            self.textfeld, self.text = name, []
-        elif tag == "input":
-            art = werte.get("type") or "text"
-            if art in ("checkbox", "radio"):
-                if "checked" in werte:
-                    self.dazu(name, werte.get("value") or "on")
-            elif art not in ("submit", "button", "reset", "image", "file"):
-                self.dazu(name, werte.get("value") or "")
-
-    def handle_data(self, data):
-        if self.textfeld is not None:
-            self.text.append(data)
-
-    def handle_endtag(self, tag):
-        if tag == "select" and self.auswahl is not None:
-            gewaehlt = [wert for wert, ja in self.optionen if ja]
-            # A single selection without a chosen option sends its first one.
-            if not gewaehlt and not self.mehrere and self.optionen:
-                gewaehlt = [self.optionen[0][0]]
-            for wert in gewaehlt:
-                self.dazu(self.auswahl, wert)
-            self.auswahl = None
-        elif tag == "textarea" and self.textfeld is not None:
-            # The browser drops the line break right after the opening tag.
-            text = "".join(self.text)
-            text = text[2:] if text.startswith("\r\n") else text.removeprefix("\n")
-            self.dazu(self.textfeld, text)
-            self.textfeld = None
-        elif tag == "form":
-            self.drin = False
-
-
-def formular(antwort, kennung: str) -> dict[str, list[str]]:
-    """The fields of the form 'kennung' on this page, as the browser would send them."""
-    leser = _Formular(kennung)
-    leser.feed(antwort.content.decode())
-    assert leser.daten, f"kein Formular {kennung} auf der Seite"
-    return leser.daten
-
-
 class ZaehlpositionInDerVerwaltung(TestCase):
     """A count position written in the administration: locked, read anew, only what changed.
 
@@ -251,7 +171,7 @@ class ZaehlpositionInDerVerwaltung(TestCase):
         return reverse("admin:inventur_zaehlposition_change", args=[zeile.pk])
 
     def seite(self, zeile: Zaehlposition) -> dict[str, list[str]]:
-        return formular(self.client.get(self.adresse(zeile)), "zaehlposition_form")
+        return formular_der_seite(self.client.get(self.adresse(zeile)), "zaehlposition_form")
 
     @staticmethod
     def wie_die_app(zeile: Zaehlposition, **felder) -> Zaehlposition:
@@ -317,7 +237,7 @@ class ZaehlpositionInDerVerwaltung(TestCase):
     def test_die_liste_schreibt_nur_den_haken_der_umgelegt_wurde(self):
         """The app removed the other row meanwhile. Until 10/2026 saving the list revived it."""
         liste = reverse("admin:inventur_zaehlposition_changelist")
-        daten = formular(self.client.get(liste), "changelist-form")
+        daten = formular_der_seite(self.client.get(liste), "changelist-form")
         zeilen = {daten[f"form-{stelle}-id"][0]: stelle for stelle in range(2)}
         self.wie_die_app(self.sixpackzeile, aktiv=False)
         del daten[f"form-{zeilen[str(self.kastenzeile.pk)]}-aktiv"]
@@ -367,7 +287,7 @@ class ZaehlpositionInDerVerwaltung(TestCase):
 
     def test_die_liste_sperrt_ihre_zeilen_bevor_sie_sie_liest(self):
         liste = reverse("admin:inventur_zaehlposition_changelist")
-        daten = formular(self.client.get(liste), "changelist-form")
+        daten = formular_der_seite(self.client.get(liste), "changelist-form")
         zeilen = {daten[f"form-{stelle}-id"][0]: stelle for stelle in range(2)}
         del daten[f"form-{zeilen[str(self.kastenzeile.pk)]}-aktiv"]
 
@@ -386,7 +306,7 @@ class ZaehlpositionInDerVerwaltung(TestCase):
         Zaehlposition.objects.filter(pk=self.sixpackzeile.pk).delete()
         neu = reverse("admin:inventur_zaehlposition_add")
         daten = {
-            **formular(self.client.get(neu), "zaehlposition_form"),
+            **formular_der_seite(self.client.get(neu), "zaehlposition_form"),
             "inventur": str(self.inventur.pk),
             "ort": str(self.ort.pk),
             "artikel": str(self.artikel.pk),

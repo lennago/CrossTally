@@ -5,7 +5,7 @@ import re
 from django.template import Context, Engine, Template, TemplateSyntaxError
 from django.test import SimpleTestCase
 
-from .test_csp import eigene_vorlagen
+from django_project.testing import eigene_vorlagen
 
 #: A bar written by a template itself.
 EIGENE_KOPFLEISTE = re.compile(r'class="kopfleiste\b')
