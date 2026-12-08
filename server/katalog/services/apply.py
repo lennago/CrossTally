@@ -150,9 +150,7 @@ def ausfuehren(zeilen: list[dict], haus: Haus, quelle: str = STANDARD) -> Import
         if vorgehen == AKTUALISIEREN:
             geschrieben = _aktualisieren(zeile, ware, warengruppen, einheiten, bericht)
         else:
-            geschrieben = _anlegen(
-                zeile, ware, lauf, bericht, art_vorgabe=lauf.erste_art if ware_neu else None
-            )
+            geschrieben = _anlegen(zeile, ware, lauf, bericht, ware_neu=ware_neu)
         # Only for a row that was written: until 10/2026 a row that was not
         # adopted for lack of the conversion changed its product's packs anyway.
         if geschrieben and schreibt_gebinde(zeile):
@@ -591,11 +589,17 @@ def _anlegen(
     ware: Ware,
     lauf: Lauf,
     bericht: Importbericht,
-    art_vorgabe: int | None = None,
+    ware_neu: bool = False,
 ) -> bool:
-    """Creates the row's house article. Says whether it arose."""
+    """Creates the row's house article. Says whether it arose.
+
+    A product this run created carries no row yet, so it costs no question
+    about who carries it ('_ware_belegt_melden').
+    """
     status = STATUS_JE_VORGEHEN[status_der_zeile(zeile)]
     if _zwilling_melden(zeile, lauf.haus, bericht, lauf.vorhanden):
+        return False
+    if status in GEFUEHRT and not ware_neu and _ware_belegt_melden(zeile, ware, lauf.haus, bericht):
         return False
     einheit, faktor = _einheit_der_zeile(zeile, ware, lauf.einheiten, bericht)
     if einheit is None:
@@ -610,9 +614,9 @@ def _anlegen(
         status=status,
         basiseinheit=einheit,
         faktor_zur_ware=faktor,
-        # Empty: the rule decides ('Inventurart.vorschlag_fuer'). For a new
-        # product the caller already knows the answer.
-        inventurart_id=art_der_zeile(zeile) or art_vorgabe,
+        # Empty: the rule decides ('Inventurart.vorschlag_fuer'). A new
+        # product takes the first type of the run.
+        inventurart_id=art_der_zeile(zeile) or (lauf.erste_art if ware_neu else None),
     )
     lauf.vorhanden.add((zeile["artikelnummer"], zeile["name"]))
     beschriftung = f"{zeile['artikelnummer']} {zeile['name']}"
@@ -658,6 +662,34 @@ def _zwilling_melden(
     return True
 
 
+def _ware_belegt_melden(
+    zeile: dict, ware: Ware, haus: Haus, bericht: Importbericht, ausser: int | None = None
+) -> bool:
+    """A house carries a product only once (the partial unique index on house and product).
+
+    The form checks it before any lock. Asked again here, while the plan's
+    articles are locked, for a row carried in the house since: until 12/2026
+    that one ended the whole import at the index with an error page.
+    'ausser' is the row being changed itself.
+    """
+    inhaber = (
+        Hausartikel.objects.filter(haus=haus, ware=ware, status__in=GEFUEHRT)
+        .exclude(pk=ausser)
+        .first()
+    )
+    if inhaber is None:
+        return False
+    bericht.fehler.append(
+        _("%(nummer)s: %(meldung)s")
+        % {
+            "nummer": zeile["artikelnummer"],
+            "meldung": _("%(haus)s führt diese Ware schon unter %(nummer)s „%(name)s“.")
+            % {"haus": haus, "nummer": inhaber.artikelnummer, "name": inhaber.name},
+        }
+    )
+    return True
+
+
 def _aktualisieren(
     zeile: dict,
     ware: Ware,
@@ -692,6 +724,12 @@ def _aktualisieren(
                 "status": doppelt.get_status_display().lower(),
             }
         )
+        return False
+    if (
+        ware.pk != artikel.ware_id
+        and artikel.status in GEFUEHRT
+        and _ware_belegt_melden(zeile, ware, artikel.haus, bericht, ausser=artikel.pk)
+    ):
         return False
     artikel.ware = ware
     if not _einheit_setzen(artikel, zeile, ware, einheiten, bericht, bisher):

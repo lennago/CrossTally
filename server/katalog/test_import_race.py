@@ -223,6 +223,55 @@ class DerBestandUnterDerSperre(Bestand, TestCase):
         )
         self.assertEqual(Hausartikel.objects.filter(artikelnummer="101005").count(), 1)
 
+    def test_eine_inzwischen_im_haus_gefuehrte_ware(self):
+        """The house carries a product once: a new row of it would end at the index."""
+        zeilen = self.plan(("101005", "Artikel E"), vorgehen=AKTIV)
+
+        def gefuehrt():
+            Hausartikel.objects.create(
+                haus=self.haus,
+                ware=Ware.objects.create(
+                    name="Artikel E", basiseinheit=self.artikel_a.basiseinheit
+                ),
+                warengruppe=self.artikel_a.warengruppe,
+                artikelnummer="101006",
+                name="Artikel E",
+            )
+
+        with self.vor_der_sperre(gefuehrt):
+            bericht = ausfuehren(zeilen, self.haus)
+
+        self.assertEqual(
+            bericht.fehler,
+            ["101005: Kino Nord führt diese Ware schon unter 101006 „Artikel E“."],
+        )
+        self.assertFalse(Hausartikel.objects.filter(artikelnummer="101005").exists())
+
+    def test_eine_gewaehlte_ware_inzwischen_im_haus_gefuehrt(self):
+        """Changing a row's product meets the same index."""
+        gewaehlt = Ware.objects.create(name="Ware W", basiseinheit=self.artikel_a.basiseinheit)
+        zeilen = [
+            zeile | {"ware": gewaehlt} if zeile["artikelnummer"] == "101002" else zeile
+            for zeile in self.umbenennen()
+        ]
+
+        def gefuehrt():
+            Hausartikel.objects.create(
+                haus=self.haus,
+                ware=gewaehlt,
+                warengruppe=self.artikel_a.warengruppe,
+                artikelnummer="101007",
+                name="Ware W",
+            )
+
+        with self.vor_der_sperre(gefuehrt):
+            bericht = ausfuehren(zeilen, self.haus)
+
+        self.assertIn(
+            "101002: Kino Nord führt diese Ware schon unter 101007 „Ware W“.", bericht.fehler
+        )
+        self.assertEqual(Hausartikel.objects.get(pk=self.artikel_b.pk).ware.name, "Artikel B")
+
     def test_eine_inzwischen_vergebene_nummer(self):
         """The house carries a number once: a new row would end at the index."""
         zeilen = self.plan(("101005", "Artikel E"), vorgehen=AKTIV)
