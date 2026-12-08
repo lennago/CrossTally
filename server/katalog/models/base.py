@@ -24,6 +24,13 @@ if TYPE_CHECKING:
 
 nur_ziffern = RegexValidator(r"^\d+$", _("Nur Ziffern erlaubt."))
 
+#: The refusal when a status would make an article not countable or bring it
+#: back from there. For one article ('Hausartikel.status_setzen') and for all
+#: of a product ('AusHausartikeln.status_setzen').
+NICHT_ZAEHLBAR_UEBER_DIE_FAMILIE = _(
+    "Ob ein Artikel nicht zählbar ist, entscheidet die Familie seiner Ware, nicht sein Status."
+)
+
 
 #: What the columns of an article number and of a designation hold: on the
 #: house article, on the product (a new one takes the article's name) and on
@@ -261,9 +268,7 @@ class AusHausartikeln(models.Model):
             self.einstellen()
             return []
         if status != Artikelstatus.AKTIV:
-            raise ValidationError(
-                _("Ob ein Artikel nicht zählbar ist, entscheidet die Familie seiner Ware.")
-            )
+            raise ValidationError(NICHT_ZAEHLBAR_UEBER_DIE_FAMILIE)
         nicht_zurueck = []
         for alter in (Artikelstatus.INAKTIV, Artikelstatus.EINGESTELLT):
             # The one retired last first: under one number several discontinued

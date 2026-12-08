@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from django_project.labels import Beschriftung
 from django_project.renaming import umbenennen
 
 from .base import (
@@ -23,6 +24,7 @@ from .base import (
     ARTIKELNUMMER_LAENGE,
     AUSGESCHIEDEN,
     GEFUEHRT,
+    NICHT_ZAEHLBAR_UEBER_DIE_FAMILIE,
     QUELLE_EIGEN,
     Artikelstatus,
     nur_ziffern,
@@ -101,6 +103,27 @@ def einheit_gebunden(name: str, inventuren: list[str], einheit: Basiseinheit) ->
         "inventuren": ", ".join(f"„{inventur}“" for inventur in inventuren),
         "einheit": einheit.kurz,
     }
+
+
+#: The second sentence of 'faktor_fehlt' where someone can still type the factor.
+FAKTOR_KENNT_DIE_WARE = _(
+    "Wie viele %(ware)s eine Einheit in %(haus)s ist, weiß nur, wer die Ware kennt."
+)
+
+
+def faktor_fehlt(
+    name: str, ware: Beschriftung, haus: Beschriftung, folge: Beschriftung = FAKTOR_KENNT_DIE_WARE
+) -> str:
+    """Across dimensions the house needs a factor to the product: one reason on every path.
+
+    'ware' and 'haus' are the short units. The second sentence says what
+    follows on the path: on a form who knows the factor, in the plan a request,
+    in the import report what became of the row. It may use the same
+    placeholders.
+    """
+    werte = {"name": name, "ware": ware, "haus": haus}
+    grund = _("Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt.") % werte
+    return " ".join((grund, folge % werte))
 
 
 def nummer_sortierschluessel(nummer: str) -> tuple:
@@ -742,12 +765,9 @@ class Hausartikel(Artikel):
             if self.faktor_zur_ware is None:
                 raise ValidationError(
                     {
-                        "faktor_zur_ware": _(
-                            "Das Haus zählt in %(haus)s, die Ware wird in %(ware)s geführt. Wie "
-                            "viele %(ware)s eine Einheit in %(haus)s ist, weiß nur, wer die Ware "
-                            "kennt. Ohne diese Angabe ließe sich nichts zusammenrechnen."
+                        "faktor_zur_ware": faktor_fehlt(
+                            self.ware.name, wareneinheit.kurz, self.basiseinheit.kurz
                         )
-                        % {"haus": self.basiseinheit.kurz, "ware": wareneinheit.kurz}
                     }
                 )
         elif self.faktor_zur_ware is not None:
@@ -1170,12 +1190,7 @@ class Hausartikel(Artikel):
         countable".
         """
         if Artikelstatus.IGNORIERT in (status, self.status):
-            raise ValidationError(
-                _(
-                    "Ob ein Artikel nicht zählbar ist, entscheidet die Familie seiner Ware, "
-                    "nicht sein Status."
-                )
-            )
+            raise ValidationError(NICHT_ZAEHLBAR_UEBER_DIE_FAMILIE)
         if status in GEFUEHRT and (blockiert := self.blockiert_durch()) is not None:
             raise ValidationError(
                 _(

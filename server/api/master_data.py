@@ -127,8 +127,8 @@ def artikel_des_hauses(haus, umfang: Zaehlumfang) -> list[dict]:
         .order_by("name")
     )
 
-    # Fetch "Without container" once instead of via 'waehlbare_behaelter()' per
-    # product. The method queries every time and would give a query per article.
+    # Fetch "Without container" once instead of asking 'Behaelter.zur_wahl_fuer()'
+    # per product. It queries every time and would give a query per article.
     ohne = Behaelter.ohne_behaelter()
 
     eintraege = []

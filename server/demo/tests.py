@@ -1890,7 +1890,7 @@ class Zaehlblatt(SimpleTestCase):
         return [(zeile.nummer, zeile.menge, zeile.name) for zeile in zeilen]
 
     def test_das_zaehlblatt_liest_sich_wie_die_csv(self):
-        for sprache in count_sheet.SPRACHEN:
+        for sprache in count_sheet.sprachen():
             with self.subTest(sprache=sprache):
                 aus_blatt = self.gelesen("sollbestand_kino_west.xlsx", sprache)
                 self.assertTrue(aus_blatt)
@@ -1898,7 +1898,7 @@ class Zaehlblatt(SimpleTestCase):
 
     def test_es_ist_das_blatt_das_aus_der_csv_entsteht(self):
         """Whoever changes the CSV rebuilds the sheet ('python -m demo.count_sheet')."""
-        for sprache in count_sheet.SPRACHEN:
+        for sprache in count_sheet.sprachen():
             with self.subTest(sprache=sprache):
                 mappe = openpyxl.load_workbook(datei("sollbestand_kino_west.xlsx", sprache))
                 erstes = mappe.active

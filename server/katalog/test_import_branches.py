@@ -262,11 +262,41 @@ class AmFormularVorbei(Grundlage):
         self.assertEqual(
             bericht.fehler,
             [
-                "101001: „Cola“ wird als Ware geführt. Die Zeile wurde nicht auf nicht zählbar "
-                "gesetzt. Dafür braucht sie eine eigene Bezeichnung."
+                "101001: „Cola“ wird als Ware geführt. Nicht zählbar wäre sie dann in jedem "
+                "Haus. Für diese Zeile deshalb eine neue Ware benennen."
             ],
         )
         self.assertFalse(Hausartikel.objects.filter(artikelnummer="101001").exists())
+
+    def test_eine_ware_in_einer_rezeptur_wird_nicht_ignoriert(self):
+        """The rule of the form, once more past it: the recipe could no longer resolve."""
+        sirup = self.ware("Sirup")
+        mischung = Rezepturartikel.objects.create(name="Mischung", basiseinheit=self.stueck)
+        Rezepturkomponente.objects.create(
+            rezepturartikel=mischung, ware=sirup, menge_in_basiseinheit=Decimal("1")
+        )
+        (satz,) = self.plan(zeile("101001", "Sirup"))
+
+        bericht = ausfuehren([als_daten(satz) | {"vorgehen": IGNORIEREN, "ware": sirup}], self.haus)
+
+        self.assertEqual(len(bericht.fehler), 1)
+        self.assertTrue(bericht.fehler[0].startswith("101001: „Sirup“ steckt in der Rezeptur"))
+        self.assertIn("„Mischung“", bericht.fehler[0])
+        self.assertFalse(Hausartikel.objects.filter(artikelnummer="101001").exists())
+        sirup.refresh_from_db()
+        self.assertFalse(sirup.ist_nicht_zaehlbar)
+
+    def test_eine_nicht_zaehlbare_ware_nimmt_die_zeile_auf(self):
+        """Already in "Not countable": nothing to refuse, the row hangs on it."""
+        pfand = self.ware("Pfand", warenfamilie=Warenfamilie.nicht_zaehlbar())
+        self.hausartikel(pfand, "102001", "Pfand", haus=self.ost, status=Artikelstatus.IGNORIERT)
+        (satz,) = self.plan(zeile("101001", "Pfand EK"))
+
+        bericht = ausfuehren([als_daten(satz) | {"vorgehen": IGNORIEREN, "ware": pfand}], self.haus)
+
+        self.assertEqual(bericht.fehler, [])
+        neu = Hausartikel.objects.get(artikelnummer="101001")
+        self.assertEqual((neu.ware_id, neu.status), (pfand.pk, Artikelstatus.IGNORIERT))
 
     def test_ein_zwilling_wird_nicht_angelegt(self):
         """Someone created the same row between planning and submitting."""

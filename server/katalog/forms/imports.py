@@ -29,15 +29,15 @@ from ..models import (
     GEFUEHRT,
     OHNE_WARENGRUPPE,
     OHNE_WARENGRUPPE_ANZEIGE,
-    Artikelstatus,
     Hausartikel,
     Inventurart,
     Ware,
-    Warenfamilie,
     braucht_faktor,
     einheit_gebunden,
     einheit_kurz,
+    faktor_fehlt,
 )
+from ..services import checks
 
 
 class DateiImportForm(forms.Form):
@@ -556,15 +556,7 @@ class ImportZeileForm(forms.Form):
         ):
             self.add_error(
                 "faktor_zur_ware",
-                _(
-                    "Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt. Wie "
-                    "viele %(ware)s ein %(haus)s ist, weiß nur, wer die Ware kennt."
-                )
-                % {
-                    "name": ware.name,
-                    "ware": ware.basiseinheit.kurz,
-                    "haus": einheit_kurz(daten["einheit"]),
-                },
+                faktor_fehlt(ware.name, ware.basiseinheit.kurz, einheit_kurz(daten["einheit"])),
             )
 
     @property
@@ -862,14 +854,10 @@ class BaseImportFormSet(forms.BaseFormSet):
         )
 
     def _bestand_pruefen(self) -> None:
-        """'art', 'vorhanden_pk' and the designation come from the form, from outside.
+        """Every number once, every row still as the house has it ('checks.wie_eingeordnet').
 
-        They are measured against what the house has **now**, with the same rule
-        as when planning ('services.einordnen'). That holds two things: a
-        tampered form does not rename or discontinue the article of another
-        house, and what someone else created between planning and submitting does
-        not arise as a twin, because house, number and designation together exist
-        only once, in every status.
+        The row a check finds is kept on the form ('satz'): the later checks
+        and adopting work on it.
         """
         nummern: set[str] = set()
         for form in self.forms:
@@ -886,25 +874,10 @@ class BaseImportFormSet(forms.BaseFormSet):
         saetze = services.saetze_je_nummer(self.haus, nummern)
         for form in self.forms:
             daten = form.cleaned_data
-            art, satz = services.einordnen(daten["name"], saetze.get(daten["artikelnummer"], []))
-            gefuehrt = satz is not None and satz.status in GEFUEHRT
-            if daten["art"] == services.FEHLT:
-                # This row comes from the stock, not from the file. It has to
-                # find its carried row under number and designation still
-                # exactly like that.
-                art = services.FEHLT if art == services.BEKANNT and gefuehrt else None
-            elif art == services.BEKANNT:
-                # Not countable does not even get into the plan.
-                art = services.KONFLIKT if gefuehrt else None
-            if art != daten["art"] or getattr(satz, "pk", None) != daten.get("vorhanden_pk"):
-                form.add_error(
-                    "vorgehen",
-                    _(
-                        "Diese Zeile passt nicht mehr zu dem, was %(haus)s unter "
-                        "%(nummer)s hat. Bitte die Datei neu einlesen."
-                    )
-                    % {"haus": self.haus, "nummer": daten["artikelnummer"]},
-                )
+            nummer = daten["artikelnummer"]
+            passt, satz = checks.wie_eingeordnet(daten, saetze.get(nummer, []))
+            if not passt:
+                form.add_error("vorgehen", checks.passt_nicht_mehr(self.haus, nummer))
                 continue
             form.satz = satz
 
@@ -962,8 +935,9 @@ class BaseImportFormSet(forms.BaseFormSet):
     def _nicht_zaehlbar_pruefen(form) -> None:
         """Ignored is the product, and thus in every house.
 
-        A product from "Not countable" therefore cannot be created active, and a
-        product a house really carries cannot be ignored.
+        A product from "Not countable" therefore cannot be created active. Whether
+        an ignored row may take its product there, adopting asks once more
+        ('services.checks').
         """
         daten = form.cleaned_data
         vorgehen = daten["vorgehen"]
@@ -985,22 +959,8 @@ class BaseImportFormSet(forms.BaseFormSet):
                 )
                 % {"name": gewaehlt.name},
             )
-        elif ignorieren and not gewaehlt.ist_nicht_zaehlbar:
-            if gewaehlt.hausartikel.exclude(status=Artikelstatus.IGNORIERT).exists():
-                form.add_error(
-                    "ware",
-                    _(
-                        "„%(name)s“ wird als Ware geführt. Nicht zählbar ist die Ware in "
-                        "jedem Haus. Hier deshalb eine neue Ware benennen."
-                    )
-                    % {"name": gewaehlt.name},
-                )
-                return
-            # The same rule as on the product's button: in a recipe it does not work.
-            try:
-                gewaehlt.pruefe_familienwechsel(Warenfamilie.nicht_zaehlbar())
-            except ValidationError as fehler:
-                form.add_error("ware", [f"„{gewaehlt.name}“ {t}" for t in fehler.messages])
+        elif ignorieren and (meldungen := checks.nicht_zaehlbar_verwehrt(gewaehlt)):
+            form.add_error("ware", meldungen)
 
     def _belegte_waren(self) -> dict[int, Hausartikel]:
         """Per product the row that occupies it in the house, without those vacating their slot."""

@@ -434,7 +434,7 @@ class GebinderegelnImFormular(AngemeldeteSeiten):
             self.ware_daten("Artikel N lose", self.gramm, behaelter=[schale.pk]),
         )
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "Behälter gehören zum Wiegen")
+        self.assertContains(antwort, "Behälter gibt es nur beim Wiegen")
 
     def test_ohne_behaelter_steht_nicht_zur_wahl(self):
         """It applies at every weighing. A box for it would be a sham decision."""
@@ -780,7 +780,7 @@ class UmrechnungenImFormular(AngemeldeteSeiten):
     def test_behaelter_ohne_haken_wird_abgewiesen(self):
         form = WareForm(self.daten(self.kg, behaelter=[self.schale.pk]))
         self.assertFalse(form.is_valid())
-        self.assertIn("Ohne den Haken bleiben sie leer", str(form.errors["behaelter"]))
+        self.assertIn("Behälter gibt es nur beim Wiegen", str(form.errors["behaelter"]))
 
     # -- What the script for showing and hiding needs ---------------------------
 

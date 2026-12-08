@@ -93,6 +93,10 @@ class WareManager(NachNameManager):
         return self.get_queryset().mit_statuszahlen()
 
 
+#: Containers belong to the scale. The assignment is a table of its own, saved
+#: only after the product, so the form and the row action check it, both with this.
+BEHAELTER_NUR_BEIM_WIEGEN = _("Die Ware wird nicht abgewogen. Behälter gibt es nur beim Wiegen.")
+
 #: The message for a product or article that would be carried in portions.
 EINHEIT_NUR_FUER_FAMILIEN = _(
     "In dieser Einheit summieren nur Warenfamilien. Eine Ware wird in Stück, Gramm oder "
