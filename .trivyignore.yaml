@@ -17,9 +17,10 @@
 # red.
 #
 # Caddy 2.11.9 (5 November 2026) is the newest release and still contains
-# golang.org/x/net 0.60.0. The fix is in 0.62.0, which the development branch
-# of Caddy already requires. Only a new release of Caddy brings it, and
-# 'caddy:2-alpine' follows it by itself.
+# golang.org/x/net 0.60.0 and github.com/klauspost/compress 1.20.1. The fixes
+# are in 0.62.0 and 1.20.2, which the development branch of Caddy already
+# requires. Only a new release of Caddy brings them, and 'caddy:2-alpine'
+# follows it by itself.
 #
 # 'postgres:18-alpine' (built 18 November 2026, Alpine 3.24.4) still contains
 # libxml2 2.13.9-r2. Alpine ships 2.13.9-r5, which fixes all seven findings, so
@@ -33,6 +34,10 @@ vulnerabilities:
   - id: CVE-2026-78661
     paths: [usr/bin/caddy]
     statement: golang.org/x/net 0.60.0 in Caddy 2.11.9 (HTML parser), fixed in 0.62.0
+    expired_at: 2026-12-22
+  - id: CVE-2026-116591
+    paths: [usr/bin/caddy]
+    statement: klauspost/compress 1.20.1 in Caddy 2.11.9 (zstd decoder), fixed in 1.20.2
     expired_at: 2026-12-22
   - id: CVE-2026-124709
     purls: [pkg:apk/alpine/libcrypto3, pkg:apk/alpine/libssl3]

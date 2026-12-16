@@ -59,6 +59,11 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+    # svelte-check names TypeScript 5 or 6 as its peer, and with 7 'npm ci'
+    # refuses to install. The jump comes once svelte-check accepts it.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   # The base images in the 'Dockerfile'.
   - package-ecosystem: docker
