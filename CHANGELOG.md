@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.2](https://github.com/lennago/CrossTally/compare/v0.2.1...v0.2.2) (2026-12-16)
+
+
+### Behoben
+
+* **deps:** bump semver from 6.3.1 to 6.3.2 in /app ([#60](https://github.com/lennago/CrossTally/issues/60)) ([cf5bcfd](https://github.com/lennago/CrossTally/commit/cf5bcfd880288dc3b268b36592068888c0588578))
+* **deps:** bump the npm group in /app with 3 updates ([#62](https://github.com/lennago/CrossTally/issues/62)) ([8767348](https://github.com/lennago/CrossTally/commit/8767348f2fbc23bd4e3ef21de8bcff176c096c52))
+* **deps:** bump the python group in /server with 4 updates ([#59](https://github.com/lennago/CrossTally/issues/59)) ([1022b25](https://github.com/lennago/CrossTally/commit/1022b256df4f813f666ff3a348f490f9cb51d2c4))
+
 ## [0.2.1](https://github.com/lennago/CrossTally/compare/v0.2.0...v0.2.1) (2026-12-08)
 
 
