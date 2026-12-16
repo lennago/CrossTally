@@ -620,7 +620,7 @@ def _waren_am_ort(
         ware = satz.ware
         if ware.name in ohne:
             continue
-        familie = ware.warenfamilie.name if ware.warenfamilie_id else ""
+        familie = ware.warenfamilie.name if ware.warenfamilie is not None else ""
         if familie in familien or ware.name in zusaetzlich:
             passend.append(satz)
     return passend

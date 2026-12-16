@@ -431,9 +431,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
                 "Eine Umrechnung fasst höchstens 999999,999999999999."
             ],
         )
-        self.assertEqual(
-            inventur.ergebnisse.get().faktor_zur_ware.normalize(), Decimal("1500").normalize()
-        )
+        faktor = inventur.ergebnisse.get().faktor_zur_ware
+        assert faktor is not None
+        self.assertEqual(faktor.normalize(), Decimal("1500").normalize())
 
     def test_eine_rezeptur_die_die_spalte_sprengte_haelt_alles_auf(self):
         """2,000 kg of the product per pallet are 2,000,000 g, the column holds six places."""

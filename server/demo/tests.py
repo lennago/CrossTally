@@ -580,8 +580,8 @@ class DemoBestand(TestCase):
             with self.subTest(artikel=artikel.artikelnummer):
                 if artikel.artikelnummer in houses.SPAETER_AUSGESCHIEDEN:
                     self.assertFalse(artikel.aktiv)
-                    self.assertIsNotNone(artikel.gueltig_bis)
-                    self.assertIsNotNone(position.gezaehlt_am)
+                    assert artikel.gueltig_bis is not None
+                    assert position.gezaehlt_am is not None
                     self.assertGreater(artikel.gueltig_bis, position.gezaehlt_am)
                 else:
                     pruefe_nicht_aktiv(artikel, inventur)
@@ -925,8 +925,10 @@ class DemoBestand(TestCase):
             inventur.haus.name: inventur.ergebnisse.get(hausartikel__ware=ware).differenz
             for inventur in Inventur.objects.filter(stichtag=stichtag)
         }
-        self.assertLess(differenzen[NORD], 0)
-        self.assertGreater(differenzen[OST], 0)
+        nord, ost = differenzen[NORD], differenzen[OST]
+        assert nord is not None and ost is not None
+        self.assertLess(nord, 0)
+        self.assertGreater(ost, 0)
 
     def test_nur_die_zwei_gewollten_waren_laufen_gegeneinander(self):
         """The random deviation is the same per product in both houses. Otherwise half

@@ -56,7 +56,7 @@ class KeinSchluesselImVersuch(TestCase):
         )
 
         versuch = Anmeldeversuch.objects.latest("pk")
-        self.assertTrue(versuch.username.startswith("passkey:"))
+        self.assertRegex(versuch.username or "", r"^passkey:")
         self.assertIsNone(versuch.session_key)
 
     def test_die_verwaltung_zeigt_keine_spalte_dafuer(self):

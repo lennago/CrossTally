@@ -89,7 +89,7 @@ class BleibendeWareUmbenannt(LoeschenNebeneinander, APITransactionTestCase):
         antwort = ergebnis["app"]
         self.assertEqual(antwort.status_code, HTTPStatus.CREATED, getattr(antwort, "data", ""))
         zeile = Zaehlposition.objects.get(pk=antwort.data["id"])
-        self.assertGreater(
-            zeile.zuletzt_geaendert, parse_datetime(antwort.data["zuletzt_geaendert"])
-        )
+        gesendet = parse_datetime(antwort.data["zuletzt_geaendert"])
+        assert gesendet is not None
+        self.assertGreater(zeile.zuletzt_geaendert, gesendet)
         self.assertEqual(Ware.objects.get(pk=self.ware.pk).name, "Artikel C klein")
