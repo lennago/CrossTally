@@ -19,7 +19,7 @@ file names in the project are English.
 
 from django.http import HttpRequest
 from django.template import TemplateDoesNotExist
-from django.template.loader import select_template
+from django.template.loader import get_template
 from django.utils.translation import get_language
 
 FORMULARENDUNGEN = ("_add", "_edit")
@@ -49,7 +49,7 @@ DATEINAMEN = {
 }
 
 
-def kandidaten(url_name: str, sprache: str = GRUNDSPRACHE) -> list[str]:
+def kandidaten(url_name: str, sprache: str | None = GRUNDSPRACHE) -> list[str]:
     """The files that fit this page, in the order of the search.
 
     First the chosen language, then German. 'get_language' also yields variants
@@ -75,8 +75,13 @@ def hilfe(request: HttpRequest) -> dict[str, str]:
         return {}
     if not getattr(request.user, "is_staff", False):
         return {}
-    try:
-        vorlage = select_template(kandidaten(treffer.url_name, get_language()))
-    except TemplateDoesNotExist:
-        return {}
-    return {"hilfe_vorlage": vorlage.template.name}
+    # The first file that exists, as 'select_template' would find it. Its name,
+    # not the loaded template, goes to the page, and the engine's template
+    # does not promise one.
+    for name in kandidaten(treffer.url_name, get_language()):
+        try:
+            get_template(name)
+        except TemplateDoesNotExist:
+            continue
+        return {"hilfe_vorlage": name}
+    return {}

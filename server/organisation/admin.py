@@ -122,7 +122,7 @@ class OrtAdmin(NurUeberDieSeite, VerwaltungSperrtZuerst, admin.ModelAdmin):
 
     @admin.display(description=_("Haus"), ordering="bereich__haus__name")
     def haus(self, obj: Ort) -> str:
-        return obj.bereich.haus
+        return str(obj.bereich.haus)
 
     @admin.display(description=_("Erwartete Artikel"))
     def anzahl_erwartungen(self, obj: Ort) -> int:

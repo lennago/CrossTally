@@ -241,7 +241,7 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
             )
             % {
                 "artikelnummer": zeile.artikelnummer,
-                "hausartikel": zeile.hausartikel.name,
+                "hausartikel": zeile.hausartikel.name if zeile.hausartikel else zeile.name,
                 "anzahl": anzahl,
             },
         )
