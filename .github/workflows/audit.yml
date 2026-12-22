@@ -82,8 +82,20 @@ jobs:
           uv export --frozen --no-dev --group postgres --no-hashes
           --output-file /tmp/requirements.txt
 
+      # Accepted findings, as in '.trivyignore.yaml': only what has no fixed
+      # release yet, each with its reason and an expiry date (a Tuesday). From
+      # that day on the finding turns the run red again.
+      #
+      # CVE-2026-137940: ImageMath in Pillow 13.0.0 can crash on an integer
+      # division. No release fixes it yet. The project only opens and resizes
+      # images ('organisation/images.py') and never calls ImageMath.
       - name: Audit dependencies
-        run: uvx pip-audit --requirement /tmp/requirements.txt --no-deps --disable-pip
+        run: |
+          ignore=()
+          if [[ "$(date -u +%F)" < "2027-01-12" ]]; then
+            ignore+=(--ignore-vuln CVE-2026-137940)
+          fi
+          uvx pip-audit --requirement /tmp/requirements.txt --no-deps --disable-pip "${ignore[@]}"
 
       # Bootstrap, Tom Select & Co. are in no lock file. Why the script finds
       # them anyway is explained in its header.
