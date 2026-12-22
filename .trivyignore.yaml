@@ -22,48 +22,63 @@
 # 0.62.0 and 0.64.0 and compress 1.20.2. Only a new release of Caddy brings
 # them, and 'caddy:2-alpine' follows it by itself.
 #
-# 'caddy:2-alpine' (built 13 November 2026) still contains OpenSSL 3.5.9-r0
-# (memory leak and unbounded frame queue in QUIC) and BusyBox 1.37.0-r31.
-# Alpine ships OpenSSL 3.5.10-r0 and BusyBox 1.37.0-r32, so the next rebuild of
-# the image brings them.
+# 'caddy:2-alpine' (built 13 November 2026, Alpine 3.24.4) still contains
+# OpenSSL 3.5.9-r0 (memory leak and unbounded frame queue in QUIC) and BusyBox
+# 1.37.0-r31. Alpine ships OpenSSL 3.5.10-r0 and BusyBox 1.37.0-r35, so the
+# next rebuild of the image brings them.
+#
+# 'postgres:18-alpine' (built 17 December 2026, Alpine 3.25.1) still contains
+# BusyBox 1.38.0-r9. Alpine ships 1.38.0-r13, so the next rebuild brings it.
 vulnerabilities:
   - id: CVE-2026-78661
     paths: [usr/bin/caddy]
     statement: golang.org/x/net 0.60.0 in Caddy 2.11.9 (HTML parser), fixed in 0.62.0
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-116591
     paths: [usr/bin/caddy]
     statement: klauspost/compress 1.20.1 in Caddy 2.11.9 (zstd decoder), fixed in 1.20.2
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-97044
     paths: [usr/bin/caddy]
     statement: Go 1.27.3, x/net 0.60.0 in Caddy 2.11.9 (IDNA), fixed in Go 1.27.5, x/net 0.64.0
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-97047
     paths: [usr/bin/caddy]
     statement: Go 1.27.3, x/net 0.60.0 in Caddy 2.11.9 (trailers), fixed in Go 1.27.5, x/net 0.64.0
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-97048
     paths: [usr/bin/caddy]
     statement: Go 1.27.3 in Caddy 2.11.9 (mime header parsing), fixed in Go 1.27.5
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-97049
     paths: [usr/bin/caddy]
     statement: Go 1.27.3 in Caddy 2.11.9 (Content-Disposition parsing), fixed in Go 1.27.5
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-97053
     paths: [usr/bin/caddy]
     statement: Go 1.27.3 in Caddy 2.11.9 (HTTPS proxy), fixed in Go 1.27.5
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
+  - id: CVE-2026-97050
+    paths: [usr/bin/caddy]
+    statement: Go 1.27.3 in Caddy 2.11.9 (legacy error semantics), fixed in Go 1.27.5
+    expired_at: 2027-01-12
   - id: CVE-2026-124709
     purls: [pkg:apk/alpine/libcrypto3, pkg:apk/alpine/libssl3]
     statement: OpenSSL 3.5.9-r0 in caddy:2-alpine, fixed in 3.5.9-r2
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-107494
     purls: [pkg:apk/alpine/libcrypto3, pkg:apk/alpine/libssl3]
     statement: OpenSSL 3.5.9-r0 in caddy:2-alpine, fixed in 3.5.10-r0
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
   - id: CVE-2026-140044
     purls: [pkg:apk/alpine/busybox, pkg:apk/alpine/busybox-binsh, pkg:apk/alpine/ssl_client]
     statement: BusyBox 1.37.0-r31 in caddy:2-alpine, fixed in 1.37.0-r32
-    expired_at: 2026-12-22
+    expired_at: 2027-01-12
+  - id: CVE-2026-124747
+    purls: [pkg:apk/alpine/busybox, pkg:apk/alpine/busybox-binsh, pkg:apk/alpine/ssl_client]
+    statement: BusyBox in caddy:2-alpine and postgres:18-alpine (wget), fixed in r35 and r12
+    expired_at: 2027-01-12
+  - id: CVE-2026-38754
+    purls: [pkg:apk/alpine/busybox, pkg:apk/alpine/busybox-binsh, pkg:apk/alpine/ssl_client]
+    statement: BusyBox 1.37.0-r31 in caddy:2-alpine (heap overflow), fixed in 1.37.0-r33
+    expired_at: 2027-01-12
