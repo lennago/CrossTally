@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/lennago/CrossTally/compare/v0.2.2...v0.2.3) (2026-12-22)
+
+
+### Behoben
+
+* **deps:** bump the npm group in /app with 6 updates ([#66](https://github.com/lennago/CrossTally/issues/66)) ([cde29e9](https://github.com/lennago/CrossTally/commit/cde29e9c089ead546d1feda1140f47f1e4f94581))
+* **deps:** bump the python group in /server with 2 updates ([#67](https://github.com/lennago/CrossTally/issues/67)) ([e2ab21f](https://github.com/lennago/CrossTally/commit/e2ab21f6178fc7c133d4a1c90ba980f4b783f350))
+
 ## [0.2.2](https://github.com/lennago/CrossTally/compare/v0.2.1...v0.2.2) (2026-12-16)
 
 
