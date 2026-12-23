@@ -306,6 +306,59 @@ it("removes a row on request", async () => {
     });
 });
 
+/** A recipe article has neither pack nor scale, its piece count is the whole row. */
+const unexpectedPiece = (values = {}) =>
+    position({
+        id: 106,
+        artikel_id: 13,
+        gebinde: null,
+        server_id: 106,
+        eingabemenge: "0.000",
+        unerwartet: true,
+        ...values,
+    });
+
+const removeButton = () =>
+    [...target.querySelectorAll("button")].find((b) => b.textContent.trim() === "entfernen");
+
+it("removes an unexpected piece count only on moving on, and keeps it on second thought", async () => {
+    await db.positions.put(unexpectedPiece({ eingabemenge: "4.000" }));
+    await open(13);
+    await vi.waitFor(() => expect(removeButton()).toBeTruthy());
+
+    removeButton().click();
+    await vi.waitFor(() => expect(target.querySelector(".piece-removed")).toBeTruthy());
+    expect(target.querySelectorAll(".count-row")).toHaveLength(0);
+
+    // Taken back, the number stands there as before.
+    target.querySelector(".piece-removed button").click();
+    await vi.waitFor(() => expect(target.querySelector(".count-row input").value).toBe("4"));
+
+    removeButton().click();
+    await vi.waitFor(() => expect(target.querySelector(".piece-removed")).toBeTruthy());
+    expect(await db.queue.count()).toBe(0);
+    confirm();
+
+    await vi.waitFor(async () => {
+        const jobs = await db.queue.toArray();
+        expect(jobs.map((job) => [job.kind, job.serverId])).toEqual([["position_removed", 106]]);
+    });
+    expect(await db.positions.get(106)).toBeUndefined();
+});
+
+it("offers no removing for a piece count that has no row yet", async () => {
+    await open(13);
+    await vi.waitFor(() => expect(target.querySelectorAll(".count-row")).toHaveLength(1));
+    expect(removeButton()).toBeUndefined();
+});
+
+it("offers no removing for an expected piece count", async () => {
+    await db.positions.put(unexpectedPiece({ unerwartet: false }));
+    await open(13);
+    await vi.waitFor(() => expect(target.querySelector(".count-row input")?.value).toBe("0"));
+    expect(removeButton()).toBeUndefined();
+});
+
 /** What was never at the server is settled with striking it. */
 it("sends no job for a row that never went out", async () => {
     await open(11);

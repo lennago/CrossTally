@@ -64,6 +64,8 @@ export function draftFrom(article, rows) {
         morePacks: (article?.gebinde ?? []).filter((pack) => !byPack.has(pack.id)),
         piece,
         pieceCount: formatQuantity(piece?.eingabemenge),
+        //: The row of the piece count goes on adopting ('pieceRemovable').
+        pieceRemoved: false,
     };
 }
 
@@ -108,6 +110,7 @@ export function restoreDraft(saved, article, rows) {
         weighings: weighings.length ? weighings : fresh.weighings,
         piece: fresh.piece && ofNow(saved.piece, fresh.piece),
         pieceCount: saved.pieceCount ?? "",
+        pieceRemoved: Boolean(saved.pieceRemoved) && pieceRemovable(fresh),
     };
 }
 
@@ -226,6 +229,19 @@ export function scaleRemoved(draft) {
 }
 
 /**
+ * Whether the row of the piece count can go: only one nobody expected here.
+ *
+ * It is the only row of its article at this location, fetched through the
+ * search. Until 12/2026 it had no way out, and a slip stood in the inventory
+ * with a 0. An expected one stays: whoever finds nothing enters the 0, which
+ * is the count. Without a row there is nothing to remove, an empty field
+ * creates none.
+ */
+export function pieceRemovable(draft) {
+    return Boolean(draft?.piece?.unerwartet);
+}
+
+/**
  * Whether this weighing row holds less than the chosen vessel weighs empty.
  *
  * That cannot be: mistyped or the wrong vessel chosen. The server silently
@@ -249,7 +265,7 @@ export function belowTare(entry, containers = []) {
 export function validate(draft, containers = []) {
     const fields = [
         ...draft.packs.map((entry) => entry.quantity),
-        draft.pieceCount,
+        ...(draft.pieceRemoved ? [] : [draft.pieceCount]),
         ...draft.weighings.filter((entry) => !entry.removed).map((entry) => entry.gross),
     ];
     // What the server would refuse, but only once the form is left: no
@@ -315,7 +331,9 @@ export async function applyDraft(draft, { inventoryId, location, article }) {
         await enterQuantity(row, quantity, { seen: entry.row?.eingabemenge ?? null, taken });
     }
 
-    if (draft.pieceCount !== formatQuantity(draft.piece?.eingabemenge)) {
+    if (draft.pieceRemoved) {
+        await removePosition(draft.piece, { taken });
+    } else if (draft.pieceCount !== formatQuantity(draft.piece?.eingabemenge)) {
         const quantity = asNumberText(draft.pieceCount);
         if (quantity !== null || draft.piece) {
             const row =

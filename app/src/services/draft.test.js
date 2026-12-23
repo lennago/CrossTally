@@ -10,6 +10,7 @@ import {
     addPack,
     belowTare,
     draftFrom,
+    pieceRemovable,
     removePack,
     restoreDraft,
     validate,
@@ -128,6 +129,32 @@ describe("removing and fetching back packs", () => {
 
         expect(draft.removed).toEqual([]);
         expect(draft.morePacks.map((g) => g.name)).toEqual(["Kasten", "Tray"]);
+    });
+});
+
+describe("removing a piece count", () => {
+    const ARTICLE = { id: 13, gebinde: [], wird_gewogen: false };
+    const piece = (values) => ({ id: 60, gebinde: null, eingabemenge: "1.000", ...values });
+
+    it("is offered only for a row nobody expected", () => {
+        expect(pieceRemovable(draftFrom(ARTICLE, [piece({ unerwartet: true })]))).toBe(true);
+        expect(pieceRemovable(draftFrom(ARTICLE, [piece({ unerwartet: false })]))).toBe(false);
+        expect(pieceRemovable(draftFrom(ARTICLE, []))).toBe(false);
+    });
+
+    it("does not check a number that goes with its row", () => {
+        const draft = draftFrom(ARTICLE, [piece({ unerwartet: true })]);
+        draft.pieceCount = "abc";
+        expect(validate(draft)).not.toBe("");
+        draft.pieceRemoved = true;
+        expect(validate(draft)).toBe("");
+    });
+
+    it("survives a crash, unless the row is gone by then", () => {
+        const row = piece({ unerwartet: true });
+        const saved = { ...draftFrom(ARTICLE, [row]), pieceRemoved: true };
+        expect(restoreDraft(saved, ARTICLE, [row]).pieceRemoved).toBe(true);
+        expect(restoreDraft(saved, ARTICLE, []).pieceRemoved).toBe(false);
     });
 });
 
