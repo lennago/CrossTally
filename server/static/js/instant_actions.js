@@ -107,6 +107,33 @@
     ];
   }
 
+  // Ticks set at other rows and not sent yet: the fresh list would show them
+  // as stored, and the next button there would send something else than what
+  // was seen. Only rows that name themselves ('data-kennung') and send a form
+  // of their own. What the pressed form sent comes fresh from the server.
+  function offeneHaken(bereich, formular) {
+    const offen = [];
+    for (const haken of bereich.querySelectorAll(
+      "[data-kennung] form input[type=checkbox]",
+    )) {
+      if (haken.form === formular || haken.checked === haken.defaultChecked)
+        continue;
+      const zeile = haken.closest("[data-kennung]").dataset.kennung;
+      offen.push([zeile, haken.name, haken.value, haken.checked]);
+    }
+    return offen;
+  }
+
+  function hakenZurueck(bereich, offen) {
+    for (const [zeile, name, wert, an] of offen) {
+      const haken = bereich.querySelector(
+        `[data-kennung="${CSS.escape(zeile)}"] input[type=checkbox]` +
+          `[name="${CSS.escape(name)}"][value="${CSS.escape(wert)}"]`,
+      );
+      if (haken) haken.checked = an;
+    }
+  }
+
   // Whoever works by keyboard presses the same button again. It is a new
   // element now and would otherwise have lost the focus. Found by its own
   // mark ('data-fokus', unique per row), else by name and value. If it is
@@ -177,7 +204,9 @@
       }
       const [alt, neu] = gegenstueck(bereich, frisch);
       if (!alt || !neu) throw new Error("Bereich fehlt");
+      const offen = offeneHaken(alt, formular);
       alt.innerHTML = neu.innerHTML;
+      hakenZurueck(alt, offen);
       meldungenZeigen(frisch);
       // The places outside the area that follow along, say the hit count
       // above the filter form. The form itself stays untouched, otherwise

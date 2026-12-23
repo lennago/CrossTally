@@ -1261,17 +1261,27 @@ msgstr "Nach Spalten"
 msgid "Ansicht"
 msgstr "Ansicht"
 
-msgid "Hausartikel"
-msgstr "Hausartikel"
+msgctxt "Liste aller Waren"
+msgid "Waren"
+msgstr "Waren"
 
 msgid "Warengruppen"
 msgstr "Warengruppen"
 
-msgid "Waren"
-msgstr "Waren"
+msgid "Warenfamilien"
+msgstr "Warenfamilien"
 
 msgid "Rezepturartikel"
 msgstr "Rezepturartikel"
+
+msgid "Behälter"
+msgstr "Behälter"
+
+msgid "Inventurarten"
+msgstr "Inventurarten"
+
+msgid "Hausartikel"
+msgstr "Hausartikel"
 
 msgid "Nach Familie"
 msgstr "Nach Familie"
@@ -1304,9 +1314,6 @@ msgid ""
 msgstr ""
 "Die Inventur ist abgeschlossen und steht nur noch zur Ansicht. "
 "Gespeichert wurde nichts."
-
-msgid "Inventurarten"
-msgstr "Inventurarten"
 
 msgid "Positionen"
 msgstr "Positionen"
@@ -1473,9 +1480,6 @@ msgid ""
 msgstr ""
 "Für die Suche nach Warenbewegungen: was nur ein Haus führt, kann nicht "
 "zwischen Häusern verrutscht sein."
-
-msgid "Warenfamilien"
-msgstr "Warenfamilien"
 
 msgid "Titel des PDF"
 msgstr "Titel des PDF"
@@ -2254,6 +2258,9 @@ msgstr ""
 "%(inventur)s ist schon abgeschlossen. Die übrigen Häuser schließt „Alle "
 "abschließen“ hier im Lauf ab."
 
+msgid "Prüfen"
+msgstr "Prüfen"
+
 msgid "Kein Stichtag."
 msgstr "Kein Stichtag."
 
@@ -2730,9 +2737,6 @@ msgstr "Inaktiv (eine Zutat inaktiv)"
 msgid "Nirgends auflösbar"
 msgstr "Nirgends auflösbar"
 
-msgid "Behälter"
-msgstr "Behälter"
-
 msgid "Tara"
 msgstr "Tara"
 
@@ -3050,13 +3054,6 @@ msgid "%(nummer)s steht mehrfach im Plan."
 msgstr "%(nummer)s steht mehrfach im Plan."
 
 msgid ""
-"Diese Zeile passt nicht mehr zu dem, was %(haus)s unter %(nummer)s hat. "
-"Bitte die Datei neu einlesen."
-msgstr ""
-"Diese Zeile passt nicht mehr zu dem, was %(haus)s unter %(nummer)s hat. "
-"Bitte die Datei neu einlesen."
-
-msgid ""
 "Eine Ware „%(name)s“ gibt es schon. Ist es dieselbe, oben auswählen. "
 "Sonst braucht die neue einen eigenen Namen."
 msgstr ""
@@ -3299,6 +3296,9 @@ msgstr "„%(name)s“: %(faktor)s"
 
 msgid "Ohne diesen Faktor lässt sich die Ware nicht summieren."
 msgstr "Ohne diesen Faktor lässt sich die Ware nicht summieren."
+
+msgid "Waren"
+msgstr "Waren"
 
 msgid "Zur Wahl stehen nur Waren, die noch keiner Familie angehören."
 msgstr "Zur Wahl stehen nur Waren, die noch keiner Familie angehören."
@@ -4131,6 +4131,13 @@ msgid "„%(name)s“ steht mehrfach in der Liste."
 msgstr "„%(name)s“ steht mehrfach in der Liste."
 
 msgid ""
+"Diese Zeile passt nicht mehr zu dem, was %(haus)s unter %(nummer)s hat. "
+"Bitte die Datei neu einlesen."
+msgstr ""
+"Diese Zeile passt nicht mehr zu dem, was %(haus)s unter %(nummer)s hat. "
+"Bitte die Datei neu einlesen."
+
+msgid ""
 "„%(name)s“ wird als Ware geführt. Nicht zählbar wäre sie dann in jedem "
 "Haus. Für diese Zeile deshalb eine neue Ware benennen."
 msgstr ""
@@ -4480,6 +4487,9 @@ msgstr "… und %(anzahl)s weitere übergangene Zeilen."
 msgid "In der Datei steht nichts, was zu entscheiden wäre."
 msgstr "In der Datei steht nichts, was zu entscheiden wäre."
 
+msgid "Import"
+msgstr "Import"
+
 msgid "Bitte die markierten Zeilen prüfen. Es wurde nichts angelegt."
 msgstr "Bitte die markierten Zeilen prüfen. Es wurde nichts angelegt."
 
@@ -4557,10 +4567,6 @@ msgid ""
 msgstr ""
 "Noch ist nichts geschehen. Die Vorschau zeigte die vorige Wahl, hier ist "
 "sie für die neue."
-
-msgctxt "Liste aller Waren"
-msgid "Waren"
-msgstr "Waren"
 
 msgid ""
 "„%(object)s“ wird jetzt in %(basiseinheit)s geführt. Gebinde, Rezepturen "
@@ -4767,6 +4773,9 @@ msgstr "Aus der Zählliste von %(ort)s genommen."
 
 msgid "„%(artikel)s“ steht nicht mehr in der Zählliste von %(ort)s."
 msgstr "„%(artikel)s“ steht nicht mehr in der Zählliste von %(ort)s."
+
+msgid "Gebinde von „%(artikel)s“ an %(ort)s gespeichert."
+msgstr "Gebinde von „%(artikel)s“ an %(ort)s gespeichert."
 
 msgid "„%(artikel)s“ steht schon in der Zählliste von %(ort)s."
 msgstr "„%(artikel)s“ steht schon in der Zählliste von %(ort)s."
@@ -5792,9 +5801,6 @@ msgstr "Angemeldet als %(username)s"
 msgid "Passwort ändern"
 msgstr "Passwort ändern"
 
-msgid "Navigationspfad"
-msgstr "Navigationspfad"
-
 msgid "Anmelden ohne Passwort, mit Gesicht, Finger oder PIN des Geräts."
 msgstr "Anmelden ohne Passwort, mit Gesicht, Finger oder PIN des Geräts."
 
@@ -6162,6 +6168,9 @@ msgstr "Schließen"
 
 msgid "Hilfe zu dieser Seite"
 msgstr "Hilfe zu dieser Seite"
+
+msgid "Navigationspfad"
+msgstr "Navigationspfad"
 
 msgid "Nach „%(titel)s“ sortieren"
 msgstr "Nach „%(titel)s“ sortieren"
@@ -6646,9 +6655,6 @@ msgstr "Es gibt noch keine abgeschlossene Inventur in dieser Auswahl."
 
 msgid "Vor dem Abschluss: %(inventur)s"
 msgstr "Vor dem Abschluss: %(inventur)s"
-
-msgid "Prüfen"
-msgstr "Prüfen"
 
 msgid "Abschließen"
 msgstr "Abschließen"
@@ -7953,9 +7959,6 @@ msgstr "%(name)s führt noch keine Hausartikel."
 
 msgid "Import für %(name)s"
 msgstr "Import für %(name)s"
-
-msgid "Import"
-msgstr "Import"
 
 msgid "Artikelbestandsliste einlesen"
 msgstr "Artikelbestandsliste einlesen"
