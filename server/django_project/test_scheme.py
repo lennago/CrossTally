@@ -22,7 +22,6 @@ ENDGUELTIG = {
     "templates/components/merge_page.html",
     "templates/inventur/inventur_delete.html",
     "templates/inventur/run_delete.html",
-    "templates/katalog/inventurart_delete.html",
     "templates/katalog/ware_merge.html",
 }
 STAND = re.compile(r"\bstand-([a-z]+)\b")

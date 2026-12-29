@@ -1195,6 +1195,9 @@ msgstr ""
 "stehen mehrere am selben Tag: %(tage)s. Es lässt sich deshalb nicht "
 "einspielen."
 
+msgid "„%(name)s“ wurde gelöscht."
+msgstr "„%(name)s“ wurde gelöscht."
+
 msgid "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}."
 msgstr "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}."
 
@@ -2210,9 +2213,6 @@ msgstr ""
 "„%(object)s“ ist abgeschlossen. An ihr hängen die eingefrorenen "
 "Ergebnisse. Gelöscht wird sie nur in der Verwaltung."
 
-msgid "„%(bezeichnung)s“ wurde gelöscht."
-msgstr "„%(bezeichnung)s“ wurde gelöscht."
-
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 
@@ -2382,6 +2382,13 @@ msgstr[1] ""
 
 msgid "%(anzahl)s von Hand eingetragene Sollbestände hat die Datei ersetzt."
 msgstr "%(anzahl)s von Hand eingetragene Sollbestände hat die Datei ersetzt."
+
+msgid ""
+"Keine Zeile der Datei passt zu einem Artikel dieses Hauses. Der "
+"bisherige Sollbestand ist geblieben."
+msgstr ""
+"Keine Zeile der Datei passt zu einem Artikel dieses Hauses. Der "
+"bisherige Sollbestand ist geblieben."
 
 msgid "%(zugeordnet)s von %(zeilen)s Zeilen als Sollbestand übernommen."
 msgstr "%(zugeordnet)s von %(zeilen)s Zeilen als Sollbestand übernommen."
@@ -4590,10 +4597,10 @@ msgstr ""
 "tragen ihren Namen."
 
 msgid ""
-"Es gibt Inventuren dieser Art. Das Löschen wird abgelehnt, denn sie "
+"Es gibt Inventuren dieser Art. Sie lässt sich nicht löschen, denn die "
 "tragen ihren Namen."
 msgstr ""
-"Es gibt Inventuren dieser Art. Das Löschen wird abgelehnt, denn sie "
+"Es gibt Inventuren dieser Art. Sie lässt sich nicht löschen, denn die "
 "tragen ihren Namen."
 
 msgid ""
@@ -6747,18 +6754,6 @@ msgstr "Abschließen"
 msgid "Vor dem Abschluss"
 msgstr "Vor dem Abschluss"
 
-msgid ""
-"Beim Zählen hat sich gezeigt, wo die Stammdaten von %(name)s nicht mehr "
-"zum Regal passen. Noch ist nichts eingefroren. Was hier angehakt ist, "
-"wird zusammen mit dem Abschluss geändert."
-msgstr ""
-"Beim Zählen hat sich gezeigt, wo die Stammdaten von %(name)s nicht mehr "
-"zum Regal passen. Noch ist nichts eingefroren. Was hier angehakt ist, "
-"wird zusammen mit dem Abschluss geändert."
-
-msgid "Ohne Haken bleibt alles, wie es ist."
-msgstr "Ohne Haken bleibt alles, wie es ist."
-
 msgid "Gemeinsamer Abschluss %(lauf)s:"
 msgstr "Gemeinsamer Abschluss %(lauf)s:"
 
@@ -6782,6 +6777,35 @@ msgstr ""
 
 msgid "Abgeschlossen wurde nichts. Diese Antworten lassen sich nicht umsetzen:"
 msgstr "Abgeschlossen wurde nichts. Diese Antworten lassen sich nicht umsetzen:"
+
+msgid "%(gezaehlt)s von %(gesamt)s"
+msgstr "%(gezaehlt)s von %(gesamt)s"
+
+msgid "Artikel gezählt"
+msgstr "Artikel gezählt"
+
+msgid "nicht gezählt"
+msgstr "nicht gezählt"
+
+msgid "ungezählt, Soll zählt"
+msgstr "ungezählt, Soll zählt"
+
+msgid "mit Differenz"
+msgstr "mit Differenz"
+
+msgid "%(anzahl)s Artikel ist nicht gezählt und geht mit 0 ins Ergebnis."
+msgid_plural "%(anzahl)s Artikel sind nicht gezählt und gehen mit 0 ins Ergebnis."
+msgstr[0] "%(anzahl)s Artikel ist nicht gezählt und geht mit 0 ins Ergebnis."
+msgstr[1] "%(anzahl)s Artikel sind nicht gezählt und gehen mit 0 ins Ergebnis."
+
+msgid "Fragen zu den Stammdaten"
+msgstr "Fragen zu den Stammdaten"
+
+msgid "Was hier angehakt ist, wird zusammen mit dem Abschluss geändert."
+msgstr "Was hier angehakt ist, wird zusammen mit dem Abschluss geändert."
+
+msgid "Ohne Haken bleibt alles, wie es ist."
+msgstr "Ohne Haken bleibt alles, wie es ist."
 
 msgid "Nicht mehr aktiv, aber gezählt: wieder aktivieren?"
 msgstr "Nicht mehr aktiv, aber gezählt: wieder aktivieren?"
@@ -6951,9 +6975,6 @@ msgstr "diesem Artikel zuordnen"
 msgid "%(name)s zuordnen"
 msgstr "%(name)s zuordnen"
 
-msgid "Hier ist nichts mehr zu klären."
-msgstr "Hier ist nichts mehr zu klären."
-
 msgid "„%(inventur)s“ jetzt abschließen"
 msgstr "„%(inventur)s“ jetzt abschließen"
 
@@ -6963,8 +6984,12 @@ msgstr "Zurück zum Lauf"
 msgid "Zurück zur Prüfliste"
 msgstr "Zurück zur Prüfliste"
 
-msgid "Das Einfrieren lässt sich nicht rückgängig machen."
-msgstr "Das Einfrieren lässt sich nicht rückgängig machen."
+msgid ""
+"Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht "
+"rückgängig machen."
+msgstr ""
+"Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht "
+"rückgängig machen."
 
 msgid "Zählende für %(inventur)s"
 msgstr "Zählende für %(inventur)s"
@@ -7067,6 +7092,19 @@ msgstr ""
 
 msgid "Ausschalten"
 msgstr "Ausschalten"
+
+msgid ""
+"Einen von Hand eingetragenen Sollbestand ersetzt die Datei. Trotzdem "
+"einlesen?"
+msgid_plural ""
+"%(anzahl)s von Hand eingetragene Sollbestände ersetzt die Datei. "
+"Trotzdem einlesen?"
+msgstr[0] ""
+"Einen von Hand eingetragenen Sollbestand ersetzt die Datei. Trotzdem "
+"einlesen?"
+msgstr[1] ""
+"%(anzahl)s von Hand eingetragene Sollbestände ersetzt die Datei. "
+"Trotzdem einlesen?"
 
 msgid "Einlesen"
 msgstr "Einlesen"
@@ -7235,21 +7273,6 @@ msgstr ""
 msgid "Notizen speichern"
 msgstr "Notizen speichern"
 
-msgid ""
-"„%(inventur)s“ abschließen? Was hier eingetragen ist, wird "
-"mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen "
-"(etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher "
-"noch danach gefragt. Danach werden die Ergebnisse samt Notizen "
-"eingefroren. Zählpositionen und Sollbestände verschwinden. Das lässt "
-"sich nicht rückgängig machen."
-msgstr ""
-"„%(inventur)s“ abschließen? Was hier eingetragen ist, wird "
-"mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen "
-"(etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher "
-"noch danach gefragt. Danach werden die Ergebnisse samt Notizen "
-"eingefroren. Zählpositionen und Sollbestände verschwinden. Das lässt "
-"sich nicht rückgängig machen."
-
 msgid "Inventur abschließen"
 msgstr "Inventur abschließen"
 
@@ -7282,13 +7305,13 @@ msgid "alle abgeschlossen"
 msgstr "alle abgeschlossen"
 
 msgid ""
-"Alle offenen Inventuren dieses Laufs abschließen (%(haeuser)s)? Wo es "
-"Fragen zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren "
-"lässt sich nicht rückgängig machen."
+"Alle offenen Inventuren dieses Laufs abschließen (%(haeuser)s)? Wo "
+"Artikel nicht gezählt sind oder es Fragen gibt, kommt vorher eine Seite "
+"je Haus. Das Einfrieren lässt sich nicht rückgängig machen."
 msgstr ""
-"Alle offenen Inventuren dieses Laufs abschließen (%(haeuser)s)? Wo es "
-"Fragen zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren "
-"lässt sich nicht rückgängig machen."
+"Alle offenen Inventuren dieses Laufs abschließen (%(haeuser)s)? Wo "
+"Artikel nicht gezählt sind oder es Fragen gibt, kommt vorher eine Seite "
+"je Haus. Das Einfrieren lässt sich nicht rückgängig machen."
 
 msgid "Alle abschließen"
 msgstr "Alle abschließen"
@@ -7568,15 +7591,6 @@ msgstr ""
 
 msgid "Behälter löschen"
 msgstr "Behälter löschen"
-
-msgid ""
-"Der Behälter ist noch zugeordnet. Das Löschen wird abgelehnt. Erst die "
-"Zuordnungen lösen, dann löschen, sonst verlören bereits erfasste "
-"Wiegungen ihren Bezug."
-msgstr ""
-"Der Behälter ist noch zugeordnet. Das Löschen wird abgelehnt. Erst die "
-"Zuordnungen lösen, dann löschen, sonst verlören bereits erfasste "
-"Wiegungen ihren Bezug."
 
 msgid "Er ist nirgends zugeordnet und kann gefahrlos entfernt werden."
 msgstr "Er ist nirgends zugeordnet und kann gefahrlos entfernt werden."
@@ -8255,12 +8269,6 @@ msgstr "Noch keine Rezepturartikel angelegt."
 msgid "Ware löschen"
 msgstr "Ware löschen"
 
-msgid "Das wird abgelehnt, denn daran hängen noch:"
-msgstr "Das wird abgelehnt, denn daran hängen noch:"
-
-msgid "%(hausartikel)s Hausartikel in den Häusern"
-msgstr "%(hausartikel)s Hausartikel in den Häusern"
-
 msgid "Geht es um eine Dublette aus dem Import, ist"
 msgstr "Geht es um eine Dublette aus dem Import, ist"
 
@@ -8611,17 +8619,25 @@ msgid "Eine Familie in %(name)s aufgehen lassen"
 msgstr "Eine Familie in %(name)s aufgehen lassen"
 
 msgid ""
-"%(name)s bleibt, die gewählte Familie verschwindet, und ihre Waren "
-"kommen hierher."
+"%(name)s bleibt, die gewählte Familie verschwindet, und ihre Waren und "
+"Unterfamilien kommen hierher."
 msgstr ""
-"%(name)s bleibt, die gewählte Familie verschwindet, und ihre Waren "
-"kommen hierher."
+"%(name)s bleibt, die gewählte Familie verschwindet, und ihre Waren und "
+"Unterfamilien kommen hierher."
 
 msgid "Es gibt keine weitere Familie."
 msgstr "Es gibt keine weitere Familie."
 
 msgid "Bisher leer. Leiteinheit und Faktoren kommen dann von %(name)s."
 msgstr "Bisher leer. Leiteinheit und Faktoren kommen dann von %(name)s."
+
+msgid "%(anzahl)s Unterfamilie"
+msgid_plural "%(anzahl)s Unterfamilien"
+msgstr[0] "%(anzahl)s Unterfamilie"
+msgstr[1] "%(anzahl)s Unterfamilien"
+
+msgid "Unterfamilie"
+msgstr "Unterfamilie"
 
 msgid "Dort liegt keine Ware. Es verschwindet nur die Familie."
 msgstr "Dort liegt keine Ware. Es verschwindet nur die Familie."
@@ -8660,15 +8676,6 @@ msgstr ""
 
 msgid "Warengruppe löschen"
 msgstr "Warengruppe löschen"
-
-msgid ""
-"In dieser Gruppe liegen noch %(hausartikel)s Hausartikel. Das Löschen "
-"wird deshalb abgelehnt. Ordne die Artikel erst einer anderen Gruppe zu, "
-"in ihrem Formular oder beim nächsten Import über „Ändern“."
-msgstr ""
-"In dieser Gruppe liegen noch %(hausartikel)s Hausartikel. Das Löschen "
-"wird deshalb abgelehnt. Ordne die Artikel erst einer anderen Gruppe zu, "
-"in ihrem Formular oder beim nächsten Import über „Ändern“."
 
 msgid "Die Gruppe ist leer und kann gefahrlos entfernt werden."
 msgstr "Die Gruppe ist leer und kann gefahrlos entfernt werden."

@@ -157,13 +157,12 @@ def abschliessen_oder_zurueck(
     bemerkungen: str | None,
     zurueck: str,
 ) -> HttpResponse | None:
-    """The one way both the check list and the questions page freeze an inventory.
+    """Freezes an inventory with the answers of the page before the closing.
 
     New values or remarks send back to 'zurueck' with their sentence, for
     someone has to look again. None means closed and reported, the caller
-    decides where to go next. Every other refusal is the caller's, because
-    the check list answers it with a message and the questions page shows it
-    beside the answers.
+    decides where to go next. Every other refusal is the caller's, who shows
+    it beside the answers.
     """
     try:
         bericht = abschliessen(inventur, entscheidungen, gesehen=gesehen, bemerkungen=bemerkungen)
@@ -423,7 +422,10 @@ class InventurPruefenView(PfadMixin, DetailView):
         return redirect(self.object.get_absolute_url())
 
     def _abschliessen(self, request, bemerkungen: str | None):
-        """First the questions, then the freezing. If there are none, the step is skipped.
+        """On to the page before the closing: the numbers, the questions and the last button.
+
+        Until 12/2026 an inventory without questions closed right here, after
+        a dialog of sixty words that did not say how much was uncounted.
 
         **Closed is only what was seen.** The form carries the count state with
         which the numbers on the page were fetched. If something came in from the
@@ -447,26 +449,10 @@ class InventurPruefenView(PfadMixin, DetailView):
         if (warum := ungesehen(self.object, gesehen, bemerkungen)) is not None:
             messages.warning(request, " ".join(warum.messages))
             return redirect(request.get_full_path())
-        if not klaeren(self.object).leer:
-            # The seen states go along, they are checked once more when freezing.
-            ziel = reverse("inventur_abschluss", args=[self.object.pk])
-            abfrage = {"stand": gesehen, "bemerkungen": bemerkungen}
-            return redirect(f"{ziel}?{urlencode(abfrage)}")
-        try:
-            zurueck = abschliessen_oder_zurueck(
-                request,
-                self.object,
-                Entscheidungen(),
-                gesehen=gesehen,
-                bemerkungen=bemerkungen,
-                zurueck=request.get_full_path(),
-            )
-        except ValidationError as fehler:
-            # Two almost simultaneous clicks: the second finds the inventory
-            # already closed. A message, not an error page.
-            messages.error(request, " ".join(fehler.messages))
-            zurueck = None
-        return zurueck or redirect(self.object.get_absolute_url())
+        # The seen states go along, they are checked once more when freezing.
+        ziel = reverse("inventur_abschluss", args=[self.object.pk])
+        abfrage = {"stand": gesehen, "bemerkungen": bemerkungen}
+        return redirect(f"{ziel}?{urlencode(abfrage)}")
 
     def _keine_zahl(self, nummern: list[int]) -> str:
         """Which differences stayed unsaved, by the article's name."""
@@ -480,14 +466,13 @@ class InventurPruefenView(PfadMixin, DetailView):
 
 
 class InventurAbschlussView(SingleObjectMixin, View):
-    """The last step before freezing: what the count shows about the master data.
+    """The last step before freezing: how far the count is and what it shows about the master data.
 
-    The page is reached only via "Close inventory" in the check list, after
-    the confirmation, or via "Close all" in the run ('?lauf=1'). Nothing is
-    frozen here yet. That only happens with the button at the bottom,
-    together with the answers and in one transaction. What is listed and what
-    it causes is in 'inventur/closing/'. In the run it goes on to the next
-    house afterwards ('lauf_weiter').
+    The page is reached only via "Close inventory" in the check list or via
+    "Close all" in the run ('?lauf=1'). Nothing is frozen here yet. That only
+    happens with the button at the bottom, together with the answers and in one
+    transaction. What is listed and what it causes is in 'inventur/closing/'.
+    In the run it goes on to the next house afterwards ('lauf_weiter').
     """
 
     model = Inventur

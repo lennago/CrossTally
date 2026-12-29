@@ -260,9 +260,10 @@ deviates from it in many places. There the number “opposing” says little yet
 
 ### Closing and the clarification
 
-Closing Cinema North is the most interesting part of the demo. After the question
-“really close?” comes the clarification, and **every one** of its seven blocks
-has something to ask here:
+Closing Cinema North is the most interesting part of the demo. The button “Close
+inventory” leads to the page “Before closing”. At the top it says how many
+articles are counted and how many go into the result with 0. Below comes the
+clarification, and **every one** of its seven blocks has something to ask here:
 
 1. **No longer active, but counted.** Four articles, two of them discontinued.
    Three were still active when counted and left the range only afterwards, the

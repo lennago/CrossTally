@@ -215,6 +215,9 @@ class WarenfamilieZusammenfuehrenView(PfadMixin, ZusammenfuehrenView):
         return {
             "bleibende": self.ziel.waren.select_related("basiseinheit"),
             "dazu": quelle.waren.select_related("basiseinheit"),
+            # They move along, and nothing undoes it. Until 12/2026 the page
+            # said "Only the family disappears" ('zusammenfuehren').
+            "unterfamilien": quelle.unterfamilien.exclude(pk=self.ziel.pk).order_by("name"),
         }
 
     def zusammenfuehren(self, quelle, form):

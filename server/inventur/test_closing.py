@@ -18,6 +18,7 @@ from django.utils import translation
 
 from django_project.testing import (
     Klaerung,
+    abschluss_bestaetigen,
     bestand,
     einheit,
     gebinde_anlegen,
@@ -63,7 +64,6 @@ from .models import (
     Zaehlposition,
 )
 from .services import bemerkungsstand, zaehlstand
-from .views import review as pruefliste
 
 
 #: The switch of the fourth block into a type.
@@ -109,8 +109,8 @@ class MehrAlsEinErgebnisFasst(Klaerung):
             reverse("inventur_pruefen", args=[self.inv.pk]),
             {"abschliessen": "1", **gesehen(self.inv)},
         )
-        self.assertRedirects(antwort, self.inv.get_absolute_url())
-        self.assertEqual([str(m) for m in get_messages(antwort.wsgi_request)], [self.MELDUNG])
+        antwort = abschluss_bestaetigen(self.client, antwort)
+        self.assertContains(antwort, self.MELDUNG)
         self.assertNichtsEingefroren()
 
     def test_der_lauf_meldet_es_mit_dem_haus(self):
@@ -551,20 +551,16 @@ class WasNichtGeht(Klaerung):
         self.assertEqual(self.inv.status, Inventurstatus.VORBEREITUNG)
         self.assertFalse(self.inv.ergebnisse.exists())
 
-    def test_ueber_die_pruefliste_ebenso(self):
-        """The page checked the count, a second tab goes back before the closing takes its lock."""
+    def test_ueber_die_seite_davor_ebenso(self):
+        """The page before the closing stands open, a second tab goes back into preparation."""
         self.zaehlen()
-        echt = pruefliste.klaeren
+        antwort = self.client.post(
+            reverse("inventur_pruefen", args=[self.inv.pk]),
+            {"abschliessen": "1", **gesehen(self.inv)},
+        )
+        self.inv.zurueck_in_vorbereitung()
 
-        def zweiter_tab(inventur):
-            Inventur.objects.get(pk=inventur.pk).zurueck_in_vorbereitung()
-            return echt(inventur)
-
-        with mock.patch.object(pruefliste, "klaeren", side_effect=zweiter_tab):
-            antwort = self.client.post(
-                reverse("inventur_pruefen", args=[self.inv.pk]),
-                {"abschliessen": "1", **gesehen(self.inv)},
-            )
+        antwort = abschluss_bestaetigen(self.client, antwort)
 
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.VORBEREITUNG)
@@ -698,6 +694,45 @@ class GezaehltAusserhalb(Klaerung):
         )
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, monatsinventur())
+
+
+class Zahlen(Klaerung):
+    """The last look before freezing names what nobody counted: it freezes with 0."""
+
+    def seite(self):
+        return self.client.get(reverse("inventur_abschluss", args=[self.inv.pk]))
+
+    def test_ungezaehltes_steht_da_bevor_es_mit_null_einfriert(self):
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.gesamt, stand.gezaehlt, stand.ungezaehlt), (1, 0, 1))
+        self.assertContains(antwort, "1 Artikel ist nicht gezählt und geht mit 0 ins Ergebnis.")
+
+    def test_wo_das_soll_zaehlt_friert_keine_null_ein(self):
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        Inventurnotiz.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, soll_statt_ist=True
+        )
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.ungezaehlt, stand.mit_soll), (0, 1))
+        self.assertNotContains(antwort, "mit 0 ins Ergebnis")
+
+    def test_ist_alles_gezaehlt_stehen_nur_die_zahlen_da(self):
+        self.zaehlen()
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.gezaehlt, stand.ungezaehlt, stand.abweichend), (1, 0, 1))
+        self.assertNotContains(antwort, "Fragen zu den Stammdaten")
+        self.assertNotContains(antwort, "mit 0 ins Ergebnis")
 
 
 class Seiten(Klaerung):

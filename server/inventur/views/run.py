@@ -213,9 +213,10 @@ class LaufPdfView(LaufMixin, View):
 def lauf_fortsetzen(request, lauf: Lauf):
     """The joint closing, step by step.
 
-    First what closes without questions is closed. That changes nothing about
-    the master data and can ask the other houses no question. Then it goes to
-    the first house with questions. After its answers the view comes back
+    First what closes without questions is closed, if everything there is
+    counted. That changes nothing about the master data and can ask the other
+    houses no question. Then it goes to the first house with questions or with
+    articles that would freeze uncounted. After its answers the view comes back
     here and recomputes: an answer about the scope of a product can settle or
     lock questions of other houses. Hence the houses one after another and
     not all questions at once.
@@ -258,7 +259,8 @@ def lauf_fortsetzen(request, lauf: Lauf):
     mit_fragen = []
     for inventur in offen:
         stand, bemerkungen = gesehen[inventur.pk]
-        if not klaeren(inventur).leer:
+        klaerung = klaeren(inventur)
+        if not klaerung.leer or klaerung.ueberblick.ungezaehlt:
             mit_fragen.append((inventur, stand, bemerkungen))
             continue
         try:

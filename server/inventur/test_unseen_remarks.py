@@ -15,7 +15,13 @@ from urllib.parse import urlencode
 
 from django.urls import reverse
 
-from django_project.testing import STICHTAG, DifferenzVonHand, LaufSeiten, meldungen
+from django_project.testing import (
+    STICHTAG,
+    DifferenzVonHand,
+    LaufSeiten,
+    abschluss_bestaetigen,
+    meldungen,
+)
 
 from .closing import NEUE_BEMERKUNGEN, Entscheidungen, NeueBemerkungen, abschliessen
 from .models import Inventur, Inventurnotiz, Inventurstatus, Sollbestand, Zaehlposition
@@ -220,7 +226,8 @@ class DiePruefliste(DifferenzVonHand):
             f"notiz_{self.artikel.pk}": "Regal hinten",
             f"notiz_vorher_{self.artikel.pk}": "Regal hinten",
         }
-        self.client.post(self.adresse, formular | {"abschliessen": "1"})
+        antwort = self.client.post(self.adresse, formular | {"abschliessen": "1"})
+        abschluss_bestaetigen(self.client, antwort)
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)
         self.assertEqual(self.inv.ergebnisse.get(hausartikel=self.artikel).notiz, "Regal hinten")
@@ -229,7 +236,8 @@ class DiePruefliste(DifferenzVonHand):
         """Without the script the form goes out as it stands, the note in it."""
         formular = self.laden() | {f"notiz_{self.artikel.pk}": "Regal hinten"}
 
-        self.client.post(self.adresse, formular | {"abschliessen": "1"})
+        antwort = self.client.post(self.adresse, formular | {"abschliessen": "1"})
+        abschluss_bestaetigen(self.client, antwort)
 
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)

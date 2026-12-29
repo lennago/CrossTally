@@ -61,19 +61,18 @@ class BehaelterDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
     # The app may be weighing in it just now ('api.locks.behaelter_sperren').
     zuerst_sperren = True
 
-    def form_valid(self, form):
+    def hindernis(self) -> str:
         """The row "Without container" stays, and what is used is not removed silently."""
         if self.object.immer_erlaubt:
-            messages.error(
-                self.request,
-                _("„Ohne Behälter“ gehört zum Datenmodell und lässt sich nicht löschen."),
-            )
-            return redirect("behaelter_list")
+            return _("„Ohne Behälter“ gehört zum Datenmodell und lässt sich nicht löschen.")
         if self.object.wird_benutzt():
-            messages.error(
-                self.request,
-                _("„%(object)s“ ist noch zugeordnet. Erst die Zuordnungen lösen, dann löschen.")
-                % {"object": self.object.name},
-            )
-            return redirect(self.object.get_absolute_url())
+            return _(
+                "„%(object)s“ ist noch zugeordnet. Erst die Zuordnungen lösen, dann löschen."
+            ) % {"object": self.object.name}
+        return super().hindernis()
+
+    def form_valid(self, form):
+        if grund := self.hindernis():
+            messages.error(self.request, grund)
+            return redirect(self.schutz_ziel())
         return super().form_valid(form)

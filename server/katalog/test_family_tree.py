@@ -15,6 +15,7 @@ from django_project.form_fields import modellwahl
 from django_project.testing import (
     AngemeldeteSeiten,
     bestand,
+    fuehrungskraft,
 )
 
 from .family_tree import OHNE_FAMILIE, familienbaum, flach
@@ -487,6 +488,23 @@ class AufteilenUndZusammenfuehren(Getraenke):
         self.biere.refresh_from_db()
         self.assertEqual(self.biere.uebergeordnet, bericht.familie)
         self.assertEqual(bericht.neue_waren, 1)
+
+    def test_die_vorschau_nennt_die_unterfamilien_die_mitkommen(self):
+        """An empty family with families below it: "Only the family disappears" was wrong."""
+        ziel = Warenfamilie.objects.create(name="Warenfamilie A", leiteinheit=self.liter)
+        leer = Warenfamilie.objects.create(name="Warenfamilie L")
+        adresse = reverse("warenfamilie_zusammenfuehren", args=[ziel.pk])
+        self.client.force_login(fuehrungskraft())
+        nur_sie = "Es verschwindet nur die Familie."
+        self.assertContains(self.client.get(adresse, {"quelle": leer.pk}), nur_sie)
+
+        self.biere.uebergeordnet = leer
+        self.biere.save()
+        antwort = self.client.get(adresse, {"quelle": leer.pk})
+
+        self.assertNotContains(antwort, nur_sie)
+        self.assertContains(antwort, "1 Unterfamilie")
+        self.assertContains(antwort, f"<span>{self.biere.name}</span>", html=True)
 
     def test_die_familie_darueber_geht_in_der_darunter_auf(self):
         """Warenfamilie G goes into Warenfamilie B: B takes its place, S moves under B."""

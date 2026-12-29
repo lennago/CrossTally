@@ -15,7 +15,14 @@ from urllib.parse import urlencode
 
 from django.urls import reverse
 
-from django_project.testing import STICHTAG, Klaerung, LaufSeiten, gesehen, meldungen
+from django_project.testing import (
+    STICHTAG,
+    Klaerung,
+    LaufSeiten,
+    abschluss_bestaetigen,
+    gesehen,
+    meldungen,
+)
 
 from .closing import FELDER, OHNE_STAND, WECHSEL_PRAEFIX, Entscheidungen, NeueWerte, abschliessen
 from .models import Inventur, Inventurstatus
@@ -23,7 +30,7 @@ from .services import bemerkungsstand, zaehlstand
 
 
 class DiePruefliste(Klaerung):
-    """Everything counted, nothing to ask: the check list closes by itself."""
+    """Everything counted, nothing to ask: only the numbers stand before the closing."""
 
     def setUp(self):
         super().setUp()
@@ -48,8 +55,12 @@ class DiePruefliste(Klaerung):
                 self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG)
                 self.assertEqual(self.inv.notizen.get().text, f"ohne {fehlt}")
 
-    def test_mit_beiden_schliesst_sie_ab(self):
+    def test_mit_beiden_geht_es_ueber_die_zahlen_zum_abschluss(self):
         antwort = self.client.post(self.adresse, gesehen(self.inv) | {"abschliessen": "1"})
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.status, Inventurstatus.ZAEHLUNG)
+
+        antwort = abschluss_bestaetigen(self.client, antwort)
 
         self.assertRedirects(antwort, self.inv.get_absolute_url())
         self.inv.refresh_from_db()

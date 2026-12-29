@@ -34,7 +34,7 @@
             <input type="hidden" name="bemerkungsstand_{{ nummer }}" value="{{ bemerkungsstand }}">
             {% endfor %}
             <button class="btn btn-sm btn-success" type="submit"
-                data-rueckfrage="{% blocktranslate with haeuser=lauf.offene_haeuser %}Alle offenen Inventuren dieses Laufs abschließen ({{ haeuser }})? Wo es Fragen zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren lässt sich nicht rückgängig machen.{% endblocktranslate %}">
+                data-rueckfrage="{% blocktranslate with haeuser=lauf.offene_haeuser %}Alle offenen Inventuren dieses Laufs abschließen ({{ haeuser }})? Wo Artikel nicht gezählt sind oder es Fragen gibt, kommt vorher eine Seite je Haus. Das Einfrieren lässt sich nicht rückgängig machen.{% endblocktranslate %}">
                 {% translate "Alle abschließen" %}
             </button>
         </form>

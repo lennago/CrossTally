@@ -234,7 +234,6 @@ test("closing right after a note waits for its save and sends the state it broug
         },
     );
     await field.fill("Regal hinten");
-    page.once("dialog", (dialog) => dialog.accept());
     // Leaving the field for the button starts its save. Until 10/2026 the
     // closing went out at once with the state of the page's loading, and
     // the page's own note looked like someone else's: closing stopped.

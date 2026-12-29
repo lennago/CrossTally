@@ -148,8 +148,7 @@
             {# As long as there are new values, the script disables the button and    #}
             {# shows the note next to it ('refresh.js'). The server checks it anyway. #}
             <button class="btn btn-success" type="submit" name="abschliessen" value="1"
-                data-abschliessen
-                data-rueckfrage="{% blocktranslate with inventur=inventur.kurzname %}„{{ inventur }}“ abschließen? Was hier eingetragen ist, wird mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen (etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher noch danach gefragt. Danach werden die Ergebnisse samt Notizen eingefroren. Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht rückgängig machen.{% endblocktranslate %}">
+                data-abschliessen>
                 {% translate "Inventur abschließen" %}
             </button>
             <span class="small text-warning-emphasis" data-veraltet-hinweis hidden>

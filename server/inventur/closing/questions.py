@@ -199,7 +199,41 @@ class FremderBehaelter:
 
 
 @dataclass
+class Ueberblick:
+    """How far the count is, in numbers, for the last look before freezing.
+
+    Until 12/2026 the page only asked about the master data. That 35 of 50
+    articles were not counted stood small and grey in the check list, and
+    they froze with 0.
+    """
+
+    gesamt: int = 0
+    gezaehlt: int = 0
+    #: Not counted and frozen with 0.
+    ungezaehlt: int = 0
+    #: Not counted, but the target counts ('soll_statt_ist').
+    mit_soll: int = 0
+    #: Counted, with a difference.
+    abweichend: int = 0
+
+    @classmethod
+    def aus_zeilen(cls, zeilen: list[Ergebniszeile]) -> Ueberblick:
+        offen = [zeile for zeile in zeilen if not zeile.gezaehlt]
+        mit_soll = sum(
+            1 for zeile in offen if zeile.soll_statt_ist and zeile.sollbestand is not None
+        )
+        return cls(
+            gesamt=len(zeilen),
+            gezaehlt=len(zeilen) - len(offen),
+            ungezaehlt=len(offen) - mit_soll,
+            mit_soll=mit_soll,
+            abweichend=sum(1 for zeile in zeilen if zeile.gezaehlt and zeile.auffaellig),
+        )
+
+
+@dataclass
 class Klaerung:
+    ueberblick: Ueberblick = field(default_factory=Ueberblick)
     wiederaufnahmen: list[Wiederaufnahme] = field(default_factory=list)
     neue_erwartungen: list[NeueErwartung] = field(default_factory=list)
     ungezaehlte_gebinde: list[UngezaehltesGebinde] = field(default_factory=list)
@@ -255,6 +289,7 @@ def klaeren(inventur: Inventur) -> Klaerung:
     zeilen = ergebniszeilen(inventur)
     festgelegt = festgelegte_arten(inventur)
     return Klaerung(
+        ueberblick=Ueberblick.aus_zeilen(zeilen),
         wiederaufnahmen=_wiederaufnahmen(zeilen),
         neue_erwartungen=_neue_erwartungen(inventur, positionen, erwartungen),
         ungezaehlte_gebinde=_ungezaehlte_gebinde(positionen, erwartungen),

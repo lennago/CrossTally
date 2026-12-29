@@ -21,6 +21,7 @@ from accounts.models import CustomUser
 from django_project.testing import (
     STICHTAG,
     InventurSeiten,
+    abschluss_bestaetigen,
     bestand,
     datei,
     gebinde_anlegen,
@@ -46,7 +47,7 @@ from katalog.models import (
 from organisation.models import Erscheinungsbild, Ort
 
 from .closing import NEUE_WERTE
-from .closing import klaeren as klaeren_echt
+from .closing import abschliessen as abschliessen_echt
 from .models import (
     Inventur,
     Inventurergebnis,
@@ -808,6 +809,7 @@ class NotizenAusEinerAelterenSeite(InventurSeiten):
             inventur,
             **self.felder(abschliessen="1", **gesehen(inventur)),
         )
+        antwort = abschluss_bestaetigen(self.client, antwort)
 
         self.assertRedirects(antwort, inventur.get_absolute_url())
         self.assertEqual(inventur.ergebnisse.get().notiz, "-3")
@@ -1625,6 +1627,7 @@ class Pruefansicht(InventurSeiten):
                 **gesehen(inventur),
             },
         )
+        antwort = abschluss_bestaetigen(self.client, antwort)
         self.assertRedirects(antwort, inventur.get_absolute_url())
 
         ergebnis = inventur.ergebnisse.get()
@@ -1633,18 +1636,19 @@ class Pruefansicht(InventurSeiten):
         self.assertEqual(Inventurnotiz.objects.count(), 0)
 
     def test_zweiter_fast_gleichzeitiger_abschluss_wird_zur_meldung(self):
-        """The second click finds the inventory already closed: no error page."""
+        """The second window finds the inventory already closed: no error page."""
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
         # The view has already loaded the open state, then the first click closes.
-        with patch("inventur.views.review.klaeren") as klaeren:
-            klaeren.side_effect = lambda inv: (inventur.abschliessen(), klaeren_echt(inv))[1]
-            antwort = self.client.post(
-                reverse("inventur_pruefen", args=[inventur.pk]),
-                {"abschliessen": "1", **gesehen(inventur)},
-                follow=True,
-            )
-        self.assertEqual(antwort.status_code, 200)
+        staende = gesehen(inventur)
+        with patch("inventur.views.review.abschliessen") as abschliessen:
+
+            def zuvorgekommen(satz, *args, **kwargs):
+                inventur.abschliessen()
+                return abschliessen_echt(satz, *args, **kwargs)
+
+            abschliessen.side_effect = zuvorgekommen
+            antwort = self.client.post(reverse("inventur_abschluss", args=[inventur.pk]), staende)
         self.assertContains(antwort, "bereits abgeschlossen")
         self.assertEqual(inventur.ergebnisse.count(), 1)
 
@@ -1849,7 +1853,7 @@ class VeralteteZahlen(InventurSeiten):
     def test_mit_dem_gesehenen_stand_wird_abgeschlossen(self):
         self.position.eingabemenge = Decimal("2")
         self.position.save()
-        self.abschliessen(zaehlstand(self.inv))
+        abschluss_bestaetigen(self.client, self.abschliessen(zaehlstand(self.inv)))
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)
 

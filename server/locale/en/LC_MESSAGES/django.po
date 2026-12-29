@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:53+0100\n"
+"POT-Creation-Date: 2026-12-29 21:10+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -167,7 +167,7 @@ msgstr "Where the person usually counts, as a suggestion for inventories."
 #: accounts/forms.py:108 accounts/notification.py:61
 #: demo/management/commands/demo.py:209 templates/accounts/user_detail.html:18
 #: templates/accounts/user_list.html:48
-#: templates/inventur/inventur_detail.html:199
+#: templates/inventur/inventur_detail.html:200
 msgid "Führungskraft"
 msgstr "Manager"
 
@@ -1218,7 +1218,12 @@ msgstr ""
 "Since 10/2026 a site has only one inventory per day. This backup holds "
 "several on the same day: %(tage)s. It therefore cannot be restored."
 
-#: django_project/deletion.py:86
+#: django_project/deletion.py:93
+#, python-format
+msgid "„%(name)s“ wurde gelöscht."
+msgstr "“%(name)s” was deleted."
+
+#: django_project/deletion.py:110
 #, python-brace-format
 msgid "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}."
 msgstr "“{name}” cannot be deleted. The following still hang on it: {woran}."
@@ -1341,7 +1346,7 @@ msgstr "Containers"
 #: inventur/forms/inventory.py:73 inventur/forms/inventory.py:187
 #: inventur/models/inventur.py:115 katalog/models/inventurart.py:76
 #: templates/admin/components/navbar.html:37 templates/base.html:95
-#: templates/inventur/inventur_detail.html:161
+#: templates/inventur/inventur_detail.html:162
 #: templates/inventur/inventur_types.html:10
 #: templates/katalog/inventurart_list.html:5
 #: templates/katalog/inventurart_list.html:11
@@ -1523,7 +1528,7 @@ msgstr "Weighing, the article leaves the location"
 msgid "Wiegen"
 msgstr "Weighing"
 
-#: inventur/closing/questions.py:328
+#: inventur/closing/questions.py:363
 #, python-format
 msgid ""
 "Das Haus führt inzwischen %(nummer)s „%(name)s“, mit derselben Nummer oder "
@@ -1532,12 +1537,12 @@ msgstr ""
 "The site now carries %(nummer)s “%(name)s”, with the same number or the same "
 "product."
 
-#: inventur/closing/questions.py:372
+#: inventur/closing/questions.py:407
 msgid ""
 "Eine Rezepturkomponente hat in diesem Haus keinen geführten Hausartikel mehr."
 msgstr "A recipe component no longer has a carried article at this site."
 
-#: inventur/closing/questions.py:394
+#: inventur/closing/questions.py:429
 #, python-format
 msgid "%(menge)s gewogen"
 msgstr "%(menge)s weighed"
@@ -1565,7 +1570,7 @@ msgstr "discontinued"
 
 #: inventur/forms/counters.py:34 inventur/forms/inventory.py:97
 #: inventur/models/inventur.py:132 templates/inventur/inventur_counters.html:10
-#: templates/inventur/inventur_detail.html:184
+#: templates/inventur/inventur_detail.html:185
 msgid "Zählende"
 msgstr "Counters"
 
@@ -2035,7 +2040,7 @@ msgstr "Only a running count can be taken back."
 msgid "Sperren und öffnen lässt sich nur eine laufende Zählung."
 msgstr "Only a running count can be locked and opened."
 
-#: inventur/models/inventur.py:627 inventur/views/detail.py:477
+#: inventur/models/inventur.py:627 inventur/views/detail.py:480
 msgid "Die Arten lassen sich nur in der Vorbereitung ändern."
 msgstr "The types can only be changed in preparation."
 
@@ -2047,7 +2052,7 @@ msgstr "An inventory counts at least one inventory type."
 msgid "Diese Inventur ist bereits abgeschlossen."
 msgstr "This inventory is already closed."
 
-#: inventur/models/inventur.py:721 inventur/views/review.py:523
+#: inventur/models/inventur.py:721 inventur/views/review.py:508
 #, python-format
 msgid ""
 "„%(inventur)s“ steht nicht in der Zählung. Abgeschlossen wird nur von dort."
@@ -2245,7 +2250,7 @@ msgstr "active"
 msgid "Zählposition"
 msgstr "Count line"
 
-#: inventur/models/zaehlung.py:160 templates/inventur/inventur_detail.html:234
+#: inventur/models/zaehlung.py:160 templates/inventur/inventur_detail.html:235
 msgid "Zählpositionen"
 msgstr "Count lines"
 
@@ -2257,7 +2262,7 @@ msgstr "This pack already has a line at this location."
 msgid "Für diesen Artikel gibt es an diesem Ort schon eine Zeile ohne Gebinde."
 msgstr "This article already has a line without a pack at this location."
 
-#: inventur/models/zaehlung.py:191 inventur/views/detail.py:55
+#: inventur/models/zaehlung.py:191 inventur/views/detail.py:56
 msgid "abgewogen"
 msgstr "weighed"
 
@@ -2375,7 +2380,7 @@ msgstr "Only inactive or discontinued works here."
 msgid "Eine Notiz hat höchstens {max_length} Zeichen."
 msgstr "A note has at most {max_length} characters."
 
-#: inventur/services/notes.py:80 inventur/views/review.py:422
+#: inventur/services/notes.py:80 inventur/views/review.py:421
 msgid "Diese Inventur ist abgeschlossen."
 msgstr "This inventory is closed."
 
@@ -2470,7 +2475,7 @@ msgstr ""
 "running: “Back to preparation” under “More”, then the file. The counted "
 "quantities stay."
 
-#: inventur/services/target_stock.py:106
+#: inventur/services/target_stock.py:108
 #, python-format
 msgid ""
 "%(nummer)s „%(name)s“: Mit den Dubletten wären es %(menge)s %(einheit)s, "
@@ -2479,7 +2484,7 @@ msgstr ""
 "%(nummer)s “%(name)s”: with the duplicates it would be %(menge)s "
 "%(einheit)s, more than a target stock holds. Their stock stays out."
 
-#: inventur/services/target_stock.py:411
+#: inventur/services/target_stock.py:414
 #, python-format
 msgid ""
 "Zeile %(zeile)s: Artikelnummer %(nummer)s steht schon in Zeile %(erste)s. Es "
@@ -2541,12 +2546,12 @@ msgstr ""
 msgid "Außerdem: %(geaendert)s."
 msgstr "Also: %(geaendert)s."
 
-#: inventur/views/detail.py:304
+#: inventur/views/detail.py:307
 #, python-format
 msgid "„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen."
 msgstr "“%(inventur)s” is running. The counters can start in the counting app."
 
-#: inventur/views/detail.py:315
+#: inventur/views/detail.py:318
 #, python-format
 msgid ""
 "„%(inventur)s“ steht wieder in der Vorbereitung. Die bereits gezählten "
@@ -2555,7 +2560,7 @@ msgstr ""
 "“%(inventur)s” is back in preparation. The quantities already counted are "
 "kept."
 
-#: inventur/views/detail.py:328
+#: inventur/views/detail.py:331
 #, python-format
 msgid ""
 "%(inventur)s: Die Differenz wird jetzt je Artikel von Hand eingetragen, in "
@@ -2564,7 +2569,7 @@ msgstr ""
 "%(inventur)s: the difference is now entered by hand per article, in the "
 "review list or in the counting app."
 
-#: inventur/views/detail.py:332
+#: inventur/views/detail.py:335
 #, python-format
 msgid ""
 "%(inventur)s: Die Differenz wird nicht mehr von Hand eingetragen. Was schon "
@@ -2573,7 +2578,7 @@ msgstr ""
 "%(inventur)s: the difference is no longer entered by hand. What has been "
 "entered stays stored and applies again once it is switched on again."
 
-#: inventur/views/detail.py:345
+#: inventur/views/detail.py:348
 #, python-format
 msgid ""
 "„%(inventur)s“ ist gesperrt. In der Zähl-App ist nur noch die Prüfliste "
@@ -2582,23 +2587,23 @@ msgstr ""
 "“%(inventur)s” is locked. In the counting app only the review list stays "
 "open, counting resumes once it is opened."
 
-#: inventur/views/detail.py:348
+#: inventur/views/detail.py:351
 #, python-format
 msgid "„%(inventur)s“ ist wieder offen. Es kann weiter gezählt werden."
 msgstr "“%(inventur)s” is open again. Counting can go on."
 
-#: inventur/views/detail.py:369
+#: inventur/views/detail.py:372
 #, python-format
 msgid ""
 "„%(inventur)s“ ist noch nicht abgeschlossen. Gedruckt wird der eingefrorene "
 "Stand."
 msgstr "“%(inventur)s” is not closed yet. The frozen state is printed."
 
-#: inventur/views/detail.py:409
+#: inventur/views/detail.py:412
 msgid "Eine abgeschlossene Inventur wird nicht mehr umbesetzt."
 msgstr "A closed inventory is no longer restaffed."
 
-#: inventur/views/detail.py:437
+#: inventur/views/detail.py:440
 #, python-format
 msgid ""
 "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur "
@@ -2607,7 +2612,7 @@ msgstr ""
 "%(anzahl)s counter(s) assigned to “%(inventur)s”. They will see the "
 "inventory in the counting app once the count starts."
 
-#: inventur/views/detail.py:442
+#: inventur/views/detail.py:445
 #, python-format
 msgid ""
 "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur "
@@ -2616,7 +2621,7 @@ msgstr ""
 "%(anzahl)s counter(s) assigned to “%(inventur)s”. They will see the "
 "inventory in the counting app from now on."
 
-#: inventur/views/detail.py:497
+#: inventur/views/detail.py:500
 #, python-format
 msgid ""
 "„%(inventur)s“ zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
@@ -2672,20 +2677,15 @@ msgstr ""
 "“%(object)s” is closed. The frozen results hang on it. It can only be "
 "deleted in the administration."
 
-#: inventur/views/list.py:196
-#, python-format
-msgid "„%(bezeichnung)s“ wurde gelöscht."
-msgstr "“%(bezeichnung)s” was deleted."
-
-#: inventur/views/review.py:225
+#: inventur/views/review.py:224
 msgid "Diese Inventur ist abgeschlossen. Das eingefrorene Ergebnis steht hier."
 msgstr "This inventory is closed. The frozen result is shown here."
 
-#: inventur/views/review.py:336
+#: inventur/views/review.py:335
 msgid "Notizen gespeichert."
 msgstr "Notes saved."
 
-#: inventur/views/review.py:382
+#: inventur/views/review.py:381
 msgid ""
 "Bei dieser Inventur wird die Differenz nicht mehr von Hand eingetragen. Die "
 "Notizen sind gespeichert, die eingetragenen Differenzen nicht."
@@ -2693,16 +2693,16 @@ msgstr ""
 "In this inventory the difference is no longer entered by hand. The notes are "
 "saved, the differences entered are not."
 
-#: inventur/views/review.py:418
+#: inventur/views/review.py:417
 msgid ""
 "Notizen nicht gesichert, denn die Inventur ist inzwischen abgeschlossen."
 msgstr "Notes not saved because the inventory has been closed in the meantime."
 
-#: inventur/views/review.py:441 templates/inventur/inventur_review.html:160
+#: inventur/views/review.py:443 templates/inventur/inventur_review.html:159
 msgid "Abgeschlossen wird aus der Zählung heraus. Sie läuft noch nicht."
 msgstr "Closing happens from the counting stage. It has not started yet."
 
-#: inventur/views/review.py:477
+#: inventur/views/review.py:463
 #, python-format
 msgid ""
 "Nicht gespeichert, weil die Differenz keine Zahl ist (höchstens drei "
@@ -2711,7 +2711,7 @@ msgstr ""
 "Not saved, because the difference is not a number (at most three decimal "
 "places): %(namen)s."
 
-#: inventur/views/review.py:515
+#: inventur/views/review.py:500
 #, python-format
 msgid ""
 "„%(inventur)s“ ist schon abgeschlossen. Die übrigen Häuser schließt „Alle "
@@ -2720,8 +2720,8 @@ msgstr ""
 "“%(inventur)s” is already closed. “Close all” here in the run closes the "
 "other sites."
 
-#: inventur/views/review.py:599 templates/inventur/inventur_detail.html:42
-#: templates/inventur/inventur_detail.html:224
+#: inventur/views/review.py:584 templates/inventur/inventur_detail.html:42
+#: templates/inventur/inventur_detail.html:225
 #: templates/inventur/inventur_review.html:17 templates/inventur/run.html:86
 #: templates/katalog/import_plan.html:10
 msgid "Prüfen"
@@ -2744,12 +2744,12 @@ msgstr ""
 "Not every inventory in run %(lauf)s is closed yet. The frozen state is "
 "printed."
 
-#: inventur/views/run.py:275
+#: inventur/views/run.py:277
 #, python-format
 msgid "%(inventur)s: %(messages)s"
 msgstr "%(inventur)s: %(messages)s"
 
-#: inventur/views/run.py:318
+#: inventur/views/run.py:320
 #, python-format
 msgid ""
 "Nicht abgeschlossen: Für %(haeuser)s fehlt, welche Werte du gesehen hast. "
@@ -2758,7 +2758,7 @@ msgstr ""
 "Not closed: for %(haeuser)s it is not known which values you saw. Please "
 "review and then press “Close all” again."
 
-#: inventur/views/run.py:330
+#: inventur/views/run.py:332
 #, python-format
 msgid ""
 "Nicht abgeschlossen: In %(haeuser)s wurde seit dem Laden der Seite „Soll "
@@ -2769,7 +2769,7 @@ msgstr ""
 "%(haeuser)s since the page was loaded. It is shown now. Please review and "
 "then press “Close all” again."
 
-#: inventur/views/run.py:336
+#: inventur/views/run.py:338
 #, python-format
 msgid ""
 "Nicht abgeschlossen: In %(haeuser)s kamen seit dem Laden der Seite neue "
@@ -2780,25 +2780,25 @@ msgstr ""
 "page was loaded. They are shown now. Please review and then press “Close "
 "all” again."
 
-#: inventur/views/run.py:356 inventur/views/run.py:381
+#: inventur/views/run.py:358 inventur/views/run.py:383
 msgid "Abgeschlossen wird aus der Zählung heraus."
 msgstr "Closing happens from the counting stage."
 
-#: inventur/views/run.py:358 inventur/views/run.py:374
+#: inventur/views/run.py:360 inventur/views/run.py:376
 #, python-format
 msgid "Noch in der Vorbereitung: %(haeuser)s."
 msgstr "Still in preparation: %(haeuser)s."
 
-#: inventur/views/run.py:378
+#: inventur/views/run.py:380
 msgid "Offen ist keine Inventur mehr."
 msgstr "No inventory is open any more."
 
-#: inventur/views/run.py:437
+#: inventur/views/run.py:439
 #, python-format
 msgid "Im Lauf %(lauf)s ist keine Inventur mehr offen."
 msgstr "No inventory is open any more in run %(lauf)s."
 
-#: inventur/views/run.py:443
+#: inventur/views/run.py:445
 #, python-format
 msgid "Eine Inventur gelöscht: %(haeuser)s."
 msgid_plural "%(anzahl)s Inventuren gelöscht: %(haeuser)s."
@@ -2895,49 +2895,57 @@ msgstr[1] ""
 msgid "%(anzahl)s von Hand eingetragene Sollbestände hat die Datei ersetzt."
 msgstr "The file has replaced %(anzahl)s target stocks entered by hand."
 
-#: inventur/views/sollbestand.py:101
+#: inventur/views/sollbestand.py:102
+msgid ""
+"Keine Zeile der Datei passt zu einem Artikel dieses Hauses. Der bisherige "
+"Sollbestand ist geblieben."
+msgstr ""
+"No line of the file matches an article of this site. The previous target "
+"stock has been kept."
+
+#: inventur/views/sollbestand.py:109
 #, python-format
 msgid "%(zugeordnet)s von %(zeilen)s Zeilen als Sollbestand übernommen."
 msgstr "%(zugeordnet)s of %(zeilen)s lines taken as target stock."
 
-#: inventur/views/sollbestand.py:106
+#: inventur/views/sollbestand.py:114
 msgid "Aus dieser Datei wurde keine Zeile als Sollbestand übernommen."
 msgstr "No line from this file was taken as target stock."
 
-#: inventur/views/sollbestand.py:109
+#: inventur/views/sollbestand.py:117
 msgid "In der Datei stand keine lesbare Zeile."
 msgstr "The file contained no readable line."
 
-#: inventur/views/sollbestand.py:113
+#: inventur/views/sollbestand.py:121
 #, python-format
 msgid "… und %(anzahl)s weitere unlesbare Zeilen."
 msgstr "… and %(anzahl)s more unreadable lines."
 
-#: inventur/views/sollbestand.py:203 katalog/views/zaehlliste.py:548
+#: inventur/views/sollbestand.py:211 katalog/views/zaehlliste.py:548
 #: katalog/views/zaehlliste.py:594
 msgid "Unbekannte Aktion."
 msgstr "Unknown action."
 
-#: inventur/views/sollbestand.py:212
+#: inventur/views/sollbestand.py:220
 #, python-format
 msgid "%(anzahl)s Zeile verworfen."
 msgid_plural "%(anzahl)s Zeilen verworfen."
 msgstr[0] "%(anzahl)s line discarded."
 msgstr[1] "%(anzahl)s lines discarded."
 
-#: inventur/views/sollbestand.py:221
+#: inventur/views/sollbestand.py:229
 #, python-format
 msgid "%(zugeordnet)s Zeile zugeordnet, noch offen: %(offen)s."
 msgid_plural "%(zugeordnet)s Zeilen zugeordnet, noch offen: %(offen)s."
 msgstr[0] "%(zugeordnet)s line matched, still open: %(offen)s."
 msgstr[1] "%(zugeordnet)s lines matched, still open: %(offen)s."
 
-#: inventur/views/sollbestand.py:238
+#: inventur/views/sollbestand.py:246
 #, python-format
 msgid "Zeile %(artikelnummer)s verworfen."
 msgstr "Line %(artikelnummer)s discarded."
 
-#: inventur/views/sollbestand.py:246
+#: inventur/views/sollbestand.py:254
 #, python-format
 msgid ""
 "Das Soll von %(artikelnummer)s ist bei %(ziel_nummer)s „%(ziel)s“ "
@@ -2948,7 +2956,7 @@ msgstr ""
 "“%(ziel)s”. The old number counts as this article from now on. On the next "
 "import its stock is added by itself."
 
-#: inventur/views/sollbestand.py:261
+#: inventur/views/sollbestand.py:269
 #, python-format
 msgid ""
 "%(artikelnummer)s „%(hausartikel)s“ ist wieder aktiv. Das Soll ist "
@@ -2963,7 +2971,7 @@ msgstr[1] ""
 "%(artikelnummer)s “%(hausartikel)s” is active again. The target stock was "
 "taken over and %(anzahl)s count lines were added."
 
-#: inventur/views/sollbestand.py:281
+#: inventur/views/sollbestand.py:289
 #, python-format
 msgid ""
 "%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
@@ -5034,7 +5042,7 @@ msgstr ""
 msgid "„Ohne Behälter“ gibt es nur einmal."
 msgstr "“No container” exists only once."
 
-#: katalog/models/ware.py:1134 katalog/views/behaelter.py:69
+#: katalog/models/ware.py:1134 katalog/views/behaelter.py:67
 msgid "„Ohne Behälter“ gehört zum Datenmodell und lässt sich nicht löschen."
 msgstr "“No container” belongs to the data model and cannot be deleted."
 
@@ -5591,7 +5599,7 @@ msgstr "Unknown status."
 msgid "„%(satz)s“ %(status)s"
 msgstr "“%(satz)s” %(status)s"
 
-#: katalog/views/behaelter.py:75
+#: katalog/views/behaelter.py:70
 #, python-format
 msgid ""
 "„%(object)s“ ist noch zugeordnet. Erst die Zuordnungen lösen, dann löschen."
@@ -5783,15 +5791,15 @@ msgstr ""
 "“{name}” cannot be deleted. {woran} still hang on it, and they carry its "
 "name."
 
-#: katalog/views/inventurart.py:119
+#: katalog/views/inventurart.py:118
 msgid ""
-"Es gibt Inventuren dieser Art. Das Löschen wird abgelehnt, denn sie tragen "
+"Es gibt Inventuren dieser Art. Sie lässt sich nicht löschen, denn die tragen "
 "ihren Namen."
 msgstr ""
-"There are inventories of this type. Deleting is refused, because they carry "
-"its name."
+"There are inventories of this type. It cannot be deleted, as they carry its "
+"name."
 
-#: katalog/views/inventurart.py:126
+#: katalog/views/inventurart.py:125
 msgid ""
 "Das ist die letzte Inventurart. Jeder Hausartikel gehört zu einer, deshalb "
 "bleibt sie. Umbenennen geht."
@@ -5799,7 +5807,7 @@ msgstr ""
 "This is the last inventory type. Every article belongs to one, so it stays. "
 "Renaming works."
 
-#: katalog/views/inventurart.py:147
+#: katalog/views/inventurart.py:144
 #, python-format
 msgid ""
 "„%(name)s“ ist gelöscht. %(anzahl)s Artikel zählen jetzt in „%(nachfolger)s“."
@@ -5980,7 +5988,7 @@ msgid "keine"
 msgstr "none"
 
 #: katalog/views/ware.py:705 organisation/views.py:106
-#: templates/inventur/inventur_closing.html:201
+#: templates/inventur/inventur_closing.html:236
 #: templates/katalog/components/gebinde_list.html:32
 #: templates/katalog/hausartikel_detail.html:319
 #: templates/katalog/hausartikel_form.html:127
@@ -6006,7 +6014,7 @@ msgid_plural ""
 msgstr[0] "“%(bleibt)s” is split: %(gewandert)s product is now in “%(neu)s”."
 msgstr[1] "“%(bleibt)s” is split: %(gewandert)s products are now in “%(neu)s”."
 
-#: katalog/views/warenfamilie.py:229
+#: katalog/views/warenfamilie.py:232
 #, python-format
 msgid ""
 "„%(name_quelle)s“ ist in „%(familie)s“ aufgegangen: %(neue_waren)s Ware kam "
@@ -7559,7 +7567,7 @@ msgid "Die Person bekommt darüber eine Mail."
 msgstr "The person gets a mail about it."
 
 #: templates/accounts/user_delete.html:13
-#: templates/components/delete_page.html:38
+#: templates/components/delete_page.html:44
 #: templates/organisation/haus_delete.html:20
 #: templates/organisation/ort_delete.html:15
 msgid "Das Löschen kann nicht rückgängig gemacht werden."
@@ -7611,7 +7619,7 @@ msgid "Administratoren ändert nur ein Administrator."
 msgstr "Only an administrator can change administrators."
 
 #: templates/accounts/user_detail.html:57
-#: templates/components/delete_page.html:21
+#: templates/components/delete_page.html:23
 #: templates/inventur/inventur_detail.html:81
 #: templates/katalog/behaelter_form.html:11
 #: templates/katalog/behaelter_list.html:96
@@ -7751,7 +7759,7 @@ msgid "Stand einspielen"
 msgstr "Restore backup"
 
 #: templates/admin/backup_restore.html:53
-#: templates/components/delete_page.html:51
+#: templates/components/delete_page.html:58
 #: templates/components/form_page.html:50
 #: templates/components/merge_page.html:116
 #: templates/components/split_page.html:99
@@ -7966,19 +7974,18 @@ msgstr "breadcrumb"
 msgid "Nach „%(titel)s“ sortieren"
 msgstr "Sort by “%(titel)s”"
 
-#: templates/components/delete_page.html:16
+#: templates/components/delete_page.html:18
 msgid "löschen"
 msgstr "delete"
 
-#: templates/components/delete_page.html:33
+#: templates/components/delete_page.html:39
 #, python-format
 msgid "Soll <strong>%(bezeichnung)s</strong> wirklich gelöscht werden?"
 msgstr "Really delete <strong>%(bezeichnung)s</strong>?"
 
-#: templates/components/delete_page.html:49
+#: templates/components/delete_page.html:56
 #: templates/inventur/inventur_delete.html:27
 #: templates/inventur/run_delete.html:39
-#: templates/katalog/inventurart_delete.html:23
 msgid "Endgültig löschen"
 msgstr "Delete permanently"
 
@@ -8103,7 +8110,7 @@ msgstr "Merge %(name)s"
 #: templates/components/merge_page.html:24
 #: templates/components/merge_page.html:114
 #: templates/katalog/hausartikel_detail.html:30
-#: templates/katalog/ware_delete.html:20 templates/katalog/ware_detail.html:51
+#: templates/katalog/ware_delete.html:9 templates/katalog/ware_detail.html:51
 #: templates/katalog/ware_merge.html:12
 #: templates/katalog/warenfamilie_detail.html:35
 #: templates/organisation/ort_detail.html:23
@@ -8440,7 +8447,7 @@ msgstr "Sum of differences:"
 
 #: templates/inventur/components/evaluation_block.html:28
 #: templates/inventur/components/run_block.html:27
-#: templates/inventur/inventur_detail.html:258
+#: templates/inventur/inventur_detail.html:259
 #: templates/pdf/components/evaluation_block.html:17
 #: templates/pdf/components/run_block.html:29 templates/pdf/inventur.html:31
 msgid "Ergebnis"
@@ -8652,7 +8659,7 @@ msgid "Ausgewertet:"
 msgstr "Evaluated:"
 
 #: templates/inventur/evaluation.html:48
-#: templates/inventur/inventur_closing.html:35
+#: templates/inventur/inventur_closing.html:32
 msgid "&middot;"
 msgstr "&middot;"
 
@@ -8674,55 +8681,40 @@ msgstr "There are no frozen results for this selection."
 msgid "Es gibt noch keine abgeschlossene Inventur in dieser Auswahl."
 msgstr "There is no closed inventory in this selection yet."
 
-#: templates/inventur/inventur_closing.html:9
+#: templates/inventur/inventur_closing.html:10
 #, python-format
 msgid "Vor dem Abschluss: %(inventur)s"
 msgstr "Before closing: %(inventur)s"
 
-#: templates/inventur/inventur_closing.html:14
+#: templates/inventur/inventur_closing.html:15
 msgid "Abschließen"
 msgstr "Close"
 
-#: templates/inventur/inventur_closing.html:18
+#: templates/inventur/inventur_closing.html:19
 msgid "Vor dem Abschluss"
 msgstr "Before closing"
 
-#: templates/inventur/inventur_closing.html:21
-#, python-format
-msgid ""
-"Beim Zählen hat sich gezeigt, wo die Stammdaten von %(name)s nicht mehr zum "
-"Regal passen. Noch ist nichts eingefroren. Was hier angehakt ist, wird "
-"zusammen mit dem Abschluss geändert."
-msgstr ""
-"Counting has shown where the master data of %(name)s no longer matches the "
-"shelf. Nothing is frozen yet. Whatever is ticked here will be changed "
-"together with the closing."
-
-#: templates/inventur/inventur_closing.html:22
-msgid "Ohne Haken bleibt alles, wie es ist."
-msgstr "Without a tick, everything stays as it is."
-
-#: templates/inventur/inventur_closing.html:30
+#: templates/inventur/inventur_closing.html:27
 #, python-format
 msgid "Gemeinsamer Abschluss %(lauf)s:"
 msgstr "Joint closing %(lauf)s:"
 
-#: templates/inventur/inventur_closing.html:34
+#: templates/inventur/inventur_closing.html:31
 #, python-format
 msgid "%(name)s (jetzt)"
 msgstr "%(name)s (now)"
 
-#: templates/inventur/inventur_closing.html:35
+#: templates/inventur/inventur_closing.html:32
 #, python-format
 msgid "%(name)s abgeschlossen"
 msgstr "%(name)s closed"
 
-#: templates/inventur/inventur_closing.html:35
+#: templates/inventur/inventur_closing.html:32
 #, python-format
 msgid "%(name)s wartet"
 msgstr "%(name)s waiting"
 
-#: templates/inventur/inventur_closing.html:38
+#: templates/inventur/inventur_closing.html:35
 msgid ""
 "Danach geht es mit dem nächsten Haus weiter. Was hier für alle Artikel einer "
 "Ware entschieden wird, gilt in jedem Haus und steht dort schon fest."
@@ -8730,21 +8722,62 @@ msgstr ""
 "Afterwards it continues with the next site. Whatever is decided here for all "
 "articles of a product applies at every site and is fixed there."
 
-#: templates/inventur/inventur_closing.html:45
+#: templates/inventur/inventur_closing.html:42
 msgid "Abgeschlossen wurde nichts. Diese Antworten lassen sich nicht umsetzen:"
 msgstr "Nothing was closed. These answers cannot be carried out:"
 
-#: templates/inventur/inventur_closing.html:62
+#: templates/inventur/inventur_closing.html:53
+#, python-format
+msgid "%(gezaehlt)s von %(gesamt)s"
+msgstr "%(gezaehlt)s of %(gesamt)s"
+
+#: templates/inventur/inventur_closing.html:54
+msgid "Artikel gezählt"
+msgstr "articles counted"
+
+#: templates/inventur/inventur_closing.html:58
+msgid "nicht gezählt"
+msgstr "not counted"
+
+#: templates/inventur/inventur_closing.html:63
+msgid "ungezählt, Soll zählt"
+msgstr "uncounted, target counts"
+
+#: templates/inventur/inventur_closing.html:68
+msgid "mit Differenz"
+msgstr "with a difference"
+
+#: templates/inventur/inventur_closing.html:73
+#, python-format
+msgid "%(anzahl)s Artikel ist nicht gezählt und geht mit 0 ins Ergebnis."
+msgid_plural ""
+"%(anzahl)s Artikel sind nicht gezählt und gehen mit 0 ins Ergebnis."
+msgstr[0] "%(anzahl)s article is not counted and goes into the result with 0."
+msgstr[1] "%(anzahl)s articles are not counted and go into the result with 0."
+
+#: templates/inventur/inventur_closing.html:80
+msgid "Fragen zu den Stammdaten"
+msgstr "Questions about the master data"
+
+#: templates/inventur/inventur_closing.html:82
+msgid "Was hier angehakt ist, wird zusammen mit dem Abschluss geändert."
+msgstr "What is ticked here is changed together with the closing."
+
+#: templates/inventur/inventur_closing.html:83
+msgid "Ohne Haken bleibt alles, wie es ist."
+msgstr "Without a tick, everything stays as it is."
+
+#: templates/inventur/inventur_closing.html:97
 msgid "Nicht mehr aktiv, aber gezählt: wieder aktivieren?"
 msgstr "No longer active but counted: activate again?"
 
-#: templates/inventur/inventur_closing.html:65
-#: templates/inventur/inventur_closing.html:104
-#: templates/inventur/inventur_closing.html:158
+#: templates/inventur/inventur_closing.html:100
+#: templates/inventur/inventur_closing.html:139
+#: templates/inventur/inventur_closing.html:193
 msgid "alle"
 msgstr "all"
 
-#: templates/inventur/inventur_closing.html:87
+#: templates/inventur/inventur_closing.html:122
 #: templates/katalog/components/hausartikel_table.html:59
 #: templates/katalog/ware_detail.html:92
 #: templates/katalog/warengruppe_detail.html:106
@@ -8752,17 +8785,17 @@ msgstr "all"
 msgid "%(status)s seit %(datum)s"
 msgstr "%(status)s since %(datum)s"
 
-#: templates/inventur/inventur_closing.html:88
-#: templates/inventur/inventur_closing.html:133
+#: templates/inventur/inventur_closing.html:123
+#: templates/inventur/inventur_closing.html:168
 #, python-format
 msgid "geht nicht: %(grund)s"
 msgstr "not possible: %(grund)s"
 
-#: templates/inventur/inventur_closing.html:101
+#: templates/inventur/inventur_closing.html:136
 msgid "Unerwartet gezählt: in die Zählliste aufnehmen?"
 msgstr "Counted unexpectedly: add to the count list?"
 
-#: templates/inventur/inventur_closing.html:108
+#: templates/inventur/inventur_closing.html:143
 msgid ""
 "Aufgenommenes steht bei der nächsten Inventur am Ende der Zählliste des "
 "Orts. Umsortiert wird dort."
@@ -8770,34 +8803,34 @@ msgstr ""
 "Whatever is added appears at the end of the location's count list in the "
 "next inventory. Reordering happens there."
 
-#: templates/inventur/inventur_closing.html:129
+#: templates/inventur/inventur_closing.html:164
 #, python-format
 msgid "gezählt: %(menge)s"
 msgstr "counted: %(menge)s"
 
-#: templates/inventur/inventur_closing.html:135
+#: templates/inventur/inventur_closing.html:170
 msgid "das Wiegen kommt dazu"
 msgstr "weighing is added"
 
-#: templates/inventur/inventur_closing.html:137
+#: templates/inventur/inventur_closing.html:172
 #, python-format
 msgid "das Gebinde „%(gebinde)s“ kommt dazu"
 msgstr "the pack “%(gebinde)s” is added"
 
-#: templates/inventur/inventur_closing.html:139
+#: templates/inventur/inventur_closing.html:174
 #, python-format
 msgid "Artikel samt Gebinde „%(gebinde)s“ kommt dazu"
 msgstr "the article together with the pack “%(gebinde)s” is added"
 
-#: templates/inventur/inventur_closing.html:141
+#: templates/inventur/inventur_closing.html:176
 msgid "der Artikel kommt dazu"
 msgstr "the article is added"
 
-#: templates/inventur/inventur_closing.html:155
+#: templates/inventur/inventur_closing.html:190
 msgid "Erwartet, aber nichts eingetragen: aus der Zählliste nehmen?"
 msgstr "Expected but nothing entered: remove from the count list?"
 
-#: templates/inventur/inventur_closing.html:162
+#: templates/inventur/inventur_closing.html:197
 msgid ""
 "Herausgenommen wird nur das Gebinde oder das Wiegen an diesem Ort. Der "
 "Artikel bleibt in der Zählliste, samt seinen übrigen Gebinden. Wurde er dort "
@@ -8808,15 +8841,15 @@ msgstr ""
 "there and the weighing was removed in the app, it leaves this location "
 "entirely."
 
-#: templates/inventur/inventur_closing.html:184
+#: templates/inventur/inventur_closing.html:219
 msgid "in der App gelöscht"
 msgstr "deleted in the app"
 
-#: templates/inventur/inventur_closing.html:184
+#: templates/inventur/inventur_closing.html:219
 msgid "leer geblieben"
 msgstr "left empty"
 
-#: templates/inventur/inventur_closing.html:197
+#: templates/inventur/inventur_closing.html:232
 msgid ""
 "Gar nicht gezählt: inaktiv setzen, einstellen oder in eine andere "
 "Inventurart wechseln?"
@@ -8824,21 +8857,21 @@ msgstr ""
 "Not counted at all: set inactive, discontinue or switch to another inventory "
 "type?"
 
-#: templates/inventur/inventur_closing.html:199
-#: templates/inventur/inventur_closing.html:271
+#: templates/inventur/inventur_closing.html:234
+#: templates/inventur/inventur_closing.html:306
 msgid "alle:"
 msgstr "all:"
 
-#: templates/inventur/inventur_closing.html:200
+#: templates/inventur/inventur_closing.html:235
 msgid "nichts"
 msgstr "nothing"
 
-#: templates/inventur/inventur_closing.html:202
-#: templates/inventur/inventur_closing.html:241
+#: templates/inventur/inventur_closing.html:237
+#: templates/inventur/inventur_closing.html:276
 msgid "einstellen"
 msgstr "discontinue"
 
-#: templates/inventur/inventur_closing.html:206
+#: templates/inventur/inventur_closing.html:241
 msgid ""
 "Aufgeführt ist, wozu nichts eingetragen wurde und wo „Soll zählt“ nicht "
 "gesetzt ist. Ein Wechsel der Art fragt, ob er nur für diesen Artikel oder "
@@ -8848,41 +8881,41 @@ msgstr ""
 "of type asks whether it applies to this article only or to all articles of "
 "the product."
 
-#: templates/inventur/inventur_closing.html:222
+#: templates/inventur/inventur_closing.html:257
 #, python-format
 msgid "Soll %(menge)s %(einheit)s"
 msgstr "Target stock %(menge)s %(einheit)s"
 
-#: templates/inventur/inventur_closing.html:223
-#: templates/inventur/inventur_closing.html:272
-#: templates/inventur/inventur_closing.html:303
+#: templates/inventur/inventur_closing.html:258
+#: templates/inventur/inventur_closing.html:307
+#: templates/inventur/inventur_closing.html:338
 msgid "ohne Soll"
 msgstr "no target stock"
 
-#: templates/inventur/inventur_closing.html:231
-#: templates/inventur/inventur_closing.html:411
+#: templates/inventur/inventur_closing.html:266
+#: templates/inventur/inventur_closing.html:446
 msgid "nichts ändern"
 msgstr "change nothing"
 
-#: templates/inventur/inventur_closing.html:236
+#: templates/inventur/inventur_closing.html:271
 msgid "inaktiv setzen"
 msgstr "set inactive"
 
-#: templates/inventur/inventur_closing.html:250
+#: templates/inventur/inventur_closing.html:285
 #, python-format
 msgid "nach „%(art)s“"
 msgstr "to “%(art)s”"
 
-#: templates/inventur/inventur_closing.html:269
+#: templates/inventur/inventur_closing.html:304
 msgid "Gezählt, aber ohne Soll: Sollbestand setzen?"
 msgstr "Counted but without target stock: set one?"
 
-#: templates/inventur/inventur_closing.html:273
 #: templates/inventur/inventur_closing.html:308
+#: templates/inventur/inventur_closing.html:343
 msgid "Soll 0"
 msgstr "Target 0"
 
-#: templates/inventur/inventur_closing.html:277
+#: templates/inventur/inventur_closing.html:312
 msgid ""
 "Diese Artikel wurden gezählt, haben aber kein Soll. Ohne Soll friert die "
 "Zeile ohne Differenz ein."
@@ -8890,25 +8923,25 @@ msgstr ""
 "These articles were counted but have no target stock. Without a target stock "
 "the line freezes without a difference."
 
-#: templates/inventur/inventur_closing.html:295
+#: templates/inventur/inventur_closing.html:330
 #, python-format
 msgid "gezählt: %(ist_text)s %(einheit)s"
 msgstr "counted: %(ist_text)s %(einheit)s"
 
-#: templates/inventur/inventur_closing.html:313
+#: templates/inventur/inventur_closing.html:348
 msgid "eigener Wert"
 msgstr "own value"
 
-#: templates/inventur/inventur_closing.html:319
+#: templates/inventur/inventur_closing.html:354
 #, python-format
 msgid "Eigener Sollbestand für %(name)s"
 msgstr "Own target stock for %(name)s"
 
-#: templates/inventur/inventur_closing.html:337
+#: templates/inventur/inventur_closing.html:372
 msgid "Gezählt, aber in keiner Inventurart dieser Inventur: in eine aufnehmen?"
 msgstr "Counted, but in no inventory type of this inventory: take into one?"
 
-#: templates/inventur/inventur_closing.html:340
+#: templates/inventur/inventur_closing.html:375
 msgid ""
 "Die gezählte Menge geht in jedem Fall ins Ergebnis. Aufgenommen bekommt der "
 "Artikel ab der nächsten Inventur dieser Art seine Zeilen."
@@ -8916,35 +8949,35 @@ msgstr ""
 "The counted quantity goes into the result either way. Once taken in, the "
 "article gets its lines from the next inventory of that type on."
 
-#: templates/inventur/inventur_closing.html:353
+#: templates/inventur/inventur_closing.html:388
 #, python-format
 msgid "zählt in „%(art)s“"
 msgstr "counts in “%(art)s”"
 
-#: templates/inventur/inventur_closing.html:357
+#: templates/inventur/inventur_closing.html:392
 #, python-format
 msgid "gezählt: %(ist_text)s %(name)s"
 msgstr "counted: %(ist_text)s %(name)s"
 
-#: templates/inventur/inventur_closing.html:361
+#: templates/inventur/inventur_closing.html:396
 #, python-format
 msgid "Inventurart für %(name)s"
 msgstr "Inventory type for %(name)s"
 
-#: templates/inventur/inventur_closing.html:365
+#: templates/inventur/inventur_closing.html:400
 msgid "nicht aufnehmen"
 msgstr "do not take in"
 
-#: templates/inventur/inventur_closing.html:369
+#: templates/inventur/inventur_closing.html:404
 #, python-format
 msgid "in „%(art)s“ aufnehmen"
 msgstr "take into “%(art)s”"
 
-#: templates/inventur/inventur_closing.html:387
+#: templates/inventur/inventur_closing.html:422
 msgid "In einem fremden Behälter gewogen: zuordnen?"
 msgstr "Weighed in a container from elsewhere: assign it?"
 
-#: templates/inventur/inventur_closing.html:390
+#: templates/inventur/inventur_closing.html:425
 #, python-format
 msgid ""
 "Diese Behälter sind weder dem Artikel noch %(name)s zugeordnet. Die "
@@ -8955,45 +8988,43 @@ msgstr ""
 "weighings count either way. With an assignment, the container appears "
 "further up in the counting app's list next time."
 
-#: templates/inventur/inventur_closing.html:401
+#: templates/inventur/inventur_closing.html:436
 #, python-format
 msgid "%(anzahl)s× gewogen"
 msgstr "weighed %(anzahl)s×"
 
-#: templates/inventur/inventur_closing.html:402
+#: templates/inventur/inventur_closing.html:437
 #, python-format
 msgid "steht in %(haeuser)s"
 msgstr "kept at %(haeuser)s"
 
-#: templates/inventur/inventur_closing.html:416
+#: templates/inventur/inventur_closing.html:451
 msgid "diesem Artikel zuordnen"
 msgstr "assign to this article"
 
-#: templates/inventur/inventur_closing.html:421
+#: templates/inventur/inventur_closing.html:456
 #, python-format
 msgid "%(name)s zuordnen"
 msgstr "assign to %(name)s"
 
-#: templates/inventur/inventur_closing.html:435
-msgid "Hier ist nichts mehr zu klären."
-msgstr "There is nothing left to clarify here."
-
-#: templates/inventur/inventur_closing.html:440
+#: templates/inventur/inventur_closing.html:471
 #, python-format
 msgid "„%(inventur)s“ jetzt abschließen"
 msgstr "Close “%(inventur)s” now"
 
-#: templates/inventur/inventur_closing.html:444
+#: templates/inventur/inventur_closing.html:475
 msgid "Zurück zum Lauf"
 msgstr "Back to the run"
 
-#: templates/inventur/inventur_closing.html:448
+#: templates/inventur/inventur_closing.html:479
 msgid "Zurück zur Prüfliste"
 msgstr "Back to the review list"
 
-#: templates/inventur/inventur_closing.html:452
-msgid "Das Einfrieren lässt sich nicht rückgängig machen."
-msgstr "Freezing cannot be undone."
+#: templates/inventur/inventur_closing.html:483
+msgid ""
+"Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht "
+"rückgängig machen."
+msgstr "Count lines and target stocks disappear. This cannot be undone."
 
 #: templates/inventur/inventur_counters.html:5
 #, python-format
@@ -9001,7 +9032,7 @@ msgid "Zählende für %(inventur)s"
 msgstr "Counters for %(inventur)s"
 
 #: templates/inventur/inventur_counters.html:14
-#: templates/inventur/inventur_detail.html:209
+#: templates/inventur/inventur_detail.html:210
 msgid "Zählende zuordnen"
 msgstr "Assign counters"
 
@@ -9131,19 +9162,33 @@ msgstr ""
 msgid "Ausschalten"
 msgstr "Switch off"
 
-#: templates/inventur/inventur_detail.html:127 templates/katalog/import.html:25
+#: templates/inventur/inventur_detail.html:127
+#, python-format
+msgid ""
+"Einen von Hand eingetragenen Sollbestand ersetzt die Datei. Trotzdem "
+"einlesen?"
+msgid_plural ""
+"%(anzahl)s von Hand eingetragene Sollbestände ersetzt die Datei. Trotzdem "
+"einlesen?"
+msgstr[0] ""
+"The file replaces one target stock entered by hand. Read it in anyway?"
+msgstr[1] ""
+"The file replaces %(anzahl)s target stocks entered by hand. Read it in "
+"anyway?"
+
+#: templates/inventur/inventur_detail.html:128 templates/katalog/import.html:25
 msgid "Einlesen"
 msgstr "Import"
 
-#: templates/inventur/inventur_detail.html:130
+#: templates/inventur/inventur_detail.html:131
 msgid "Von Hand pflegen"
 msgstr "Maintain by hand"
 
-#: templates/inventur/inventur_detail.html:134
+#: templates/inventur/inventur_detail.html:135
 msgid "Die letzte Datei gilt. Sie ersetzt auch, was von Hand eingetragen ist."
 msgstr "The last file counts. It also replaces what was entered by hand."
 
-#: templates/inventur/inventur_detail.html:138
+#: templates/inventur/inventur_detail.html:139
 msgid ""
 "Eingelesen wird in der Vorbereitung. Fehlt eine Datei oder ist sie falsch: "
 "oben unter „Mehr“ zurück in die Vorbereitung, dann hochladen. Die gezählten "
@@ -9152,7 +9197,7 @@ msgstr ""
 "Files are read in during preparation. If one is missing or wrong: go back to "
 "preparation under “More” above, then upload. The counted quantities stay."
 
-#: templates/inventur/inventur_detail.html:146
+#: templates/inventur/inventur_detail.html:147
 #: templates/inventur/inventur_review.html:72
 msgid ""
 "Keine Datei mit dem Bestand? Dann lässt sich die Differenz aus der "
@@ -9161,43 +9206,43 @@ msgstr ""
 "No file with the stock? Then the difference from the merchandise management "
 "system can be entered per article."
 
-#: templates/inventur/inventur_detail.html:149
+#: templates/inventur/inventur_detail.html:150
 #: templates/inventur/inventur_review.html:75
 msgid "Differenz von Hand eintragen"
 msgstr "Enter the difference by hand"
 
-#: templates/inventur/inventur_detail.html:170
+#: templates/inventur/inventur_detail.html:171
 #: templates/inventur/inventur_types.html:14
 msgid "Arten ändern"
 msgstr "Change types"
 
-#: templates/inventur/inventur_detail.html:173
+#: templates/inventur/inventur_detail.html:174
 msgid "Geändert werden die Arten in der Vorbereitung."
 msgstr "The types are changed in preparation."
 
-#: templates/inventur/inventur_detail.html:186
+#: templates/inventur/inventur_detail.html:187
 #, python-format
 msgid "%(zaehlende)s zugeordnet"
 msgstr "%(zaehlende)s assigned"
 
-#: templates/inventur/inventur_detail.html:197
+#: templates/inventur/inventur_detail.html:198
 msgid "Admin, immer dabei"
 msgstr "Admin, always included"
 
-#: templates/inventur/inventur_detail.html:204
+#: templates/inventur/inventur_detail.html:205
 msgid "Niemand zugeordnet. Es kann noch niemand zählen."
 msgstr "Nobody assigned. No one can count yet."
 
-#: templates/inventur/inventur_detail.html:211
+#: templates/inventur/inventur_detail.html:212
 msgid "Zugeordnet wird je Inventur. Administratoren zählen ohne Eintrag mit."
 msgstr ""
 "Assignment happens per inventory. Administrators count without an entry."
 
-#: templates/inventur/inventur_detail.html:218
+#: templates/inventur/inventur_detail.html:219
 msgid "Was hier gilt"
 msgstr "What applies here"
 
-#: templates/inventur/inventur_detail.html:221
+#: templates/inventur/inventur_detail.html:222
 msgid ""
 "Zeit für den Sollbestand, aus der Datei oder von Hand. „Zählen starten“ gibt "
 "die Inventur für die Zähl-App frei."
@@ -9205,7 +9250,7 @@ msgstr ""
 "Time for the target stock, from the file or by hand. “Start counting” "
 "releases the inventory to the counting app."
 
-#: templates/inventur/inventur_detail.html:223
+#: templates/inventur/inventur_detail.html:224
 msgid ""
 "Gezählt wird in der Zähl-App. Hier steht, was schon da ist. Differenzen, "
 "Notizen und der Abschluss stehen unter"
@@ -9213,7 +9258,7 @@ msgstr ""
 "Counting happens in the counting app. Here you see what has arrived. "
 "Differences, notes and closing are under"
 
-#: templates/inventur/inventur_detail.html:226
+#: templates/inventur/inventur_detail.html:227
 #, python-format
 msgid ""
 "Abgeschlossen am %(zeitpunkt)s. Die Zeilen unten sind eingefroren und ändern "
@@ -9222,7 +9267,7 @@ msgstr ""
 "Closed on %(zeitpunkt)s. The lines below are frozen and do not change any "
 "more."
 
-#: templates/inventur/inventur_detail.html:260
+#: templates/inventur/inventur_detail.html:261
 #, python-format
 msgid "%(zeilen)s Artikel, davon %(anzahl_auffaellig)s mit Abweichung"
 msgstr "%(zeilen)s article(s), %(anzahl_auffaellig)s of them with a difference"
@@ -9352,25 +9397,10 @@ msgid "Notizen speichern"
 msgstr "Save notes"
 
 #: templates/inventur/inventur_review.html:152
-#, python-format
-msgid ""
-"„%(inventur)s“ abschließen? Was hier eingetragen ist, wird mitgespeichert. "
-"Zeigt die Zählung, dass Stammdaten nicht mehr passen (etwa inaktive Artikel, "
-"unerwartete oder leere Gebinde), wird vorher noch danach gefragt. Danach "
-"werden die Ergebnisse samt Notizen eingefroren. Zählpositionen und "
-"Sollbestände verschwinden. Das lässt sich nicht rückgängig machen."
-msgstr ""
-"Close “%(inventur)s”? What is entered here is saved along with it. If the "
-"count shows that master data no longer fits (inactive articles, unexpected "
-"or empty packs, for instance), you are asked about that first. After that "
-"the results are frozen along with the notes. Count lines and target stocks "
-"disappear. This cannot be undone."
-
-#: templates/inventur/inventur_review.html:153
 msgid "Inventur abschließen"
 msgstr "Close inventory"
 
-#: templates/inventur/inventur_review.html:156
+#: templates/inventur/inventur_review.html:155
 msgid "Es gibt neue Werte. Erst aktualisieren und prüfen, dann abschließen."
 msgstr "There are new values. Update and review first, then close."
 
@@ -9414,13 +9444,13 @@ msgstr "all closed"
 #: templates/inventur/run.html:37
 #, python-format
 msgid ""
-"Alle offenen Inventuren dieses Laufs abschließen (%(haeuser)s)? Wo es Fragen "
-"zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren lässt sich "
-"nicht rückgängig machen."
+"Alle offenen Inventuren dieses Laufs abschließen (%(haeuser)s)? Wo Artikel "
+"nicht gezählt sind oder es Fragen gibt, kommt vorher eine Seite je Haus. Das "
+"Einfrieren lässt sich nicht rückgängig machen."
 msgstr ""
-"Close all open inventories of this run (%(haeuser)s)? Where there are "
-"questions about the master data, they come site by site. Freezing cannot be "
-"undone."
+"Close all open inventories of this run (%(haeuser)s)? Where articles are not "
+"counted or there are questions, a page per site comes first. Freezing cannot "
+"be undone."
 
 #: templates/inventur/run.html:38
 msgid "Alle abschließen"
@@ -9785,17 +9815,7 @@ msgstr ""
 msgid "Behälter löschen"
 msgstr "Delete container"
 
-#: templates/katalog/behaelter_delete.html:9
-msgid ""
-"Der Behälter ist noch zugeordnet. Das Löschen wird abgelehnt. Erst die "
-"Zuordnungen lösen, dann löschen, sonst verlören bereits erfasste Wiegungen "
-"ihren Bezug."
-msgstr ""
-"The container is still assigned. Deleting is refused. Remove the assignments "
-"first, then delete, otherwise weighings already recorded would lose their "
-"reference."
-
-#: templates/katalog/behaelter_delete.html:13
+#: templates/katalog/behaelter_delete.html:8
 msgid "Er ist nirgends zugeordnet und kann gefahrlos entfernt werden."
 msgstr "It is not assigned anywhere and can safely be removed."
 
@@ -10433,7 +10453,7 @@ msgstr "Go to the next open one"
 msgid "Inventurart löschen"
 msgstr "Delete inventory type"
 
-#: templates/katalog/inventurart_delete.html:11
+#: templates/katalog/inventurart_delete.html:8
 #, python-format
 msgid "Ein Artikel zählt in dieser Art. Er braucht eine andere."
 msgid_plural ""
@@ -10605,7 +10625,6 @@ msgid "Mitgelöscht werden dabei:"
 msgstr "The following are deleted with it:"
 
 #: templates/katalog/rezepturartikel_delete.html:9
-#: templates/katalog/ware_delete.html:15
 #, python-format
 msgid "%(anzahl)s Rezepturkomponente"
 msgid_plural "%(anzahl)s Rezepturkomponenten"
@@ -10727,24 +10746,15 @@ msgstr "No prepared items created yet."
 msgid "Ware löschen"
 msgstr "Delete product"
 
-#: templates/katalog/ware_delete.html:9
-msgid "Das wird abgelehnt, denn daran hängen noch:"
-msgstr "This is refused, because the following still hang on it:"
-
-#: templates/katalog/ware_delete.html:12
-#, python-format
-msgid "%(hausartikel)s Hausartikel in den Häusern"
-msgstr "%(hausartikel)s article(s) at the sites"
-
-#: templates/katalog/ware_delete.html:19
+#: templates/katalog/ware_delete.html:8
 msgid "Geht es um eine Dublette aus dem Import, ist"
 msgstr "If this is a duplicate from the import,"
 
-#: templates/katalog/ware_delete.html:21
+#: templates/katalog/ware_delete.html:10
 msgid "der richtige Weg, denn dabei bleibt alles erhalten."
 msgstr "is the right way, because nothing is lost."
 
-#: templates/katalog/ware_delete.html:25
+#: templates/katalog/ware_delete.html:16
 #, python-format
 msgid ""
 "%(anzahl)s Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht "
@@ -11182,10 +11192,11 @@ msgstr "Absorb a family into %(name)s"
 #: templates/katalog/warenfamilie_merge.html:7
 #, python-format
 msgid ""
-"%(name)s bleibt, die gewählte Familie verschwindet, und ihre Waren kommen "
-"hierher."
+"%(name)s bleibt, die gewählte Familie verschwindet, und ihre Waren und "
+"Unterfamilien kommen hierher."
 msgstr ""
-"%(name)s remains, the selected family disappears, and its products come here."
+"%(name)s remains, the selected family disappears, and its products and "
+"subfamilies come here."
 
 #: templates/katalog/warenfamilie_merge.html:12
 msgid "Es gibt keine weitere Familie."
@@ -11196,20 +11207,31 @@ msgstr "There is no other family."
 msgid "Bisher leer. Leiteinheit und Faktoren kommen dann von %(name)s."
 msgstr "Empty so far. Lead unit and factors will then come from %(name)s."
 
-#: templates/katalog/warenfamilie_merge.html:39
+#: templates/katalog/warenfamilie_merge.html:29
+#, python-format
+msgid "%(anzahl)s Unterfamilie"
+msgid_plural "%(anzahl)s Unterfamilien"
+msgstr[0] "%(anzahl)s subfamily"
+msgstr[1] "%(anzahl)s subfamilies"
+
+#: templates/katalog/warenfamilie_merge.html:41
+msgid "Unterfamilie"
+msgstr "Subfamily"
+
+#: templates/katalog/warenfamilie_merge.html:46
 msgid "Dort liegt keine Ware. Es verschwindet nur die Familie."
 msgstr "No product lies there. Only the family disappears."
 
-#: templates/katalog/warenfamilie_merge.html:47
+#: templates/katalog/warenfamilie_merge.html:54
 msgid "Fehlende Umrechnung"
 msgstr "Missing conversion"
 
-#: templates/katalog/warenfamilie_merge.html:49
+#: templates/katalog/warenfamilie_merge.html:56
 #, python-format
 msgid "%(name)s summiert in <strong>%(einheit)s</strong>."
 msgstr "%(name)s sums in <strong>%(einheit)s</strong>."
 
-#: templates/katalog/warenfamilie_merge.html:50
+#: templates/katalog/warenfamilie_merge.html:57
 msgid ""
 "Diese dazukommenden Waren führen noch keine Umrechnung dorthin oder in die "
 "Einheit einer Familie darüber. Der Faktor wird an der Ware gespeichert."
@@ -11217,7 +11239,7 @@ msgstr ""
 "These incoming products have no conversion into it or into the unit of a "
 "family above yet. The factor is stored on the product."
 
-#: templates/katalog/warenfamilie_merge.html:72
+#: templates/katalog/warenfamilie_merge.html:79
 msgid "Die Familie lässt sich danach nicht wiederherstellen."
 msgstr "The family cannot be restored afterwards."
 
@@ -11243,18 +11265,7 @@ msgstr ""
 msgid "Warengruppe löschen"
 msgstr "Delete article group"
 
-#: templates/katalog/warengruppe_delete.html:9
-#, python-format
-msgid ""
-"In dieser Gruppe liegen noch %(hausartikel)s Hausartikel. Das Löschen wird "
-"deshalb abgelehnt. Ordne die Artikel erst einer anderen Gruppe zu, in ihrem "
-"Formular oder beim nächsten Import über „Ändern“."
-msgstr ""
-"This group still holds %(hausartikel)s article(s). Deleting is therefore "
-"refused. Assign the articles to another group first, in their form or with "
-"“Change” at the next import."
-
-#: templates/katalog/warengruppe_delete.html:13
+#: templates/katalog/warengruppe_delete.html:8
 msgid "Die Gruppe ist leer und kann gefahrlos entfernt werden."
 msgstr "The group is empty and can safely be removed."
 
@@ -11835,6 +11846,60 @@ msgstr ""
 #: templates/registration/password_reset_form.html:21
 msgid "Anweisungen senden"
 msgstr "Send instructions"
+
+#, python-format
+#~ msgid ""
+#~ "Beim Zählen hat sich gezeigt, wo die Stammdaten von %(name)s nicht mehr "
+#~ "zum Regal passen. Noch ist nichts eingefroren. Was hier angehakt ist, "
+#~ "wird zusammen mit dem Abschluss geändert."
+#~ msgstr ""
+#~ "Counting has shown where the master data of %(name)s no longer matches "
+#~ "the shelf. Nothing is frozen yet. Whatever is ticked here will be changed "
+#~ "together with the closing."
+
+#~ msgid "Hier ist nichts mehr zu klären."
+#~ msgstr "There is nothing left to clarify here."
+
+#, python-format
+#~ msgid ""
+#~ "„%(inventur)s“ abschließen? Was hier eingetragen ist, wird "
+#~ "mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen "
+#~ "(etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher noch "
+#~ "danach gefragt. Danach werden die Ergebnisse samt Notizen eingefroren. "
+#~ "Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht "
+#~ "rückgängig machen."
+#~ msgstr ""
+#~ "Close “%(inventur)s”? What is entered here is saved along with it. If the "
+#~ "count shows that master data no longer fits (inactive articles, "
+#~ "unexpected or empty packs, for instance), you are asked about that first. "
+#~ "After that the results are frozen along with the notes. Count lines and "
+#~ "target stocks disappear. This cannot be undone."
+
+#~ msgid ""
+#~ "Der Behälter ist noch zugeordnet. Das Löschen wird abgelehnt. Erst die "
+#~ "Zuordnungen lösen, dann löschen, sonst verlören bereits erfasste "
+#~ "Wiegungen ihren Bezug."
+#~ msgstr ""
+#~ "The container is still assigned. Deleting is refused. Remove the "
+#~ "assignments first, then delete, otherwise weighings already recorded "
+#~ "would lose their reference."
+
+#~ msgid "Das wird abgelehnt, denn daran hängen noch:"
+#~ msgstr "This is refused, because the following still hang on it:"
+
+#, python-format
+#~ msgid "%(hausartikel)s Hausartikel in den Häusern"
+#~ msgstr "%(hausartikel)s article(s) at the sites"
+
+#, python-format
+#~ msgid ""
+#~ "In dieser Gruppe liegen noch %(hausartikel)s Hausartikel. Das Löschen "
+#~ "wird deshalb abgelehnt. Ordne die Artikel erst einer anderen Gruppe zu, "
+#~ "in ihrem Formular oder beim nächsten Import über „Ändern“."
+#~ msgstr ""
+#~ "This group still holds %(hausartikel)s article(s). Deleting is therefore "
+#~ "refused. Assign the articles to another group first, in their form or "
+#~ "with “Change” at the next import."
 
 #, python-format
 #~ msgid "„%(name)s“ %(grund)s"

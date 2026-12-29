@@ -259,9 +259,10 @@ weicht davon vielerorts ab. Dort sagt die Zahl „gegenläufig“ noch wenig.
 
 ### Abschließen und die Klärung
 
-Der Abschluss von Kino Nord ist der interessanteste Teil der Demo. Nach der
-Rückfrage „wirklich abschließen?“ kommt die Klärung, und **jeder** ihrer sieben
-Blöcke hat hier etwas zu fragen:
+Der Abschluss von Kino Nord ist der interessanteste Teil der Demo. Der Knopf
+„Inventur abschließen“ führt auf die Seite „Vor dem Abschluss“. Oben steht, wie
+viele Artikel gezählt sind und wie viele mit 0 ins Ergebnis gehen. Darunter kommt
+die Klärung, und **jeder** ihrer sieben Blöcke hat hier etwas zu fragen:
 
 1. **Nicht mehr aktiv, aber gezählt.** Vier Artikel, darunter zwei eingestellte.
    Drei davon waren beim Zählen noch aktiv und schieden erst danach aus, so wie

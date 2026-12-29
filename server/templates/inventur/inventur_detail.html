@@ -123,7 +123,8 @@
                     <form method="post" enctype="multipart/form-data" novalidate>
                         {% csrf_token %}
                         {{ form|crispy }}
-                        <button class="btn btn-outline-secondary btn-sm" type="submit">
+                        <button class="btn btn-outline-secondary btn-sm" type="submit"{% if soll_von_hand %}
+                            data-rueckfrage="{% blocktranslate count anzahl=soll_von_hand %}Einen von Hand eingetragenen Sollbestand ersetzt die Datei. Trotzdem einlesen?{% plural %}{{ anzahl }} von Hand eingetragene Sollbestände ersetzt die Datei. Trotzdem einlesen?{% endblocktranslate %}"{% endif %}>
                             {% translate "Einlesen" %}
                         </button>
                         <a href="{% url 'inventur_soll_pflegen' inventur.pk %}" class="btn btn-outline-secondary btn-sm">

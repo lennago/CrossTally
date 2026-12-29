@@ -4,7 +4,7 @@
 {% block ueberschrift %}{% blocktranslate with name=familie.anzeigename %}Eine Familie in {{ name }} aufgehen lassen{% endblocktranslate %}{% endblock ueberschrift %}
 
 {% block einleitung %}
-{% blocktranslate with name=familie.anzeigename %}{{ name }} bleibt, die gewählte Familie verschwindet, und ihre Waren kommen hierher.{% endblocktranslate %}
+{% blocktranslate with name=familie.anzeigename %}{{ name }} bleibt, die gewählte Familie verschwindet, und ihre Waren und Unterfamilien kommen hierher.{% endblocktranslate %}
 {% endblock einleitung %}
 
 {% block wahl_leer %}{% translate "Familie wählen" %}{% endblock wahl_leer %}
@@ -26,7 +26,7 @@
 {% endfor %}
 {% endblock bleibt_liste %}
 
-{% block kommt_anzahl %}{% blocktranslate count anzahl=dazu|length %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% endblock kommt_anzahl %}
+{% block kommt_anzahl %}{% blocktranslate count anzahl=dazu|length %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% if unterfamilien %}, {% blocktranslate count anzahl=unterfamilien|length %}{{ anzahl }} Unterfamilie{% plural %}{{ anzahl }} Unterfamilien{% endblocktranslate %}{% endif %}{% endblock kommt_anzahl %}
 
 {% block kommt_liste %}
 {% for ware in dazu %}
@@ -34,11 +34,18 @@
     <span>{{ ware.name }}</span>
     <span class="text-body-secondary">{{ ware.basiseinheit.kurz }}</span>
 </li>
-{% empty %}
+{% endfor %}
+{% for unterfamilie in unterfamilien %}
+<li class="list-group-item small d-flex justify-content-between gap-2">
+    <span>{{ unterfamilie.name }}</span>
+    <span class="text-body-secondary">{% translate "Unterfamilie" %}</span>
+</li>
+{% endfor %}
+{% if not dazu and not unterfamilien %}
 <li class="list-group-item small text-body-secondary">
     {% translate "Dort liegt keine Ware. Es verschwindet nur die Familie." %}
 </li>
-{% endfor %}
+{% endif %}
 {% endblock kommt_liste %}
 
 {% block zusatz %}

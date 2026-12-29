@@ -28,6 +28,7 @@ from ..forms import (
 from ..models import (
     Inventur,
     Inventurstatus,
+    Sollherkunft,
     Zaehlposition,
 )
 from ..pdf import als_pdf
@@ -209,6 +210,8 @@ class InventurDetailView(FormMixin, DetailView):
             "anzahl_soll": inventur.sollbestaende_im_umfang().count(),
             # Only without one the difference may be typed in by hand.
             "hat_sollbestand": inventur.laeuft and inventur.hat_sollbestand,
+            # Asked before a file replaces them: nothing brings them back.
+            "soll_von_hand": inventur.sollbestaende.filter(herkunft=Sollherkunft.HAND).count(),
         }
         if inventur.laeuft:
             zeilen = positionszeilen(inventur)

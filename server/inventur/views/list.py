@@ -190,9 +190,4 @@ class InventurDeleteView(PfadMixin, NurMitRueckfrage, DeleteView):
             # Then its rows: a quantity or a weighing of the app locks only its
             # row ('zeilen_der_inventuren_sperren').
             zeilen_der_inventuren_sperren([frisch.pk])
-            bezeichnung = self.object.kurzname
-            antwort = super().form_valid(form)
-        messages.success(
-            self.request, _("„%(bezeichnung)s“ wurde gelöscht.") % {"bezeichnung": bezeichnung}
-        )
-        return antwort
+            return super().form_valid(form)

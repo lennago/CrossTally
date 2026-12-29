@@ -1,9 +1,13 @@
 """What still has to be clarified before closing, and the closing with the answers.
 
+The page before freezing says how far the count is ('Ueberblick'): what was
+counted, what deviates, and what would freeze with 0 because nobody counted
+it. An inventory is closed there and nowhere else.
+
 While counting it shows where the master data no longer matches the shelf.
 The count positions vanish with the closing, and with them the information
-about that. That is why, between "really close?" and freezing, one question
-round happens, in seven blocks:
+about that. That is why the same page asks one round of questions, in seven
+blocks:
 
 1. **Inactive or discontinued, but counted**: reactivate?
 2. **Counted unexpectedly**: add to the location's counting list?
@@ -28,7 +32,7 @@ A discontinued one is not offered for the counting list. It is only
 expected again once it is active, and then the next inventory asks about it.
 
 Without an answer nothing changes: every change to the master data is a
-tick someone sets. If there is nothing to ask, the step is skipped.
+tick someone sets. If there is nothing to ask, only the numbers stand there.
 
 **Frozen first, then applied**, both in one transaction. If an inactive
 article became active again before freezing, shares from recipe article

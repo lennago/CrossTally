@@ -6,7 +6,7 @@ from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from django_project.testing import InventurSeiten, LaufSeiten, gesehen
+from django_project.testing import InventurSeiten, LaufSeiten, abschluss_bestaetigen, gesehen
 
 from .models import Inventurstatus
 
@@ -95,10 +95,11 @@ class SperreAufDerSeite(InventurSeiten):
         inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
         inventur.sperre_setzen(True)
 
-        self.client.post(
+        antwort = self.client.post(
             reverse("inventur_pruefen", args=[inventur.pk]),
             {"abschliessen": "1", **gesehen(inventur)},
         )
+        abschluss_bestaetigen(self.client, antwort)
 
         inventur.refresh_from_db()
         self.assertEqual(inventur.status, Inventurstatus.ABGESCHLOSSEN)
