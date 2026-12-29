@@ -36,6 +36,9 @@ export DATABASE_URL="sqlite:///$database"
 # value from the '.env' for a variable the environment lacks. The other
 # POSTGRES_* are only read behind it.
 export POSTGRES_HOST=""
+# Its own folder for backups too: the default one keeps the seven newest, and a
+# backup of the demo would push out one of the developer's.
+export BACKUP_DIR="${TMPDIR:-/tmp}/crosstally-e2e-$port-backups"
 export DEBUG=True
 # At least 32 bytes, otherwise PyJWT warns about the HMAC key on every token.
 export SECRET_KEY="${SECRET_KEY:-e2e-only-key-not-secret-and-long-enough-for-hmac}"
