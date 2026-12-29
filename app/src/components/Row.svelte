@@ -8,7 +8,7 @@
     let { title, hint = "", progress = null, onclick, key = null, marked = false } = $props();
 </script>
 
-<button class="row" class:marked data-key={key} {onclick}>
+<button class={["row", { marked }]} data-key={key} {onclick}>
     <span class="text">
         <strong>{title}</strong>
         {#if hint}<span class="hint">{hint}</span>{/if}

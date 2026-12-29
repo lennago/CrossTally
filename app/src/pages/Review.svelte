@@ -408,7 +408,7 @@
     <div class="filters" role="group" aria-label={t("review.filters")}>
         {#each FILTERS as choice (choice)}
             <button
-                class:chosen={filter === choice}
+                class={{ chosen: filter === choice }}
                 aria-pressed={filter === choice}
                 onclick={() => (filter = choice)}
             >
@@ -431,7 +431,7 @@
 <!-- Everyone sees the lock, a manager switches it. The icon shows the
      state, the word what the button does, as on the website. -->
 {#if locked || manager}
-    <div class="lock" class:locked>
+    <div class={["lock", { locked }]}>
         {#if locked}
             <p>{t("review.locked")}</p>
         {/if}
@@ -484,7 +484,7 @@
     {/if}
     <ul class="rows">
         {#each shown as row (row.hausartikel)}
-            <li class="row" class:open={editing === row.hausartikel}>
+            <li class={["row", { open: editing === row.hausartikel }]}>
                 <span class="name">
                     <strong>{row.name}</strong>
                     {#if !row.aktiv}<span class="badge">{t("search.inactive")}</span>{/if}
@@ -510,8 +510,7 @@
                             ±
                         </button>
                         <input
-                            class={tone(row.differenz)}
-                            class:wrong={invalid === row.hausartikel}
+                            class={[tone(row.differenz), { wrong: invalid === row.hausartikel }]}
                             type="text"
                             inputmode="decimal"
                             autocomplete="off"
@@ -563,8 +562,7 @@
                 <span class="actions">
                     {#if manager && hasTarget(row)}
                         <button
-                            class="target"
-                            class:on={row.soll_statt_ist}
+                            class={["target", { on: row.soll_statt_ist }]}
                             aria-pressed={row.soll_statt_ist === true}
                             aria-label={t("review.target_counts_of", { name: row.name })}
                             onclick={() => switchTarget(row)}
@@ -637,15 +635,14 @@
 {/if}
 
 {#if removing}
-    {@const row = removing}
     <Dialog
-        label={t("review.note_remove_sure", { name: row.name })}
+        label={t("review.note_remove_sure", { name: removing.name })}
         closeText={t("header.cancel")}
         onclose={() => (removing = null)}
     >
         <div class="removal">
-            <p class="quoted">{row.notiz}</p>
-            <button class="delete" onclick={() => removeNote(row)}>
+            <p class="quoted">{removing.notiz}</p>
+            <button class="delete" onclick={() => removeNote(removing)}>
                 {t("review.note_remove_confirm")}
             </button>
         </div>
