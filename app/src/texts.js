@@ -555,6 +555,10 @@ export const TEXTS = {
         de: "Das Wiegen geht beim Weitergehen hier heraus. Vor dem Abschluss fragt die Klärung, ob es an diesem Ort bleibt.",
         en: "Weighing is taken out here when you move on. Before closing, the clarification asks whether it stays at this location.",
     },
+    "entry.piece_removed": {
+        de: "Der Artikel geht beim Weitergehen hier heraus.",
+        en: "The article is taken out here when you move on.",
+    },
     "entry.count": { de: "Anzahl", en: "Quantity" },
     "entry.in_unit": { de: "in {unit}", en: "in {unit}" },
     "entry.so_far": {

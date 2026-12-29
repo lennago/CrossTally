@@ -24,10 +24,14 @@ test("a quantity counted without network reaches the server later", async ({ pag
     await openArticles(page);
     const counted = await openCountable(page);
     const state = page.locator("button.sync-state");
+    // The demo's numbers hang on the date. On some days the "3" already stood
+    // here, and what does not change sends nothing.
+    const input = page.locator(".count-row input").first();
+    const quantity = (await input.inputValue()) === "3" ? "5" : "3";
 
     await test.step("without network the quantity waits in the device", async () => {
         await page.context().setOffline(true);
-        await page.locator(".count-row input").first().fill("3");
+        await input.fill(quantity);
         await page.locator("button.next").click();
         await expect(articleHeading(page)).not.toHaveText(counted);
         // The icon stands in the list, not in the form. The number of waiting
@@ -51,7 +55,7 @@ test("a quantity counted without network reaches the server later", async ({ pag
         await openArticles(page);
         await rowTitled(page, counted).first().click();
         await expect(articleHeading(page)).toHaveText(counted);
-        await expect(page.locator(".count-row input").first()).toHaveValue("3");
+        await expect(input).toHaveValue(quantity);
     });
 
     expect(errors).toEqual([]);

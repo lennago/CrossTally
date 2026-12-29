@@ -38,6 +38,7 @@
         belowTare,
         draftFrom,
         emptyWeighing,
+        pieceRemovable,
         removePack,
         restoreDraft,
         scaleRemoved,
@@ -403,11 +404,21 @@
             <p class="scale-removed">{t("entry.scale_removed")}</p>
         {/if}
 
-        {#if !article.wird_gewogen && !article.gebinde.length}
+        {#if draft.pieceRemoved}
+            <!-- Like a removed pack the row goes on moving on. There is no
+                 selection to fetch it back from, so the way back stands here. -->
+            <div class="piece-removed">
+                <p>{t("entry.piece_removed")}</p>
+                <button class="flat" onclick={() => (draft.pieceRemoved = false)}>
+                    {t("entry.keep")}
+                </button>
+            </div>
+        {:else if !article.wird_gewogen && !article.gebinde.length}
             <QuantityInput
                 bind:quantity={draft.pieceCount}
                 expected={expectedText(draft.piece)}
                 onenter={enterKey}
+                onremove={pieceRemovable(draft) ? () => (draft.pieceRemoved = true) : null}
             >
                 {#snippet label(adding)}
                     <span>
@@ -490,13 +501,25 @@
         padding: 0.5rem 1rem 0;
     }
 
-    .scale-removed {
+    .scale-removed,
+    .piece-removed {
         margin: 0.5rem 1rem 0;
         padding: 0.5rem 0.75rem;
         border-radius: 0.5rem;
         background: var(--notice);
         color: var(--text);
         font-size: 0.85rem;
+    }
+
+    .piece-removed {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .piece-removed p {
+        margin: 0;
     }
 
     .left-behind {
