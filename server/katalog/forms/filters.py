@@ -503,12 +503,10 @@ class HausartikelFilterForm(MitFamilienbaum):
         # ones among each other by their product, as decided on 2026-09-23.
         # Until 10/2026 the empty text stood in front of every number.
         "nummer": (_("Nr."), ("nummer_oder_leer", "ware__name")),
-        "name": (_("Bezeichnung"), ("name",)),
+        # What the column shows first is the product's name, the house's own
+        # one stands small beside it.
+        "name": (_("Bezeichnung"), ("ware__name", "name")),
         "warengruppe": (_("Warengruppe"), ("warengruppe__name",)),
-        # The product is called the same across houses, the house row is not:
-        # sorted by it the same products stand together, even if the houses
-        # named them differently.
-        "ware": (_("Ware"), ("ware__name",)),
         "familie": (_("Warenfamilie"), ("ware__warenfamilie__name",)),
         "einheit": (_("Einheit"), ("basiseinheit__kennung",)),
         "art": (_("Inventurart"), ("inventurart__reihenfolge", "inventurart__name")),

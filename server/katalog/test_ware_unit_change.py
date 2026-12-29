@@ -341,7 +341,10 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
             einheit_wechseln(ware, einheit("GRAMM"))
         self.assertEqual(
             ausnahme.exception.messages,
-            ["Gebinde „Sack“ fasste danach 20000000 g. Ein Gebinde fasst höchstens 9999999,999 g."],
+            [
+                "Gebinde „Sack“ fasste danach 20\u202f000\u202f000 g. Ein Gebinde fasst "
+                "höchstens 9\u202f999\u202f999,999 g."
+            ],
         )
         sack.refresh_from_db()
         self.assertEqual(sack.faktor_in_basiseinheit, Decimal("20000"))
@@ -358,7 +361,8 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
         self.assertContains(
             antwort,
-            "Gebinde „Sack“ fasste danach 20000000 g. Ein Gebinde fasst höchstens 9999999,999 g.",
+            "Gebinde „Sack“ fasste danach 20\u202f000\u202f000 g. Ein Gebinde fasst höchstens "
+            "9\u202f999\u202f999,999 g.",
         )
         self.assertTrue(Ware.objects.filter(pk=quelle.pk).exists())
 
@@ -387,8 +391,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(
             ausnahme.exception.messages,
             [
-                "„Container Z“ in Kino Ost: 1 Stk. wäre danach 1500000 g. Eine Umrechnung fasst "
-                "höchstens 999999,999999999999."
+                "„Container Z“ in Kino Ost: 1 Stk. wäre danach 1\u202f500\u202f000 g. Eine "
+                "Umrechnung fasst "
+                "höchstens 999\u202f999,999999999999."
             ],
         )
         container.refresh_from_db()
@@ -427,8 +432,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(
             ausnahme.exception.messages,
             [
-                f"Im Ergebnis von „Ware Z“ der Inventur {inventur} wäre 1 kg danach 1500000 ml. "
-                "Eine Umrechnung fasst höchstens 999999,999999999999."
+                f"Im Ergebnis von „Ware Z“ der Inventur {inventur} wäre 1 kg danach "
+                "1\u202f500\u202f000 ml. "
+                "Eine Umrechnung fasst höchstens 999\u202f999,999999999999."
             ],
         )
         faktor = inventur.ergebnisse.get().faktor_zur_ware
@@ -447,8 +453,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(
             ausnahme.exception.messages,
             [
-                "In der Rezeptur von „Palette Z“ stünden von dieser Ware danach 2000000 g. Eine "
-                "Rezeptur fasst höchstens 999999,999999 g."
+                "In der Rezeptur von „Palette Z“ stünden von dieser Ware danach "
+                "2\u202f000\u202f000 g. Eine "
+                "Rezeptur fasst höchstens 999\u202f999,999999 g."
             ],
         )
         zeile.refresh_from_db()
@@ -465,8 +472,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
         self.assertContains(
             antwort,
-            "„Container Z“ in Kino Ost: 1 Stk. wäre danach 1500000 g. Eine Umrechnung fasst "
-            "höchstens 999999,999999999999.",
+            "„Container Z“ in Kino Ost: 1 Stk. wäre danach 1\u202f500\u202f000 g. Eine "
+            "Umrechnung fasst "
+            "höchstens 999\u202f999,999999999999.",
         )
         container.refresh_from_db()
         self.assertEqual(container.faktor_zur_ware, Decimal("1500"))
@@ -489,8 +497,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
         self.assertEqual(antwort.status_code, 200)
         self.assertIn(
-            "„Container Z“ in Kino Ost: 1 Stk. wäre danach 1500000 g. Eine Umrechnung fasst "
-            "höchstens 999999,999999999999.",
+            "„Container Z“ in Kino Ost: 1 Stk. wäre danach 1\u202f500\u202f000 g. Eine "
+            "Umrechnung fasst "
+            "höchstens 999\u202f999,999999999999.",
             antwort.context["form"].errors["basiseinheit"],
         )
         container.refresh_from_db()
@@ -514,10 +523,12 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(
             ausnahme.exception.messages,
             [
-                "Die Umrechnung der Ware wäre danach 2000000 ml je kg. Eine Umrechnung fasst "
-                "höchstens 999999,999999999999.",
-                "Die Umrechnung der Ware wäre danach 1000000 Stk. je kg. Eine Umrechnung fasst "
-                "höchstens 999999,999999999999.",
+                "Die Umrechnung der Ware wäre danach 2\u202f000\u202f000 ml je kg. Eine "
+                "Umrechnung fasst "
+                "höchstens 999\u202f999,999999999999.",
+                "Die Umrechnung der Ware wäre danach 1\u202f000\u202f000 Stk. je kg. Eine "
+                "Umrechnung fasst "
+                "höchstens 999\u202f999,999999999999.",
             ],
         )
         ware.refresh_from_db()
@@ -541,8 +552,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
         self.assertEqual(antwort.status_code, 200)
         self.assertIn(
-            "Die Umrechnung der Ware wäre danach 1000000 Stk. je kg. Eine Umrechnung fasst "
-            "höchstens 999999,999999999999.",
+            "Die Umrechnung der Ware wäre danach 1\u202f000\u202f000 Stk. je kg. Eine "
+            "Umrechnung fasst "
+            "höchstens 999\u202f999,999999999999.",
             antwort.context["form"].errors["basiseinheit"],
         )
         ware.refresh_from_db()
@@ -564,10 +576,12 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
         self.assertEqual(
             ausnahme.exception.messages,
             [
-                "Die Umrechnung der Ware wäre danach 999999000000000000 ml je kg. Eine "
-                "Umrechnung fasst höchstens 999999,999999999999.",
-                "Die Umrechnung der Ware wäre danach 1000000000000 Stk. je kg. Eine Umrechnung "
-                "fasst höchstens 999999,999999999999.",
+                "Die Umrechnung der Ware wäre danach "
+                "999\u202f999\u202f000\u202f000\u202f000\u202f000 ml je kg. Eine "
+                "Umrechnung fasst höchstens 999\u202f999,999999999999.",
+                "Die Umrechnung der Ware wäre danach 1\u202f000\u202f000\u202f000\u202f000 Stk. "
+                "je kg. Eine Umrechnung "
+                "fasst höchstens 999\u202f999,999999999999.",
             ],
         )
         ware.refresh_from_db()
@@ -593,8 +607,9 @@ class WasSichNichtRechnenLaesst(Einheitenwechsel):
 
         self.assertEqual(antwort.status_code, 200)
         self.assertIn(
-            "Die Umrechnung der Ware wäre danach 999999000000000000 ml je kg. Eine Umrechnung "
-            "fasst höchstens 999999,999999999999.",
+            "Die Umrechnung der Ware wäre danach "
+            "999\u202f999\u202f000\u202f000\u202f000\u202f000 ml je kg. Eine Umrechnung "
+            "fasst höchstens 999\u202f999,999999999999.",
             antwort.context["form"].errors["basiseinheit"],
         )
         ware.refresh_from_db()

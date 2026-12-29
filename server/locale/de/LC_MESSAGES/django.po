@@ -1467,24 +1467,11 @@ msgstr "Stichtag ab"
 msgid "Stichtag bis"
 msgstr "Stichtag bis"
 
-msgid "Ohne Auswahl zählen alle Häuser mit."
-msgstr "Ohne Auswahl zählen alle Häuser mit."
-
 msgid "Nur Waren, die in mehreren Häusern gezählt wurden"
 msgstr "Nur Waren, die in mehreren Häusern gezählt wurden"
 
-msgid ""
-"Für die Suche nach Warenbewegungen: was nur ein Haus führt, kann nicht "
-"zwischen Häusern verrutscht sein."
-msgstr ""
-"Für die Suche nach Warenbewegungen: was nur ein Haus führt, kann nicht "
-"zwischen Häusern verrutscht sein."
-
 msgid "Titel des PDF"
 msgstr "Titel des PDF"
-
-msgid "Leer heißt es „Differenzen über Inventuren“."
-msgstr "Leer heißt es „Differenzen über Inventuren“."
 
 msgid "Alle Warenfamilien"
 msgstr "Alle Warenfamilien"
@@ -6640,8 +6627,8 @@ msgstr "Abwiegen für %(name)s"
 msgid "Ja"
 msgstr "Ja"
 
-msgid "Nein"
-msgstr "Nein"
+msgid "Abwiegen für %(name)s: Nein"
+msgstr "Abwiegen für %(name)s: Nein"
 
 msgid "Wird lose gewogen"
 msgstr "Wird lose gewogen"
@@ -6655,6 +6642,9 @@ msgid ""
 msgstr ""
 "Abwiegen für „%(name)s“ abschalten? Die zugeordneten Behälter entfallen "
 "damit."
+
+msgid "Nein"
+msgstr "Nein"
 
 msgid "nicht gezählt"
 msgstr "nicht gezählt"
@@ -7119,6 +7109,12 @@ msgstr ""
 msgid "dort löschen"
 msgstr "dort löschen"
 
+msgid "abgeschlossen am %(zeitpunkt)s"
+msgstr "abgeschlossen am %(zeitpunkt)s"
+
+msgid "Fragen klären"
+msgstr "Fragen klären"
+
 msgid "Zählen starten"
 msgstr "Zählen starten"
 
@@ -7130,6 +7126,9 @@ msgstr "Sperren"
 
 msgid "PDF"
 msgstr "PDF"
+
+msgid "Arten ändern"
+msgstr "Arten ändern"
 
 msgid ""
 "Zurück in die Vorbereitung? Die bereits gezählten Mengen bleiben "
@@ -7216,12 +7215,6 @@ msgstr ""
 msgid "Differenz von Hand eintragen"
 msgstr "Differenz von Hand eintragen"
 
-msgid "Arten ändern"
-msgstr "Arten ändern"
-
-msgid "Geändert werden die Arten in der Vorbereitung."
-msgstr "Geändert werden die Arten in der Vorbereitung."
-
 msgid "%(zaehlende)s zugeordnet"
 msgstr "%(zaehlende)s zugeordnet"
 
@@ -7233,30 +7226,6 @@ msgstr "Niemand zugeordnet. Es kann noch niemand zählen."
 
 msgid "Zugeordnet wird je Inventur. Administratoren zählen ohne Eintrag mit."
 msgstr "Zugeordnet wird je Inventur. Administratoren zählen ohne Eintrag mit."
-
-msgid "Was hier gilt"
-msgstr "Was hier gilt"
-
-msgid ""
-"Zeit für den Sollbestand, aus der Datei oder von Hand. „Zählen starten“ "
-"gibt die Inventur für die Zähl-App frei."
-msgstr ""
-"Zeit für den Sollbestand, aus der Datei oder von Hand. „Zählen starten“ "
-"gibt die Inventur für die Zähl-App frei."
-
-msgid ""
-"Gezählt wird in der Zähl-App. Hier steht, was schon da ist. Differenzen, "
-"Notizen und der Abschluss stehen unter"
-msgstr ""
-"Gezählt wird in der Zähl-App. Hier steht, was schon da ist. Differenzen, "
-"Notizen und der Abschluss stehen unter"
-
-msgid ""
-"Abgeschlossen am %(zeitpunkt)s. Die Zeilen unten sind eingefroren und "
-"ändern sich nicht mehr."
-msgstr ""
-"Abgeschlossen am %(zeitpunkt)s. Die Zeilen unten sind eingefroren und "
-"ändern sich nicht mehr."
 
 msgid "%(zeilen)s Artikel, davon %(anzahl_auffaellig)s mit Abweichung"
 msgstr "%(zeilen)s Artikel, davon %(anzahl_auffaellig)s mit Abweichung"
@@ -9087,9 +9056,6 @@ msgstr "Mehrere Inventuren je Haus. Ergebnis und Soll bleiben deshalb außen vor
 
 msgid "%(name)s &middot; %(arten)s"
 msgstr "%(name)s &middot; %(arten)s"
-
-msgid "abgeschlossen am %(zeitpunkt)s"
-msgstr "abgeschlossen am %(zeitpunkt)s"
 
 msgid "Für diese Inventur wurden keine Ergebnisse eingefroren."
 msgstr "Für diese Inventur wurden keine Ergebnisse eingefroren."

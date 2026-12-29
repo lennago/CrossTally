@@ -27,6 +27,19 @@ export function formatQuantity(value) {
     return Number.isNaN(number) ? String(value) : formatter().format(number);
 }
 
+/**
+ * A quantity only to be read: from five digits on in groups of three.
+ *
+ * With a narrow space and not with the thousands point, as on the website: a
+ * typed "1.500" is one and a half here. Never as the preset of a field.
+ */
+export function displayQuantity(value) {
+    const text = formatQuantity(value);
+    return text.replace(/^(-?)(\d{5,})/, (_all, sign, digits) => {
+        return sign + digits.replace(/\B(?=(\d{3})+$)/g, "\u202f");
+    });
+}
+
 /** Sums what stands at one place. Missing counts as nothing. */
 export function sum(values) {
     return values.reduce((total, value) => total + (Number(value) || 0), 0);
@@ -58,7 +71,10 @@ const GROUPED = /^[+-]?\d{1,3}(?:(?:\.\d{3})+,\d+|(?:,\d{3})+\.\d+)$/;
  * website does.
  */
 export function asNumberText(value) {
-    const typed = String(value ?? "").trim();
+    // Copied from a number shown in groups ('displayQuantity').
+    const typed = String(value ?? "")
+        .replaceAll("\u202f", "")
+        .trim();
     const thousands = typed.lastIndexOf(",") > typed.lastIndexOf(".") ? "." : ",";
     const text = (GROUPED.test(typed) ? typed.replaceAll(thousands, "") : typed).replace(",", ".");
     if (text === "") return null;

@@ -4,6 +4,7 @@ import { language } from "./language.svelte.js";
 import {
     addQuantities,
     asNumberText,
+    displayQuantity,
     firstNumberProblem,
     formatQuantity,
     hasTooManyDecimals,
@@ -26,6 +27,14 @@ it("writes quantities in German and without trailing zeros", () => {
     expect(formatQuantity("0.140")).toBe("0,14");
     // Without thousands separator: the text goes back into the field as a preset.
     expect(formatQuantity("1250.000")).toBe("1250");
+});
+
+it("groups large numbers where they are only read", () => {
+    expect(displayQuantity("1500.000")).toBe("1500");
+    expect(displayQuantity("-37932.500")).toBe("-37\u202f932,5");
+    expect(displayQuantity(null)).toBe("");
+    // Copied into a field, it is the same number again.
+    expect(asNumberText(displayQuantity("1234567"))).toBe("1234567");
 });
 
 it("writes quantities in English when the app is English", () => {

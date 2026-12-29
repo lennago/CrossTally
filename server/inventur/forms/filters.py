@@ -116,32 +116,24 @@ class AuswertungForm(ListenFilterForm):
         label=_("Stichtag bis"),
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
-    haeuser = forms.ModelMultipleChoiceField(
-        queryset=Haus.objects.all(),
-        required=False,
-        widget=forms.CheckboxSelectMultiple,
-        label=_("Häuser"),
-        help_text=_("Ohne Auswahl zählen alle Häuser mit."),
-    )
+    haeuser = forms.MultipleChoiceField(required=False, label=_("Häuser"))
     nur_mehrere_haeuser = forms.BooleanField(
         required=False,
         label=_("Nur Waren, die in mehreren Häusern gezählt wurden"),
-        help_text=_(
-            "Für die Suche nach Warenbewegungen: was nur ein Haus führt, kann "
-            "nicht zwischen Häusern verrutscht sein."
-        ),
     )
     familie = forms.MultipleChoiceField(required=False, label=_("Warenfamilien"))
     titel = forms.CharField(
         required=False,
         max_length=100,
         label=_("Titel des PDF"),
-        help_text=_("Leer heißt es „Differenzen über Inventuren“."),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["titel"].widget.attrs["placeholder"] = self.STANDARD_TITEL
+        for name in ("von", "bis", "titel"):
+            self.fields[name].widget.attrs["class"] = "form-control form-control-sm"
+        self.fields["nur_mehrere_haeuser"].widget.attrs["class"] = "form-check-input"
         familien = familien_geordnet(Warenfamilie.objects.exclude(sammelt_ignorierte=True))
         self.familienwahl = Mehrfachwahl(
             self,
@@ -151,7 +143,13 @@ class AuswertungForm(ListenFilterForm):
             kursiv=(OHNE_FAMILIE_WAHL,),
             struktur=familienstruktur(familien),
         )
-        self.mehrfachwahlen = (self.familienwahl,)
+        self.hauswahl = Mehrfachwahl(
+            self,
+            "haeuser",
+            [(str(pk), name) for pk, name in Haus.objects.values_list("pk", "name")],
+            vorgabe_text=_("Alle Häuser"),
+        )
+        self.mehrfachwahlen = (self.hauswahl, self.familienwahl)
 
     def clean(self) -> dict:
         super().clean()

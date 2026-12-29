@@ -11,7 +11,7 @@
      */
     import { containerChosen } from "../services/focus.js";
     import { t } from "../services/language.svelte.js";
-    import { formatQuantity } from "../services/numbers.js";
+    import { displayQuantity } from "../services/numbers.js";
     import { unitText } from "../services/units.js";
 
     let {
@@ -51,7 +51,7 @@
                  finally borrowed ('containers.js'). -->
             {#snippet choice(item)}
                 <option value={item.id}>
-                    {item.name} ({formatQuantity(item.tara)} g)
+                    {item.name} ({displayQuantity(item.tara)} g)
                 </option>
             {/snippet}
             {#each groups as group (group.key)}
@@ -96,7 +96,7 @@
         {#if netto}
             <span class="small">
                 {t("entry.saved", {
-                    quantity: formatQuantity(netto),
+                    quantity: displayQuantity(netto),
                     unit: unitText(unit),
                 })}
             </span>

@@ -231,7 +231,8 @@ class Dubletten(Sollgrundlagen):
 
         self.assertEqual(Sollbestand.objects.get(hausartikel=lose).menge_basiseinheit, 500)
         self.assertIn(
-            "101005 „Ware N lose“: Mit den Dubletten wären es 5000000500 g, mehr als ein "
+            "101005 „Ware N lose“: Mit den Dubletten wären es 5\u202f000\u202f000\u202f500 g, "
+            "mehr als ein "
             "Sollbestand fasst. Ihr Bestand bleibt draußen.",
             bericht.fehler,
         )
@@ -414,10 +415,12 @@ class Dazurechnen(Sollgrundlagen):
         self.einlesen(self.inventur(), "101005;500\n101009;5000000\n")
         zeile = Sollzeile.objects.get()
 
-        with self.assertRaisesMessage(
-            ValidationError, "Zusammen wären es 5000000500 g, mehr als ein Sollbestand fasst."
-        ):
+        with self.assertRaises(ValidationError) as fang:
             sollzeile_dazurechnen(zeile)
+        self.assertIn(
+            "Zusammen wären es 5\u202f000\u202f000\u202f500 g, mehr als ein Sollbestand fasst.",
+            fang.exception.messages[0],
+        )
 
         self.assertTrue(Sollzeile.objects.filter(pk=zeile.pk).exists())
         self.assertEqual(Sollbestand.objects.get(hausartikel=lose).menge_basiseinheit, 500)

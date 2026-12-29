@@ -19,7 +19,7 @@ def dezimal_normalisieren(text: str) -> str:
     without decimal places ("1.234") cannot be told apart from that. It is not
     typed, and WinTICKET always writes decimal places.
     """
-    text = text.strip().replace(" ", "").replace(" ", "")
+    text = text.strip().replace("\N{NARROW NO-BREAK SPACE}", "").replace(" ", "").replace(" ", "")
     punkt, komma = text.rfind("."), text.rfind(",")
     if punkt >= 0 and komma >= 0:
         tausender = "," if punkt > komma else "."

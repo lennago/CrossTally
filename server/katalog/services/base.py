@@ -18,6 +18,7 @@ from ..models import (
     GEBINDENAME_LAENGE,
     Artikelstatus,
     gebindemenge_gerundet,
+    menge_eingabe,
     menge_kurz,
 )
 
@@ -324,8 +325,9 @@ def menge_text(wert: Decimal) -> str:
 
     Both are read ('_faktor' takes comma as well as point), written is what
     the language prescribes. The list separator is therefore the semicolon.
+    Ungrouped, because it stands in the plan's field.
     """
-    return menge_kurz(wert)
+    return menge_eingabe(wert)
 
 
 #: Separates a list. The semicolon is the unambiguous separator. A comma

@@ -24,7 +24,12 @@
         {# House and day are the name, the types a line of their own: in one   #}
         {# heading they filled five lines on the phone (until 12/2026).        #}
         <h1 class="h3 mb-1">{{ inventur.kurzname }}</h1>
-        <div class="text-body-secondary small">{{ inventur.arten_anzeige }}</div>
+        {# The types are the tabs of the counting app. They change in preparation  #}
+        {# only: during the count the apps already hold their rows.                #}
+        <div class="text-body-secondary small">
+            {{ inventur.arten_anzeige }}{% if inventur.abgeschlossen_am %} &middot;
+            {% blocktranslate with zeitpunkt=inventur.abgeschlossen_am|date:"SHORT_DATETIME_FORMAT" %}abgeschlossen am {{ zeitpunkt }}{% endblocktranslate %}{% endif %}
+        </div>
         <div class="kopf-werte">
             {% include "inventur/components/status_mark.html" %}
             <div class="breite-14">{% include "inventur/components/progress.html" %}</div>
@@ -32,13 +37,19 @@
     {% knoepfe %}
         {# Exactly one button leading on per status. What else is possible     #}
         {# stands next to it or under "More" and asks first.                   #}
+        {# Green is the next step, not merely what is possible: open questions   #}
+        {# before the start, the count before the review.                        #}
         {% if inventur.status == "VORBEREITUNG" %}
+        {% if offene_sollfragen %}
+        <a href="{% url 'inventur_sollbestand' inventur.pk %}" class="btn btn-sm btn-success">{% translate "Fragen klären" %}</a>
+        {% endif %}
         <form method="post" action="{% url 'inventur_zaehlung_starten' inventur.pk %}" data-sofort>
             {% csrf_token %}
-            <button class="btn btn-sm btn-success" type="submit">{% translate "Zählen starten" %}</button>
+            <button class="btn btn-sm {% if offene_sollfragen %}btn-outline-secondary{% else %}btn-success{% endif %}" type="submit">{% translate "Zählen starten" %}</button>
         </form>
         {% elif inventur.status == "ZAEHLUNG" %}
-        <a href="{% url 'inventur_pruefen' inventur.pk %}" class="btn btn-sm btn-success">
+        <a href="{% url 'inventur_pruefen' inventur.pk %}"
+            class="btn btn-sm {% if inventur.gesperrt or inventur.anzahl_positionen and inventur.anzahl_gezaehlt == inventur.anzahl_positionen %}btn-success{% else %}btn-outline-secondary{% endif %}">
             {% translate "Prüfen" %}
         </a>
         {# The icon shows the state, the word what the button does. Closing  #}
@@ -65,6 +76,9 @@
         </a>
         {% endif %}
     {% mehr %}
+        {% if inventur.status == "VORBEREITUNG" %}
+        <a href="{% url 'inventur_arten' inventur.pk %}" class="dropdown-item">{% translate "Arten ändern" %}</a>
+        {% endif %}
         {% if inventur.status == "ZAEHLUNG" %}
         <form method="post" action="{% url 'inventur_zurueck' inventur.pk %}" data-sofort>
             {% csrf_token %}
@@ -83,8 +97,9 @@
     {% endkopfleiste %}
 
     <div class="row g-4">
+        {# Closed, nothing is left to do here, and the result takes the whole width. #}
+        {% if inventur.laeuft %}
         <div class="col-12 col-xl-4">
-            {% if inventur.laeuft %}
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
                     <span>{% translate "Sollbestand" %}</span>
@@ -154,32 +169,9 @@
                     {% endif %}
                 </div>
             </div>
-            {% endif %}
-
-            {# The tabs of the counting app. Changed in preparation only: during #}
-            {# the count the apps already hold their rows.                       #}
-            <div class="card mb-4">
-                <div class="card-header bg-body-tertiary">{% translate "Inventurarten" %}</div>
-                <div class="card-body">
-                    <ul class="list-unstyled small mb-2">
-                        {% for art in inventur.inventurarten.all %}
-                        <li>{{ art.name }}</li>
-                        {% endfor %}
-                    </ul>
-                    {% if inventur.status == "VORBEREITUNG" %}
-                    <a href="{% url 'inventur_arten' inventur.pk %}"
-                        class="btn btn-outline-secondary btn-sm">{% translate "Arten ändern" %}</a>
-                    {% elif inventur.laeuft %}
-                    <p class="text-body-secondary small mb-0">
-                        {% translate "Geändert werden die Arten in der Vorbereitung." %}
-                    </p>
-                    {% endif %}
-                </div>
-            </div>
 
             {# Only while it runs: closing clears the assignment, who counted is not  #}
             {# kept ('Inventur.abschliessen').                                         #}
-            {% if inventur.laeuft %}
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
                     <span>{% translate "Zählende" %}</span>
@@ -213,24 +205,10 @@
                     </p>
                 </div>
             </div>
-            {% endif %}
-
-            <div class="card">
-                <div class="card-header bg-body-tertiary">{% translate "Was hier gilt" %}</div>
-                <div class="card-body small text-body-secondary">
-                    {% if inventur.status == "VORBEREITUNG" %}
-                    {% translate "Zeit für den Sollbestand, aus der Datei oder von Hand. „Zählen starten“ gibt die Inventur für die Zähl-App frei." %}
-                    {% elif inventur.status == "ZAEHLUNG" %}
-                    {% translate "Gezählt wird in der Zähl-App. Hier steht, was schon da ist. Differenzen, Notizen und der Abschluss stehen unter" %}
-                    <a href="{% url 'inventur_pruefen' inventur.pk %}">{% translate "Prüfen" %}</a>.
-                    {% else %}
-                    {% blocktranslate with zeitpunkt=inventur.abgeschlossen_am|date:"SHORT_DATETIME_FORMAT" %}Abgeschlossen am {{ zeitpunkt }}. Die Zeilen unten sind eingefroren und ändern sich nicht mehr.{% endblocktranslate %}
-                    {% endif %}
-                </div>
-            </div>
         </div>
+        {% endif %}
 
-        <div class="col-12 col-xl-8">
+        <div class="col-12{% if inventur.laeuft %} col-xl-8{% endif %}">
             {% if inventur.laeuft %}
             <h2 class="h5 mb-2">{% translate "Zählpositionen" %}</h2>
             {% if arten_reiter %}

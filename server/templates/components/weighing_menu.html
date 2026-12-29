@@ -2,21 +2,23 @@
 {# Show whether a product is weighed and change it directly in the row.               #}
 {#                                                                                     #}
 {# Possible in every unit: the scale delivers grams, the product's conversion          #}
-{# factor does the rest. "No" is the ordinary case and stands there muted.             #}
+{# factor does the rest.                                                               #}
 {#                                                                                     #}
 {# Call: {% include "components/weighing_menu.html" with ware=... zeile=... %}         #}
 {# 'zeile' is the number of the row, for a list that may name a product twice: a       #}
 {# house keeps the old numbers of a product beside the current one.                    #}
 {% url 'ware_abwiegen' ware.pk as ziel %}
 {% blocktranslate asvar titel with name=ware.name %}Abwiegen für {{ name }}{% endblocktranslate %}
-{% if ware.abwiegbar %}{% translate "Ja" as wert %}{% else %}{% translate "Nein" as wert %}{% endif %}
+{# "No" stands as a dash: it applies to nearly every row, and the few "Yes" are what  #}
+{# one looks for. The button still says it in words.                                  #}
+{% if ware.abwiegbar %}{% translate "Ja" as wert %}{% else %}{% blocktranslate asvar titel with name=ware.name %}Abwiegen für {{ name }}: Nein{% endblocktranslate %}{% firstof "–" as wert %}{% endif %}
 {% with adresse=ziel|slugify nummer=zeile|default:""|stringformat:"s" %}
 {% with kennung=adresse|add:"-"|add:nummer %}
 <div class="dropdown d-inline-block mw-100">
     {% if ware.abwiegbar %}
     {% include "components/value_button.html" %}
     {% else %}
-    {% include "components/value_button.html" with klasse="text-body-secondary" %}
+    {% include "components/value_button.html" with klasse="text-body-secondary" ansage=titel %}
     {% endif %}
     <div class="dropdown-menu shadow" aria-labelledby="{{ kennung }}">
         <form method="post" action="{{ ziel }}" data-sofort>

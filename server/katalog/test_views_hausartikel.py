@@ -1005,7 +1005,7 @@ class HausartikelImBestand(KatalogBestand):
         hausartikel(
             self.haus, self.sammel2, "101000", warengruppe=self.gruppe, name="Anders benannt"
         )
-        self.assertEqual(self._gefundene_nummern({"sortierung": "ware"}), ["101001", "101000"])
+        self.assertEqual(self._gefundene_nummern({"sortierung": "name"}), ["101001", "101000"])
         self.assertEqual(self._gefundene_nummern({"sortierung": "nummer"}), ["101000", "101001"])
 
     def test_hausartikelliste_zeigt_nur_das_eigene_haus(self):

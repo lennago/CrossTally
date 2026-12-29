@@ -10,6 +10,7 @@ from katalog.models import (
     Basiseinheit,
     Hausartikel,
     Rezepturkomponente,
+    menge_eingabe,
     menge_kurz,
     menge_mit_vorzeichen,
     nummer_sortierschluessel,
@@ -178,7 +179,7 @@ class Ergebniszeile:
         Not rounded to the unit: whoever typed half a piece should find it
         again, and the field reads back what it shows ('Dezimalfeld').
         """
-        return "" if self.differenz is None else menge_kurz(self.differenz)
+        return "" if self.differenz is None else menge_eingabe(self.differenz)
 
 
 def _artikel_geladen(pks) -> dict[int, Hausartikel]:

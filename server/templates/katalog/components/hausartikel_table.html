@@ -7,7 +7,8 @@
 {#                                                                               #}
 {# The product family has no column: with it the table did not fit a laptop,     #}
 {# and the status on the right was cut off (until 12/2026). The list filters     #}
-{# and groups by it, and the search finds it.                                    #}
+{# and groups by it, and the search finds it. Neither has the product: its       #}
+{# name is what the designation shows first ('artikel_name.html').               #}
 {#                                                                               #}
 {# The widths are fixed, in both views: otherwise every column would follow      #}
 {# the longest entry of the page, and the table would jump with every            #}
@@ -20,8 +21,7 @@
         <colgroup>
             <col class="breite-5-5">
             <col>
-            {% if ohne_spalte != "warengruppe" %}<col class="breite-10">{% endif %}
-            <col class="breite-11">
+            {% if ohne_spalte != "warengruppe" %}<col class="breite-16">{% endif %}
             <col class="breite-5-5">
             <col class="breite-10">
             <col class="breite-7">
@@ -35,7 +35,6 @@
                 {% if ohne_spalte != "warengruppe" %}
                 {% include "components/column_header.html" with kopf=spalten.warengruppe aus=gegliedert %}
                 {% endif %}
-                {% include "components/column_header.html" with kopf=spalten.ware aus=gegliedert %}
                 {% include "components/column_header.html" with kopf=spalten.einheit aus=gegliedert klasse="text-end" %}
                 {% include "components/column_header.html" with kopf=spalten.art aus=gegliedert %}
                 {% include "components/column_header.html" with kopf=spalten.abwiegen aus=gegliedert %}
@@ -63,20 +62,14 @@
                 </td>
 
                 {% if ohne_spalte != "warengruppe" %}
-                <td class="text-truncate" title="{{ artikel.warengruppe.anzeigename }}">
+                {# May wrap: the groups differ at their end. #}
+                <td class="small">
                     <a href="{{ artikel.warengruppe.get_absolute_url }}"
                         class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {{ artikel.warengruppe.anzeigename }}
                     </a>
                 </td>
                 {% endif %}
-
-                <td class="text-truncate" title="{{ artikel.ware.name }}">
-                    <a href="{{ artikel.ware.get_absolute_url }}"
-                        class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
-                        {{ artikel.ware.name }}
-                    </a>
-                </td>
 
                 <td class="text-end text-body-secondary">
                     {{ artikel.basiseinheit.kurz }}
@@ -103,7 +96,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="9" class="text-center text-body-secondary py-5">
+                <td colspan="8" class="text-center text-body-secondary py-5">
                     {% if filterform.ist_eingeschraenkt %}
                     {% translate "Kein Artikel passt zu diesen Filtern." %}
                     {% else %}

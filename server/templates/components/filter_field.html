@@ -1,0 +1,6 @@
+{# One small field of a filter with its label above and its errors below. #}
+<label class="form-label small mb-1" for="{{ feld.id_for_label }}">{{ feld.label }}</label>
+{{ feld }}
+{% for fehler in feld.errors %}
+<div class="invalid-feedback d-block">{{ fehler }}</div>
+{% endfor %}
