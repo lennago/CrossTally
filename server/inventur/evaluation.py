@@ -587,15 +587,25 @@ def familien_eines_laufs(inventuren: list[Inventur]) -> list[Familienblock]:
     with target, with a note or with a difference by hand. The rows without
     any entry are shown by the house's check list. Here they would only bloat.
 
+    A house in preparation says nothing yet: its target stock against a count
+    that has not begun would read as if everything were missing (so it did
+    until 12/2026). Its rows come once they are counted, or once a difference
+    is typed in by hand.
+
     The columns per house are there because opposite differences cancel out in
     the sum. But exactly those are the hint at a movement of goods.
     """
     spalten = len(inventuren)
     je_ware: dict[int, Warenzeile] = {}
     for index, inventur in enumerate(inventuren):
+        noch_nicht_begonnen = (
+            inventur.status == Inventurstatus.VORBEREITUNG and not inventur.differenz_von_hand
+        )
         for ergebnis in ergebniszeilen(inventur):
             artikel = ergebnis.hausartikel
             if artikel.status == Artikelstatus.IGNORIERT:
+                continue
+            if noch_nicht_begonnen and not ergebnis.gezaehlt:
                 continue
             if not (
                 ergebnis.gezaehlt

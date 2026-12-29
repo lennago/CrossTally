@@ -9,10 +9,11 @@
 </p>
 <ul class="mb-3">
     <li>
-        {% blocktranslate with bereiche=haus.bereiche.all|length orte=haus.alle_orte.count %}{{ bereiche }} Bereich(e) mit {{ orte }} Ort(en) samt ihrer erwarteten Artikel{% endblocktranslate %}
+        {% blocktranslate count anzahl=haus.bereiche.all|length %}{{ anzahl }} Bereich{% plural %}{{ anzahl }} Bereiche{% endblocktranslate %}
+        {% blocktranslate count anzahl=haus.alle_orte.count %}mit {{ anzahl }} Ort samt seinen erwarteten Artikeln{% plural %}mit {{ anzahl }} Orten samt ihren erwarteten Artikeln{% endblocktranslate %}
     </li>
     <li>
-        {% blocktranslate with anzahl=haus.mitarbeitende.all|length %}die Haus-Zuordnung von {{ anzahl }} Benutzer(n){% endblocktranslate %}
+        {% blocktranslate count anzahl=haus.mitarbeitende.all|length %}die Haus-Zuordnung von {{ anzahl }} Benutzer{% plural %}die Haus-Zuordnung von {{ anzahl }} Benutzern{% endblocktranslate %}
     </li>
 </ul>
 <p class="text-body-secondary small mb-0">

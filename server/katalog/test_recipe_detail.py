@@ -70,6 +70,23 @@ class ZutatInaktiv(AngemeldeteSeiten):
         self.assertNotContains(antwort, "Hinzufügen")
 
 
+class Mengen(AngemeldeteSeiten):
+    """Until 12/2026 a small share stood there with every place of its column: "0,005000"."""
+
+    def test_eine_kleine_menge_steht_ohne_ueberfluessige_nullen(self):
+        ware = bestand.ware("Ware N", einheit("KILOGRAMM"))
+        portion = Rezepturartikel.objects.create(name="Portion P", basiseinheit=einheit())
+        Rezepturkomponente.objects.create(
+            rezepturartikel=portion, ware=ware, menge_in_basiseinheit=Decimal("0.005")
+        )
+
+        for name, satz in (("rezepturartikel_detail", portion), ("ware_detail", ware)):
+            with self.subTest(seite=name):
+                antwort = self.client.get(reverse(name, args=[satz.pk]))
+                self.assertContains(antwort, "0,005")
+                self.assertNotContains(antwort, "0,0050")
+
+
 class BehaelterWieInDerApp(AngemeldeteSeiten):
     """The card "Behälter" lists what the app offers when weighing.
 

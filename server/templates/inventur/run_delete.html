@@ -21,7 +21,7 @@
     {% for inventur in offene %}
     <li>
         <strong>{{ inventur.haus.name }}</strong>
-    {% blocktranslate with get_status_display=inventur.get_status_display anzahl_positionen=inventur.anzahl_positionen anzahl_gezaehlt=inventur.anzahl_gezaehlt %}({{ get_status_display }}): {{ anzahl_positionen }} Zählposition(en), davon {{ anzahl_gezaehlt }} bereits gezählt.{% endblocktranslate %}
+    {% blocktranslate count anzahl=inventur.anzahl_positionen with status=inventur.get_status_display gezaehlt=inventur.anzahl_gezaehlt %}({{ status }}): {{ anzahl }} Zählposition, davon {{ gezaehlt }} bereits gezählt.{% plural %}({{ status }}): {{ anzahl }} Zählpositionen, davon {{ gezaehlt }} bereits gezählt.{% endblocktranslate %}
 </li>
     {% endfor %}
 </ul>

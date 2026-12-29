@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load kopfleiste %}
 
 {% block title %}{% translate "Behälter" %}{% endblock title %}
@@ -46,7 +47,7 @@
                     </td>
 
                     <td class="text-center font-monospace text-body-secondary">
-                        {{ eintrag.tara|floatformat:"-3" }} g
+                        {{ eintrag.tara|menge_kurz }} g
                     </td>
 
                     <td class="small">

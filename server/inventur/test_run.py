@@ -95,6 +95,43 @@ class Gesamtansicht(LaufSeiten):
             with self.subTest(adresse=adresse):
                 self.assertEqual(self.client.get(adresse).status_code, 404)
 
+    def test_in_der_vorbereitung_fehlt_noch_nichts(self):
+        """Until 12/2026 every target stood there as missing before anybody had counted."""
+        ost, sued = self.lauf(status=Inventurstatus.VORBEREITUNG)
+        for inventur, artikel in ((ost, self.artikel), (sued, self.sued_artikel)):
+            Sollbestand.objects.create(inventur=inventur, hausartikel=artikel, menge_basiseinheit=9)
+
+        antwort = self.client.get(self.adresse())
+
+        self.assertEqual(antwort.context["bloecke"], [])
+        self.assertContains(antwort, "Noch ist in keinem Haus etwas gezählt.")
+        self.assertNotContains(antwort, "0 Waren")
+
+    def test_ein_haus_in_der_vorbereitung_rechnet_nicht_mit(self):
+        """What it has counted already stays: a count can go back into preparation."""
+        ost, sued = self.lauf()
+        self.zaehlen(ost, "2")  # 40 bottles
+        for inventur, artikel in ((ost, self.artikel), (sued, self.sued_artikel)):
+            Sollbestand.objects.create(
+                inventur=inventur, hausartikel=artikel, menge_basiseinheit=50
+            )
+        for inventur in (ost, sued):
+            inventur.zurueck_in_vorbereitung()
+
+        zeile = self.client.get(self.adresse()).context["bloecke"][0].zeilen[0]
+
+        self.assertEqual(zeile.je_haus, [Decimal("-10"), None])
+        self.assertEqual(zeile.differenz, Decimal("-10"))
+
+    def test_eine_differenz_von_hand_steht_schon_in_der_vorbereitung(self):
+        ost, _sued = self.lauf(status=Inventurstatus.VORBEREITUNG)
+        ost.differenz_von_hand_setzen(True)
+        vermerk_aendern(ost, self.artikel.pk, differenz=Decimal("-3"))
+
+        zeile = self.client.get(self.adresse()).context["bloecke"][0].zeilen[0]
+
+        self.assertEqual(zeile.je_haus, [Decimal("-3"), None])
+
     def test_gegenlaeufige_differenzen_je_haus(self):
         """Ost is missing ten bottles, Süd has ten too many. Summed it would say "fine"."""
         ost, sued = self.lauf()

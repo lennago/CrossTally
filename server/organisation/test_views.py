@@ -169,6 +169,14 @@ class HausViewTests(TestCase):
         self.assertRedirects(antwort, reverse("haus_list"))
         self.assertFalse(Haus.objects.filter(pk=leer.pk).exists())
 
+    def test_die_loeschseite_zaehlt_in_ein_und_mehrzahl(self):
+        eines = bestand.haus("Kino Süd")
+        bestand.ort(eines, "Lager", "Keller")
+        antwort = self.client.get(reverse("haus_delete", args=[eines.pk]))
+        self.assertContains(antwort, "1 Bereich\n")
+        self.assertContains(antwort, "mit 1 Ort samt seinen erwarteten Artikeln")
+        self.assertContains(antwort, "von 0 Benutzern")
+
     def test_haus_mit_hausartikeln_ist_geschuetzt(self):
         """The article history must not vanish with the house."""
         antwort = self.client.post(reverse("haus_delete", args=[self.haus.pk]), follow=True)

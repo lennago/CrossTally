@@ -299,6 +299,15 @@ class ArtenAendern(MitArten):
         inventur.refresh_from_db()
         self.assertEqual(list(inventur.inventurarten.all()), [self.monat, self.becherart])
 
+    def test_die_seite_oeffnet_nur_in_der_vorbereitung(self):
+        """Until 12/2026 it opened with "Save types", and the save was refused."""
+        inventur = self.mit(self.monat, status=Inventurstatus.ZAEHLUNG)
+
+        antwort = self.client.get(reverse("inventur_arten", args=[inventur.pk]), follow=True)
+
+        self.assertRedirects(antwort, inventur.get_absolute_url())
+        self.assertContains(antwort, "nur in der Vorbereitung ändern")
+
     def test_die_seite_weist_eine_art_ohne_artikel_im_haus_ab(self):
         leer = Inventurart.objects.create(name="Leere Art")
         inventur = self.mit(self.monat)

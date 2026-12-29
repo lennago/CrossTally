@@ -334,7 +334,7 @@ class Dubletten(Sollgrundlagen):
             {"datei": datei("101009;4\n"), "format": "winticket"},
             follow=True,
         )
-        self.assertContains(antwort, "eingestellten Dubletten")
+        self.assertContains(antwort, "1 Zeile zu einer eingestellten Dublette dem Artikel")
 
 
 class Dazurechnen(Sollgrundlagen):
@@ -929,7 +929,7 @@ class UeberDieSeite(Sollgrundlagen):
         self.hochladen(inv, "999999;1\n")
         antwort = self.client.get(inv.get_absolute_url())
         # The unknown number and the article without target.
-        self.assertContains(antwort, "2 offene Frage(n)")
+        self.assertContains(antwort, "2 offene Fragen")
 
     def test_aktivieren_ueber_die_seite(self):
         self.artikel.deaktivieren()
@@ -973,7 +973,7 @@ class UeberDieSeite(Sollgrundlagen):
             self.klaerung(inv), {"aktion": "alle_verwerfen", "grund": "UNBEKANNT"}, follow=True
         )
 
-        self.assertContains(antwort, "2 Zeile(n) verworfen")
+        self.assertContains(antwort, "2 Zeilen verworfen")
         self.assertEqual(
             list(Sollzeile.objects.values_list("grund", flat=True)), [Sollgrund.INAKTIV]
         )

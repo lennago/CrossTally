@@ -95,7 +95,7 @@
                     <a href="{% url 'inventur_sollbestand' inventur.pk %}"
                         class="alert alert-warning d-block py-2 small mb-3 text-decoration-none">
                         <strong>
-    {% blocktranslate %}{{ offene_sollfragen }} offene Frage(n){% endblocktranslate %}
+    {% blocktranslate count anzahl=offene_sollfragen %}{{ anzahl }} offene Frage{% plural %}{{ anzahl }} offene Fragen{% endblocktranslate %}
 </strong>
                         {% translate "zum Sollbestand: unbekannte Nummern, inaktive oder eingestellte Artikel, Artikel ohne Soll." %}
                         {% if inventur.status == "VORBEREITUNG" %}{% translate "Jetzt klären &rarr;" %}{% else %}

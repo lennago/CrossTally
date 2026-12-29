@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load kopfleiste %}
 
 {% block title %}{{ ware.name }}{% endblock title %}
@@ -148,9 +149,9 @@
                         <span class="text-body-secondary small font-monospace">
                             {# A weighed recipe carries shares in percent, as on its own page. #}
                             {% if komponente.rezepturartikel.anteilig %}
-                            {{ komponente.menge_in_basiseinheit|floatformat:"-6" }} %
+                            {{ komponente.menge_in_basiseinheit|menge_kurz }} %
                             {% else %}
-                            {{ komponente.menge_in_basiseinheit|floatformat:"-6" }}
+                            {{ komponente.menge_in_basiseinheit|menge_kurz }}
                             {{ ware.basiseinheit.kurz }}
                             {% blocktranslate with einheit=komponente.rezepturartikel.basiseinheit.kurz %}je {{ einheit }}{% endblocktranslate %}
                             {% endif %}

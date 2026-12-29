@@ -94,10 +94,13 @@
 
     <h2 class="h5 mb-1">
         {% translate "Differenzen je Ware" %}
+        {% if bloecke %}
         <span class="text-body-secondary small fw-normal ms-2">
             {% blocktranslate count anzahl=anzahl_waren %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% if anzahl_gegenlaeufig %}{% blocktranslate %}, davon {{ anzahl_gegenlaeufig }} gegenläufig{% endblocktranslate %}{% endif %}
         </span>
+        {% endif %}
     </h2>
+    {% if bloecke %}
     <p class="text-body-secondary small">
         {% if lauf.offene %}
         {% blocktranslate with zeitpunkt=stand|date:"H:i" %}Stand {{ zeitpunkt }}. Offene Häuser zählen mit ihrem jetzigen Stand, neu laden holt nach, was die Zähl-App inzwischen geschickt hat.{% endblocktranslate %}
@@ -107,13 +110,14 @@
         {% translate "Gegenläufig heißt: einem Haus fehlt, was ein anderes zu viel hat. Das ist meist eine Warenbewegung." %}
     </p>
 
-    {% if bloecke %}{% include "components/expand_buttons.html" %}{% endif %}
+    {% include "components/expand_buttons.html" %}
+    {% endif %}
     {# By family the blocks nest ('run_block.html' includes itself). #}
     {% for block in bloecke %}
     {% include "inventur/components/run_block.html" %}
     {% empty %}
     <p class="text-body-secondary">
-        {% translate "Noch ist in keinem Haus etwas gezählt, und kein Sollbestand ist eingelesen." %}
+        {% translate "Noch ist in keinem Haus etwas gezählt. Die Differenzen stehen hier, sobald die Zählung läuft." %}
     </p>
     {% endfor %}
 

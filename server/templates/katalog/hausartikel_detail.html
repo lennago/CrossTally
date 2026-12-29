@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load kopfleiste %}
 
 {% block title %}{% if hausartikel.artikelnummer %}{{ hausartikel.artikelnummer }} {% endif %}{{ hausartikel.name }}{% endblock title %}
@@ -81,7 +82,7 @@
                     {% if hausartikel.ware.braucht_wiegefaktor %}
                     <span class="text-body-secondary small">
                         {% if hausartikel.ware.gramm_je_einheit %}
-                        (1 {{ hausartikel.ware.basiseinheit.kurz }} = {{ hausartikel.ware.gramm_je_einheit|floatformat:"-6" }} g)
+                        (1 {{ hausartikel.ware.basiseinheit.kurz }} = {{ hausartikel.ware.gramm_je_einheit|menge_kurz }} g)
                         {% else %}
                         {% translate "(Gramm je Einheit fehlt noch, die Waage rechnet 1:1)" %}
                         {% endif %}
@@ -191,7 +192,7 @@
                         {% if not gebinde.aktiv %}ausgegraut{% endif %}">
                         <span>{{ gebinde.anzeigename }}</span>
                         <span class="text-body-secondary small">
-                            {{ gebinde.faktor_in_basiseinheit|floatformat:"-3" }}
+                            {{ gebinde.faktor_in_basiseinheit|menge_kurz }}
                             {{ hausartikel.ware.basiseinheit.kurz }}
                         </span>
                     </li>
@@ -224,7 +225,7 @@
                             <label class="form-check-label" for="behaelter-{{ behaelter.pk }}">
                                 {{ behaelter.anzeigename }}
                                 <span class="text-body-secondary small font-monospace">
-                                    {{ behaelter.tara|floatformat:"-3" }} g
+                                    {{ behaelter.tara|menge_kurz }} g
                                 </span>
                             </label>
                         </div>

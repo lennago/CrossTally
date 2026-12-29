@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:10+0100\n"
+"POT-Creation-Date: 2026-12-29 17:34+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -23,7 +23,7 @@ msgstr ""
 #: accounts/admin.py:76 accounts/admin.py:350 accounts/models.py:80
 #: accounts/notification.py:56 django_project/navigation.py:34
 #: django_project/test_translations.py:253 inventur/forms/filters.py:123
-#: inventur/forms/inventory.py:88 katalog/admin.py:210
+#: inventur/forms/inventory.py:88 katalog/admin.py:219
 #: katalog/models/ware.py:1080 organisation/admin.py:406
 #: organisation/models/haus.py:40 templates/accounts/user_detail.html:72
 #: templates/accounts/user_list.html:24
@@ -927,7 +927,7 @@ msgstr[1] "%(anzahl)s sites"
 
 #: demo/builder.py:114 templates/inventur/components/evaluation_block.html:9
 #: templates/inventur/components/run_block.html:10
-#: templates/inventur/evaluation.html:14 templates/inventur/run.html:98
+#: templates/inventur/evaluation.html:14 templates/inventur/run.html:99
 #: templates/pdf/inventur.html:20 templates/pdf/run.html:18
 #, python-format
 msgid "%(anzahl)s Ware"
@@ -1326,16 +1326,16 @@ msgstr "Product families"
 #: templates/katalog/rezepturartikel_list.html:11
 #: templates/katalog/zaehlliste.html:151
 #: templates/katalog/zaehlliste_selection.html:104
-#: templates/organisation/ort_detail.html:66
+#: templates/organisation/ort_detail.html:67
 msgid "Rezepturartikel"
 msgstr "Prepared items"
 
 #: django_project/navigation.py:39 katalog/forms/filters.py:740
 #: katalog/models/ware.py:1099 katalog/models/ware.py:1100
 #: templates/admin/components/navbar.html:36 templates/base.html:92
-#: templates/katalog/behaelter_list.html:5
-#: templates/katalog/behaelter_list.html:11
-#: templates/katalog/rezepturartikel_detail.html:89
+#: templates/katalog/behaelter_list.html:6
+#: templates/katalog/behaelter_list.html:12
+#: templates/katalog/rezepturartikel_detail.html:90
 msgid "Behälter"
 msgstr "Containers"
 
@@ -1350,7 +1350,7 @@ msgstr "Containers"
 msgid "Inventurarten"
 msgstr "Inventory types"
 
-#: django_project/navigation.py:62 katalog/admin.py:90
+#: django_project/navigation.py:62 katalog/admin.py:91
 #: katalog/forms/filters.py:642 katalog/models/artikel.py:468
 #: katalog/models/artikel.py:469 organisation/views.py:103
 #: templates/katalog/hausartikel_list.html:10
@@ -1386,7 +1386,7 @@ msgstr "Active"
 #: django_project/test_list_filters.py:44 inventur/forms/filters.py:229
 #: katalog/forms/filters.py:496
 #: templates/inventur/components/result_table.html:12
-#: templates/katalog/import_plan.html:69 templates/katalog/ware_detail.html:73
+#: templates/katalog/import_plan.html:69 templates/katalog/ware_detail.html:74
 #: templates/katalog/warengruppe_detail.html:56
 #: templates/organisation/haus_detail.html:153
 msgid "Nr."
@@ -1514,9 +1514,9 @@ msgid "Wiegen, der Artikel geht vom Ort"
 msgstr "Weighing, the article leaves the location"
 
 #: inventur/closing/questions.py:103 katalog/forms/zaehlliste.py:240
-#: templates/katalog/hausartikel_detail.html:318
+#: templates/katalog/hausartikel_detail.html:319
 #: templates/katalog/zaehlliste.html:204
-#: templates/organisation/ort_detail.html:94
+#: templates/organisation/ort_detail.html:95
 msgid "Wiegen"
 msgstr "Weighing"
 
@@ -1603,7 +1603,7 @@ msgstr "Oldest first"
 #: katalog/forms/filters.py:310 katalog/forms/filters.py:530
 #: katalog/forms/filters.py:655 katalog/forms/filters.py:706
 #: katalog/models/artikel.py:393 templates/inventur/inventur_list.html:31
-#: templates/inventur/run.html:64 templates/katalog/hausartikel_detail.html:118
+#: templates/inventur/run.html:64 templates/katalog/hausartikel_detail.html:119
 msgid "Status"
 msgstr "Status"
 
@@ -1612,10 +1612,10 @@ msgid "Alle Häuser"
 msgstr "All sites"
 
 #: inventur/forms/filters.py:55 inventur/models/inventur.py:109
-#: katalog/admin.py:530 katalog/models/artikel.py:324 organisation/admin.py:123
+#: katalog/admin.py:547 katalog/models/artikel.py:324 organisation/admin.py:123
 #: organisation/models/haus.py:39 organisation/models/haus.py:90
 #: organisation/views.py:102 templates/inventur/inventur_list.html:30
-#: templates/inventur/run.html:63 templates/katalog/ware_detail.html:72
+#: templates/inventur/run.html:63 templates/katalog/ware_detail.html:73
 msgid "Haus"
 msgstr "Site"
 
@@ -1630,9 +1630,9 @@ msgstr "Any type"
 #: katalog/forms/ware.py:64 katalog/models/artikel.py:346
 #: katalog/models/inventurart.py:75
 #: templates/components/inventurart_menu.html:23
-#: templates/katalog/hausartikel_detail.html:69
-#: templates/katalog/hausartikel_form.html:74
-#: templates/katalog/import_plan.html:74 templates/katalog/ware_detail.html:76
+#: templates/katalog/hausartikel_detail.html:70
+#: templates/katalog/hausartikel_form.html:75
+#: templates/katalog/import_plan.html:74 templates/katalog/ware_detail.html:77
 #: templates/katalog/warengruppe_detail.html:59
 #: templates/katalog/warengruppe_list.html:31
 msgid "Inventurart"
@@ -1705,9 +1705,9 @@ msgstr "Name"
 #: katalog/models/warengruppe.py:35 katalog/services/base.py:140
 #: katalog/services/planning.py:575 katalog/services/planning.py:626
 #: templates/inventur/soll_edit.html:40
-#: templates/katalog/hausartikel_detail.html:98
-#: templates/katalog/hausartikel_form.html:40
-#: templates/katalog/ware_detail.html:75
+#: templates/katalog/hausartikel_detail.html:99
+#: templates/katalog/hausartikel_form.html:41
+#: templates/katalog/ware_detail.html:76
 #: templates/organisation/haus_detail.html:155
 msgid "Warengruppe"
 msgstr "Article group"
@@ -1926,7 +1926,7 @@ msgid "eingefroren am"
 msgstr "frozen on"
 
 #: inventur/models/ergebnis.py:153 katalog/models/artikel.py:357
-#: templates/katalog/hausartikel_detail.html:58
+#: templates/katalog/hausartikel_detail.html:59
 msgid "Einheit im Haus"
 msgstr "Unit at the site"
 
@@ -1961,10 +1961,10 @@ msgstr "This article already has a result in this inventory."
 #: katalog/models/ware.py:688 katalog/models/ware.py:864
 #: templates/inventur/components/evaluation_block.html:25
 #: templates/inventur/components/run_block.html:26
-#: templates/katalog/hausartikel_detail.html:44
-#: templates/katalog/hausartikel_form.html:54
+#: templates/katalog/hausartikel_detail.html:45
+#: templates/katalog/hausartikel_form.html:55
 #: templates/katalog/import_plan.html:71
-#: templates/katalog/rezepturartikel_detail.html:41
+#: templates/katalog/rezepturartikel_detail.html:42
 #: templates/organisation/haus_detail.html:156
 #: templates/pdf/components/evaluation_block.html:14
 #: templates/pdf/components/run_block.html:28 templates/pdf/inventur.html:30
@@ -2040,7 +2040,7 @@ msgstr "Only a running count can be taken back."
 msgid "Sperren und öffnen lässt sich nur eine laufende Zählung."
 msgstr "Only a running count can be locked and opened."
 
-#: inventur/models/inventur.py:622 inventur/views/detail.py:481
+#: inventur/models/inventur.py:622 inventur/views/detail.py:477
 msgid "Die Arten lassen sich nur in der Vorbereitung ändern."
 msgstr "The types can only be changed in preparation."
 
@@ -2178,7 +2178,7 @@ msgstr "Location"
 #: templates/inventur/components/positions.html:27
 #: templates/inventur/soll_edit.html:39 templates/inventur/soll_edit.html:86
 #: templates/katalog/zaehlliste.html:78
-#: templates/organisation/ort_detail.html:43
+#: templates/organisation/ort_detail.html:44
 msgid "Artikel"
 msgstr "Article"
 
@@ -2237,10 +2237,10 @@ msgstr ""
 "A line is not deleted but marked as deleted. Otherwise the counting app "
 "would never learn about it."
 
-#: inventur/models/zaehlung.py:148 katalog/admin.py:98 katalog/admin.py:219
+#: inventur/models/zaehlung.py:148 katalog/admin.py:99 katalog/admin.py:228
 #: katalog/models/artikel.py:402 katalog/models/ware.py:876
-#: katalog/views/hausartikel.py:354 katalog/views/ware.py:428
-#: katalog/views/ware.py:694 organisation/models/appearance.py:118
+#: katalog/views/hausartikel.py:355 katalog/views/ware.py:432
+#: katalog/views/ware.py:700 organisation/models/appearance.py:118
 #: organisation/views.py:104
 msgid "aktiv"
 msgstr "active"
@@ -2617,7 +2617,7 @@ msgstr ""
 "%(anzahl)s counter(s) assigned to %(inventur)s. They will see the inventory "
 "in the counting app from now on."
 
-#: inventur/views/detail.py:490
+#: inventur/views/detail.py:497
 #, python-format
 msgid ""
 "%(inventur)s zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
@@ -2831,7 +2831,7 @@ msgstr ""
 msgid "Nichts geändert."
 msgstr "Nothing changed."
 
-#: inventur/views/sollbestand.py:41
+#: inventur/views/sollbestand.py:42
 msgid ""
 "Dieses Haus führt keine Artikelnummern. Eine Datei kann hier nichts "
 "zuordnen, das Soll wird über „Von Hand pflegen“ eingetragen."
@@ -2839,82 +2839,106 @@ msgstr ""
 "This site carries no article numbers. A file cannot match anything here. The "
 "target stock is entered via “Maintain by hand”."
 
-#: inventur/views/sollbestand.py:49
+#: inventur/views/sollbestand.py:50
 #, python-format
 msgid ""
-"%(anzahl)s Zeile(n) brauchen eine Entscheidung: unbekannte Nummern, inaktive "
+"%(anzahl)s Zeile braucht eine Entscheidung: unbekannte Nummern, inaktive "
 "oder eingestellte Artikel."
-msgstr ""
-"%(anzahl)s line(s) need a decision: unknown numbers, inactive or "
-"discontinued articles."
+msgid_plural ""
+"%(anzahl)s Zeilen brauchen eine Entscheidung: unbekannte Nummern, inaktive "
+"oder eingestellte Artikel."
+msgstr[0] ""
+"%(anzahl)s line needs a decision: unknown numbers, inactive or discontinued "
+"articles."
+msgstr[1] ""
+"%(anzahl)s lines need a decision: unknown numbers, inactive or discontinued "
+"articles."
 
-#: inventur/views/sollbestand.py:57
+#: inventur/views/sollbestand.py:61
 #, python-format
 msgid ""
-"%(anzahl)s Zeile(n) zu Jahresware gespeichert. Sie ist bei dieser Inventur "
+"%(anzahl)s Zeile zu Jahresware gespeichert. Sie ist bei dieser Inventur "
 "nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird."
-msgstr ""
-"%(anzahl)s line(s) stored for annual products. They are not due in this "
+msgid_plural ""
+"%(anzahl)s Zeilen zu Jahresware gespeichert. Sie ist bei dieser Inventur "
+"nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird."
+msgstr[0] ""
+"%(anzahl)s line stored for annual products. They are not due in this "
+"inventory. Their target stock only counts if someone adds them in the app."
+msgstr[1] ""
+"%(anzahl)s lines stored for annual products. They are not due in this "
 "inventory. Their target stock only counts if someone adds them in the app."
 
-#: inventur/views/sollbestand.py:64
+#: inventur/views/sollbestand.py:72
 #, python-format
-msgid "%(anzahl)s Zeile(n) zu nicht zählbaren Nummern übergangen."
-msgstr "%(anzahl)s line(s) skipped for numbers that are not countable."
+msgid "%(anzahl)s Zeile zu einer nicht zählbaren Nummer übergangen."
+msgid_plural "%(anzahl)s Zeilen zu nicht zählbaren Nummern übergangen."
+msgstr[0] "%(anzahl)s line skipped for a number that is not countable."
+msgstr[1] "%(anzahl)s lines skipped for numbers that are not countable."
 
-#: inventur/views/sollbestand.py:70
+#: inventur/views/sollbestand.py:81
 #, python-format
 msgid ""
-"%(anzahl)s Zeile(n) zu eingestellten Dubletten dem Artikel zugerechnet, als "
+"%(anzahl)s Zeile zu einer eingestellten Dublette dem Artikel zugerechnet, "
+"als der sie zählt."
+msgid_plural ""
+"%(anzahl)s Zeilen zu eingestellten Dubletten dem Artikel zugerechnet, als "
 "der sie zählen."
-msgstr ""
-"%(anzahl)s line(s) of discontinued duplicates added to the article they "
-"count as."
+msgstr[0] ""
+"%(anzahl)s line of a discontinued duplicate added to the article it counts "
+"as."
+msgstr[1] ""
+"%(anzahl)s lines of discontinued duplicates added to the article they count "
+"as."
 
-#: inventur/views/sollbestand.py:77
+#: inventur/views/sollbestand.py:91
 #, python-format
 msgid "%(anzahl)s von Hand eingetragene Sollbestände hat die Datei ersetzt."
 msgstr "The file has replaced %(anzahl)s target stocks entered by hand."
 
-#: inventur/views/sollbestand.py:87
+#: inventur/views/sollbestand.py:101
 #, python-format
 msgid "%(zugeordnet)s von %(zeilen)s Zeilen als Sollbestand übernommen."
 msgstr "%(zugeordnet)s of %(zeilen)s lines taken as target stock."
 
-#: inventur/views/sollbestand.py:92
+#: inventur/views/sollbestand.py:106
 msgid "Aus dieser Datei wurde keine Zeile als Sollbestand übernommen."
 msgstr "No line from this file was taken as target stock."
 
-#: inventur/views/sollbestand.py:95
+#: inventur/views/sollbestand.py:109
 msgid "In der Datei stand keine lesbare Zeile."
 msgstr "The file contained no readable line."
 
-#: inventur/views/sollbestand.py:99
+#: inventur/views/sollbestand.py:113
 #, python-format
 msgid "… und %(anzahl)s weitere unlesbare Zeilen."
 msgstr "… and %(anzahl)s more unreadable lines."
 
-#: inventur/views/sollbestand.py:189 katalog/views/zaehlliste.py:529
-#: katalog/views/zaehlliste.py:578
+#: inventur/views/sollbestand.py:203 katalog/views/zaehlliste.py:548
+#: katalog/views/zaehlliste.py:594
 msgid "Unbekannte Aktion."
 msgstr "Unknown action."
 
-#: inventur/views/sollbestand.py:196
+#: inventur/views/sollbestand.py:212
 #, python-format
-msgid "%(anzahl)s Zeile(n) verworfen."
-msgstr "%(anzahl)s line(s) discarded."
+msgid "%(anzahl)s Zeile verworfen."
+msgid_plural "%(anzahl)s Zeilen verworfen."
+msgstr[0] "%(anzahl)s line discarded."
+msgstr[1] "%(anzahl)s lines discarded."
 
-#: inventur/views/sollbestand.py:202
+#: inventur/views/sollbestand.py:221
 #, python-format
-msgid "%(zugeordnet)s Zeile(n) zugeordnet, %(offen)s bleiben offen."
-msgstr "%(zugeordnet)s line(s) matched, %(offen)s remain open."
+msgid "%(zugeordnet)s Zeile zugeordnet, noch offen: %(offen)s."
+msgid_plural "%(zugeordnet)s Zeilen zugeordnet, noch offen: %(offen)s."
+msgstr[0] "%(zugeordnet)s line matched, still open: %(offen)s."
+msgstr[1] "%(zugeordnet)s lines matched, still open: %(offen)s."
 
-#: inventur/views/sollbestand.py:216
+#: inventur/views/sollbestand.py:238
 #, python-format
 msgid "Zeile %(artikelnummer)s verworfen."
 msgstr "Line %(artikelnummer)s discarded."
 
-#: inventur/views/sollbestand.py:224
+#: inventur/views/sollbestand.py:246
 #, python-format
 msgid ""
 "Das Soll von %(artikelnummer)s ist bei %(ziel_nummer)s „%(ziel)s“ "
@@ -2925,82 +2949,107 @@ msgstr ""
 "“%(ziel)s”. The old number counts as this article from now on. On the next "
 "import its stock is added by itself."
 
-#: inventur/views/sollbestand.py:239
+#: inventur/views/sollbestand.py:261
 #, python-format
 msgid ""
 "%(artikelnummer)s „%(hausartikel)s“ ist wieder aktiv. Das Soll ist "
-"übernommen, %(anzahl)s Zählposition(en) sind dazugekommen."
-msgstr ""
+"übernommen, %(anzahl)s Zählposition ist dazugekommen."
+msgid_plural ""
+"%(artikelnummer)s „%(hausartikel)s“ ist wieder aktiv. Das Soll ist "
+"übernommen, %(anzahl)s Zählpositionen sind dazugekommen."
+msgstr[0] ""
 "%(artikelnummer)s “%(hausartikel)s” is active again. The target stock was "
-"taken over and %(anzahl)s count line(s) were added."
+"taken over and %(anzahl)s count line was added."
+msgstr[1] ""
+"%(artikelnummer)s “%(hausartikel)s” is active again. The target stock was "
+"taken over and %(anzahl)s count lines were added."
 
-#: inventur/views/sollbestand.py:256
+#: inventur/views/sollbestand.py:281
 #, python-format
 msgid ""
 "%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
-"Zählposition(en) sind entfernt."
-msgstr ""
+"Zählposition ist entfernt."
+msgid_plural ""
+"%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
+"Zählpositionen sind entfernt."
+msgstr[0] ""
 "%(artikelnummer)s “%(artikel)s” is %(beschriftung)s. %(geloescht)s empty "
-"count line(s) were removed."
+"count line was removed."
+msgstr[1] ""
+"%(artikelnummer)s “%(artikel)s” is %(beschriftung)s. %(geloescht)s empty "
+"count lines were removed."
 
-#: katalog/admin.py:94 katalog/forms/filters.py:643
+#: katalog/admin.py:95 katalog/forms/filters.py:643
 msgid "davon aktiv"
 msgstr "of them active"
 
-#: katalog/admin.py:102
+#: katalog/admin.py:103
 msgid "Warengruppe inaktiv setzen (alle aktiven Hausartikel)"
 msgstr "Set article group inactive (all active articles)"
 
-#: katalog/admin.py:108
+#: katalog/admin.py:110
 #, python-format
 msgid ""
-"%(betroffen)s Hausartikel in %(gruppen)s Warengruppe(n) auf inaktiv gesetzt."
-msgstr "%(betroffen)s article(s) in %(gruppen)s article group(s) set inactive."
+"%(betroffen)s Hausartikel in %(gruppen)s Warengruppe auf inaktiv gesetzt."
+msgid_plural ""
+"%(betroffen)s Hausartikel in %(gruppen)s Warengruppen auf inaktiv gesetzt."
+msgstr[0] "%(betroffen)s article(s) in %(gruppen)s article group set inactive."
+msgstr[1] ""
+"%(betroffen)s article(s) in %(gruppen)s article groups set inactive."
 
-#: katalog/admin.py:112
+#: katalog/admin.py:117
 msgid "Warengruppe einstellen (alle geführten Hausartikel)"
 msgstr "Discontinue article group (all carried articles)"
 
-#: katalog/admin.py:117
+#: katalog/admin.py:123
 #, python-format
-msgid "%(betroffen)s Hausartikel in %(gruppen)s Warengruppe(n) eingestellt."
-msgstr "%(betroffen)s article(s) in %(gruppen)s article group(s) discontinued."
+msgid "%(betroffen)s Hausartikel in %(gruppen)s Warengruppe eingestellt."
+msgid_plural ""
+"%(betroffen)s Hausartikel in %(gruppen)s Warengruppen eingestellt."
+msgstr[0] "%(betroffen)s article(s) in %(gruppen)s article group discontinued."
+msgstr[1] ""
+"%(betroffen)s article(s) in %(gruppen)s article groups discontinued."
 
-#: katalog/admin.py:215 katalog/forms/hausartikel.py:433
+#: katalog/admin.py:224 katalog/forms/hausartikel.py:433
 #: katalog/forms/imports.py:318 katalog/models/ware.py:890
 #: katalog/models/ware.py:891 katalog/services/base.py:142
 #: templates/katalog/components/ware_table.html:35
-#: templates/katalog/hausartikel_detail.html:178
-#: templates/katalog/hausartikel_form.html:113
-#: templates/katalog/import_plan.html:73 templates/katalog/ware_detail.html:131
+#: templates/katalog/hausartikel_detail.html:179
+#: templates/katalog/hausartikel_form.html:114
+#: templates/katalog/import_plan.html:73 templates/katalog/ware_detail.html:132
 #: templates/katalog/ware_form.html:26
-#: templates/organisation/ort_detail.html:44
+#: templates/organisation/ort_detail.html:45
 msgid "Gebinde"
 msgstr "Packs"
 
-#: katalog/admin.py:224
+#: katalog/admin.py:233
 msgid "Ware inaktiv setzen (alle aktiven Hausartikel)"
 msgstr "Set product inactive (all active articles)"
 
-#: katalog/admin.py:230
+#: katalog/admin.py:240
 #, python-format
-msgid "%(betroffen)s Hausartikel in %(waren)s Ware(n) auf inaktiv gesetzt."
-msgstr "%(betroffen)s article(s) in %(waren)s product(s) set inactive."
+msgid "%(betroffen)s Hausartikel in %(waren)s Ware auf inaktiv gesetzt."
+msgid_plural ""
+"%(betroffen)s Hausartikel in %(waren)s Waren auf inaktiv gesetzt."
+msgstr[0] "%(betroffen)s article(s) in %(waren)s product set inactive."
+msgstr[1] "%(betroffen)s article(s) in %(waren)s products set inactive."
 
-#: katalog/admin.py:234
+#: katalog/admin.py:247
 msgid "Ware einstellen (alle geführten Hausartikel)"
 msgstr "Discontinue product (all carried articles)"
 
-#: katalog/admin.py:239
+#: katalog/admin.py:253
 #, python-format
-msgid "%(betroffen)s Hausartikel in %(waren)s Ware(n) eingestellt."
-msgstr "%(betroffen)s article(s) in %(waren)s product(s) discontinued."
+msgid "%(betroffen)s Hausartikel in %(waren)s Ware eingestellt."
+msgid_plural "%(betroffen)s Hausartikel in %(waren)s Waren eingestellt."
+msgstr[0] "%(betroffen)s article(s) in %(waren)s product discontinued."
+msgstr[1] "%(betroffen)s article(s) in %(waren)s products discontinued."
 
-#: katalog/admin.py:276
+#: katalog/admin.py:293
 msgid "Zuordnung"
 msgstr "Assignment"
 
-#: katalog/admin.py:286
+#: katalog/admin.py:303
 msgid ""
 "Die Ware stellt die Identität über alle Häuser her und trägt die Gebinde. "
 "Warengruppe und Inventurart bleiben hausbezogen. Die Einheit ist die des "
@@ -3012,11 +3061,11 @@ msgstr ""
 "the site, usually the one of the product. If the site counts in a different "
 "dimension, the conversion belongs with it."
 
-#: katalog/admin.py:294
+#: katalog/admin.py:311
 msgid "Gültigkeit"
 msgstr "Validity"
 
-#: katalog/admin.py:298
+#: katalog/admin.py:315
 msgid ""
 "Inaktiv: gerade nicht im Sortiment, kommt wieder. Eingestellt: vorbei, "
 "Nummer und Ware sind frei. Nicht zählbar folgt der Ware „Nicht zählbar“ und "
@@ -3026,24 +3075,24 @@ msgstr ""
 "number and product are free. Not countable follows the product “Not "
 "countable” and cannot be chosen here. The date is set along with the status."
 
-#: katalog/admin.py:306 katalog/admin.py:409
+#: katalog/admin.py:323 katalog/admin.py:426
 msgid "Weiteres"
 msgstr "More"
 
-#: katalog/admin.py:337
+#: katalog/admin.py:354
 msgid "Ausgewählte Hausartikel auf inaktiv setzen"
 msgstr "Set selected articles inactive"
 
-#: katalog/admin.py:342
+#: katalog/admin.py:359
 #, python-format
 msgid "%(anzahl)s Hausartikel auf inaktiv gesetzt."
 msgstr "%(anzahl)s article(s) set inactive."
 
-#: katalog/admin.py:346
+#: katalog/admin.py:363
 msgid "Ausgewählte Hausartikel einstellen"
 msgstr "Discontinue selected articles"
 
-#: katalog/admin.py:352
+#: katalog/admin.py:369
 #, python-format
 msgid ""
 "%(anzahl)s Hausartikel eingestellt. Artikelnummern und Waren sind damit im "
@@ -3052,7 +3101,7 @@ msgstr ""
 "%(anzahl)s article(s) discontinued. Article numbers and products are free "
 "again at their respective site."
 
-#: katalog/admin.py:379 katalog/forms/filters.py:282
+#: katalog/admin.py:396 katalog/forms/filters.py:282
 #: katalog/forms/filters.py:504 katalog/forms/filters.py:680
 #: katalog/models/rezeptur.py:65 katalog/models/ware.py:611
 #: katalog/services/base.py:141 katalog/services/planning.py:578
@@ -3064,16 +3113,16 @@ msgstr ""
 msgid "Einheit"
 msgstr "Unit"
 
-#: katalog/admin.py:382
+#: katalog/admin.py:399
 msgid "— erst auswählen —"
 msgstr "— select first —"
 
-#: katalog/admin.py:421 templates/katalog/rezepturartikel_form.html:25
+#: katalog/admin.py:438 templates/katalog/rezepturartikel_form.html:25
 #: templates/katalog/rezepturartikel_list.html:29
 msgid "Rezeptur"
 msgstr "Recipe"
 
-#: katalog/admin.py:443 katalog/forms/ware.py:425
+#: katalog/admin.py:460 katalog/forms/ware.py:425
 msgid "Umrechnung"
 msgstr "Conversion"
 
@@ -3337,7 +3386,7 @@ msgstr "Product family"
 
 #: katalog/forms/filters.py:286 katalog/forms/filters.py:317
 #: katalog/forms/filters.py:506 katalog/forms/filters.py:535
-#: templates/katalog/hausartikel_detail.html:77
+#: templates/katalog/hausartikel_detail.html:78
 #: templates/katalog/warengruppe_detail.html:60
 msgid "Abwiegen"
 msgstr "Weighing"
@@ -3608,7 +3657,7 @@ msgid "Gebinde-Vorgaben"
 msgstr "Pack defaults"
 
 #: katalog/forms/hausartikel.py:690 katalog/forms/zaehlliste.py:79
-#: katalog/views/zaehlliste.py:490
+#: katalog/views/zaehlliste.py:509
 msgid "Ohne Gebinde bekäme der Artikel hier keine Zeile."
 msgstr "Without packs the article would get no line here."
 
@@ -3931,7 +3980,7 @@ msgstr "Merge with"
 msgid "Die zweite Ware, die dasselbe meint."
 msgstr "The second product that means the same."
 
-#: katalog/forms/ware.py:410 templates/katalog/ware_merge.html:144
+#: katalog/forms/ware.py:410 templates/katalog/ware_merge.html:145
 msgid "Bleibt bestehen"
 msgstr "Stays"
 
@@ -4176,7 +4225,7 @@ msgstr "Choose family"
 msgid "Name der zusammengeführten Familie"
 msgstr "Name of the merged family"
 
-#: katalog/forms/zaehlliste.py:76 katalog/views/zaehlliste.py:488
+#: katalog/forms/zaehlliste.py:76 katalog/views/zaehlliste.py:507
 msgid "Ohne Gebinde und ohne Wiegen bekäme der Artikel hier keine Zeile."
 msgstr "Without packs and without weighing the article would get no line here."
 
@@ -4186,7 +4235,7 @@ msgid "Standardmenge %(gebinde)s"
 msgstr "Default quantity %(gebinde)s"
 
 #: katalog/forms/zaehlliste.py:226
-#: templates/katalog/rezepturartikel_detail.html:42
+#: templates/katalog/rezepturartikel_detail.html:43
 msgid "Menge"
 msgstr "Quantity"
 
@@ -4296,7 +4345,7 @@ msgstr "The site counts in %(haus)s, “%(name)s” is carried in %(ware)s."
 msgid "zuletzt geändert am"
 msgstr "last changed on"
 
-#: katalog/models/artikel.py:313 templates/katalog/hausartikel_detail.html:55
+#: katalog/models/artikel.py:313 templates/katalog/hausartikel_detail.html:56
 msgid "Quelle"
 msgstr "Source"
 
@@ -4341,7 +4390,7 @@ msgstr ""
 msgid "Optional. Die Suche in den Listen findet den Artikel auch darüber."
 msgstr "Optional. The search in the lists also finds the article by it."
 
-#: katalog/models/artikel.py:387 templates/katalog/hausartikel_detail.html:106
+#: katalog/models/artikel.py:387 templates/katalog/hausartikel_detail.html:107
 msgid "EAN"
 msgstr "EAN"
 
@@ -4355,7 +4404,7 @@ msgid ""
 msgstr ""
 "Set together with the status: empty exactly when the article is active."
 
-#: katalog/models/artikel.py:421 templates/katalog/hausartikel_detail.html:144
+#: katalog/models/artikel.py:421 templates/katalog/hausartikel_detail.html:145
 msgid "Zählt als"
 msgstr "Counts as"
 
@@ -4786,7 +4835,7 @@ msgstr "What this product is grouped with in the reports."
 msgid "Warenfamilie vor „Nicht zählbar“"
 msgstr "Product family before “Not countable”"
 
-#: katalog/models/ware.py:152 templates/katalog/ware_detail.html:38
+#: katalog/models/ware.py:152 templates/katalog/ware_detail.html:39
 msgid "wird abgewogen"
 msgstr "is weighed"
 
@@ -4798,7 +4847,7 @@ msgstr ""
 "The product goes on the scale loose. When counting, it gets its own entry "
 "next to the packs."
 
-#: katalog/models/ware.py:162 templates/katalog/hausartikel_detail.html:213
+#: katalog/models/ware.py:162 templates/katalog/hausartikel_detail.html:214
 msgid "Übliche Behälter"
 msgstr "Usual containers"
 
@@ -5509,8 +5558,8 @@ msgstr ""
 "is discontinued: all articles are discontinued and no longer appear in any "
 "count list."
 
-#: katalog/views/base.py:42 katalog/views/hausartikel.py:785
-#: katalog/views/ware.py:692
+#: katalog/views/base.py:42 katalog/views/hausartikel.py:789
+#: katalog/views/ware.py:698
 msgid "Unbekannter Status."
 msgstr "Unknown status."
 
@@ -5526,14 +5575,14 @@ msgid ""
 msgstr ""
 "“%(object)s” is still assigned. Remove the assignments first, then delete."
 
-#: katalog/views/hausartikel.py:308
+#: katalog/views/hausartikel.py:309
 msgid ""
 "Noch nicht gespeichert: Unter „Gebinde“ wartet eine Frage zu einem inaktiven "
 "Gebinde."
 msgstr ""
 "Not saved yet: under “Packs” a question about an inactive pack is waiting."
 
-#: katalog/views/hausartikel.py:331
+#: katalog/views/hausartikel.py:332
 #, python-format
 msgid ""
 "„%(belegt)s“ steht bei „%(ware)s“ schon für diese Menge. „%(name)s“ wurde "
@@ -5542,7 +5591,7 @@ msgstr ""
 "“%(belegt)s” already covers this quantity for “%(ware)s”. “%(name)s” was not "
 "created."
 
-#: katalog/views/hausartikel.py:340
+#: katalog/views/hausartikel.py:341
 #, python-format
 msgid ""
 "„%(name)s“ steht bei „%(ware)s“ schon für %(menge)s %(einheit)s. Ein zweites "
@@ -5551,13 +5600,13 @@ msgstr ""
 "“%(name)s” already stands for %(menge)s %(einheit)s at “%(ware)s”. A second "
 "pack with this name was not created."
 
-#: katalog/views/hausartikel.py:353 katalog/views/ware.py:427
-#: katalog/views/ware.py:699
+#: katalog/views/hausartikel.py:354 katalog/views/ware.py:431
+#: katalog/views/ware.py:705
 #, python-format
 msgid "Gebinde „%(satz)s“ ist jetzt %(inaktiv)s."
 msgstr "Pack “%(satz)s” is now %(inaktiv)s."
 
-#: katalog/views/hausartikel.py:360 katalog/views/ware.py:434
+#: katalog/views/hausartikel.py:361 katalog/views/ware.py:438
 #, python-format
 msgid ""
 "„%(gebinde)s“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es wieder "
@@ -5566,16 +5615,22 @@ msgstr ""
 "“%(gebinde)s” stays inactive. Its defaults only apply once it is active "
 "again."
 
-#: katalog/views/hausartikel.py:500
+#: katalog/views/hausartikel.py:501
 #, python-format
 msgid ""
 "„%(artikel)s“ angelegt: %(gebinde)s neue Gebinde an der Ware „%(ware)s“, "
-"erwartet an %(anzahl)s Ort(en)."
-msgstr ""
+"erwartet an %(anzahl)s Ort."
+msgid_plural ""
+"„%(artikel)s“ angelegt: %(gebinde)s neue Gebinde an der Ware „%(ware)s“, "
+"erwartet an %(anzahl)s Orten."
+msgstr[0] ""
 "“%(artikel)s” created: %(gebinde)s new pack(s) on product “%(ware)s”, "
-"expected at %(anzahl)s location(s)."
+"expected at %(anzahl)s location."
+msgstr[1] ""
+"“%(artikel)s” created: %(gebinde)s new pack(s) on product “%(ware)s”, "
+"expected at %(anzahl)s locations."
 
-#: katalog/views/hausartikel.py:719
+#: katalog/views/hausartikel.py:723
 #, python-format
 msgid ""
 "Die Einstellungen der Ware „%(ware)s“ sind geändert. Sie gelten in jedem "
@@ -5584,35 +5639,35 @@ msgstr ""
 "The settings of the product “%(ware)s” have been changed. They apply at "
 "every site."
 
-#: katalog/views/hausartikel.py:737 katalog/views/ware.py:575
+#: katalog/views/hausartikel.py:741 katalog/views/ware.py:579
 #: katalog/views/warengruppe.py:199
 msgid "Unbekannte Inventurart."
 msgstr "Unknown inventory type."
 
-#: katalog/views/hausartikel.py:748
+#: katalog/views/hausartikel.py:752
 #, python-format
 msgid ""
 "Alle Artikel der Ware „%(ware)s“ zählen jetzt in „%(art)s“, in jedem Haus."
 msgstr ""
 "All articles of the product “%(ware)s” now count in “%(art)s”, at every site."
 
-#: katalog/views/hausartikel.py:750
+#: katalog/views/hausartikel.py:754
 #, python-format
 msgid "„%(satz)s“ zählt jetzt in „%(art)s“."
 msgstr "“%(satz)s” now counts in “%(art)s”."
 
-#: katalog/views/hausartikel.py:769
+#: katalog/views/hausartikel.py:773
 msgid "ist aktiv."
 msgstr "is active."
 
-#: katalog/views/hausartikel.py:771
+#: katalog/views/hausartikel.py:775
 msgid ""
 "ist inaktiv. Er bleibt in den Zähllisten und lässt sich in der App weiter "
 "zählen."
 msgstr ""
 "is inactive. It stays in the count lists and can still be counted in the app."
 
-#: katalog/views/hausartikel.py:774
+#: katalog/views/hausartikel.py:778
 msgid ""
 "ist eingestellt. Nummer und Ware sind im Haus frei. Alte Inventurergebnisse "
 "zeigen weiter auf diesen Satz."
@@ -5620,18 +5675,18 @@ msgstr ""
 "is discontinued. Number and product are free at the site. Old inventory "
 "results still point to this record."
 
-#: katalog/views/hausartikel.py:778
+#: katalog/views/hausartikel.py:782
 msgid ""
 "ist nicht zählbar: seine Ware gehört jetzt zu „Nicht zählbar“, in jedem Haus."
 msgstr ""
 "is not countable: its product now belongs to “Not countable”, at every site."
 
-#: katalog/views/hausartikel.py:796
+#: katalog/views/hausartikel.py:800
 #, python-format
 msgid "%(artikelnummer)s „%(satz)s“ %(status)s"
 msgstr "%(artikelnummer)s “%(satz)s” %(status)s"
 
-#: katalog/views/hausartikel.py:813
+#: katalog/views/hausartikel.py:817
 #, python-brace-format
 msgid ""
 "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}. Stattdessen "
@@ -5783,14 +5838,22 @@ msgstr ""
 #, python-format
 msgid ""
 "„%(name)s“ wurde in „%(ziel)s“ aufgelöst: %(hausartikel)s Hausartikel und "
-"%(rezepturzeilen)s Rezepturzeile(n) umgehängt, %(verschmolzen)s Gebinde "
+"%(rezepturzeilen)s Rezepturzeile umgehängt, %(verschmolzen)s Gebinde "
 "verschmolzen, %(umgezogen)s umgezogen."
-msgstr ""
+msgid_plural ""
+"„%(name)s“ wurde in „%(ziel)s“ aufgelöst: %(hausartikel)s Hausartikel und "
+"%(rezepturzeilen)s Rezepturzeilen umgehängt, %(verschmolzen)s Gebinde "
+"verschmolzen, %(umgezogen)s umgezogen."
+msgstr[0] ""
 "“%(name)s” was merged into “%(ziel)s”: %(hausartikel)s article(s) and "
-"%(rezepturzeilen)s recipe line(s) moved over, %(verschmolzen)s pack(s) "
-"merged, %(umgezogen)s moved."
+"%(rezepturzeilen)s recipe line moved over, %(verschmolzen)s pack(s) merged, "
+"%(umgezogen)s moved."
+msgstr[1] ""
+"“%(name)s” was merged into “%(ziel)s”: %(hausartikel)s article(s) and "
+"%(rezepturzeilen)s recipe lines moved over, %(verschmolzen)s pack(s) merged, "
+"%(umgezogen)s moved."
 
-#: katalog/views/ware.py:441
+#: katalog/views/ware.py:445
 #, python-format
 msgid ""
 "Ein Haus führte beide. Der Artikel von „%(name)s“ ist dort eingestellt und "
@@ -5807,7 +5870,7 @@ msgstr[1] ""
 "there and count as the ones that remain. Expectations taken over: "
 "%(erwartungen)s."
 
-#: katalog/views/ware.py:503
+#: katalog/views/ware.py:507
 #, python-format
 msgid ""
 "„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Hausartikel gehören jetzt zu "
@@ -5818,7 +5881,7 @@ msgstr ""
 "“%(neu)s”. The new product carries the same %(gebinde)s pack(s). Whatever it "
 "does not need can be set inactive there."
 
-#: katalog/views/ware.py:525
+#: katalog/views/ware.py:529
 #, python-format
 msgid ""
 "Die Rezepturen bleiben bei „%(bleibt)s“: %(namen)s. Bitte nachsehen, ob "
@@ -5827,11 +5890,11 @@ msgstr ""
 "The recipes stay with “%(bleibt)s”: %(namen)s. Please check whether these "
 "prepared items can still be resolved at the sites of “%(neu)s”."
 
-#: katalog/views/ware.py:544
+#: katalog/views/ware.py:548
 msgid "gehört jetzt zu „Nicht zählbar“, in jedem Haus."
 msgstr "now belongs to “Not countable”, at every site."
 
-#: katalog/views/ware.py:546
+#: katalog/views/ware.py:550
 msgid ""
 "gehört nicht mehr zu „Nicht zählbar“. Familie und Status der Hausartikel "
 "sind zurück, ihre Plätze an der alten Stelle, soweit sie gemerkt waren und "
@@ -5841,17 +5904,17 @@ msgstr ""
 "back, their places at the old position, as far as they were remembered and "
 "still exist."
 
-#: katalog/views/ware.py:581
+#: katalog/views/ware.py:585
 #, python-format
 msgid "„%(satz)s“ zählt jetzt in „%(art)s“, in jedem Haus."
 msgstr "“%(satz)s” now counts in “%(art)s”, at every site."
 
-#: katalog/views/ware.py:612
+#: katalog/views/ware.py:616
 #, python-format
 msgid "„%(ware)s“ wird abgewogen."
 msgstr "“%(ware)s” is weighed."
 
-#: katalog/views/ware.py:619
+#: katalog/views/ware.py:623
 #, python-format
 msgid ""
 "Auf ihrer Seite fehlt noch „%(faktor)s“. Ohne den Wert rechnet die Waage 1:1."
@@ -5859,44 +5922,46 @@ msgstr ""
 "“%(faktor)s” is still missing on its page. Without that value the scale "
 "converts 1:1."
 
-#: katalog/views/ware.py:627
+#: katalog/views/ware.py:631
 msgid "Welche Behälter üblich sind, steht auf ihrer Seite."
 msgstr "Which containers are usual is kept on its page."
 
-#: katalog/views/ware.py:632
+#: katalog/views/ware.py:636
 #, python-format
 msgid "„%(ware)s“ wird nicht mehr abgewogen."
 msgstr "“%(ware)s” is no longer weighed."
 
-#: katalog/views/ware.py:634
+#: katalog/views/ware.py:639
 #, python-format
-msgid "%(anzahl)s Behälterzuordnung(en) sind damit entfallen."
-msgstr "%(anzahl)s container assignment(s) were dropped with it."
+msgid "%(anzahl)s Behälterzuordnung ist damit entfallen."
+msgid_plural "%(anzahl)s Behälterzuordnungen sind damit entfallen."
+msgstr[0] "%(anzahl)s container assignment was dropped with it."
+msgstr[1] "%(anzahl)s container assignments were dropped with it."
 
-#: katalog/views/ware.py:665
+#: katalog/views/ware.py:671
 #, python-format
 msgid "Behälter für „%(ware)s“ gespeichert: %(namen)s."
 msgstr "Containers for “%(ware)s” saved: %(namen)s."
 
-#: katalog/views/ware.py:666 templates/katalog/components/ware_table.html:87
-#: templates/organisation/ort_detail.html:88
+#: katalog/views/ware.py:672 templates/katalog/components/ware_table.html:87
+#: templates/organisation/ort_detail.html:89
 msgid "keine"
 msgstr "none"
 
-#: katalog/views/ware.py:694 organisation/views.py:105
+#: katalog/views/ware.py:700 organisation/views.py:105
 #: templates/inventur/inventur_closing.html:201
-#: templates/katalog/components/gebinde_list.html:31
-#: templates/katalog/hausartikel_detail.html:323
-#: templates/katalog/hausartikel_form.html:129
-#: templates/katalog/hausartikel_form.html:182
+#: templates/katalog/components/gebinde_list.html:32
+#: templates/katalog/hausartikel_detail.html:324
+#: templates/katalog/hausartikel_form.html:130
+#: templates/katalog/hausartikel_form.html:183
 #: templates/katalog/rezepturartikel_list.html:42
 #: templates/katalog/zaehlliste.html:194
-#: templates/organisation/ort_detail.html:68
-#: templates/organisation/ort_detail.html:83
+#: templates/organisation/ort_detail.html:69
+#: templates/organisation/ort_detail.html:84
 msgid "inaktiv"
 msgstr "inactive"
 
-#: katalog/views/ware.py:696
+#: katalog/views/ware.py:702
 #, python-format
 msgid "Gebinde „%(satz)s“ ist schon %(inaktiv)s."
 msgstr "Pack “%(satz)s” is already %(inaktiv)s."
@@ -5951,12 +6016,12 @@ msgstr ""
 "assign the articles to another group, in their form or with “Change” at the "
 "next import."
 
-#: katalog/views/zaehlliste.py:223
+#: katalog/views/zaehlliste.py:243
 #, python-format
 msgid "Zählliste für %(ort)s gespeichert."
 msgstr "Count list for %(ort)s saved."
 
-#: katalog/views/zaehlliste.py:242
+#: katalog/views/zaehlliste.py:261
 msgid ""
 "Aus der Zählliste genommen. Der Artikel selbst bleibt. Erwartet wird er hier "
 "nur nicht mehr."
@@ -5964,19 +6029,19 @@ msgstr ""
 "Removed from the count list. The article itself remains. It is simply no "
 "longer expected here."
 
-#: katalog/views/zaehlliste.py:261
+#: katalog/views/zaehlliste.py:280
 #, python-format
 msgid "„%(artikel)s“ wurde nicht gespeichert: %(fehler)s"
 msgstr "“%(artikel)s” was not saved: %(fehler)s"
 
-#: katalog/views/zaehlliste.py:288
+#: katalog/views/zaehlliste.py:307
 #, python-format
 msgid ""
 "„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Artikel stehen jetzt an „%(neu)s“."
 msgstr ""
 "“%(bleibt)s” has been split: %(gewandert)s article(s) are now at “%(neu)s”."
 
-#: katalog/views/zaehlliste.py:346
+#: katalog/views/zaehlliste.py:365
 #, python-format
 msgid ""
 "„%(name_quelle)s“ ist in „%(ort)s“ aufgegangen: %(neue_artikel)s Artikel und "
@@ -5985,12 +6050,12 @@ msgstr ""
 "“%(name_quelle)s” was merged into “%(ort)s”: %(neue_artikel)s article(s) and "
 "%(neue_gebinde)s pack(s) were added."
 
-#: katalog/views/zaehlliste.py:382
+#: katalog/views/zaehlliste.py:401
 #, python-format
 msgid "%(name)s (Kopie)"
 msgstr "%(name)s (copy)"
 
-#: katalog/views/zaehlliste.py:435
+#: katalog/views/zaehlliste.py:454
 #, python-format
 msgid ""
 "„%(ort)s“ ist kopiert: „%(neu)s“ steht in %(haus)s im Bereich %(bereich)s, "
@@ -5999,7 +6064,7 @@ msgstr ""
 "“%(ort)s” is copied: “%(neu)s” stands at %(haus)s in the area %(bereich)s, "
 "with %(kopiert)s article(s)."
 
-#: katalog/views/zaehlliste.py:443
+#: katalog/views/zaehlliste.py:462
 #, python-format
 msgid ""
 "%(haus)s führt diese Artikel nicht, sie fehlen in der Kopie: %(artikel)s."
@@ -6007,35 +6072,35 @@ msgstr ""
 "%(haus)s does not carry these articles, they are missing from the copy: "
 "%(artikel)s."
 
-#: katalog/views/zaehlliste.py:521 katalog/views/zaehlliste.py:544
+#: katalog/views/zaehlliste.py:540 katalog/views/zaehlliste.py:570
 msgid "Unbekannter Artikel."
 msgstr "Unknown article."
 
-#: katalog/views/zaehlliste.py:537
+#: katalog/views/zaehlliste.py:563
 #, python-format
 msgid "Aus der Zählliste von %(ort)s genommen."
 msgstr "Removed from the count list of %(ort)s."
 
-#: katalog/views/zaehlliste.py:548
+#: katalog/views/zaehlliste.py:574
 #, python-format
 msgid "„%(artikel)s“ steht nicht mehr in der Zählliste von %(ort)s."
 msgstr "“%(artikel)s” is no longer in the count list of %(ort)s."
 
-#: katalog/views/zaehlliste.py:593
+#: katalog/views/zaehlliste.py:609
 #, python-format
 msgid "Gebinde von „%(artikel)s“ an %(ort)s gespeichert."
 msgstr "Packs of “%(artikel)s” at %(ort)s saved."
 
-#: katalog/views/zaehlliste.py:612
+#: katalog/views/zaehlliste.py:628
 #, python-format
 msgid "„%(artikel)s“ steht schon in der Zählliste von %(ort)s."
 msgstr "“%(artikel)s” is already in the count list of %(ort)s."
 
-#: katalog/views/zaehlliste.py:621
+#: katalog/views/zaehlliste.py:637
 msgid "Dieser Artikel lässt sich an diesem Ort nicht erwarten."
 msgstr "This article cannot be expected at this location."
 
-#: katalog/views/zaehlliste.py:643
+#: katalog/views/zaehlliste.py:659
 #, python-format
 msgid "„%(artikel)s“ wird jetzt an %(ort)s erwartet."
 msgstr "“%(artikel)s” is now expected at %(ort)s."
@@ -6133,7 +6198,7 @@ msgstr "Staff"
 
 #: organisation/admin.py:127 templates/organisation/bereich_detail.html:35
 #: templates/organisation/haus_detail.html:46
-#: templates/organisation/ort_detail.html:36
+#: templates/organisation/ort_detail.html:37
 msgid "Erwartete Artikel"
 msgstr "Expected articles"
 
@@ -6213,7 +6278,7 @@ msgstr "own logo"
 
 #: organisation/admin.py:232 organisation/admin.py:335
 #: templates/components/merge_page.html:53 templates/katalog/ort_copy.html:50
-#: templates/katalog/ware_merge.html:182
+#: templates/katalog/ware_merge.html:183
 msgid "Vorschau"
 msgstr "Preview"
 
@@ -6286,7 +6351,7 @@ msgstr "own text"
 msgid "nennt Namen"
 msgstr "Names who did it"
 
-#: organisation/admin.py:372 templates/katalog/rezepturartikel_detail.html:121
+#: organisation/admin.py:372 templates/katalog/rezepturartikel_detail.html:122
 msgid "ja"
 msgstr "yes"
 
@@ -7379,8 +7444,8 @@ msgid ""
 msgstr "Remove this passkey? The device can no longer sign in with it."
 
 #: templates/accounts/passkey_list.html:80
-#: templates/katalog/hausartikel_detail.html:299
-#: templates/katalog/rezepturartikel_detail.html:188
+#: templates/katalog/hausartikel_detail.html:300
+#: templates/katalog/rezepturartikel_detail.html:189
 msgid "Entfernen"
 msgstr "Remove"
 
@@ -7461,7 +7526,7 @@ msgstr "The person gets a mail about it."
 
 #: templates/accounts/user_delete.html:13
 #: templates/components/delete_page.html:38
-#: templates/organisation/haus_delete.html:19
+#: templates/organisation/haus_delete.html:20
 #: templates/organisation/ort_delete.html:15
 msgid "Das Löschen kann nicht rückgängig gemacht werden."
 msgstr "Deleting cannot be undone."
@@ -7492,11 +7557,11 @@ msgstr "Send invitation again"
 
 #: templates/accounts/user_detail.html:48
 #: templates/components/form_page.html:25 templates/inventur/soll_edit.html:112
-#: templates/katalog/behaelter_list.html:92
-#: templates/katalog/hausartikel_detail.html:30
+#: templates/katalog/behaelter_list.html:93
+#: templates/katalog/hausartikel_detail.html:31
 #: templates/katalog/inventurart_list.html:68
-#: templates/katalog/rezepturartikel_detail.html:24
-#: templates/katalog/ware_detail.html:54
+#: templates/katalog/rezepturartikel_detail.html:25
+#: templates/katalog/ware_detail.html:55
 #: templates/katalog/warenfamilie_detail.html:27
 #: templates/katalog/warenfamilie_form.html:11
 #: templates/katalog/warengruppe_detail.html:42
@@ -7509,22 +7574,22 @@ msgstr "Edit"
 #: templates/components/delete_page.html:21
 #: templates/inventur/inventur_detail.html:78
 #: templates/katalog/behaelter_form.html:10
-#: templates/katalog/behaelter_list.html:95
-#: templates/katalog/behaelter_list.html:98
-#: templates/katalog/hausartikel_detail.html:36
-#: templates/katalog/hausartikel_form.html:18
+#: templates/katalog/behaelter_list.html:96
+#: templates/katalog/behaelter_list.html:99
+#: templates/katalog/hausartikel_detail.html:37
+#: templates/katalog/hausartikel_form.html:19
 #: templates/katalog/inventurart_form.html:10
 #: templates/katalog/inventurart_list.html:70
-#: templates/katalog/rezepturartikel_detail.html:26
+#: templates/katalog/rezepturartikel_detail.html:27
 #: templates/katalog/rezepturartikel_form.html:12
-#: templates/katalog/ware_detail.html:60 templates/katalog/ware_form.html:12
+#: templates/katalog/ware_detail.html:61 templates/katalog/ware_form.html:12
 #: templates/katalog/warenfamilie_detail.html:43
 #: templates/katalog/warengruppe_detail.html:44
 #: templates/katalog/warengruppe_form.html:18
 #: templates/organisation/bereich_detail.html:22
 #: templates/organisation/haus_detail.html:32
 #: templates/organisation/haus_form.html:10
-#: templates/organisation/ort_detail.html:33
+#: templates/organisation/ort_detail.html:34
 #: templates/organisation/ort_form.html:12
 msgid "Löschen"
 msgstr "Delete"
@@ -7657,7 +7722,7 @@ msgstr "Restore backup"
 #: templates/inventur/inventur_counters.html:53
 #: templates/inventur/inventur_types.html:48 templates/katalog/import.html:26
 #: templates/katalog/import_plan.html:182 templates/katalog/ort_copy.html:109
-#: templates/katalog/ware_merge.html:184
+#: templates/katalog/ware_merge.html:185
 #: templates/katalog/warenfamilie_form.html:168
 #: templates/katalog/zaehlliste.html:246
 msgid "Abbrechen"
@@ -7690,7 +7755,7 @@ msgid "Navigation umschalten"
 msgstr "Toggle navigation"
 
 #: templates/admin/components/navbar.html:30 templates/base.html:81
-#: templates/katalog/hausartikel_detail.html:41
+#: templates/katalog/hausartikel_detail.html:42
 #: templates/katalog/rezepturartikel_form.html:18
 #: templates/katalog/ware_form.html:18
 msgid "Stammdaten"
@@ -7811,7 +7876,7 @@ msgstr "Size"
 
 #: templates/admin/site_index.html:43 templates/inventur/run.html:66
 #: templates/inventur/soll_edit.html:42 templates/inventur/soll_edit.html:89
-#: templates/katalog/behaelter_list.html:31
+#: templates/katalog/behaelter_list.html:32
 #: templates/katalog/components/hausartikel_table.html:45
 #: templates/katalog/components/ware_table.html:37
 #: templates/katalog/inventurart_list.html:27
@@ -7903,7 +7968,7 @@ msgstr "Collapse all"
 #: templates/components/form_page.html:20
 #: templates/components/form_page.html:31
 #: templates/katalog/behaelter_form.html:4
-#: templates/katalog/hausartikel_form.html:5
+#: templates/katalog/hausartikel_form.html:6
 #: templates/katalog/inventurart_form.html:4
 #: templates/katalog/rezepturartikel_form.html:5
 #: templates/katalog/ware_form.html:5
@@ -7925,7 +7990,7 @@ msgid "Neu"
 msgstr "New"
 
 #: templates/components/form_page.html:46 templates/inventur/soll_edit.html:128
-#: templates/katalog/hausartikel_detail.html:290
+#: templates/katalog/hausartikel_detail.html:291
 #: templates/katalog/warenfamilie_form.html:165
 #: templates/katalog/zaehlliste.html:245
 msgid "Speichern"
@@ -7994,18 +8059,18 @@ msgstr "Forgot your password?"
 msgid "Du hast kein Konto? Dann melde dich bei einer Führungskraft."
 msgstr "No account? Then ask a manager."
 
-#: templates/components/merge_page.html:19 templates/katalog/ware_merge.html:6
+#: templates/components/merge_page.html:19 templates/katalog/ware_merge.html:7
 #, python-format
 msgid "%(name)s zusammenführen"
 msgstr "Merge %(name)s"
 
 #: templates/components/merge_page.html:24
 #: templates/components/merge_page.html:114
-#: templates/katalog/hausartikel_detail.html:33
-#: templates/katalog/ware_delete.html:20 templates/katalog/ware_detail.html:56
-#: templates/katalog/ware_merge.html:11
+#: templates/katalog/hausartikel_detail.html:34
+#: templates/katalog/ware_delete.html:20 templates/katalog/ware_detail.html:57
+#: templates/katalog/ware_merge.html:12
 #: templates/katalog/warenfamilie_detail.html:40
-#: templates/organisation/ort_detail.html:28
+#: templates/organisation/ort_detail.html:29
 msgid "Zusammenführen"
 msgstr "Merge"
 
@@ -8024,7 +8089,7 @@ msgid "%(name)s (geht auf)"
 msgstr "%(name)s (is merged)"
 
 #: templates/components/merge_page.html:113
-#: templates/katalog/ware_merge.html:178
+#: templates/katalog/ware_merge.html:179
 #, python-format
 msgid "„%(quelle)s“ in „%(ziel)s“ aufgehen lassen?"
 msgstr "Merge “%(quelle)s” into “%(ziel)s”?"
@@ -8233,7 +8298,7 @@ msgid "{anzahl} Zeilen sind inzwischen weg, ihre Eingaben auch."
 msgstr "{anzahl} rows are gone in the meantime, and their inputs with them."
 
 #: templates/components/sortable_script.html:10
-#: templates/katalog/components/gebinde_list.html:69
+#: templates/katalog/components/gebinde_list.html:70
 msgid "Reihenfolge speichern"
 msgstr "Save order"
 
@@ -8267,9 +8332,9 @@ msgstr "Split %(name)s"
 
 #: templates/components/split_page.html:36
 #: templates/components/split_page.html:98
-#: templates/katalog/ware_detail.html:58
+#: templates/katalog/ware_detail.html:59
 #: templates/katalog/warenfamilie_detail.html:37
-#: templates/organisation/ort_detail.html:25
+#: templates/organisation/ort_detail.html:26
 msgid "Aufteilen"
 msgstr "Split"
 
@@ -8643,8 +8708,8 @@ msgstr "all"
 
 #: templates/inventur/inventur_closing.html:87
 #: templates/katalog/components/hausartikel_table.html:61
-#: templates/katalog/hausartikel_detail.html:21
-#: templates/katalog/ware_detail.html:98
+#: templates/katalog/hausartikel_detail.html:22
+#: templates/katalog/ware_detail.html:99
 #: templates/katalog/warengruppe_detail.html:119
 #, python-format
 msgid "%(status)s seit %(datum)s"
@@ -8923,17 +8988,20 @@ msgstr "Delete inventory"
 
 #: templates/inventur/inventur_delete.html:10
 #, python-format
-msgid ""
-"%(anzahl_positionen)s Zählposition(en) gehen mit, davon %(anzahl_gezaehlt)s "
-"bereits gezählt."
-msgstr ""
-"%(anzahl_positionen)s count line(s) go with it, %(anzahl_gezaehlt)s of them "
-"already counted."
+msgid "%(anzahl)s Zählposition geht mit, davon %(gezaehlt)s bereits gezählt."
+msgid_plural ""
+"%(anzahl)s Zählpositionen gehen mit, davon %(gezaehlt)s bereits gezählt."
+msgstr[0] ""
+"%(anzahl)s count line goes with it, %(gezaehlt)s of them already counted."
+msgstr[1] ""
+"%(anzahl)s count lines go with it, %(gezaehlt)s of them already counted."
 
 #: templates/inventur/inventur_delete.html:13
 #, python-format
-msgid "%(sollbestaende)s Sollbestände gehen mit."
-msgstr "%(sollbestaende)s target stock entries go with it."
+msgid "%(anzahl)s Sollbestand geht mit."
+msgid_plural "%(anzahl)s Sollbestände gehen mit."
+msgstr[0] "%(anzahl)s target stock entry goes with it."
+msgstr[1] "%(anzahl)s target stock entries go with it."
 
 #: templates/inventur/inventur_delete.html:15
 msgid ""
@@ -8990,8 +9058,10 @@ msgstr "%(anzahl_soll)s article(s)"
 
 #: templates/inventur/inventur_detail.html:98
 #, python-format
-msgid "%(offene_sollfragen)s offene Frage(n)"
-msgstr "%(offene_sollfragen)s open question(s)"
+msgid "%(anzahl)s offene Frage"
+msgid_plural "%(anzahl)s offene Fragen"
+msgstr[0] "%(anzahl)s open question"
+msgstr[1] "%(anzahl)s open questions"
 
 #: templates/inventur/inventur_detail.html:100
 msgid ""
@@ -9357,12 +9427,12 @@ msgstr ""
 msgid "Differenzen je Ware"
 msgstr "Differences per product"
 
-#: templates/inventur/run.html:98
+#: templates/inventur/run.html:99
 #, python-format
 msgid ", davon %(anzahl_gegenlaeufig)s gegenläufig"
 msgstr ", %(anzahl_gegenlaeufig)s of them opposing"
 
-#: templates/inventur/run.html:103
+#: templates/inventur/run.html:106
 #, python-format
 msgid ""
 "Stand %(zeitpunkt)s. Offene Häuser zählen mit ihrem jetzigen Stand, neu "
@@ -9371,11 +9441,11 @@ msgstr ""
 "As of %(zeitpunkt)s. Open sites count with their current state. Reloading "
 "fetches what the counting app has sent since."
 
-#: templates/inventur/run.html:105
+#: templates/inventur/run.html:108
 msgid "Der eingefrorene Stand aller Häuser."
 msgstr "The frozen state of all sites."
 
-#: templates/inventur/run.html:107
+#: templates/inventur/run.html:110
 msgid ""
 "Gegenläufig heißt: einem Haus fehlt, was ein anderes zu viel hat. Das ist "
 "meist eine Warenbewegung."
@@ -9383,12 +9453,13 @@ msgstr ""
 "Opposing means: one site is missing what another has too much of. That is "
 "usually a goods movement."
 
-#: templates/inventur/run.html:116
+#: templates/inventur/run.html:120
 msgid ""
-"Noch ist in keinem Haus etwas gezählt, und kein Sollbestand ist eingelesen."
+"Noch ist in keinem Haus etwas gezählt. Die Differenzen stehen hier, sobald "
+"die Zählung läuft."
 msgstr ""
-"Nothing has been counted at any site yet, and no target stock has been "
-"imported."
+"Nothing has been counted at any site yet. The differences appear here once "
+"the count is running."
 
 #: templates/inventur/run_delete.html:6
 #, python-format
@@ -9414,11 +9485,13 @@ msgstr "No inventory is open any more in run <strong>%(lauf)s</strong>."
 #: templates/inventur/run_delete.html:24
 #, python-format
 msgid ""
-"(%(get_status_display)s): %(anzahl_positionen)s Zählposition(en), davon "
-"%(anzahl_gezaehlt)s bereits gezählt."
-msgstr ""
-"(%(get_status_display)s): %(anzahl_positionen)s count line(s), "
-"%(anzahl_gezaehlt)s of them already counted."
+"(%(status)s): %(anzahl)s Zählposition, davon %(gezaehlt)s bereits gezählt."
+msgid_plural ""
+"(%(status)s): %(anzahl)s Zählpositionen, davon %(gezaehlt)s bereits gezählt."
+msgstr[0] ""
+"(%(status)s): %(anzahl)s count line, %(gezaehlt)s of them already counted."
+msgstr[1] ""
+"(%(status)s): %(anzahl)s count lines, %(gezaehlt)s of them already counted."
 
 #: templates/inventur/run_delete.html:29
 msgid ""
@@ -9647,7 +9720,7 @@ msgstr ""
 "neither from the file nor by hand."
 
 #: templates/inventur/sollbestand.html:251
-#: templates/katalog/components/gebinde_list.html:48
+#: templates/katalog/components/gebinde_list.html:49
 msgid "Inaktiv setzen"
 msgstr "Set inactive"
 
@@ -9709,79 +9782,79 @@ msgstr "It is not assigned anywhere and can safely be removed."
 
 #: templates/katalog/behaelter_form.html:4
 #: templates/katalog/behaelter_form.html:6
-#: templates/katalog/behaelter_list.html:16
+#: templates/katalog/behaelter_list.html:17
 msgid "Neuer Behälter"
 msgstr "New container"
 
-#: templates/katalog/behaelter_list.html:13
+#: templates/katalog/behaelter_list.html:14
 #, python-format
 msgid "%(behaelter)s Behälter"
 msgstr "%(behaelter)s containers"
 
-#: templates/katalog/behaelter_list.html:29
+#: templates/katalog/behaelter_list.html:30
 msgid "In den Häusern"
 msgstr "At the sites"
 
-#: templates/katalog/behaelter_list.html:30
+#: templates/katalog/behaelter_list.html:31
 msgid "Wird benutzt für"
 msgstr "Used for"
 
-#: templates/katalog/behaelter_list.html:44
+#: templates/katalog/behaelter_list.html:45
 msgid "Steht bei jeder Wiegung zur Wahl"
 msgstr "Offered for every weighing"
 
-#: templates/katalog/behaelter_list.html:44
-#: templates/katalog/behaelter_list.html:57
+#: templates/katalog/behaelter_list.html:45
+#: templates/katalog/behaelter_list.html:58
 msgid "überall"
 msgstr "everywhere"
 
-#: templates/katalog/behaelter_list.html:57
+#: templates/katalog/behaelter_list.html:58
 msgid "nur an seinen Artikeln"
 msgstr "only on its own articles"
 
-#: templates/katalog/behaelter_list.html:78
+#: templates/katalog/behaelter_list.html:79
 msgid "braucht keine Zuordnung"
 msgstr "needs no assignment"
 
-#: templates/katalog/behaelter_list.html:80
+#: templates/katalog/behaelter_list.html:81
 msgid "noch nichts zugeordnet"
 msgstr "nothing assigned yet"
 
-#: templates/katalog/behaelter_list.html:106
+#: templates/katalog/behaelter_list.html:107
 msgid "Kein Behälter passt zu dieser Suche."
 msgstr "No container matches this search."
 
-#: templates/katalog/behaelter_list.html:106
+#: templates/katalog/behaelter_list.html:107
 msgid "Noch keine Behälter angelegt."
 msgstr "No containers created yet."
 
-#: templates/katalog/components/gebinde_list.html:48
+#: templates/katalog/components/gebinde_list.html:49
 msgid "Aktivieren"
 msgstr "Activate"
 
-#: templates/katalog/components/gebinde_list.html:49
+#: templates/katalog/components/gebinde_list.html:50
 #: templates/katalog/zaehlliste.html:222
 msgid "&times;"
 msgstr "&times;"
 
-#: templates/katalog/components/gebinde_list.html:49
+#: templates/katalog/components/gebinde_list.html:50
 msgid "&plus;"
 msgstr "&plus;"
 
-#: templates/katalog/components/gebinde_list.html:56
-#: templates/katalog/hausartikel_detail.html:200
+#: templates/katalog/components/gebinde_list.html:57
+#: templates/katalog/hausartikel_detail.html:201
 msgid ""
 "Keine Gebinde. Die Gebinde hängen an der Ware und gelten für alle Häuser."
 msgstr "No packs. Packs hang on the product and apply to all sites."
 
-#: templates/katalog/components/gebinde_list.html:58
+#: templates/katalog/components/gebinde_list.html:59
 msgid ""
 "Noch keine Gebinde hinterlegt. Dann lässt sich die Ware nur in ihrer "
 "Basiseinheit zählen."
 msgstr ""
 "No packs set up yet. The product can then only be counted in its base unit."
 
-#: templates/katalog/components/gebinde_list.html:72
+#: templates/katalog/components/gebinde_list.html:73
 msgid ""
 "Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus und beim Zählen an "
 "jedem Ort. Ein inaktives Gebinde steht nicht mehr zur Auswahl, bleibt aber "
@@ -9791,7 +9864,7 @@ msgstr ""
 "at every location. An inactive pack is no longer offered but stays on "
 "existing defaults."
 
-#: templates/katalog/components/gebinde_list.html:74
+#: templates/katalog/components/gebinde_list.html:75
 msgid ""
 "Diese Reihenfolge gilt beim Zählen an jedem Ort. Ein inaktives Gebinde steht "
 "nicht mehr zur Auswahl, bleibt aber an bestehenden Vorgaben erhalten."
@@ -9950,7 +10023,7 @@ msgid "%(eintraege)s Waren"
 msgstr "%(eintraege)s products"
 
 #: templates/katalog/components/ware_table.html:36
-#: templates/katalog/rezepturartikel_detail.html:43
+#: templates/katalog/rezepturartikel_detail.html:44
 #: templates/katalog/ware_list.html:10
 msgid "Geführt in"
 msgstr "Carried at"
@@ -9965,7 +10038,7 @@ msgstr "nowhere any more"
 
 #: templates/katalog/components/ware_table.html:105
 #: templates/katalog/inventurart_list.html:57
-#: templates/katalog/rezepturartikel_detail.html:70
+#: templates/katalog/rezepturartikel_detail.html:71
 msgid "in keinem Haus"
 msgstr "at no site"
 
@@ -9991,11 +10064,16 @@ msgstr "Really delete <strong>%(name)s</strong>?"
 #: templates/katalog/hausartikel_delete.html:12
 #, python-format
 msgid ""
-"%(erwartet_an)s Ortserwartung(en) samt ihren Gebinde-Vorgaben entfallen "
-"dabei. Die Ware"
-msgstr ""
-"%(erwartet_an)s location expectation(s) and their pack defaults are dropped. "
-"The product"
+"%(anzahl)s Ortserwartung samt ihren Gebinde-Vorgaben entfällt dabei. Die Ware"
+msgid_plural ""
+"%(anzahl)s Ortserwartungen samt ihren Gebinde-Vorgaben entfallen dabei. Die "
+"Ware"
+msgstr[0] ""
+"%(anzahl)s location expectation and its pack defaults are dropped. The "
+"product"
+msgstr[1] ""
+"%(anzahl)s location expectations and their pack defaults are dropped. The "
+"product"
 
 #: templates/katalog/hausartikel_delete.html:13
 msgid ""
@@ -10012,44 +10090,44 @@ msgstr ""
 "number and product become free at the site, and old inventory results still "
 "point to this record."
 
-#: templates/katalog/hausartikel_detail.html:51
+#: templates/katalog/hausartikel_detail.html:52
 msgid "die hausübergreifende Identität dieses Artikels"
 msgstr "the cross-site identity of this article"
 
-#: templates/katalog/hausartikel_detail.html:63
+#: templates/katalog/hausartikel_detail.html:64
 #, python-format
 msgid "Die Ware wird in %(einheit)s geführt."
 msgstr "The product is carried in %(einheit)s."
 
-#: templates/katalog/hausartikel_detail.html:80
+#: templates/katalog/hausartikel_detail.html:81
 msgid "ja, brutto in Gramm"
 msgstr "yes, gross in grams"
 
-#: templates/katalog/hausartikel_detail.html:86
+#: templates/katalog/hausartikel_detail.html:87
 msgid "(Gramm je Einheit fehlt noch, die Waage rechnet 1:1)"
 msgstr "(grams per unit still missing, the scale computes 1:1)"
 
-#: templates/katalog/hausartikel_detail.html:91
+#: templates/katalog/hausartikel_detail.html:92
 msgid "nein, nur in Gebinden"
 msgstr "no, in packs only"
 
-#: templates/katalog/hausartikel_detail.html:94
+#: templates/katalog/hausartikel_detail.html:95
 msgid "gilt für die Ware, also in jedem Haus"
 msgstr "applies to the product, so at every site"
 
-#: templates/katalog/hausartikel_detail.html:111
+#: templates/katalog/hausartikel_detail.html:112
 msgid "nicht hinterlegt"
 msgstr "not set"
 
-#: templates/katalog/hausartikel_detail.html:115
+#: templates/katalog/hausartikel_detail.html:116
 msgid "Zuletzt geändert"
 msgstr "Last changed"
 
-#: templates/katalog/hausartikel_detail.html:121
+#: templates/katalog/hausartikel_detail.html:122
 msgid "Wird geführt und gezählt."
 msgstr "Carried and counted."
 
-#: templates/katalog/hausartikel_detail.html:123
+#: templates/katalog/hausartikel_detail.html:124
 #, python-format
 msgid ""
 "Inaktiv seit %(datum)s: gerade nicht im Sortiment. Er behält Nummer und "
@@ -10060,7 +10138,7 @@ msgstr ""
 "and count lists, appears in the app behind the active articles if the "
 "inventory counts its inventory type, and can be reactivated before closing."
 
-#: templates/katalog/hausartikel_detail.html:125
+#: templates/katalog/hausartikel_detail.html:126
 #, python-format
 msgid ""
 "Eingestellt seit %(datum)s. Nummer und Ware sind in %(haus)s frei. Der Satz "
@@ -10076,7 +10154,7 @@ msgstr ""
 "inventory counts its inventory type. For that long it can also be "
 "reactivated."
 
-#: templates/katalog/hausartikel_detail.html:128
+#: templates/katalog/hausartikel_detail.html:129
 msgid ""
 "Seine Plätze in den Zähllisten kommen dabei an ihre alte Stelle zurück, "
 "soweit es Ort und Gebinde noch gibt."
@@ -10084,7 +10162,7 @@ msgstr ""
 "Its places in the count lists then come back to their old position, as far "
 "as location and packs still exist."
 
-#: templates/katalog/hausartikel_detail.html:130
+#: templates/katalog/hausartikel_detail.html:131
 msgid ""
 "Plätze in den Zähllisten hat er sich keine gemerkt. Wieder aktiv, steht er "
 "erst in einer Zählliste, wenn du ihn dort aufnimmst."
@@ -10092,7 +10170,7 @@ msgstr ""
 "It remembered no places in the count lists. Active again, it only stands in "
 "a count list once you add it there."
 
-#: templates/katalog/hausartikel_detail.html:133
+#: templates/katalog/hausartikel_detail.html:134
 msgid ""
 "Nicht zählbar: seine Ware gehört zur Familie „Nicht zählbar“. Er taucht in "
 "keiner Liste und keiner Zählung auf und wird beim Import still übergangen. "
@@ -10103,7 +10181,7 @@ msgstr ""
 "in no list and no count and is silently skipped on import. “Bring back” on "
 "the product page returns it, or pick a different product under “Edit”."
 
-#: templates/katalog/hausartikel_detail.html:135
+#: templates/katalog/hausartikel_detail.html:136
 msgid ""
 "Mit „Wieder aufnehmen“ kommen seine Plätze in den Zähllisten an ihre alte "
 "Stelle zurück, soweit es Ort und Gebinde noch gibt."
@@ -10111,85 +10189,85 @@ msgstr ""
 "With “Bring back” its places in the count lists come back to their old "
 "position, as far as location and packs still exist."
 
-#: templates/katalog/hausartikel_detail.html:137
+#: templates/katalog/hausartikel_detail.html:138
 msgid "Plätze in den Zähllisten hat er sich keine gemerkt."
 msgstr "It remembered no places in the count lists."
 
-#: templates/katalog/hausartikel_detail.html:150
+#: templates/katalog/hausartikel_detail.html:151
 msgid "Sein Sollbestand aus der Warenwirtschaft kommt beim Einlesen dort dazu."
 msgstr ""
 "Its target stock from the merchandise management system is added there on "
 "import."
 
-#: templates/katalog/hausartikel_detail.html:156
+#: templates/katalog/hausartikel_detail.html:157
 msgid "Dubletten"
 msgstr "Duplicates"
 
-#: templates/katalog/hausartikel_detail.html:164
+#: templates/katalog/hausartikel_detail.html:165
 msgid "Eingestellt, ihr Sollbestand kommt beim Einlesen hier dazu."
 msgstr "Discontinued, their target stock is added here on import."
 
-#: templates/katalog/hausartikel_detail.html:181
-#: templates/katalog/rezepturartikel_detail.html:35
-#: templates/katalog/ware_detail.html:133
+#: templates/katalog/hausartikel_detail.html:182
+#: templates/katalog/rezepturartikel_detail.html:36
+#: templates/katalog/ware_detail.html:134
 msgid "ändern"
 msgstr "change"
 
-#: templates/katalog/hausartikel_detail.html:233
+#: templates/katalog/hausartikel_detail.html:234
 msgid "Es gibt noch keine Behälter. Angelegt werden sie"
 msgstr "There are no containers yet. They are created"
 
-#: templates/katalog/hausartikel_detail.html:234
+#: templates/katalog/hausartikel_detail.html:235
 msgid "unter Stammdaten"
 msgstr "under master data"
 
-#: templates/katalog/hausartikel_detail.html:240
+#: templates/katalog/hausartikel_detail.html:241
 msgid "Behälter speichern"
 msgstr "Save containers"
 
-#: templates/katalog/hausartikel_detail.html:254
-#: templates/katalog/rezepturartikel_detail.html:138
+#: templates/katalog/hausartikel_detail.html:255
+#: templates/katalog/rezepturartikel_detail.html:139
 msgid "Kommt vor an"
 msgstr "Occurs at"
 
-#: templates/katalog/hausartikel_detail.html:284
-#: templates/katalog/rezepturartikel_detail.html:170
+#: templates/katalog/hausartikel_detail.html:285
+#: templates/katalog/rezepturartikel_detail.html:171
 #, python-format
 msgid "Pos. %(sortierung)s"
 msgstr "Pos. %(sortierung)s"
 
-#: templates/katalog/hausartikel_detail.html:299
-#: templates/katalog/rezepturartikel_detail.html:188
+#: templates/katalog/hausartikel_detail.html:300
+#: templates/katalog/rezepturartikel_detail.html:189
 msgid "Hinzufügen"
 msgstr "Add"
 
-#: templates/katalog/hausartikel_detail.html:330
-#: templates/katalog/rezepturartikel_detail.html:198
+#: templates/katalog/hausartikel_detail.html:331
+#: templates/katalog/rezepturartikel_detail.html:199
 #: templates/organisation/bereich_detail.html:59
 msgid "Noch kein Ort in diesem Bereich."
 msgstr "No location in this area yet."
 
-#: templates/katalog/hausartikel_detail.html:335
+#: templates/katalog/hausartikel_detail.html:336
 #, python-format
 msgid "%(name)s hat noch keine Bereiche. Angelegt werden sie"
 msgstr "%(name)s has no areas yet. They are created"
 
-#: templates/katalog/hausartikel_detail.html:336
+#: templates/katalog/hausartikel_detail.html:337
 msgid "dort"
 msgstr "there"
 
-#: templates/katalog/hausartikel_form.html:5
-#: templates/katalog/hausartikel_form.html:8
+#: templates/katalog/hausartikel_form.html:6
+#: templates/katalog/hausartikel_form.html:9
 #: templates/katalog/hausartikel_list.html:23
 #: templates/organisation/haus_detail.html:25
 msgid "Neuer Hausartikel"
 msgstr "New article"
 
-#: templates/katalog/hausartikel_form.html:12
+#: templates/katalog/hausartikel_form.html:13
 msgid "Für"
 msgstr "For"
 
-#: templates/katalog/hausartikel_form.html:12
+#: templates/katalog/hausartikel_form.html:13
 msgid ""
 ". Ein Hausartikel gehört immer genau einem Haus. Für ein anderes Haus wird "
 "er dort angelegt."
@@ -10197,17 +10275,17 @@ msgstr ""
 ". An article always belongs to exactly one site. For another site, create it "
 "there."
 
-#: templates/katalog/hausartikel_form.html:28
+#: templates/katalog/hausartikel_form.html:29
 #, python-format
 msgid "Was %(name)s führt"
 msgstr "What %(name)s carries"
 
-#: templates/katalog/hausartikel_form.html:47
-#: templates/katalog/hausartikel_form.html:67
+#: templates/katalog/hausartikel_form.html:48
+#: templates/katalog/hausartikel_form.html:68
 msgid "Oder neu anlegen:"
 msgstr "Or create a new one:"
 
-#: templates/katalog/hausartikel_form.html:57
+#: templates/katalog/hausartikel_form.html:58
 msgid ""
 "Führt ein anderes Haus dieselbe Ware schon, hier auswählen, sonst unten eine "
 "neue beschreiben."
@@ -10215,15 +10293,15 @@ msgstr ""
 "If another site already carries the same product, select it here. Otherwise "
 "describe a new one below."
 
-#: templates/katalog/hausartikel_form.html:93
+#: templates/katalog/hausartikel_form.html:94
 msgid "Einstellungen der Ware"
 msgstr "Settings of the product"
 
-#: templates/katalog/hausartikel_form.html:96
+#: templates/katalog/hausartikel_form.html:97
 msgid "Gilt in jedem Haus."
 msgstr "Applies at every site."
 
-#: templates/katalog/hausartikel_form.html:97
+#: templates/katalog/hausartikel_form.html:98
 msgid ""
 "Diese Angaben gehören zur Ware, nicht zum Hausartikel. Was hier geändert "
 "wird, ändert sich überall, wo die Ware geführt wird."
@@ -10231,60 +10309,60 @@ msgstr ""
 "These details belong to the product, not to the article. What is changed "
 "here changes everywhere the product is carried."
 
-#: templates/katalog/hausartikel_form.html:99
+#: templates/katalog/hausartikel_form.html:100
 #, python-format
 msgid "Neben %(haus)s führen sie: %(haeuser)s."
 msgstr "Besides %(haus)s it is carried by: %(haeuser)s."
 
-#: templates/katalog/hausartikel_form.html:101
+#: templates/katalog/hausartikel_form.html:102
 #, python-format
 msgid "Bisher führt sie nur %(haus)s."
 msgstr "So far only %(haus)s carries it."
 
-#: templates/katalog/hausartikel_form.html:103
+#: templates/katalog/hausartikel_form.html:104
 msgid "Einheit und vorhandene Gebinde ändern sich auf der"
 msgstr "The unit and the existing packs are changed on the"
 
-#: templates/katalog/hausartikel_form.html:104
+#: templates/katalog/hausartikel_form.html:105
 msgid "Seite der Ware"
 msgstr "product's page"
 
-#: templates/katalog/hausartikel_form.html:118
+#: templates/katalog/hausartikel_form.html:119
 #, python-format
 msgid "Diese Gebinde hat „%(name)s“ heute. Sie gelten für alle Häuser:"
 msgstr "These are the packs “%(name)s” has today. They apply to all sites:"
 
-#: templates/katalog/hausartikel_form.html:133
+#: templates/katalog/hausartikel_form.html:134
 msgid "noch keine"
 msgstr "none yet"
 
-#: templates/katalog/hausartikel_form.html:136
+#: templates/katalog/hausartikel_form.html:137
 msgid "Weitere anlegen:"
 msgstr "Create more:"
 
-#: templates/katalog/hausartikel_form.html:139
+#: templates/katalog/hausartikel_form.html:140
 #: templates/katalog/ware_form.html:28
 msgid "Weiteres Gebinde"
 msgstr "Another pack"
 
-#: templates/katalog/hausartikel_form.html:149
+#: templates/katalog/hausartikel_form.html:150
 msgid "Erwartet an diesen Orten"
 msgstr "Expected at these locations"
 
-#: templates/katalog/hausartikel_form.html:192
+#: templates/katalog/hausartikel_form.html:193
 #, python-format
 msgid "%(name)s hat noch keine Orte. Sie werden auf der"
 msgstr "%(name)s has no locations yet. They are created on the"
 
-#: templates/katalog/hausartikel_form.html:193
+#: templates/katalog/hausartikel_form.html:194
 msgid "Haus-Seite"
 msgstr "site page"
 
-#: templates/katalog/hausartikel_form.html:193
+#: templates/katalog/hausartikel_form.html:194
 msgid "angelegt."
 msgstr "."
 
-#: templates/katalog/hausartikel_form.html:204
+#: templates/katalog/hausartikel_form.html:205
 #: templates/katalog/import_plan.html:198
 #, python-brace-format
 msgid "1 {haus} = wie viele {ware}?"
@@ -10565,7 +10643,7 @@ msgid "%(name)s kopieren"
 msgstr "Copy %(name)s"
 
 #: templates/katalog/ort_copy.html:15 templates/katalog/ort_copy.html:108
-#: templates/organisation/ort_detail.html:31
+#: templates/organisation/ort_detail.html:32
 msgid "Kopieren"
 msgstr "Copy"
 
@@ -10685,60 +10763,74 @@ msgid "Rezepturartikel löschen"
 msgstr "Delete prepared item"
 
 #: templates/katalog/rezepturartikel_delete.html:8
-#, python-format
-msgid ""
-"Die %(komponenten)s Rezepturkomponente(n) und %(erwartet_an)s "
-"Ortserwartung(en) entfallen mit. Die beteiligten Hausartikel bleiben "
-"unberührt."
-msgstr ""
-"The %(komponenten)s recipe component(s) and %(erwartet_an)s location "
-"expectation(s) go with it. The articles involved stay untouched."
+#: templates/organisation/haus_delete.html:8
+msgid "Mitgelöscht werden dabei:"
+msgstr "The following are deleted with it:"
 
-#: templates/katalog/rezepturartikel_detail.html:15
+#: templates/katalog/rezepturartikel_delete.html:9
+#: templates/katalog/ware_delete.html:15
+#, python-format
+msgid "%(anzahl)s Rezepturkomponente"
+msgid_plural "%(anzahl)s Rezepturkomponenten"
+msgstr[0] "%(anzahl)s recipe component"
+msgstr[1] "%(anzahl)s recipe components"
+
+#: templates/katalog/rezepturartikel_delete.html:10
+#, python-format
+msgid "und %(anzahl)s Ortserwartung."
+msgid_plural "und %(anzahl)s Ortserwartungen."
+msgstr[0] "and %(anzahl)s location expectation."
+msgstr[1] "and %(anzahl)s location expectations."
+
+#: templates/katalog/rezepturartikel_delete.html:11
+msgid "Die beteiligten Hausartikel bleiben unberührt."
+msgstr "The articles involved stay untouched."
+
+#: templates/katalog/rezepturartikel_detail.html:16
 msgid "vorbereitete Ware"
 msgstr "prepared product"
 
-#: templates/katalog/rezepturartikel_detail.html:17
+#: templates/katalog/rezepturartikel_detail.html:18
 #: templates/katalog/zaehlliste.html:181
 #, python-format
 msgid "wird in %(einheit)s gewogen"
 msgstr "is weighed in %(einheit)s"
 
-#: templates/katalog/rezepturartikel_detail.html:19
+#: templates/katalog/rezepturartikel_detail.html:20
 #: templates/katalog/zaehlliste.html:183
 #, python-format
 msgid "wird in %(einheit)s gezählt"
 msgstr "is counted in %(einheit)s"
 
-#: templates/katalog/rezepturartikel_detail.html:32
+#: templates/katalog/rezepturartikel_detail.html:33
 #, python-format
 msgid "Rezeptur je 1 %(name)s"
 msgstr "Recipe per 1 %(name)s"
 
-#: templates/katalog/rezepturartikel_detail.html:78
+#: templates/katalog/rezepturartikel_detail.html:79
 msgid "Ohne Komponenten lässt sich dieser Artikel nirgends zählen."
 msgstr "Without components this item cannot be counted anywhere."
 
-#: templates/katalog/rezepturartikel_detail.html:111
+#: templates/katalog/rezepturartikel_detail.html:112
 msgid "Auflösbar in"
 msgstr "Resolvable at"
 
-#: templates/katalog/rezepturartikel_detail.html:124
-#: templates/katalog/rezepturartikel_detail.html:153
+#: templates/katalog/rezepturartikel_detail.html:125
+#: templates/katalog/rezepturartikel_detail.html:154
 msgid "Zutat inaktiv"
 msgstr "Ingredient inactive"
 
-#: templates/katalog/rezepturartikel_detail.html:126
-#: templates/katalog/rezepturartikel_detail.html:151
+#: templates/katalog/rezepturartikel_detail.html:127
+#: templates/katalog/rezepturartikel_detail.html:152
 msgid "Komponente fehlt"
 msgstr "Component missing"
 
-#: templates/katalog/rezepturartikel_detail.html:203
+#: templates/katalog/rezepturartikel_detail.html:204
 #, python-format
 msgid "%(name)s hat noch keine Bereiche."
 msgstr "%(name)s has no areas yet."
 
-#: templates/katalog/rezepturartikel_detail.html:207
+#: templates/katalog/rezepturartikel_detail.html:208
 #: templates/organisation/haus_list.html:96
 msgid "Noch keine Häuser angelegt."
 msgstr "No sites created yet."
@@ -10807,11 +10899,6 @@ msgstr "This is refused, because the following still hang on it:"
 msgid "%(hausartikel)s Hausartikel in den Häusern"
 msgstr "%(hausartikel)s article(s) at the sites"
 
-#: templates/katalog/ware_delete.html:15
-#, python-format
-msgid "%(verwendet_in)s Rezepturkomponente(n)"
-msgstr "%(verwendet_in)s recipe component(s)"
-
 #: templates/katalog/ware_delete.html:19
 msgid "Geht es um eine Dublette aus dem Import, ist"
 msgstr "If this is a duplicate from the import,"
@@ -10823,46 +10910,52 @@ msgstr "is the right way, because nothing is lost."
 #: templates/katalog/ware_delete.html:25
 #, python-format
 msgid ""
-"Die %(gebinde)s Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es "
-"geht also nichts verloren."
-msgstr ""
-"The %(gebinde)s pack(s) are deleted with it. No site carries this product, "
-"so nothing is lost."
+"%(anzahl)s Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht "
+"also nichts verloren."
+msgid_plural ""
+"%(anzahl)s Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht "
+"also nichts verloren."
+msgstr[0] ""
+"%(anzahl)s pack is deleted with it. No site carries this product, so nothing "
+"is lost."
+msgstr[1] ""
+"%(anzahl)s packs are deleted with it. No site carries this product, so "
+"nothing is lost."
 
-#: templates/katalog/ware_detail.html:22
+#: templates/katalog/ware_detail.html:23
 #, python-format
 msgid "geführt in %(einheit)s"
 msgstr "carried in %(einheit)s"
 
-#: templates/katalog/ware_detail.html:35
+#: templates/katalog/ware_detail.html:36
 msgid "ohne Warenfamilie"
 msgstr "no product family"
 
-#: templates/katalog/ware_detail.html:67
+#: templates/katalog/ware_detail.html:68
 msgid "Hausartikel der Häuser"
 msgstr "Articles of the sites"
 
-#: templates/katalog/ware_detail.html:74
+#: templates/katalog/ware_detail.html:75
 msgid "Bezeichnung im Haus"
 msgstr "Name at the site"
 
-#: templates/katalog/ware_detail.html:116
+#: templates/katalog/ware_detail.html:117
 msgid ""
 "Kein Haus führt diese Ware. Hausartikel werden aus der Detailseite eines "
 "Hauses heraus angelegt."
 msgstr ""
 "No site carries this product. Articles are created from a site's detail page."
 
-#: templates/katalog/ware_detail.html:140
+#: templates/katalog/ware_detail.html:141
 msgid "Steckt in Rezepturartikeln"
 msgstr "Part of prepared items"
 
-#: templates/katalog/ware_detail.html:155
+#: templates/katalog/ware_detail.html:156
 #, python-format
 msgid "je %(einheit)s"
 msgstr "per %(einheit)s"
 
-#: templates/katalog/ware_detail.html:161
+#: templates/katalog/ware_detail.html:162
 msgid "Diese Ware ist in keiner Rezeptur."
 msgstr "This product is in no recipe."
 
@@ -10900,12 +10993,12 @@ msgid_plural "%(anzahl)s Waren"
 msgstr[0] "%(anzahl)s product"
 msgstr[1] "%(anzahl)s products"
 
-#: templates/katalog/ware_merge.html:16
+#: templates/katalog/ware_merge.html:17
 #, python-format
 msgid "„%(name)s“ zusammenführen"
 msgstr "Merge “%(name)s”"
 
-#: templates/katalog/ware_merge.html:20
+#: templates/katalog/ware_merge.html:21
 msgid ""
 "Eine der beiden Waren bleibt, die andere geht in ihr auf: ihre Hausartikel, "
 "Gebinde und Rezepturzeilen ziehen um, sie selbst verschwindet danach."
@@ -10913,7 +11006,7 @@ msgstr ""
 "One of the two products remains, the other is absorbed into it: its "
 "articles, packs and recipe lines move over, and it disappears afterwards."
 
-#: templates/katalog/ware_merge.html:37
+#: templates/katalog/ware_merge.html:38
 msgid ""
 "Bis hierhin ist nichts verändert. Unten steht, was geschehen würde. "
 "Geschrieben wird erst mit „Endgültig zusammenführen“."
@@ -10921,11 +11014,11 @@ msgstr ""
 "Nothing has been changed so far. Below is what would happen. Writing happens "
 "only with “Merge for good”."
 
-#: templates/katalog/ware_merge.html:48
+#: templates/katalog/ware_merge.html:49
 msgid "Gebinde klären"
 msgstr "Clarify packs"
 
-#: templates/katalog/ware_merge.html:52
+#: templates/katalog/ware_merge.html:53
 msgid ""
 "Beide führen Gebinde, die sich nicht von selbst zusammenlegen lassen. Erst "
 "danach wird geschrieben. Bis hierhin ist nichts verändert."
@@ -10933,42 +11026,42 @@ msgstr ""
 "Both carry packs that cannot be merged by themselves. Nothing is written "
 "until this is settled. So far nothing has changed."
 
-#: templates/katalog/ware_merge.html:61
+#: templates/katalog/ware_merge.html:62
 msgid "Was mit den Gebinden geschieht"
 msgstr "What happens to the packs"
 
-#: templates/katalog/ware_merge.html:74
+#: templates/katalog/ware_merge.html:75
 #, python-format
 msgid "wird ein gewöhnliches Gebinde „%(name)s“"
 msgstr "becomes an ordinary pack “%(name)s”"
 
-#: templates/katalog/ware_merge.html:81
+#: templates/katalog/ware_merge.html:82
 #, python-format
 msgid "„%(name)s“ ist hier inaktiv"
 msgstr "“%(name)s” is inactive here"
 
-#: templates/katalog/ware_merge.html:86
+#: templates/katalog/ware_merge.html:87
 msgid "gleiches Gebinde, verschmilzt"
 msgstr "same pack, merges"
 
-#: templates/katalog/ware_merge.html:90
+#: templates/katalog/ware_merge.html:91
 #, python-format
 msgid "dieselbe Menge wie „%(name)s“"
 msgstr "same quantity as “%(name)s”"
 
-#: templates/katalog/ware_merge.html:94
+#: templates/katalog/ware_merge.html:95
 msgid "Name schon vergeben, andere Menge"
 msgstr "name already taken, different quantity"
 
-#: templates/katalog/ware_merge.html:98
+#: templates/katalog/ware_merge.html:99
 msgid "zieht um"
 msgstr "moves over"
 
-#: templates/katalog/ware_merge.html:113
+#: templates/katalog/ware_merge.html:114
 msgid "Häuser, die beide führen"
 msgstr "Sites that carry both"
 
-#: templates/katalog/ware_merge.html:117
+#: templates/katalog/ware_merge.html:118
 msgid ""
 "Dort wird der Artikel der aufgelösten Ware eingestellt und zählt künftig als "
 "der bleibende: sein Sollbestand aus der Warenwirtschaft kommt beim Einlesen "
@@ -10981,7 +11074,7 @@ msgstr ""
 "article. Where it is already expected at the same location, packs and "
 "expected quantities are added up."
 
-#: templates/katalog/ware_merge.html:124
+#: templates/katalog/ware_merge.html:125
 #, python-format
 msgid ""
 "%(geht)s „%(geht_name)s“ wird eingestellt und zählt künftig als %(bleibt)s "
@@ -10990,23 +11083,23 @@ msgstr ""
 "%(geht)s “%(geht_name)s” is discontinued and counts as %(bleibt)s "
 "“%(bleibt_name)s” from now on."
 
-#: templates/katalog/ware_merge.html:128
+#: templates/katalog/ware_merge.html:129
 msgid "Erwartungen übernehmen"
 msgstr "Take over expectations"
 
-#: templates/katalog/ware_merge.html:144
+#: templates/katalog/ware_merge.html:145
 msgid "Diese Ware"
 msgstr "This product"
 
-#: templates/katalog/ware_merge.html:162
+#: templates/katalog/ware_merge.html:163
 msgid "bislang in keinem Haus geführt"
 msgstr "not carried at any site so far"
 
-#: templates/katalog/ware_merge.html:178
+#: templates/katalog/ware_merge.html:179
 msgid "Die Ware lässt sich danach nicht wiederherstellen."
 msgstr "The product cannot be restored afterwards."
 
-#: templates/katalog/ware_merge.html:179
+#: templates/katalog/ware_merge.html:180
 msgid "Endgültig zusammenführen"
 msgstr "Merge for good"
 
@@ -11416,12 +11509,12 @@ msgid "Aktualisieren"
 msgstr "Refresh"
 
 #: templates/katalog/zaehlliste.html:29
-#: templates/organisation/ort_detail.html:19
+#: templates/organisation/ort_detail.html:20
 msgid "Ort bearbeiten"
 msgstr "Edit location"
 
 #: templates/katalog/zaehlliste.html:49 templates/katalog/zaehlliste.html:235
-#: templates/organisation/ort_detail.html:104
+#: templates/organisation/ort_detail.html:105
 msgid "Artikel auswählen"
 msgstr "Select articles"
 
@@ -11490,12 +11583,12 @@ msgid "Aus der Zählliste nehmen"
 msgstr "Remove from the count list"
 
 #: templates/katalog/zaehlliste.html:234
-#: templates/organisation/ort_detail.html:103
+#: templates/organisation/ort_detail.html:104
 msgid "An diesem Ort wird noch kein Artikel erwartet. Im Reiter"
 msgstr "No article is expected at this location yet. Assemble it in the"
 
 #: templates/katalog/zaehlliste.html:235
-#: templates/organisation/ort_detail.html:104
+#: templates/organisation/ort_detail.html:105
 msgid "zusammenstellen."
 msgstr "tab."
 
@@ -11542,7 +11635,7 @@ msgid "Damit verschwinden auch:"
 msgstr "This also removes:"
 
 #: templates/organisation/bereich_delete.html:18
-#: templates/organisation/ort_detail.html:15
+#: templates/organisation/ort_detail.html:16
 #, python-format
 msgid "%(anzahl)s erwartete Artikel"
 msgstr "%(anzahl)s expected article(s)"
@@ -11578,21 +11671,26 @@ msgstr "Rename %(name)s"
 msgid "Haus löschen"
 msgstr "Delete site"
 
-#: templates/organisation/haus_delete.html:8
-msgid "Mitgelöscht werden dabei:"
-msgstr "The following are deleted with it:"
-
 #: templates/organisation/haus_delete.html:12
 #, python-format
-msgid ""
-"%(bereiche)s Bereich(e) mit %(orte)s Ort(en) samt ihrer erwarteten Artikel"
-msgstr ""
-"%(bereiche)s area(s) with %(orte)s location(s) and their expected articles"
+msgid "%(anzahl)s Bereich"
+msgid_plural "%(anzahl)s Bereiche"
+msgstr[0] "%(anzahl)s area"
+msgstr[1] "%(anzahl)s areas"
 
-#: templates/organisation/haus_delete.html:15
+#: templates/organisation/haus_delete.html:13
 #, python-format
-msgid "die Haus-Zuordnung von %(anzahl)s Benutzer(n)"
-msgstr "the site assignment of %(anzahl)s user(s)"
+msgid "mit %(anzahl)s Ort samt seinen erwarteten Artikeln"
+msgid_plural "mit %(anzahl)s Orten samt ihren erwarteten Artikeln"
+msgstr[0] "with %(anzahl)s location and its expected articles"
+msgstr[1] "with %(anzahl)s locations and their expected articles"
+
+#: templates/organisation/haus_delete.html:16
+#, python-format
+msgid "die Haus-Zuordnung von %(anzahl)s Benutzer"
+msgid_plural "die Haus-Zuordnung von %(anzahl)s Benutzern"
+msgstr[0] "the site assignment of %(anzahl)s user"
+msgstr[1] "the site assignment of %(anzahl)s users"
 
 #: templates/organisation/haus_detail.html:16
 #, python-format
@@ -11723,11 +11821,11 @@ msgstr ""
 "This also drops %(anzahl)s expected article(s) together with their pack "
 "defaults."
 
-#: templates/organisation/ort_detail.html:22
+#: templates/organisation/ort_detail.html:23
 msgid "Zählliste bearbeiten"
 msgstr "Edit count list"
 
-#: templates/organisation/ort_detail.html:42
+#: templates/organisation/ort_detail.html:43
 msgid "Pos."
 msgstr "Pos."
 
@@ -11914,6 +12012,29 @@ msgstr ""
 #: templates/registration/password_reset_form.html:21
 msgid "Anweisungen senden"
 msgstr "Send instructions"
+
+#, python-format
+#~ msgid "%(offene_sollfragen)s offene Frage(n)"
+#~ msgstr "%(offene_sollfragen)s open question(s)"
+
+#, python-format
+#~ msgid ""
+#~ "Die %(komponenten)s Rezepturkomponente(n) und %(erwartet_an)s "
+#~ "Ortserwartung(en) entfallen mit. Die beteiligten Hausartikel bleiben "
+#~ "unberührt."
+#~ msgstr ""
+#~ "The %(komponenten)s recipe component(s) and %(erwartet_an)s location "
+#~ "expectation(s) go with it. The articles involved stay untouched."
+
+#, python-format
+#~ msgid "%(verwendet_in)s Rezepturkomponente(n)"
+#~ msgstr "%(verwendet_in)s recipe component(s)"
+
+#, python-format
+#~ msgid ""
+#~ "%(bereiche)s Bereich(e) mit %(orte)s Ort(en) samt ihrer erwarteten Artikel"
+#~ msgstr ""
+#~ "%(bereiche)s area(s) with %(orte)s location(s) and their expected articles"
 
 #, python-format
 #~ msgid ""

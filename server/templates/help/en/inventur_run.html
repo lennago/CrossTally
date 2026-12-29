@@ -8,7 +8,7 @@
     Totalling happens over the product, not over the article number, because that differs
     from site to site. On the left are result and target stock across all sites, next to them
     the difference per site and on the far right the difference across all sites. An empty
-    field means: the site does not carry the product. “-” means: there was neither a target
+    field means: the site does not carry the product or has not started counting yet. “-” means: there was neither a target
     stock nor a difference by hand.
 </p>
 <p>
@@ -25,6 +25,7 @@
 </p>
 <p>
     While counting is still going on, open sites are calculated with their current state.
+    A site in preparation is left out, otherwise it would look as if everything were missing.
     Notes and “Target counts” are set in the review list of the site, not here.
 </p>
 <h3>Close all</h3>

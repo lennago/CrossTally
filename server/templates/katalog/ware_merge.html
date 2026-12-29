@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load kopfleiste %}
 {% load crispy_forms_tags %}
 
@@ -64,7 +65,7 @@
                 <li class="list-group-item">
                     <strong>{{ paar.quelle.anzeigename }}</strong>
                     <span class="text-body-secondary">
-                        · {{ paar.menge|floatformat:"-3" }}
+                        · {{ paar.menge|menge_kurz }}
                         {{ ziel.basiseinheit.kurz }}
                     </span>
                     {# The loose single unit exists only in pieces. Absorbed into      #}
