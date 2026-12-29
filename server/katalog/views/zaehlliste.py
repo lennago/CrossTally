@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, ProtectedError, Value, When
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -16,6 +16,7 @@ from django.views.generic import (
     TemplateView,
 )
 
+from django_project.locking import nach_nummer_sperren
 from django_project.middleware import im_hintergrund
 from django_project.navigation import PfadMixin, bereich_pfad, ort_pfad
 from django_project.validation import ganzzahl
@@ -48,6 +49,18 @@ from ..ort_split_merge import vorschau as vorschau_orte
 from ..ort_split_merge import zusammenfuehren as zusammenfuehren_orte
 from .sorting import gewuenschte_reihenfolge, ist_verschiebung
 from .split_merge import AufteilenView, VorschauView, ZusammenfuehrenView
+
+
+def _ort_sperren(ort: Ort) -> None:
+    """Locks the location until the transaction ends. Whoever writes its list does so first.
+
+    Before reading, not only before writing: what was read ahead of the lock
+    may be gone or changed by the time it is written back. A location that
+    went meanwhile (merged, deleted) answers like one that never was. Called
+    inside 'transaction.atomic()'.
+    """
+    if not nach_nummer_sperren(Ort.objects.filter(pk=ort.pk), ohne_schluessel=True):
+        raise Http404
 
 
 class ZaehllisteView(PfadMixin, TemplateView):
@@ -155,6 +168,7 @@ class ZaehllisteView(PfadMixin, TemplateView):
             "waehlbar": waehlbar,
         }
 
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
         """Order and packs belong in the same pass.
 
@@ -196,7 +210,13 @@ class ZaehllisteView(PfadMixin, TemplateView):
         **Moved is within the type.** The list stands in one section per
         inventory type, and the order is stored the way it is shown. A button
         stays in its section ('formset.abschnitt_je_erwartung').
+
+        **The location is locked before the formset reads its rows.** Until
+        12/2026 nothing was: an article taken out while someone saved the list
+        ended the save on the error page. Now one waits for the other, and a
+        row that is gone is reported like any other.
         """
+        _ort_sperren(self.ort)
         rohwert = request.POST.get("entfernen", "")
         zeilenknopf = bool(rohwert) or ist_verschiebung(request)
         nebenbei = im_hintergrund(request) and not zeilenknopf
@@ -224,27 +244,26 @@ class ZaehllisteView(PfadMixin, TemplateView):
         return redirect(zurueck_zu(request, self.ort.get_absolute_url()))
 
     def _schreiben(self, formset, entfernen: int | None, neu: list[int] | None) -> None:
-        """Rows, removal and order in one transaction.
+        """Rows, removal and order, all in the transaction of 'post'.
 
         Removing adopts the dragged order of the others: the ✕ should not drop
         what was dragged before.
         """
-        with transaction.atomic():
-            formset.speichern()
-            if entfernen is not None:
-                Erwartung.objects.filter(ort=self.ort, pk=entfernen).delete()
-                Erwartung.neu_sortieren(
-                    self.ort.pk, [pk for pk in (neu or formset.folge) if pk != entfernen]
-                )
-                messages.success(
-                    self.request,
-                    _(
-                        "Aus der Zählliste genommen. Der Artikel selbst bleibt. "
-                        "Erwartet wird er hier nur nicht mehr."
-                    ),
-                )
-            elif neu is not None:
-                Erwartung.neu_sortieren(self.ort.pk, neu)
+        formset.speichern()
+        if entfernen is not None:
+            Erwartung.objects.filter(ort=self.ort, pk=entfernen).delete()
+            Erwartung.neu_sortieren(
+                self.ort.pk, [pk for pk in (neu or formset.folge) if pk != entfernen]
+            )
+            messages.success(
+                self.request,
+                _(
+                    "Aus der Zählliste genommen. Der Artikel selbst bleibt. "
+                    "Erwartet wird er hier nur nicht mehr."
+                ),
+            )
+        elif neu is not None:
+            Erwartung.neu_sortieren(self.ort.pk, neu)
 
     def verworfenes_melden(self, formset) -> None:
         """Says which changed rows did not arrive, and why, each on its own.
@@ -528,7 +547,14 @@ class ErwartungUmschaltenView(Zeilenaktion):
         else:
             messages.error(request, _("Unbekannte Aktion."))
 
+    @transaction.atomic
     def entfernen(self, ort: Ort, nummer: int) -> None:
+        """Takes the article out, after whoever is saving its packs here right now.
+
+        Until 12/2026 it did not wait: the place went from under a save that
+        had just read it, and that save ended on the error page.
+        """
+        _ort_sperren(ort)
         request = self.request
         vorhanden = Erwartung.objects.filter(ort=ort, artikel_id=nummer)
         if vorhanden.exists():
@@ -549,16 +575,6 @@ class ErwartungUmschaltenView(Zeilenaktion):
             % {"artikel": artikel.name, "ort": ort.name},
         )
 
-    @staticmethod
-    def _ort_sperren(ort: Ort) -> None:
-        """'FOR NO KEY UPDATE', by number, without 'Meta.ordering', which joins area and house."""
-        list(
-            Ort.objects.select_for_update(no_key=True)
-            .filter(pk=ort.pk)
-            .order_by("pk")
-            .values_list("pk", flat=True)
-        )
-
     @transaction.atomic
     def aendern(self, ort: Ort, nummer: int) -> None:
         """Other packs at a location that expects the article already.
@@ -566,7 +582,7 @@ class ErwartungUmschaltenView(Zeilenaktion):
         A pack that stays keeps its default quantity, and so does one the page
         did not offer: an inactive one, or one switched on since.
         """
-        self._ort_sperren(ort)
+        _ort_sperren(ort)
         erwartung = (
             Erwartung.objects.filter(ort=ort, artikel_id=nummer).select_related("artikel").first()
         )
@@ -603,7 +619,7 @@ class ErwartungUmschaltenView(Zeilenaktion):
         and the second finds the first. Until 10/2026 both found nothing, and
         the second ended at the unique index on the error page.
         """
-        self._ort_sperren(ort)
+        _ort_sperren(ort)
         request = self.request
         vorhanden = Erwartung.objects.filter(ort=ort, artikel_id=nummer).select_related("artikel")
         if (schon := vorhanden.first()) is not None:

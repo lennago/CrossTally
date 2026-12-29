@@ -5,6 +5,11 @@ creates the place if not. Two clicks at the same moment (a double click, a
 second tab) both found nothing until 10/2026, and the second ended at the
 unique index on the error page. Now the location is locked before the look.
 
+Taking an article out and saving the list looked just as freely until
+12/2026. Whoever saved packs at a place while someone else took the article
+out wrote onto a place that was gone, and the commit ended on the error page.
+Now every one of these ways locks the location before it reads.
+
 A place and its pack defaults arise together or not at all
 ('Erwartung.anlegen'). Called outside a transaction, a failing default left
 the place behind without packs until 10/2026.
@@ -14,6 +19,7 @@ from decimal import Decimal
 from http import HTTPStatus
 from unittest import skipUnless
 
+from django.contrib import messages
 from django.db import IntegrityError, connection
 from django.test import Client
 from django.urls import reverse
@@ -22,13 +28,14 @@ from django_project.testing import (
     MitBestand,
     Nebeneinander,
     bestand,
+    gebinde_anlegen,
     hausartikel,
 )
 
 from . import ware_split
 from .models import Erwartung, ErwartungGebinde, Hausartikel, Ware
 from .views import zaehlliste
-from .views.zaehlliste import AUFNEHMEN
+from .views.zaehlliste import AENDERN, AUFNEHMEN, ENTFERNEN
 from .ware_split import aufteilen
 
 
@@ -64,6 +71,88 @@ class ZweimalHinzufuegen(ZweiterArtikel, Nebeneinander):
             [HTTPStatus.FOUND, HTTPStatus.FOUND],
         )
         self.assertEqual(Erwartung.objects.filter(ort=self.ort, artikel=neu).count(), 1)
+
+
+@skipUnless(connection.vendor == "postgresql", "SQLite kennt keine Sperre einzelner Zeilen")
+class GebindeSpeichernNebenEinemAnderen(Nebeneinander):
+    """Packs of a place are saved, on either page, beside another write to the same list."""
+
+    def setUp(self):
+        super().setUp()
+        self.platz = Erwartung.objects.get(ort=self.ort, artikel=self.artikel)
+        self.karton = gebinde_anlegen(self.ware, "Karton", 6)
+        self.beide = [self.kasten.pk, self.karton.pk]
+
+    def schicken(self, adresse: str, daten: dict):
+        client = Client(raise_request_exception=False)
+        client.force_login(self.chef)
+        return client.post(adresse, daten)
+
+    def in_der_artikelansicht(self):
+        return self.schicken(
+            reverse("erwartung_umschalten", args=[self.ort.pk]),
+            {
+                "artikel": self.artikel.pk,
+                "aktion": AENDERN,
+                "gebindewahl": "1",
+                "angeboten": self.beide,
+                "gebinde": self.beide,
+            },
+        )
+
+    def in_der_zaehlliste(self):
+        return self.schicken(
+            reverse("zaehlliste", args=[self.ort.pk]),
+            {
+                "zeilen-TOTAL_FORMS": "1",
+                "zeilen-INITIAL_FORMS": "1",
+                "zeilen-0-erwartung": self.platz.pk,
+                f"zeilen-0-gebinde_{self.kasten.pk}": "on",
+                f"zeilen-0-menge_{self.kasten.pk}": "5",
+                f"zeilen-0-gebinde_{self.karton.pk}": "on",
+            },
+        )
+
+    def entfernen(self):
+        return self.schicken(
+            reverse("erwartung_umschalten", args=[self.ort.pk]),
+            {"artikel": self.artikel.pk, "aktion": ENTFERNEN},
+        )
+
+    def pruefe_entfernen_neben(self, speichern) -> None:
+        ergebnis = self.gleichzeitig(speichern, self.entfernen, (Erwartung, "vorgaben_abgleichen"))
+
+        self.assertEqual(
+            [ergebnis["zuerst"].status_code, ergebnis["danach"].status_code],
+            [HTTPStatus.FOUND, HTTPStatus.FOUND],
+        )
+        self.assertTrue(ergebnis.gewartet)
+        self.assertFalse(Erwartung.objects.filter(ort=self.ort).exists())
+
+    def test_das_entfernen_wartet_auf_die_artikelansicht(self):
+        self.pruefe_entfernen_neben(self.in_der_artikelansicht)
+
+    def test_das_entfernen_wartet_auf_die_zaehlliste(self):
+        self.pruefe_entfernen_neben(self.in_der_zaehlliste)
+
+    def test_die_zaehlliste_liest_erst_nach_dem_entfernen(self):
+        """Locking just before the write is too late: the rows would be read already."""
+        ergebnis = self.gleichzeitig(
+            self.entfernen, self.in_der_zaehlliste, (messages, "success"), nach_dem_aufruf=True
+        )
+
+        self.assertTrue(ergebnis.gewartet)
+        self.assertContains(ergebnis["danach"], "Eine Zeile wurde inzwischen entfernt")
+        self.assertFalse(Erwartung.objects.filter(ort=self.ort).exists())
+
+    def test_eine_neue_standardmenge_bleibt(self):
+        """The article page keeps the quantities it read. The list changes one meanwhile."""
+        self.gleichzeitig(
+            self.in_der_artikelansicht, self.in_der_zaehlliste, (Erwartung, "vorgaben_abgleichen")
+        )
+
+        vorgabe = ErwartungGebinde.objects.get(erwartung=self.platz, gebinde=self.kasten)
+        self.assertEqual(vorgabe.standard_menge, Decimal("5"))
 
 
 class GanzOderGarNicht(ZweiterArtikel, Nebeneinander):
