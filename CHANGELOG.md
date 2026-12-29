@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0](https://github.com/lennago/CrossTally/compare/v0.2.3...v0.3.0) (2026-12-29)
+
+
+### Neu
+
+* Gebinde je Ort in der Artikelansicht wählen ([#79](https://github.com/lennago/CrossTally/issues/79)) ([a1cdb6c](https://github.com/lennago/CrossTally/commit/a1cdb6c4058265a45ad2aa11fc877e8f1e880e4f))
+
+
+### Behoben
+
+* **app:** Schloss springt nach dem Öffnen nicht mehr zurück ([#81](https://github.com/lennago/CrossTally/issues/81)) ([e623f9b](https://github.com/lennago/CrossTally/commit/e623f9b23f747c017f44e8bc303cc0af1e22bb7d))
+* **deps:** bump sqlparse from 0.6.0 to 0.6.1 in /server ([#71](https://github.com/lennago/CrossTally/issues/71)) ([03d887a](https://github.com/lennago/CrossTally/commit/03d887a508f2d0f5bbfdb287bd20715b2d3fea30))
+* **deps:** bump the npm group across 1 directory with 4 updates ([#73](https://github.com/lennago/CrossTally/issues/73)) ([bf95412](https://github.com/lennago/CrossTally/commit/bf95412848bedce703af8ce1ad32292f32921175))
+* **deps:** bump the python group across 1 directory with 4 updates ([#76](https://github.com/lennago/CrossTally/issues/76)) ([9677e79](https://github.com/lennago/CrossTally/commit/9677e79d6b6e9ca49045eb4e3b1b4518b41646bb))
+* Kleine Fehler der Oberfläche behoben ([#80](https://github.com/lennago/CrossTally/issues/80)) ([77f97c0](https://github.com/lennago/CrossTally/commit/77f97c07c29bdb58dbc2452d5a614b2362611f0c))
+* Versehentlich hinzugefügte Rezepturartikel lassen sich in der App entfernen ([#78](https://github.com/lennago/CrossTally/issues/78)) ([5fe2ff3](https://github.com/lennago/CrossTally/commit/5fe2ff36808d67090a79a227b8f9dba377c0c7cd))
+
+
+### Umbauten
+
+* **app:** Veraltete Svelte-Schreibweisen ersetzt ([#77](https://github.com/lennago/CrossTally/issues/77)) ([bb09847](https://github.com/lennago/CrossTally/commit/bb09847a66358d8416be7de92a6c6d5d12856b42))
+
 ## [0.2.3](https://github.com/lennago/CrossTally/compare/v0.2.2...v0.2.3) (2026-12-22)
 
 
