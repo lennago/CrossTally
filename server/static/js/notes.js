@@ -38,7 +38,7 @@
  * since. The page's own saves are no news to it: their answer brings the new
  * state ('X-Bemerkungsstand'), and closing waits for a save on its way.
  *
- * Enter moving on to the next row lives in 'notes_keys.js'. Notes, ticks
+ * Enter moving on to the next row lives in 'row_keys.js'. Notes, ticks
  * and differences written elsewhere come in by themselves, into every row
  * nobody is working in here (see below).
  *

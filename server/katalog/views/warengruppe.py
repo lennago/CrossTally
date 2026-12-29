@@ -21,6 +21,7 @@ from django_project.navigation import WARENGRUPPEN, PfadMixin
 from django_project.views import (
     GefilterteListe,
     MeldetGespeichert,
+    NeuAnlegen,
     Zeilenaktion,
 )
 from organisation.models import Haus
@@ -218,7 +219,7 @@ class WarengruppeInventurartView(Zeilenaktion):
         )
 
 
-class WarengruppeCreateView(PfadMixin, MeldetGespeichert, CreateView):
+class WarengruppeCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, CreateView):
     model = Warengruppe
     form_class = WarengruppeForm
     template_name = "katalog/warengruppe_form.html"

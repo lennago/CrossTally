@@ -106,6 +106,8 @@ test("counters see the list and keep a note behind the pen", async ({ page }) =>
     await expect(row.locator(".difference strong")).not.toHaveText("–");
 
     await row.getByRole("button", { name: text("review.note_of", { name }), exact: true }).click();
+    // One tap is enough: the cursor is in the field, not still on the pen.
+    await expect(row.locator("textarea")).toBeFocused();
     await row.locator("textarea").fill("zwei Kästen hinten im Lager");
     const answer = sent(page);
     await row.getByRole("button", { name: text("review.note_save") }).click();

@@ -11,6 +11,7 @@
    everything sits where it sits. */
 :root {
   --nav-hoehe: 3.5rem;
+  --kopf-hoehe: 0px;
   --pfad-hoehe: 2.25rem;
   --band-hoehe: 0px;
 }
@@ -182,6 +183,40 @@ main:has(nav.pfadleiste) .kopfleiste {
   position: sticky;
   bottom: 0;
   z-index: 3;
+}
+
+/* Whoever goes from field to field by keyboard sees the field: the browser
+   scrolls it to the edge, and there the bar stands. */
+html:has(.fussleiste) {
+  scroll-padding-bottom: 6rem;
+}
+
+form[data-zeilentasten] :is(textarea, input) {
+  scroll-margin-top: calc(
+    var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe) +
+      var(--kopf-hoehe) + 3.5rem
+  );
+}
+
+/* The column headers of a long list stay below the page header: after thirty
+   rows nobody knows which number is the target. Only where the table fits
+   the screen. Narrower it scrolls sideways in its own frame, and a header
+   sticks to that frame and not to the page. */
+@media (min-width: 80rem) {
+  .kopf-fest {
+    overflow: visible;
+  }
+
+  .kopf-fest > table > thead th {
+    position: sticky;
+    top: calc(
+      var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe) +
+        var(--kopf-hoehe)
+    );
+    z-index: 2;
+    background: var(--bs-body-bg);
+    box-shadow: inset 0 -1px 0 var(--bs-border-color);
+  }
 }
 
 /* On the phone "Save notes" and "Close inventory" fit side by side only like

@@ -16,6 +16,7 @@ from django_project.views import (
     GefilterteListe,
     InlineFormsetMixin,
     MeldetGespeichert,
+    NeuAnlegen,
 )
 from organisation.models import Bereich, Haus
 
@@ -122,7 +123,9 @@ class RezepturartikelDetailView(PfadMixin, DetailView):
         return [(haus, stufe, nach_haus.get(haus.pk, [])) for haus, stufe in haeuser]
 
 
-class RezepturartikelCreateView(PfadMixin, MeldetGespeichert, InlineFormsetMixin, CreateView):
+class RezepturartikelCreateView(
+    PfadMixin, NeuAnlegen, MeldetGespeichert, InlineFormsetMixin, CreateView
+):
     model = Rezepturartikel
     form_class = RezepturartikelForm
     formset_classes = {"komponenten": RezepturkomponenteFormSet}

@@ -1,11 +1,14 @@
 """After "Save" the next page says so, and only if something was saved."""
 
+from decimal import Decimal
+
 from django.test import SimpleTestCase
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.views.generic import CreateView, UpdateView
 
 from accounts.models import CustomUser
 from django_project.testing import AngemeldeteSeiten, einheit, formular, haus, meldungen, ware
+from katalog.models import Behaelter
 
 from .views import MeldetGespeichert
 
@@ -74,3 +77,33 @@ class NachDemSpeichern(AngemeldeteSeiten):
         )
         self.assertEqual(antwort.status_code, 302)
         self.assertEqual(meldungen(antwort), ["„Cola Zero“ ist gespeichert."])
+
+
+class NeuesAnlegen(AngemeldeteSeiten):
+    """Typing starts at once, and the next record is one button away."""
+
+    def test_der_cursor_steht_im_ersten_textfeld(self):
+        for name in ("ware_add", "behaelter_add", "warengruppe_add", "haus_add"):
+            with self.subTest(seite=name):
+                form = self.client.get(reverse(name)).context["form"]
+                self.assertIn("autofocus", str(form["name"]))
+
+    def test_nach_einer_ablehnung_steht_er_im_abgelehnten_feld(self):
+        antwort = self.client.post(reverse("behaelter_add"), {"name": "Schale", "tara": "x"})
+        form = antwort.context["form"]
+        self.assertIn("autofocus", str(form["tara"]))
+        self.assertNotIn("autofocus", str(form["name"]))
+
+    def test_anlegen_und_naechste_kommt_auf_die_leere_seite_zurueck(self):
+        adresse = reverse("behaelter_add")
+        self.assertContains(self.client.get(adresse), "Anlegen und nächste")
+
+        antwort = self.client.post(adresse, {"name": "Schale", "tara": "100", "noch_eins": "1"})
+
+        self.assertRedirects(antwort, adresse)
+        self.assertEqual(meldungen(antwort), ["„Schale“ ist gespeichert."])
+
+    def test_beim_bearbeiten_gibt_es_keinen_naechsten(self):
+        schale = Behaelter.objects.create(name="Schale", tara=Decimal("100"))
+        seite = self.client.get(reverse("behaelter_edit", args=[schale.pk]))
+        self.assertNotContains(seite, "Anlegen und nächste")

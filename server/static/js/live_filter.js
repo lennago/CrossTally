@@ -24,6 +24,7 @@
   const WARTEN = 250;
   let uhr = null;
   let laufende = null;
+  let gesucht = false; // Enter in the search: told once the list is there
 
   function ziel() {
     // Empty fields do not belong in the address. They only make it long.
@@ -82,6 +83,8 @@
       // Hit count and the like outside the list, then the news with the
       // whole response for whoever computes with the numbers ('refresh.js').
       window.ersetzen(frisch);
+      if (gesucht) document.dispatchEvent(new CustomEvent("liste-gesucht"));
+      gesucht = false;
     } catch (fehler) {
       // An aborted run is the normal case while typing. The session has
       // expired ('StaffOnlyMiddleware'): with open notes the page stays, and
@@ -118,9 +121,11 @@
   });
 
   // The enter key in the search field should not reload the page, because
-  // the result is already there.
+  // the result is already there. Where rows are typed in, it leads into the
+  // first one found ('row_keys.js').
   formular.addEventListener("submit", (ereignis) => {
     ereignis.preventDefault();
+    gesucht = document.activeElement?.type === "search";
     anstossen(false);
   });
 })();

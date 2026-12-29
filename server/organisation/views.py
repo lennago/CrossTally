@@ -25,7 +25,7 @@ from django.views.generic.edit import FormMixin
 from django_project.columns import SpaltenMixin
 from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import HAEUSER, PfadMixin, bereich_pfad, haus_pfad
-from django_project.views import MeldetGespeichert
+from django_project.views import MeldetGespeichert, NeuAnlegen
 from katalog.models import SICHTBAR, Artikelstatus, Erwartung, Hausartikel, Inventurart
 
 from .forms import BereichForm, HausForm, OrtForm
@@ -194,7 +194,7 @@ class HausDetailView(PfadMixin, FormMixin, DetailView):
         return redirect(self.get_success_url())
 
 
-class HausCreateView(PfadMixin, MeldetGespeichert, CreateView):
+class HausCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, CreateView):
     model = Haus
     form_class = HausForm
     template_name = "organisation/haus_form.html"

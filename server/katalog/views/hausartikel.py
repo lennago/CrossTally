@@ -25,6 +25,7 @@ from django_project.navigation import PfadMixin, haus_pfad, hausartikel_pfad
 from django_project.views import (
     GegliedertOhneSeiten,
     MeldetGespeichert,
+    NeuAnlegen,
     Zeilenaktion,
     sicheres_ziel,
 )
@@ -366,7 +367,7 @@ class NeueGebindeMixin(ModellformularAnsichtBasis):
             )
 
 
-class HausartikelCreateView(PfadMixin, NeueGebindeMixin, CreateView):
+class HausartikelCreateView(PfadMixin, NeuAnlegen, NeueGebindeMixin, CreateView):
     """Always created from a house: the house comes from the URL.
 
     On the same page, if needed, the product, its packs and the expectations
@@ -417,6 +418,8 @@ class HausartikelCreateView(PfadMixin, NeueGebindeMixin, CreateView):
         return sicheres_ziel(self.request, ziel)
 
     def get_success_url(self):
+        # Coming from the clarification, the way back there is the next step,
+        # and the button "Create and next" is not offered.
         return self.weiter() or super().get_success_url()
 
     def _orte_formset(

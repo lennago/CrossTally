@@ -16,6 +16,7 @@ from django_project.navigation import BEHAELTER, PfadMixin
 from django_project.views import (
     GefilterteListe,
     MeldetGespeichert,
+    NeuAnlegen,
 )
 
 from ..forms import (
@@ -37,7 +38,7 @@ class BehaelterListView(GefilterteListe, ListView):
         return Behaelter.objects.prefetch_related("haeuser", "waren", "rezepturartikel")
 
 
-class BehaelterCreateView(PfadMixin, MeldetGespeichert, CreateView):
+class BehaelterCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, CreateView):
     model = Behaelter
     form_class = BehaelterForm
     template_name = "katalog/behaelter_form.html"

@@ -606,14 +606,16 @@
                 </span>
                 {#if editing === row.hausartikel}
                     <div class="note">
-                        <!-- The field opens because someone tapped the pencil to type. -->
-                        <!-- svelte-ignore a11y_autofocus -->
+                        <!-- The field opens because someone tapped the pencil to type.
+                             'autofocus' would not do: Svelte sets it only while nothing
+                             has the focus, and here the pencil has it (until 12/2026 a
+                             second tap was needed). -->
                         <!-- The server keeps at most 2000 characters and refuses more. -->
                         <textarea
                             bind:value={draft}
                             rows="3"
                             maxlength="2000"
-                            autofocus
+                            {@attach (field) => field.focus()}
                             enterkeyhint="next"
                             onkeydown={(event) => noteKey(event, row)}
                             aria-label={t("review.note_of", { name: row.name })}></textarea>

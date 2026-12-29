@@ -46,6 +46,11 @@
             <button class="btn btn-success" type="submit">
                 {% if object %}{% translate "Speichern" %}{% else %}{% translate "Anlegen" %}{% endif %}
             </button>
+            {% if noch_eins and not object and not weiter %}
+            <button class="btn btn-outline-secondary" type="submit" name="{{ noch_eins }}" value="1">
+                {% translate "Anlegen und nächste" %}
+            </button>
+            {% endif %}
             <a href="{% block abbrechen_url %}{{ object.get_absolute_url }}{% endblock abbrechen_url %}"
                 class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
         </div>

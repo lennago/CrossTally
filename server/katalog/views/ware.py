@@ -28,6 +28,7 @@ from django_project.views import (
     GegliedertOhneSeiten,
     InlineFormsetMixin,
     MeldetGespeichert,
+    NeuAnlegen,
     Zeilenaktion,
 )
 
@@ -142,7 +143,7 @@ class WareDetailView(PfadMixin, DetailView):
         }
 
 
-class WareCreateView(PfadMixin, MeldetGespeichert, InlineFormsetMixin, CreateView):
+class WareCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, InlineFormsetMixin, CreateView):
     model = Ware
     form_class = WareForm
     formset_classes = {"gebinde": GebindeFormSet}

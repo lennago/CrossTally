@@ -6298,6 +6298,9 @@ msgstr "Speichern"
 msgid "Anlegen"
 msgstr "Anlegen"
 
+msgid "Anlegen und nächste"
+msgstr "Anlegen und nächste"
+
 msgid "Zeile entfernen"
 msgstr "Zeile entfernen"
 
@@ -7278,6 +7281,9 @@ msgstr "Inventur abschließen"
 
 msgid "Es gibt neue Werte. Erst aktualisieren und prüfen, dann abschließen."
 msgstr "Es gibt neue Werte. Erst aktualisieren und prüfen, dann abschließen."
+
+msgid "<kbd>Enter</kbd> nächste Zeile"
+msgstr "<kbd>Enter</kbd> nächste Zeile"
 
 msgid "Inventurarten für %(inventur)s"
 msgstr "Inventurarten für %(inventur)s"

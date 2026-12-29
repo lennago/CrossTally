@@ -106,7 +106,7 @@
     {# back what the fields held when the page was left, over the stored notes. #}
     {# 'data-von-hand' tells the script whether a fetched page has the same    #}
     {# columns before it takes over the remarks of others ('notes.js').       #}
-    <form method="post" data-pruefliste autocomplete="off"
+    <form method="post" data-pruefliste autocomplete="off" data-zeilentasten
         data-von-hand="{% if inventur.differenz_von_hand %}1{% endif %}">
         {% csrf_token %}
         {# The state whose numbers are visible here. Closed only if it still     #}
@@ -163,6 +163,7 @@
             {# The state of the notes: the script saves on leaving by itself,     #}
             {# and whoever does not see that otherwise presses again to be safe.  #}
             <span class="text-body-secondary small ms-2" data-notizstand aria-live="polite"></span>
+            <span class="text-body-secondary small ms-auto d-none d-lg-inline">{% translate "<kbd>Enter</kbd> nächste Zeile" %}</span>
         </div>
     </form>
 
@@ -172,5 +173,7 @@
 {% block extra_scripts %}
 {% include "components/refresh_script.html" %}
 {% include "components/notes_script.html" %}
+{% include "components/script.html" with name="row_keys" %}
+{% include "components/script.html" with name="head_height" %}
 {% include "components/list_filter_script.html" %}
 {% endblock extra_scripts %}
