@@ -1000,6 +1000,18 @@ details > summary {
   display: none;
 }
 
+/* Whatever folds out says that it is open: the arrow turns, and an outlined
+   button gets a quiet ground, not the dark one of Bootstrap, which looks like
+   an action. The filters used to unfold under a button that stayed the same. */
+.dropdown-toggle[aria-expanded="true"]::after {
+  border-top: 0;
+  border-bottom: 0.3em solid;
+}
+.btn-outline-secondary.dropdown-toggle[aria-expanded="true"] {
+  color: var(--bs-emphasis-color);
+  background: var(--bs-secondary-bg);
+}
+
 /* What a filter or a form folds needs a script to open. Without one it stands
    open, otherwise its fields could not be reached at all. */
 @media (scripting: none) {

@@ -152,8 +152,14 @@ test("the folded filters work, and the button counts them", async ({ page }) => 
     const more = page.getByRole("button", { name: /^Mehr Filter/ });
     const fold = page.locator("#weitere-filter");
     await expect(fold).toBeHidden();
+    const ground = () => more.evaluate((button) => getComputedStyle(button).backgroundColor);
+    const closed = await ground();
     await more.click();
     await expect(fold).toBeVisible();
+    // The button says that it is open, also once the mouse has left it.
+    await page.mouse.move(0, 0);
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(ground).not.toBe(closed);
 
     // The first menu of the fold: which one that is does not matter here.
     const field = fold.locator("select").first();
