@@ -329,6 +329,23 @@ class Gesamtansicht(LaufSeiten):
         )
         self.assertRedirects(antwort, self.adresse())
 
+    def test_ein_ferner_stichtag_wird_einmal_nachgefragt(self):
+        """A slip of the year went through silently. Entered on purpose it stays possible."""
+        daten = {
+            "inventurarten": [monatsinventur().pk],
+            "stichtag": "1999-01-01",
+            "haeuser": [self.haus.pk],
+        }
+        vorher = Inventur.objects.count()
+
+        antwort = self.client.post(reverse("inventur_add"), daten)
+        self.assertContains(antwort, "liegt mehr als ein Jahr entfernt")
+        self.assertContains(antwort, 'name="stichtag_stimmt"')
+        self.assertEqual(Inventur.objects.count(), vorher)
+
+        self.client.post(reverse("inventur_add"), daten | {"stichtag_stimmt": "on"})
+        self.assertEqual(Inventur.objects.count(), vorher + 1)
+
 
 class GemeinsamerAbschluss(LaufSeiten):
     def test_ohne_fragen_schliesst_jedes_haus_sofort_ab(self):

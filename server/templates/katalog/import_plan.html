@@ -21,7 +21,7 @@
     {# from them (see 'NurGewaehlteOption').                                 #}
     {{ formset.optionen|json_script:"ware-optionen" }}
 
-    <form method="post" novalidate data-importplan>
+    <form method="post" novalidate data-importplan data-ungespeichert>
         {% csrf_token %}
         <input type="hidden" name="schritt" value="uebernehmen">
         <input type="hidden" name="format" value="{{ format }}">
@@ -178,7 +178,7 @@
             {# As long as a conflict is open, the script disables the button.    #}
             {# Without script the server rejects the plan.                       #}
             <button class="btn btn-success" type="submit" data-uebernehmen>{% translate "Jetzt übernehmen" %}</button>
-            <a href="{{ haus.get_absolute_url }}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+            <a href="{{ haus.get_absolute_url }}" class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
             <span class="text-danger small" data-offene-konflikte hidden>
                 {% translate "Offene Konflikte:" %} <span data-offen></span>{% translate ". Übernommen wird erst, wenn über jeden entschieden ist." %}
                 {# Rows no longer gather at the top once decided. This finds the next open one. #}

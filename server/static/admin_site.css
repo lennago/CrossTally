@@ -434,6 +434,33 @@ html {
     font-size: 1.25rem;
 }
 
+/* A long name gives way to what stands beside it, as in 'site.css'. */
+.leiste .leiste-marke {
+    min-width: 0;
+    max-width: calc(100% - 5rem);
+}
+
+.marke-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (min-width: 992px) {
+    .leiste .leiste-marke {
+        max-width: 20rem;
+    }
+}
+
+/* Django writes the head of the chosen side in the colour of the page header,
+   which is dark here. On the green it needs the light one. */
+.selector-chosen-title,
+.selector-chosen-title label,
+.selector-chosen .list-footer-display,
+.selector-chosen .list-footer-display__clear {
+    color: var(--primary-fg);
+}
+
 .leiste-klapp {
     display: flex;
     flex-grow: 1;

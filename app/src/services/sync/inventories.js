@@ -68,6 +68,18 @@ export async function storeInventory(row, asked) {
 }
 
 /**
+ * The server refused a count because the inventory is locked.
+ *
+ * The list says so too, but only with the next sync. Until 12/2026 the app
+ * took numbers for up to twenty seconds more, with nothing but a small "1"
+ * beside the arrows. Inside a guarded step.
+ */
+export async function markLocked(inventoryId) {
+    const inventory = await db.inventories.get(inventoryId);
+    if (inventory) await db.inventories.put({ ...inventory, gesperrt: true });
+}
+
+/**
  * What the server no longer names is settled here.
  *
  * Closed and deleted inventories would otherwise stay in the storage

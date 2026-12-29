@@ -211,6 +211,25 @@ class HausartikelForm(forms.ModelForm):
         self._geltung_pruefen(daten)
         return daten
 
+    def add_error(self, field, error) -> None:
+        """What the model says about a field this form already refused is left out.
+
+        Its errors come together, without a field of their own. A refused
+        field is gone from 'cleaned_data', and the model checks an empty value:
+        a number taken elsewhere then heard in addition that a number begins
+        with a digit.
+        """
+        if field is None and hasattr(error, "error_dict"):
+            uebrig = {
+                name: meldungen
+                for name, meldungen in error.error_dict.items()
+                if name not in self.errors
+            }
+            if not uebrig:
+                return
+            error = ValidationError(uebrig)
+        super().add_error(field, error)
+
     def _geltung_pruefen(self, daten: dict) -> None:
         """A new type needs the answer for whom it applies, once the product has more articles.
 

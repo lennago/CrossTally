@@ -97,6 +97,11 @@
       // server holds, and the old form would overwrite that with an order
       // nobody sees any more. What waited on the old form is gone with it.
       if (formular.isConnected) {
+        if (status >= 200 && status < 300 && !lauf.nochmal) {
+          formular.dispatchEvent(
+            new CustomEvent("formular:gesichert", { bubbles: true }),
+          );
+        }
         if (lauf.wartend) loslassen(formular, lauf.wartend);
         else if (lauf.nochmal) sichern(formular);
       }

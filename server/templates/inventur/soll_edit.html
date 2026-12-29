@@ -22,7 +22,7 @@
     {% blocktranslate with name=inventur.haus.name %}Das Soll je Artikel, in der Einheit, in der {{ name }} ihn führt. Erst die Artikel ohne Soll, darunter die mit. Ein Soll, das schon steht, wird erst nach „Bearbeiten“ geändert.{% endblocktranslate %}
     </p>
 
-    <form method="post" novalidate data-sofort data-zeilentasten>
+    <form method="post" novalidate data-sofort data-zeilentasten data-ungespeichert>
         {% csrf_token %}
 
         <div class="card mb-4">

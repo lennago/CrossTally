@@ -39,7 +39,7 @@
         {% block kopf_mehr %}{% endblock kopf_mehr %}
     {% endkopfleiste %}
 
-    <form method="post" novalidate>
+    <form method="post" novalidate data-ungespeichert>
         {% csrf_token %}
         {% block felder %}{{ form|crispy }}{% endblock felder %}
         <div class="fussleiste d-flex flex-wrap gap-2 mt-3 bg-body border-top py-3">
@@ -52,7 +52,7 @@
             </button>
             {% endif %}
             <a href="{% block abbrechen_url %}{{ object.get_absolute_url }}{% endblock abbrechen_url %}"
-                class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+                class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
         </div>
     </form>
 

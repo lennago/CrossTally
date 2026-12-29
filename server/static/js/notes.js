@@ -147,6 +147,7 @@
         // was stored.
         const liegen = antwort.headers.get("X-Nicht-Gespeichert");
         if (liegen !== null) gespeichert(eintraege, liegen.split(" "));
+        beanstanden((liegen ?? "").split(" "));
         throw new Error(await antwort.text());
       }
       if (antwort.status === 409) throw new Error(await antwort.text());
@@ -157,6 +158,21 @@
     } catch (fehler) {
       melden(fehler.message || TEXT.fehler, "text-danger");
     }
+  }
+
+  // The refused fields themselves. The sentence stands at the bottom of the
+  // page and may name a row far away. Typing in one takes the mark off.
+  function beanstanden(namen) {
+    for (const name of namen) {
+      if (name) beanstandung(feld(name), true);
+    }
+  }
+
+  function beanstandung(element, an) {
+    if (!element) return;
+    element.classList.toggle("is-invalid", an);
+    if (an) element.setAttribute("aria-invalid", "true");
+    else element.removeAttribute("aria-invalid");
   }
 
   function feld(name) {
@@ -242,6 +258,7 @@
   formular.addEventListener("input", (ereignis) => {
     if (!istGetippt(ereignis.target)) return;
     offen.set(ereignis.target.name, ereignis.target.value);
+    beanstandung(ereignis.target, false);
     melden(TEXT.offen, "text-body-secondary");
   });
 

@@ -30,6 +30,7 @@
     import { rememberArticle, setTab } from "./services/tabs.svelte.js";
     import {
         close,
+        connectionLost,
         counting,
         loadFromStorage,
         locationFromMasterData,
@@ -336,10 +337,12 @@
             if (document.visibilityState === "visible") void refresh({ background: true });
         };
         window.addEventListener("online", again);
+        window.addEventListener("offline", connectionLost);
         document.addEventListener("visibilitychange", broughtBack);
         return () => {
             clearInterval(timer);
             window.removeEventListener("online", again);
+            window.removeEventListener("offline", connectionLost);
             document.removeEventListener("visibilitychange", broughtBack);
         };
     });

@@ -1115,6 +1115,8 @@ class HausartikelImBestand(KatalogBestand):
         )
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "bereits vergeben")
+        # The refused number is empty for the model, whose hint would be wrong here.
+        self.assertNotContains(antwort, "beginnt mit einer Ziffer")
 
     def test_ortszeile_bietet_gebinde_erst_wenn_es_welche_gibt(self):
         """The product is new: no empty box, but the selection is ready."""

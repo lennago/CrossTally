@@ -14,6 +14,11 @@
   // The conversion to the product exists only where the house counts in a
   // different dimension than the chosen product. The dimension of every
   // product is in the option list ('ware-optionen'), that of the unit on the row.
+  // The plan is the answer to a form, and the browser asks for that form
+  // again on "Back" or "Reload", mostly with an error page. From here on the
+  // entry in its history is the page for choosing the file.
+  window.history.replaceState(null, "", window.location.href);
+
   const VORLAGE = document.currentScript.dataset.wert || "";
   const waren = new Map();
   const quelle = document.getElementById("ware-optionen");

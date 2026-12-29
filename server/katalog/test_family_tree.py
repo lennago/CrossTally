@@ -266,7 +266,8 @@ class Formular(AngemeldeteSeiten, Getraenke):
         )
         self.assertContains(
             antwort,
-            f'<a href="{self.biere.get_absolute_url()}" class="btn btn-outline-secondary">'
+            f'<a href="{self.biere.get_absolute_url()}" '
+            'class="btn btn-outline-secondary" data-abbrechen>'
             "Abbrechen</a>",
             html=True,
         )

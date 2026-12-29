@@ -70,6 +70,7 @@
     // No flag for the sign-in page here: this is a page of its own. Until
     // 10/2026 it was set for every one, and the next sign-in in this tab,
     // say after signing out, said the session had expired.
+    window.ohneRueckfrage?.();
     window.location.assign(antwort.url);
   }
 

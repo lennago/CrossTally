@@ -57,7 +57,7 @@
     {# The row buttons (arrows, ✕) send in the background and get the list back  #}
     {# ('instant_actions.js'). "Save" leaves the page and says so.               #}
     <div data-liste>
-    <form method="post" novalidate data-sofort>
+    <form method="post" novalidate data-sofort data-ungespeichert>
         {% csrf_token %}
         {{ formset.management_form }}
         {# Where "Save" leads. Empty: to the location. The script fills in the #}
@@ -243,7 +243,7 @@
         {% if formset|length %}
         <div class="fussleiste d-flex flex-wrap gap-2 bg-body border-top py-3">
             <button class="btn btn-success" type="submit" data-seitenwechsel>{% translate "Speichern" %}</button>
-            <a href="{{ ort.get_absolute_url }}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+            <a href="{{ ort.get_absolute_url }}" class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
         </div>
         {% endif %}
     </form>

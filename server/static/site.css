@@ -624,6 +624,25 @@ details > summary {
   }
 }
 
+/* The application's name is chosen in the administration and may be long. It
+   gives way to the buttons beside it instead of pushing the page sideways. */
+.navbar-fest .navbar-brand {
+  min-width: 0;
+  max-width: calc(100% - 9.5rem);
+}
+
+.marke-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 992px) {
+  .navbar-fest .navbar-brand {
+    max-width: 20rem;
+  }
+}
+
 /* The entry of the menu the page belongs to. */
 .navbar .nav-link.active {
   font-weight: 600;

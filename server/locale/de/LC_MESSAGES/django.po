@@ -1540,6 +1540,9 @@ msgstr "Stichtag"
 msgid "Der Tag, für den gezählt wird, nicht zwingend der Tag der Eingabe."
 msgstr "Der Tag, für den gezählt wird, nicht zwingend der Tag der Eingabe."
 
+msgid "Ja, der Stichtag stimmt"
+msgstr "Ja, der Stichtag stimmt"
+
 msgid "Wählbar ist, wer einen aktiven Artikel einer gewählten Art führt."
 msgstr "Wählbar ist, wer einen aktiven Artikel einer gewählten Art führt."
 
@@ -1558,6 +1561,9 @@ msgstr ""
 
 msgid "Außer dir gibt es keine Führungskraft."
 msgstr "Außer dir gibt es keine Führungskraft."
+
+msgid "Der %(stichtag)s liegt mehr als ein Jahr entfernt. Stimmt das?"
+msgstr "Der %(stichtag)s liegt mehr als ein Jahr entfernt. Stimmt das?"
 
 msgid ""
 "Ohne aktiven Artikel der gewählten Arten: %(haeuser)s. Es wurde nichts "
@@ -2100,6 +2106,13 @@ msgstr ""
 
 msgid "Außerdem: %(geaendert)s."
 msgstr "Außerdem: %(geaendert)s."
+
+msgid ""
+"„%(inventur)s“ läuft. Zum Zählen ist noch niemand zugeordnet, das geht "
+"hier unter „Zählende“."
+msgstr ""
+"„%(inventur)s“ läuft. Zum Zählen ist noch niemand zugeordnet, das geht "
+"hier unter „Zählende“."
 
 msgid "„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen."
 msgstr "„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen."
@@ -2663,6 +2676,13 @@ msgstr ""
 
 msgid "%(name)s: enthält keine Zeilen."
 msgstr "%(name)s: enthält keine Zeilen."
+
+msgid ""
+"%(name)s: Das ist keine Artikelbestandsliste. Es fehlen die Warengruppen "
+"und die Zeilen „gekauft in … zu …“."
+msgstr ""
+"%(name)s: Das ist keine Artikelbestandsliste. Es fehlen die Warengruppen "
+"und die Zeilen „gekauft in … zu …“."
 
 msgid "%(name)s: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll."
 msgstr "%(name)s: Die Umwandlung ist gescheitert. Der Grund steht im Protokoll."
@@ -4544,6 +4564,67 @@ msgstr ""
 "Stattdessen einstellen: der Satz bleibt für alte Ergebnisse stehen, "
 "Nummer und Ware werden frei."
 
+msgid "%(anzahl)s inaktiv"
+msgstr "%(anzahl)s inaktiv"
+
+msgid "%(anzahl)s eingestellt"
+msgstr "%(anzahl)s eingestellt"
+
+msgid "%(anzahl)s nicht zählbar"
+msgstr "%(anzahl)s nicht zählbar"
+
+msgid "%(anzahl)s Artikel neu (davon %(davon)s)"
+msgstr "%(anzahl)s Artikel neu (davon %(davon)s)"
+
+msgid "%(anzahl)s Artikel neu"
+msgstr "%(anzahl)s Artikel neu"
+
+msgid "%(anzahl)s geändert"
+msgstr "%(anzahl)s geändert"
+
+msgid "%(anzahl)s ersetzt"
+msgstr "%(anzahl)s ersetzt"
+
+msgid "%(anzahl)s zurückgeholt"
+msgstr "%(anzahl)s zurückgeholt"
+
+msgid "%(anzahl)s gelassen"
+msgstr "%(anzahl)s gelassen"
+
+msgid "%(anzahl)s fehlende auf inaktiv"
+msgstr "%(anzahl)s fehlende auf inaktiv"
+
+msgid "%(anzahl)s fehlende auf eingestellt"
+msgstr "%(anzahl)s fehlende auf eingestellt"
+
+msgid "%(anzahl)s Ware neu"
+msgid_plural "%(anzahl)s Waren neu"
+msgstr[0] "%(anzahl)s Ware neu"
+msgstr[1] "%(anzahl)s Waren neu"
+
+msgid "%(anzahl)s Warengruppe neu"
+msgid_plural "%(anzahl)s Warengruppen neu"
+msgstr[0] "%(anzahl)s Warengruppe neu"
+msgstr[1] "%(anzahl)s Warengruppen neu"
+
+msgid "%(anzahl)s Gebinde neu"
+msgstr "%(anzahl)s Gebinde neu"
+
+msgid "%(anzahl)s Gebinde umbenannt"
+msgstr "%(anzahl)s Gebinde umbenannt"
+
+msgid "%(anzahl)s Gebinde auf inaktiv"
+msgstr "%(anzahl)s Gebinde auf inaktiv"
+
+msgid "%(anzahl)s Gebinde wieder aktiv"
+msgstr "%(anzahl)s Gebinde wieder aktiv"
+
+msgid "Der Import hat nichts geändert."
+msgstr "Der Import hat nichts geändert."
+
+msgid "Import übernommen: %(getan)s."
+msgstr "Import übernommen: %(getan)s."
+
 msgid "… und %(anzahl)s weitere übergangene Zeilen."
 msgstr "… und %(anzahl)s weitere übergangene Zeilen."
 
@@ -4562,29 +4643,6 @@ msgid ""
 msgstr ""
 "Offene Konflikte: %(offen)s. Übernommen wird erst, wenn über jeden "
 "entschieden ist."
-
-msgid ""
-"%(artikel_neu)s Artikel neu angelegt (davon %(artikel_inaktiv)s inaktiv, "
-"%(artikel_eingestellt)s eingestellt, %(artikel_ignoriert)s nicht "
-"zählbar), %(artikel_geaendert)s geändert, %(artikel_ersetzt)s ersetzt, "
-"%(artikel_zurueckgeholt)s zurückgeholt, %(uebergangen)s gelassen. Von "
-"den in der Datei fehlenden stehen %(artikel_fehlend_inaktiv)s jetzt auf "
-"inaktiv und %(artikel_fehlend_eingestellt)s auf eingestellt. Dazu "
-"%(ware_neu)s Waren, %(warengruppen_neu)s Warengruppen und "
-"%(gebinde_neu)s Gebinde. Von den Gebinden heißen %(gebinde_umbenannt)s "
-"jetzt anders, %(gebinde_stillgelegt)s stehen auf inaktiv und "
-"%(gebinde_reaktiviert)s wieder auf aktiv."
-msgstr ""
-"%(artikel_neu)s Artikel neu angelegt (davon %(artikel_inaktiv)s inaktiv, "
-"%(artikel_eingestellt)s eingestellt, %(artikel_ignoriert)s nicht "
-"zählbar), %(artikel_geaendert)s geändert, %(artikel_ersetzt)s ersetzt, "
-"%(artikel_zurueckgeholt)s zurückgeholt, %(uebergangen)s gelassen. Von "
-"den in der Datei fehlenden stehen %(artikel_fehlend_inaktiv)s jetzt auf "
-"inaktiv und %(artikel_fehlend_eingestellt)s auf eingestellt. Dazu "
-"%(ware_neu)s Waren, %(warengruppen_neu)s Warengruppen und "
-"%(gebinde_neu)s Gebinde. Von den Gebinden heißen %(gebinde_umbenannt)s "
-"jetzt anders, %(gebinde_stillgelegt)s stehen auf inaktiv und "
-"%(gebinde_reaktiviert)s wieder auf aktiv."
 
 msgid "… und %(anzahl)s weitere Hinweise."
 msgstr "… und %(anzahl)s weitere Hinweise."
@@ -5010,6 +5068,15 @@ msgstr ""
 "Der mitgelieferte Text beschreibt, was die Anwendung speichert. Er lässt "
 "sich ergänzen, ändern oder ganz ersetzen, je Sprache einer. Leer heißt: "
 "keine Seite „Datenschutz“ und kein Verweis darauf."
+
+msgid ""
+"Die mitgelieferte Fassung lässt sich nur ansehen. Zum Ändern in der "
+"Liste ankreuzen, unter „Aktion“ „Kopie anlegen“ wählen und die Kopie "
+"bearbeiten."
+msgstr ""
+"Die mitgelieferte Fassung lässt sich nur ansehen. Zum Ändern in der "
+"Liste ankreuzen, unter „Aktion“ „Kopie anlegen“ wählen und die Kopie "
+"bearbeiten."
 
 msgid "eigenes Logo"
 msgstr "eigenes Logo"

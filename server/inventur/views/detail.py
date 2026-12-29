@@ -292,6 +292,21 @@ class StatuswechselView(Zeilenaktion):
 
 
 class ZaehlungStartenView(StatuswechselView):
+    def ausfuehren(self, satz: Inventur) -> None:
+        """Without anyone entered the start is no success yet, so it says what is missing."""
+        if satz.zaehlende.exists():
+            return super().ausfuehren(satz)
+        satz.zaehlung_starten()
+        messages.warning(
+            self.request,
+            _(
+                "„%(inventur)s“ läuft. Zum Zählen ist noch niemand zugeordnet, das geht hier "
+                "unter „Zählende“."
+            )
+            % {"inventur": satz.kurzname},
+        )
+        return None
+
     def wechseln(self, inventur: Inventur) -> Beschriftung:
         inventur.zaehlung_starten()
         return _("„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen.") % {

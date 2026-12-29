@@ -38,6 +38,8 @@
 </fieldset>
 
 {{ form.stichtag|as_crispy_field }}
+{# Only after a day far away was asked about. #}
+{% if form.stichtag_fraglich or form.stichtag_stimmt.value %}{{ form.stichtag_stimmt|as_crispy_field }}{% endif %}
 
 <fieldset class="mb-3">
     <legend class="form-label mb-1">{{ form.haeuser.label }}</legend>

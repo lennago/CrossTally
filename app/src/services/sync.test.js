@@ -916,6 +916,8 @@ it("holds the numbers of a locked inventory until it opens", async () => {
     expect(await db.queue.count()).toBe(1);
     expect(await rejectedJobs()).toEqual([]);
     expect((await pendingJobs())[0].held).toBe(locked.detail);
+    // Known at once, not only with the next list.
+    expect((await db.inventories.get(1)).gesperrt).toBe(true);
 });
 
 it("keeps the lock of an inventory when its rows come", async () => {

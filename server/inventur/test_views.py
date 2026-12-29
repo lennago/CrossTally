@@ -217,6 +217,25 @@ class Statuswechsel(InventurSeiten):
         inventur.refresh_from_db()
         self.assertEqual(inventur.status, Inventurstatus.ZAEHLUNG)
 
+    def test_ohne_zaehlende_sagt_der_start_was_fehlt(self):
+        """Until 12/2026 it said that the counters could start, with nobody entered."""
+        for fall, zaehlende, satz in (
+            ("niemand", [], "Zum Zählen ist noch niemand zugeordnet"),
+            (
+                "jemand",
+                [CustomUser.objects.create_user("zaehlt", "zaehlt@example.org")],
+                "können in der Zähl-App",
+            ),
+        ):
+            with self.subTest(fall):
+                Inventur.objects.all().delete()
+                inventur = self.inventur()
+                inventur.zaehlende.set(zaehlende)
+                antwort = self.client.post(
+                    reverse("inventur_zaehlung_starten", args=[inventur.pk]), follow=True
+                )
+                self.assertContains(antwort, satz)
+
     def test_zweites_starten_meldet_statt_zu_scheitern(self):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         antwort = self.client.post(
