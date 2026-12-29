@@ -35,7 +35,7 @@
     import {
         addPack,
         applyDraft,
-        belowTare,
+        weighingProblem,
         draftFrom,
         emptyWeighing,
         pieceRemovable,
@@ -197,8 +197,11 @@
         if (working) return false;
         const message = validate(draft, containers);
         if (message) {
-            error = message;
+            // What concerns one weight stands at its row ('weighingProblem').
             attempted = true;
+            error = draft.weighings.some((e) => weighingProblem(e, containers) === message)
+                ? ""
+                : message;
             return false;
         }
         error = "";
@@ -220,12 +223,14 @@
     /** Save and go to 'goal'. Without goal back to the list. */
     async function leaveFor(goal) {
         if (!(await save())) {
-            // The holder has the focus ('keyboard.js'). Here it stays with this
-            // form: to the vessel missing for a weight, otherwise into the first
-            // field.
-            if (goal) {
-                jumpTo(problemField(content, draft.weighings, containers) ?? targets(content)[0]);
-            }
+            // To the field it sticks at, in the middle: the sentence below it
+            // must not lie behind the bar or the keyboard. Otherwise into the
+            // first field, but only when paging: then the holder has the focus
+            // ('keyboard.js'), and it stays with this form.
+            await tick();
+            const field = draft && problemField(content, draft.weighings, containers);
+            if (field || goal) jumpTo(field ?? targets(content)[0]);
+            field?.scrollIntoView({ block: "center" });
             return;
         }
         if (goal) onnext(goal.id);
@@ -290,6 +295,7 @@
     <div
         class="content"
         bind:this={content}
+        oninput={() => (error = "")}
         onfocusin={selectAll}
         onclick={tapAfterFocus}
         onkeydown={released}
@@ -385,7 +391,7 @@
                         netto={entry.weighing?.netto}
                         {groups}
                         unit={article.einheit}
-                        tooLight={attempted && belowTare(entry, containers)}
+                        problem={attempted ? weighingProblem(entry, containers) : ""}
                         onenter={enterKey}
                         onremove={() => removeWeighingRow(index)}
                     />
@@ -436,8 +442,6 @@
             </QuantityInput>
         {/if}
 
-        {#if error}<p class="error">{error}</p>{/if}
-
         {#if counted && !article.ist_rezepturartikel}
             <!-- For the recipe article a sum in its own unit says nothing: it
                  is only distributed through the recipe at closing. -->
@@ -450,7 +454,15 @@
         {/if}
     </div>
 
-    <FooterBar {content} {working} {before} {after} onprevious={backward} onnext={forward} />
+    <FooterBar
+        {content}
+        {working}
+        {error}
+        {before}
+        {after}
+        onprevious={backward}
+        onnext={forward}
+    />
 {/if}
 
 <style>
@@ -580,12 +592,6 @@
 
     .sum {
         padding: 1rem;
-    }
-
-    .error {
-        margin: 0;
-        padding: 0.5rem 1rem;
-        color: var(--open);
     }
 
     .hint {

@@ -48,6 +48,21 @@ test("a weighing comes back with its net weight", async ({ page }) => {
     // Nothing is preselected: a wrong tare would go unnoticed when counting.
     await expect(weighing.locator("input")).toHaveAttribute("readonly", "");
     await weighing.locator("select").selectOption({ index: 1 });
+
+    // A weight no scale shows: the sentence stands at its field, and above the
+    // bar. Until 12/2026 such sentences lay behind it, and "Next" seemed dead.
+    await weighing.locator("input").fill("99999999");
+    await page.locator("button.next").click();
+    const refusal = weighing.locator(".error");
+    await expect(refusal).toBeVisible();
+    const bottom = async (locator) => {
+        const box = await locator.boundingBox();
+        return box.y + box.height;
+    };
+    const bar = await page.locator(".footer-bar").boundingBox();
+    await expect.poll(() => bottom(refusal)).toBeLessThanOrEqual(bar.y);
+    await expect(articleHeading(page)).toHaveText(counted);
+
     await weighing.locator("input").fill("1500");
     await page.locator("button.next").click();
     await expect(articleHeading(page)).not.toHaveText(counted);

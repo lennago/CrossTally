@@ -581,7 +581,10 @@ export const TEXTS = {
     "container.house": { de: "In diesem Haus", en: "At this site" },
     "container.elsewhere": { de: "Aus anderen Häusern", en: "From other sites" },
     "error.sync": { de: "Der Abgleich ist gescheitert.", en: "The sync failed." },
-    "error.numbers_only": { de: "Bitte nur Zahlen eintragen.", en: "Please enter numbers only." },
+    "error.numbers_only": {
+        de: "Bitte eine Zahl eintragen, zum Beispiel 1500,5.",
+        en: "Please enter a number, for example 1500.5.",
+    },
     "error.decimals": {
         de: "Höchstens drei Nachkommastellen.",
         en: "At most three decimal places.",
@@ -611,6 +614,10 @@ export const TEXTS = {
     "error.below_tare": {
         de: "{gross} g ist leichter als das leere Gefäß „{container}“ ({tare} g). Falsches Gefäß oder vertippt? War nichts zu wiegen, bitte 0 eintragen.",
         en: "{gross} g is lighter than the empty container “{container}” ({tare} g). Wrong container or a typo? If there was nothing to weigh, enter 0.",
+    },
+    "error.too_heavy": {
+        de: "{gross} g sind {tonnes} Tonnen. Bitte das Gewicht prüfen.",
+        en: "{gross} g is {tonnes} tonnes. Please check the weight.",
     },
     "error.no_row": {
         de: "Die Zeile ist noch nicht angelegt.",

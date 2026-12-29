@@ -330,7 +330,7 @@ it("a minus before the number waits for it", async () => {
 
     expect(field.value).toBe("-");
     expect(await db.queue.count()).toBe(0);
-    expect(target.textContent).not.toContain("Bitte nur Zahlen eintragen.");
+    expect(target.textContent).not.toContain("Bitte eine Zahl eintragen, zum Beispiel 1500,5.");
     field.value = "-5";
     field.dispatchEvent(new Event("change", { bubbles: true }));
     await vi.waitFor(async () => expect(await queuedDifference()).toBe("-5"));
@@ -343,7 +343,7 @@ it("says when a difference is no number and keeps it out", async () => {
     field.value = "drei";
     field.dispatchEvent(new Event("change", { bubbles: true }));
 
-    await shows("Bitte nur Zahlen eintragen.");
+    await shows("Bitte eine Zahl eintragen, zum Beispiel 1500,5.");
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(await db.queue.count()).toBe(0);
 });
