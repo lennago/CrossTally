@@ -9456,10 +9456,10 @@ msgstr ""
 #: templates/inventur/run.html:120
 msgid ""
 "Noch ist in keinem Haus etwas gezählt. Die Differenzen stehen hier, sobald "
-"die Zählung läuft."
+"etwas gezählt ist."
 msgstr ""
 "Nothing has been counted at any site yet. The differences appear here once "
-"the count is running."
+"something has been counted."
 
 #: templates/inventur/run_delete.html:6
 #, python-format

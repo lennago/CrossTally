@@ -107,6 +107,15 @@ class Gesamtansicht(LaufSeiten):
         self.assertContains(antwort, "Noch ist in keinem Haus etwas gezählt.")
         self.assertNotContains(antwort, "0 Waren")
 
+    def test_der_leertext_stimmt_auch_waehrend_der_zaehlung(self):
+        """Without a target nothing stands here before the first number, though the count runs."""
+        self.lauf()
+
+        antwort = self.client.get(self.adresse())
+
+        self.assertEqual(antwort.context["bloecke"], [])
+        self.assertContains(antwort, "sobald etwas gezählt ist.")
+
     def test_ein_haus_in_der_vorbereitung_rechnet_nicht_mit(self):
         """What it has counted already stays: a count can go back into preparation."""
         ost, sued = self.lauf()
