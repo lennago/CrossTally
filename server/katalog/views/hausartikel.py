@@ -1,5 +1,7 @@
 """The house articles of a house: list, detail page, maintenance and the status button."""
 
+from dataclasses import dataclass
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -24,7 +26,7 @@ from django_project.views import (
     Zeilenaktion,
     sicheres_ziel,
 )
-from organisation.models import Bereich, Haus
+from organisation.models import Bereich, Haus, Ort
 
 from ..forms import (
     HausartikelFilterForm,
@@ -124,6 +126,43 @@ class HausartikelListView(PfadMixin, GegliedertOhneSeiten, ListView):
         return kontext
 
 
+@dataclass(frozen=True)
+class Ortszeile:
+    """A location on the article's page: whether it expects the article, and how it is counted."""
+
+    ort: Ort
+    erwartung: Erwartung | None
+    #: Every active pack of the product and whether its tick is set.
+    gebinde: list[tuple[Gebinde, bool]]
+    #: The tick for the scale. 'None' for goods that are not weighed.
+    wiegen: bool | None
+    #: Packs expected here that are inactive. Text, not a tick, as in the counting list.
+    inaktive: list[Gebinde]
+
+    @classmethod
+    def fuer(
+        cls, ort: Ort, erwartung: Erwartung | None, aktive: list[Gebinde], abwiegbar: bool
+    ) -> Ortszeile:
+        if erwartung is None:
+            # As 'nur_die_waage': the scale only where there is nothing else to count.
+            return cls(
+                ort,
+                None,
+                [(gebinde, True) for gebinde in aktive],
+                not aktive if abwiegbar else None,
+                [],
+            )
+        vorgaben = [vorgabe.gebinde for vorgabe in erwartung.gebinde_vorgaben.all()]
+        erwartete = {gebinde.pk for gebinde in vorgaben}
+        return cls(
+            ort,
+            erwartung,
+            [(gebinde, gebinde.pk in erwartete) for gebinde in aktive],
+            erwartung.wiegen_erwartet if abwiegbar else None,
+            [gebinde for gebinde in vorgaben if not gebinde.aktiv],
+        )
+
+
 class HausartikelDetailView(PfadMixin, DetailView):
     model = Hausartikel
     template_name = "katalog/hausartikel_detail.html"
@@ -173,24 +212,40 @@ class HausartikelDetailView(PfadMixin, DetailView):
         }
 
     def ortswahl(self):
-        """The locations of the house, per area, with the position in the counting list.
+        """The locations of the house, per area, with place and packs in the counting list.
 
         The other side of the selection tab of the counting list: there one
         chooses the articles for a location, here the locations for an article.
         Both switch the same expectation, only from the other direction. That is
         why the existing toggle endpoint suffices.
+
+        **The packs stand next to every location** (wish of 2026-12-23): the
+        box in storage, the single bottle at the counter. Until then adding
+        here ticked every active pack, and whoever wanted fewer had to open
+        the counting list of each location afterwards. A location that does not
+        expect the article yet starts with the ticks adding set before.
         """
         stellung = {
             erwartung.ort_id: erwartung
-            for erwartung in Erwartung.objects.filter(artikel=self.object.artikel_ptr)
+            for erwartung in Erwartung.objects.filter(
+                artikel=self.object.artikel_ptr
+            ).prefetch_related("gebinde_vorgaben__gebinde")
         }
+        ware = self.object.ware
+        aktive = [gebinde for gebinde in ware.gebinde.all() if gebinde.aktiv]
         bereiche = (
             Bereich.objects.filter(haus=self.object.haus_id)
             .prefetch_related("orte")
             .order_by("name")
         )
         return [
-            (bereich, [(ort, stellung.get(ort.pk)) for ort in bereich.orte.all()])
+            (
+                bereich,
+                [
+                    Ortszeile.fuer(ort, stellung.get(ort.pk), aktive, ware.abwiegbar)
+                    for ort in bereich.orte.all()
+                ],
+            )
             for bereich in bereiche
         ]
 

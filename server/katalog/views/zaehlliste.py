@@ -1,5 +1,6 @@
 """The counting list of a location, its article selection, and splitting, merging and copying."""
 
+from dataclasses import dataclass
 from typing import Any
 
 from django.contrib import messages
@@ -7,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, ProtectedError, Value, When
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -15,6 +16,7 @@ from django.views.generic import (
     TemplateView,
 )
 
+from django_project.locking import nach_nummer_sperren
 from django_project.middleware import im_hintergrund
 from django_project.navigation import PfadMixin, bereich_pfad, ort_pfad
 from django_project.validation import ganzzahl
@@ -47,6 +49,18 @@ from ..ort_split_merge import vorschau as vorschau_orte
 from ..ort_split_merge import zusammenfuehren as zusammenfuehren_orte
 from .sorting import gewuenschte_reihenfolge, ist_verschiebung
 from .split_merge import AufteilenView, VorschauView, ZusammenfuehrenView
+
+
+def _ort_sperren(ort: Ort) -> None:
+    """Locks the location until the transaction ends. Whoever writes its list does so first.
+
+    Before reading, not only before writing: what was read ahead of the lock
+    may be gone or changed by the time it is written back. A location that
+    went meanwhile (merged, deleted) answers like one that never was. Called
+    inside 'transaction.atomic()'.
+    """
+    if not nach_nummer_sperren(Ort.objects.filter(pk=ort.pk), ohne_schluessel=True):
+        raise Http404
 
 
 class ZaehllisteView(PfadMixin, TemplateView):
@@ -154,6 +168,7 @@ class ZaehllisteView(PfadMixin, TemplateView):
             "waehlbar": waehlbar,
         }
 
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
         """Order and packs belong in the same pass.
 
@@ -195,7 +210,13 @@ class ZaehllisteView(PfadMixin, TemplateView):
         **Moved is within the type.** The list stands in one section per
         inventory type, and the order is stored the way it is shown. A button
         stays in its section ('formset.abschnitt_je_erwartung').
+
+        **The location is locked before the formset reads its rows.** Until
+        12/2026 nothing was: an article taken out while someone saved the list
+        ended the save on the error page. Now one waits for the other, and a
+        row that is gone is reported like any other.
         """
+        _ort_sperren(self.ort)
         rohwert = request.POST.get("entfernen", "")
         zeilenknopf = bool(rohwert) or ist_verschiebung(request)
         nebenbei = im_hintergrund(request) and not zeilenknopf
@@ -223,27 +244,26 @@ class ZaehllisteView(PfadMixin, TemplateView):
         return redirect(zurueck_zu(request, self.ort.get_absolute_url()))
 
     def _schreiben(self, formset, entfernen: int | None, neu: list[int] | None) -> None:
-        """Rows, removal and order in one transaction.
+        """Rows, removal and order, all in the transaction of 'post'.
 
         Removing adopts the dragged order of the others: the ✕ should not drop
         what was dragged before.
         """
-        with transaction.atomic():
-            formset.speichern()
-            if entfernen is not None:
-                Erwartung.objects.filter(ort=self.ort, pk=entfernen).delete()
-                Erwartung.neu_sortieren(
-                    self.ort.pk, [pk for pk in (neu or formset.folge) if pk != entfernen]
-                )
-                messages.success(
-                    self.request,
-                    _(
-                        "Aus der Zählliste genommen. Der Artikel selbst bleibt. "
-                        "Erwartet wird er hier nur nicht mehr."
-                    ),
-                )
-            elif neu is not None:
-                Erwartung.neu_sortieren(self.ort.pk, neu)
+        formset.speichern()
+        if entfernen is not None:
+            Erwartung.objects.filter(ort=self.ort, pk=entfernen).delete()
+            Erwartung.neu_sortieren(
+                self.ort.pk, [pk for pk in (neu or formset.folge) if pk != entfernen]
+            )
+            messages.success(
+                self.request,
+                _(
+                    "Aus der Zählliste genommen. Der Artikel selbst bleibt. "
+                    "Erwartet wird er hier nur nicht mehr."
+                ),
+            )
+        elif neu is not None:
+            Erwartung.neu_sortieren(self.ort.pk, neu)
 
     def verworfenes_melden(self, formset) -> None:
         """Says which changed rows did not arrive, and why, each on its own.
@@ -448,6 +468,46 @@ class OrtKopierenView(PfadMixin, VorschauView):
 #: What a button of the selection says it wants ('aktion').
 AUFNEHMEN = "aufnehmen"
 ENTFERNEN = "entfernen"
+#: Only on the article's page: other packs at a location that expects it.
+AENDERN = "aendern"
+
+
+@dataclass(frozen=True)
+class Gebindewahl:
+    """The packs and the scale as the article's page sent them for one location."""
+
+    gebinde: list[int]
+    #: What stood there to choose from. A pack switched on since is left alone.
+    angeboten: set[int]
+    wiegen: bool
+    #: Why the choice does not hold up, or empty.
+    fehler: str = ""
+
+    @classmethod
+    def aus(cls, daten, artikel: Artikel) -> Gebindewahl | None:
+        """'None' where the page offers no choice: the selection tab, or a recipe article.
+
+        The same rule as a row of the counting list ('ZaehllisteZeileForm'):
+        without pack and without scale the article would get no row here.
+        """
+        konkret = artikel.konkret()
+        if "gebindewahl" not in daten or not isinstance(konkret, Hausartikel):
+            return None
+        aktive: list[int] = [
+            gebinde.pk for gebinde in konkret.ware.gebinde.filter(aktiv=True).order_by("sortierung")
+        ]
+        gesendet = {ganzzahl(wert) for wert in daten.getlist("gebinde")}
+        gezeigt = {ganzzahl(wert) for wert in daten.getlist("angeboten")}
+        angeboten = {pk for pk in aktive if pk in gezeigt}
+        gebinde = [pk for pk in aktive if pk in angeboten and pk in gesendet]
+        wiegen = konkret.ware.abwiegbar and "wiegen" in daten
+        fehler = ""
+        if not gebinde and not wiegen:
+            if konkret.ware.abwiegbar:
+                fehler = _("Ohne Gebinde und ohne Wiegen bekäme der Artikel hier keine Zeile.")
+            elif aktive:
+                fehler = _("Ohne Gebinde bekäme der Artikel hier keine Zeile.")
+        return cls(gebinde, angeboten, wiegen, fehler)
 
 
 class ErwartungUmschaltenView(Zeilenaktion):
@@ -482,10 +542,19 @@ class ErwartungUmschaltenView(Zeilenaktion):
             self.aufnehmen(ort, nummer)
         elif aktion == ENTFERNEN:
             self.entfernen(ort, nummer)
+        elif aktion == AENDERN:
+            self.aendern(ort, nummer)
         else:
             messages.error(request, _("Unbekannte Aktion."))
 
+    @transaction.atomic
     def entfernen(self, ort: Ort, nummer: int) -> None:
+        """Takes the article out, after whoever is saving its packs here right now.
+
+        Until 12/2026 it did not wait: the place went from under a save that
+        had just read it, and that save ended on the error page.
+        """
+        _ort_sperren(ort)
         request = self.request
         vorhanden = Erwartung.objects.filter(ort=ort, artikel_id=nummer)
         if vorhanden.exists():
@@ -494,13 +563,51 @@ class ErwartungUmschaltenView(Zeilenaktion):
                 request, _("Aus der Zählliste von %(ort)s genommen.") % {"ort": ort.name}
             )
             return
+        self.nicht_mehr_da(ort, nummer)
+
+    def nicht_mehr_da(self, ort: Ort, nummer: int) -> None:
         if (artikel := Artikel.objects.filter(pk=nummer).first()) is None:
-            messages.error(request, _("Unbekannter Artikel."))
+            messages.error(self.request, _("Unbekannter Artikel."))
             return
         messages.info(
-            request,
+            self.request,
             _("„%(artikel)s“ steht nicht mehr in der Zählliste von %(ort)s.")
             % {"artikel": artikel.name, "ort": ort.name},
+        )
+
+    @transaction.atomic
+    def aendern(self, ort: Ort, nummer: int) -> None:
+        """Other packs at a location that expects the article already.
+
+        A pack that stays keeps its default quantity, and so does one the page
+        did not offer: an inactive one, or one switched on since.
+        """
+        _ort_sperren(ort)
+        erwartung = (
+            Erwartung.objects.filter(ort=ort, artikel_id=nummer).select_related("artikel").first()
+        )
+        if erwartung is None:
+            self.nicht_mehr_da(ort, nummer)
+            return
+        wahl = Gebindewahl.aus(self.request.POST, erwartung.artikel)
+        if wahl is None:
+            messages.error(self.request, _("Unbekannte Aktion."))
+            return
+        if wahl.fehler:
+            messages.error(self.request, wahl.fehler)
+            return
+        mengen = {
+            vorgabe.gebinde_id: vorgabe.standard_menge
+            for vorgabe in erwartung.gebinde_vorgaben.all()
+        }
+        erwartung.vorgaben_abgleichen({pk: mengen.get(pk) for pk in wahl.gebinde}, wahl.angeboten)
+        if erwartung.artikel.abwiegbare_ware and erwartung.wiegen_erwartet != wahl.wiegen:
+            erwartung.wiegen_erwartet = wahl.wiegen
+            erwartung.save(update_fields=["wiegen_erwartet"])
+        messages.success(
+            self.request,
+            _("Gebinde von „%(artikel)s“ an %(ort)s gespeichert.")
+            % {"artikel": erwartung.artikel.name, "ort": ort.name},
         )
 
     @transaction.atomic
@@ -510,15 +617,9 @@ class ErwartungUmschaltenView(Zeilenaktion):
         The location is locked before the look, as a new row of the app
         locks it: two clicks at the same moment come one after the other,
         and the second finds the first. Until 10/2026 both found nothing, and
-        the second ended at the unique index on the error page. 'FOR NO KEY
-        UPDATE', by number, without 'Meta.ordering', which joins area and house.
+        the second ended at the unique index on the error page.
         """
-        list(
-            Ort.objects.select_for_update(no_key=True)
-            .filter(pk=ort.pk)
-            .order_by("pk")
-            .values_list("pk", flat=True)
-        )
+        _ort_sperren(ort)
         request = self.request
         vorhanden = Erwartung.objects.filter(ort=ort, artikel_id=nummer).select_related("artikel")
         if (schon := vorhanden.first()) is not None:
@@ -536,21 +637,23 @@ class ErwartungUmschaltenView(Zeilenaktion):
             messages.error(request, _("Dieser Artikel lässt sich an diesem Ort nicht erwarten."))
             return
 
-        # Without the scale, unless it is the only way to count the article.
-        # The active packs come ticked: without one the article would get no
-        # row here. Until 10/2026 it stood there without, and nothing said so.
-        # Whatever is not counted here is unticked in the counting list.
-        aktive = (
-            konkret.ware.gebinde.filter(aktiv=True)
-            if isinstance(konkret := artikel.konkret(), Hausartikel)
-            else []
-        )
-        Erwartung.anlegen(
-            ort,
-            artikel,
-            wiegen=nur_die_waage(artikel),
-            vorgaben=[(gebinde.pk, None) for gebinde in aktive],
-        )
+        if (wahl := Gebindewahl.aus(request.POST, artikel)) is not None:
+            if wahl.fehler:
+                messages.error(request, wahl.fehler)
+                return
+            wiegen, gebinde = wahl.wiegen, wahl.gebinde
+        else:
+            # Without the scale, unless it is the only way to count the article.
+            # The active packs come ticked: without one the article would get no
+            # row here. Until 10/2026 it stood there without, and nothing said so.
+            # Whatever is not counted here is unticked in the counting list.
+            wiegen = nur_die_waage(artikel)
+            gebinde = (
+                list(konkret.ware.gebinde.filter(aktiv=True).values_list("pk", flat=True))
+                if isinstance(konkret := artikel.konkret(), Hausartikel)
+                else []
+            )
+        Erwartung.anlegen(ort, artikel, wiegen=wiegen, vorgaben=[(pk, None) for pk in gebinde])
         messages.success(
             request,
             _("„%(artikel)s“ wird jetzt an %(ort)s erwartet.")

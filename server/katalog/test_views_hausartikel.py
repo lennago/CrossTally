@@ -23,6 +23,7 @@ from .models import (
     Artikelstatus,
     Behaelter,
     Erwartung,
+    ErwartungGebinde,
     Hausartikel,
     Rezepturartikel,
     Rezepturkomponente,
@@ -589,7 +590,7 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
     def test_seite_zeigt_alle_orte_des_hauses_nach_bereich(self):
         antwort = self.client.get(self.artikel.get_absolute_url())
         gliederung = {
-            bereich.name: [ort.name for ort, _ in orte]
+            bereich.name: [zeile.ort.name for zeile in orte]
             for bereich, orte in antwort.context["ortswahl"]
         }
         self.assertEqual(
@@ -601,9 +602,9 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
         Erwartung.objects.create(ort=self.vorne, artikel=self.artikel)
         antwort = self.client.get(self.artikel.get_absolute_url())
         stellung = {
-            ort.name: (erwartung.sortierung if erwartung else None)
+            zeile.ort.name: (zeile.erwartung.sortierung if zeile.erwartung else None)
             for _, orte in antwort.context["ortswahl"]
-            for ort, erwartung in orte
+            for zeile in orte
         }
         self.assertEqual(stellung, {"Thekenfront": 1, "Gefrierfach": None, "Trockenlager": None})
 
@@ -644,7 +645,7 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
     def test_fremdes_haus_steht_nicht_zur_wahl(self):
         fremd = bestand.ort(bestand.haus("Kino Süd9"), "Theke", "Theke")
         antwort = self.client.get(self.artikel.get_absolute_url())
-        alle = [ort for _, orte in antwort.context["ortswahl"] for ort, _ in orte]
+        alle = [zeile.ort for _, orte in antwort.context["ortswahl"] for zeile in orte]
         self.assertNotIn(fremd, alle)
 
     def test_eingestellter_artikel_kommt_nirgends_neu_hinzu(self):
@@ -678,6 +679,149 @@ class OrtswahlAmHausartikel(AngemeldeteSeiten):
         self.assertIn("data-liste", html)
         self.assertIn("data-sofort", html)
         self.assertIn(reverse("erwartung_umschalten", args=[self.vorne.pk]), html)
+
+
+class GebindeJeOrt(AngemeldeteSeiten):
+    """The article's page says per location in which packs the article is counted there.
+
+    Until 12/2026 "add" ticked every active pack. Whoever wanted only the box
+    in storage had to open the counting list of each location afterwards.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.haus = bestand.haus("Kino Ost")
+        cls.ort = bestand.ort(cls.haus, "Trockenlager", "Lager")
+        cls.ware = bestand.ware("Artikel C", einheit())
+        cls.karton = bestand.gebinde_anlegen(cls.ware, "Karton", 24)
+        cls.tray = bestand.gebinde_anlegen(cls.ware, "Tray", 6)
+        cls.alt = bestand.gebinde_anlegen(cls.ware, "Altkarton", 12, aktiv=False)
+        cls.artikel = hausartikel(cls.haus, cls.ware)
+
+    def senden(self, aktion, gebinde=(), *, angeboten=None, artikel=None, **mehr):
+        return self.client.post(
+            reverse("erwartung_umschalten", args=[self.ort.pk]),
+            {
+                "artikel": (artikel or self.artikel).pk,
+                "aktion": aktion,
+                "gebindewahl": "1",
+                "angeboten": [satz.pk for satz in (angeboten or (self.karton, self.tray))],
+                "gebinde": [satz.pk for satz in gebinde],
+                "weiter": self.artikel.get_absolute_url(),
+            }
+            | mehr,
+            follow=True,
+        )
+
+    def vorgaben(self):
+        return {
+            satz.gebinde.name: satz.standard_menge
+            for satz in ErwartungGebinde.objects.filter(erwartung__ort=self.ort).select_related(
+                "gebinde"
+            )
+        }
+
+    def erwarten(self, *vorgaben, wiegen=False, artikel=None):
+        return Erwartung.anlegen(
+            self.ort, artikel or self.artikel, wiegen=wiegen, vorgaben=vorgaben
+        )
+
+    def zeile(self, artikel=None):
+        antwort = self.client.get((artikel or self.artikel).get_absolute_url())
+        ((_bereich, (zeile,)),) = antwort.context["ortswahl"]
+        return zeile
+
+    def gewogen(self):
+        ware = bestand.ware("Ware N", einheit("GRAMM"), abwiegbar=True)
+        eimer = bestand.gebinde_anlegen(ware, "Eimer", 5000)
+        return hausartikel(self.haus, ware, "101002"), eimer
+
+    def test_ein_neuer_ort_bietet_alle_aktiven_angehakt_an(self):
+        zeile = self.zeile()
+        namen = {gebinde.name: an for gebinde, an in zeile.gebinde}
+        self.assertTrue(namen["Karton"] and namen["Tray"])
+        self.assertNotIn("Altkarton", namen)
+        self.assertIsNone(zeile.wiegen)
+
+    def test_ein_vorhandener_ort_zeigt_was_dort_erwartet_wird(self):
+        self.erwarten((self.tray.pk, None), (self.alt.pk, None))
+        zeile = self.zeile()
+        self.assertEqual([g.name for g, an in zeile.gebinde if an], ["Tray"])
+        self.assertEqual([g.name for g in zeile.inaktive], ["Altkarton"])
+
+    def test_hinzufuegen_nimmt_nur_die_angehakten(self):
+        self.senden("aufnehmen", [self.karton])
+        self.assertEqual(self.vorgaben(), {"Karton": None})
+
+    def test_hinzufuegen_ohne_gebinde_wird_abgewiesen(self):
+        antwort = self.senden("aufnehmen")
+        self.assertContains(antwort, "Ohne Gebinde bekäme der Artikel hier keine Zeile.")
+        self.assertFalse(Erwartung.objects.exists())
+
+    def test_aendern_behaelt_die_standardmenge(self):
+        self.erwarten((self.karton.pk, Decimal("4")))
+        self.senden("aendern", [self.karton, self.tray])
+        self.assertEqual(self.vorgaben(), {"Karton": Decimal("4"), "Tray": None})
+        self.senden("aendern", [self.karton])
+        self.assertEqual(self.vorgaben(), {"Karton": Decimal("4")})
+
+    def test_aendern_laesst_nicht_angebotene_stehen(self):
+        """An inactive pack, and one switched on since the page was opened."""
+        self.erwarten((self.karton.pk, None), (self.tray.pk, Decimal("2")), (self.alt.pk, None))
+        self.senden("aendern", [self.karton], angeboten=[self.karton])
+        self.assertEqual(self.vorgaben(), {"Karton": None, "Tray": Decimal("2"), "Altkarton": None})
+
+    def test_aendern_ohne_gebinde_laesst_alles_wie_es_war(self):
+        self.erwarten((self.karton.pk, None))
+        antwort = self.senden("aendern")
+        self.assertContains(antwort, "Ohne Gebinde bekäme der Artikel hier keine Zeile.")
+        self.assertEqual(self.vorgaben(), {"Karton": None})
+
+    def test_aendern_legt_einen_entfernten_ort_nicht_wieder_an(self):
+        antwort = self.senden("aendern", [self.karton])
+        self.assertContains(antwort, "steht nicht mehr in der Zählliste von Trockenlager.")
+        self.assertFalse(Erwartung.objects.exists())
+
+    def test_fremde_und_inaktive_gebinde_kommen_nicht_hinein(self):
+        fremd = bestand.gebinde_anlegen(bestand.ware("Artikel F", einheit()), "Kasten", 12)
+        alle = [self.karton, self.alt, fremd]
+        self.senden("aufnehmen", alle, angeboten=alle)
+        self.assertEqual(self.vorgaben(), {"Karton": None})
+
+    def test_das_wiegen_steht_daneben_zur_wahl(self):
+        artikel, eimer = self.gewogen()
+        self.assertIs(self.zeile(artikel).wiegen, False)
+
+        antwort = self.senden("aufnehmen", artikel=artikel, angeboten=[eimer])
+        self.assertContains(antwort, "Ohne Gebinde und ohne Wiegen")
+
+        self.senden("aufnehmen", artikel=artikel, angeboten=[eimer], wiegen="1")
+        self.assertTrue(Erwartung.objects.get().wiegen_erwartet)
+        self.assertEqual(self.vorgaben(), {})
+
+        self.senden("aendern", [eimer], artikel=artikel, angeboten=[eimer])
+        self.assertFalse(Erwartung.objects.get().wiegen_erwartet)
+        self.assertEqual(self.vorgaben(), {"Eimer": None})
+
+    def test_ohne_die_wahl_kommen_wie_bisher_alle_aktiven(self):
+        """The selection tab of the counting list has no ticks and sends no choice."""
+        self.client.post(
+            reverse("erwartung_umschalten", args=[self.ort.pk]),
+            {"artikel": self.artikel.pk, "aktion": "aufnehmen"},
+        )
+        self.assertLessEqual({"Karton", "Tray"}, set(self.vorgaben()))
+        self.assertNotIn("Altkarton", self.vorgaben())
+
+    def test_ohne_die_wahl_aendert_sich_nichts(self):
+        self.erwarten((self.karton.pk, None))
+        antwort = self.client.post(
+            reverse("erwartung_umschalten", args=[self.ort.pk]),
+            {"artikel": self.artikel.pk, "aktion": "aendern"},
+            follow=True,
+        )
+        self.assertContains(antwort, "Unbekannte Aktion.")
+        self.assertEqual(self.vorgaben(), {"Karton": None})
 
 
 class StatusFilter(AngemeldeteSeiten):
