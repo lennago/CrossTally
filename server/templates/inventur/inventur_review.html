@@ -37,10 +37,12 @@
             </div>
         </div>
     {% endkopfleiste %}
+    {# What the closing freezes, in three numbers. Where they come from and   #}
+    {# what is entered here says the help.                                    #}
     <p class="text-body-secondary small mb-3">
-    {% blocktranslate %}{{ inventur }}. Hier steht, was der Abschluss einfriert:{% endblocktranslate %}
-<strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
-        <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung und" %} <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% if inventur.differenz_von_hand %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und die Differenz aus der Warenwirtschaft, in der Einheit des Ist." %}{% else %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und der Haken „Soll zählt“." %}{% endif %}
+        <strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel" context "Zahl davor" %}
+        · <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung" %}
+        · <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% translate "ohne Zählung" %}
     </p>
 
     {# Without a target the difference can be typed in instead, switched here  #}
@@ -139,7 +141,7 @@
             {% include "inventur/components/review_snapshot.html" with zeilen=alle %}
         </template>
 
-        <div class="fussleiste d-flex align-items-center flex-wrap gap-2 mt-3 bg-body border-top py-3">
+        <div class="fussleiste d-flex align-items-center flex-wrap gap-2 mt-3 bg-body border-top py-2">
             <button class="btn btn-outline-secondary" type="submit">{% translate "Notizen speichern" %}</button>
 
             {% if kann_abschliessen %}
@@ -162,10 +164,6 @@
             {# The state of the notes: the script saves on leaving by itself,     #}
             {# and whoever does not see that otherwise presses again to be safe.  #}
             <span class="text-body-secondary small ms-2" data-notizstand aria-live="polite"></span>
-
-            <a href="{{ inventur.get_absolute_url }}" class="btn btn-outline-secondary ms-auto">
-                {% translate "Zurück zur Übersicht" %}
-            </a>
         </div>
     </form>
 

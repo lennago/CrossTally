@@ -653,6 +653,14 @@ class DemoBestand(TestCase):
             "Der Upload hält die Bezeichnung aus der Datei fest.",
         )
 
+    def test_in_der_pruefliste_fallen_nur_grosse_differenzen_auf(self):
+        """Most articles deviate by a little, the coloured rows are the smaller part."""
+        zeilen = services.ergebniszeilen(self.laufende(NORD))
+        hervorgehoben = sum(zeile.hervorgehoben for zeile in zeilen)
+        self.assertGreater(hervorgehoben, 0)
+        self.assertGreater(sum(zeile.auffaellig for zeile in zeilen), hervorgehoben)
+        self.assertLess(hervorgehoben, len(zeilen) / 2)
+
     def test_sollklaerung_hat_ihre_faelle(self):
         klaerung = services.sollklaerung(self.laufende(NORD))
         self.assertFalse(klaerung.leer)

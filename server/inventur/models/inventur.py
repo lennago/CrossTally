@@ -206,6 +206,11 @@ class Inventur(models.Model):
     def get_absolute_url(self) -> str:
         return reverse("inventur_detail", kwargs={"pk": self.pk})
 
+    @property
+    def kurzname(self) -> str:
+        """House and day, for headings and breadcrumbs. The types stand below as a line."""
+        return f"{self.haus.name}, {stichtag_kurz(self.stichtag)}"
+
     def arten(self) -> models.QuerySet[Inventurart]:
         """The types in their order, read once per object.
 

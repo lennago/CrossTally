@@ -373,7 +373,16 @@ class WareFilterForm(MitFamilienbaum):
 
     @property
     def ist_eingeschraenkt(self) -> bool:
-        return super().ist_eingeschraenkt or any(zustand for _, _, zustand in self.haus_wahl)
+        return super().ist_eingeschraenkt or self._haus_eingeschraenkt
+
+    @property
+    def _haus_eingeschraenkt(self) -> bool:
+        return any(zustand for _, _, zustand in self.haus_wahl)
+
+    @property
+    def anzahl_weitere(self) -> int:
+        # The houses are one field of the card, however many of them are set.
+        return super().anzahl_weitere + self._haus_eingeschraenkt
 
     def gruppenname(self, objekt, schluessel: str) -> Beschriftung:
         return objekt.warenfamilie.anzeigename if objekt.warenfamilie else OHNE_FAMILIE_NAME

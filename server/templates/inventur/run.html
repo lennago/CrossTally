@@ -11,13 +11,14 @@
 {% block content %}
 <div class="container-fluid py-4">
 
-    {% include "components/breadcrumbs.html" with aktuell=lauf %}
+    {% include "components/breadcrumbs.html" with aktuell=lauf.kurzname %}
 
     {% include "inventur/components/run_tabs.html" with aktiv=None %}
 
     {% kopfleiste "satz" %}
-        <h1 class="h3 mb-0">{{ lauf }}</h1>
-        <div class="text-body-secondary small mt-1">
+        <h1 class="h3 mb-1">{% blocktranslate with datum=lauf.kurzname %}Inventuren vom {{ datum }}{% endblocktranslate %}</h1>
+        <div class="text-body-secondary small">
+            {{ lauf.arten_anzeige }} &middot;
             {% blocktranslate with anzahl=lauf.inventuren|length %}{{ anzahl }} Häuser{% endblocktranslate %} &middot;
             {% if lauf.offene %}{% blocktranslate with anzahl=lauf.offene|length %}{{ anzahl }} noch offen{% endblocktranslate %}{% else %}{% translate "alle abgeschlossen" %}{% endif %}
         </div>
@@ -32,18 +33,20 @@
             <input type="hidden" name="zaehlstand_{{ nummer }}" value="{{ zaehlstand }}">
             <input type="hidden" name="bemerkungsstand_{{ nummer }}" value="{{ bemerkungsstand }}">
             {% endfor %}
-            <button class="btn btn-success" type="submit"
+            <button class="btn btn-sm btn-success" type="submit"
                 data-rueckfrage="{% blocktranslate with haeuser=lauf.offene_haeuser %}Alle offenen Inventuren dieses Laufs abschließen ({{ haeuser }})? Wo es Fragen zu den Stammdaten gibt, kommen sie Haus für Haus. Das Einfrieren lässt sich nicht rückgängig machen.{% endblocktranslate %}">
                 {% translate "Alle abschließen" %}
             </button>
         </form>
         {% elif not lauf.offene %}
         <a href="{% url 'inventur_lauf_pdf' lauf.stichtag|date:'Y-m-d' %}"
-            class="btn btn-success" target="_blank">{% translate "PDF über alle Häuser" %}</a>
+            class="btn btn-sm btn-success" target="_blank">{% translate "PDF über alle Häuser" %}</a>
         {% endif %}
+    {% mehr %}
         {% if lauf.offene %}
+        <hr class="dropdown-divider">
         <a href="{% url 'inventur_lauf_delete' lauf.stichtag|date:'Y-m-d' %}"
-            class="btn btn-outline-danger">{% translate "Offene löschen" %}</a>
+            class="dropdown-item text-danger">{% translate "Offene löschen" %}</a>
         {% endif %}
     {% endkopfleiste %}
 

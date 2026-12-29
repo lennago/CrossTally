@@ -12,7 +12,7 @@
 <div class="d-flex align-items-center gap-2">
     {# The browser's own element instead of Bootstrap's bar: that would      #}
     {# need its width as a 'style' attribute, and the policy blocks that.    #}
-    <progress class="fortschritt flex-grow-1{% if inventur.anzahl_gezaehlt == inventur.anzahl_positionen %} {% translate "fertig" %}{% endif %}"
+    <progress class="fortschritt flex-grow-1{% if inventur.anzahl_gezaehlt == inventur.anzahl_positionen %} fertig{% endif %}"
         aria-label="{% translate 'Zählfortschritt' %}" value="{{ inventur.anzahl_gezaehlt }}"
         max="{{ inventur.anzahl_positionen }}"></progress>
     <span class="text-body-secondary small text-nowrap">

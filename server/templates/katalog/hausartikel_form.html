@@ -10,15 +10,16 @@
 
 {% block unterzeile %}
 <p class="text-body-secondary small mb-0">
-    {% translate "Für" %} <strong>{{ haus.name }}</strong>{% translate ". Ein Hausartikel gehört immer genau einem Haus. Für ein anderes Haus wird er dort angelegt." %}
+    {{ haus.name }}
 </p>
 {% endblock unterzeile %}
 
-{% block kopf_knoepfe %}
+{% block kopf_mehr %}
 {% if object %}
-<a href="{% url 'hausartikel_delete' object.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+<hr class="dropdown-divider">
+<a href="{% url 'hausartikel_delete' object.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
 {% endif %}
-{% endblock kopf_knoepfe %}
+{% endblock kopf_mehr %}
 
 {% block felder %}
 {% if weiter %}<input type="hidden" name="weiter" value="{{ weiter }}">{% endif %}
@@ -54,9 +55,6 @@
 <div class="card mb-3">
     <div class="card-header bg-body-tertiary">{% translate "Ware" %}</div>
     <div class="card-body">
-        <p class="text-body-secondary small">
-            {% translate "Führt ein anderes Haus dieselbe Ware schon, hier auswählen, sonst unten eine neue beschreiben." %}
-        </p>
         {{ form.ware|as_crispy_field }}
         {# Only if the house counts in another dimension than the chosen #}
         {# product. The script hides it otherwise.                       #}
@@ -89,24 +87,23 @@
 {% if einstellungen %}
 {# The settings of the product the article has. If another one is    #}
 {# chosen above, the script hides the card and the server skips it.  #}
-<div class="card mb-3" data-zeigen-wenn="{{ form.ware.id_for_label }}"
-    data-zeigen-gleich="{{ einstellungen.instance.pk }}">
-    <div class="card-header bg-body-tertiary">{% translate "Einstellungen der Ware" %}</div>
+{# Folded, because they are changed rarely and act in every house.   #}
+<details class="card mb-3" data-zeigen-wenn="{{ form.ware.id_for_label }}"
+    data-zeigen-gleich="{{ einstellungen.instance.pk }}"{% if einstellungen.errors %} open{% endif %}>
+    <summary class="card-header bg-body-tertiary">{% translate "Einstellungen der Ware" %}</summary>
     <div class="card-body">
         <div class="alert alert-warning small" role="note">
             <strong>{% translate "Gilt in jedem Haus." %}</strong>
-            {% translate "Diese Angaben gehören zur Ware, nicht zum Hausartikel. Was hier geändert wird, ändert sich überall, wo die Ware geführt wird." %}
             {% if andere_haeuser %}
             {% blocktranslate with haus=haus.name haeuser=andere_haeuser|join:", " %}Neben {{ haus }} führen sie: {{ haeuser }}.{% endblocktranslate %}
             {% else %}
             {% blocktranslate with haus=haus.name %}Bisher führt sie nur {{ haus }}.{% endblocktranslate %}
             {% endif %}
-            {% translate "Einheit und vorhandene Gebinde ändern sich auf der" %}
-            <a href="{% url 'ware_detail' einstellungen.instance.pk %}" class="alert-link">{% translate "Seite der Ware" %}</a>.
+            <a href="{% url 'ware_detail' einstellungen.instance.pk %}" class="alert-link">{% translate "Zur Seite der Ware" %}</a>
         </div>
-        {{ einstellungen|crispy }}
+        {% include "katalog/components/ware_fields.html" with form=einstellungen %}
     </div>
-</div>
+</details>
 {% endif %}
 
 {# 'id': the links "no active packs" and "change" lead straight here. #}

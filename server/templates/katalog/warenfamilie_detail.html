@@ -23,25 +23,19 @@
         </p>
         {% endif %}
     {% knoepfe %}
-        <a href="{% url 'warenfamilie_edit' familie.pk %}" class="btn btn-outline-secondary">
-            {% translate "Bearbeiten" %}
-        </a>
+        <a href="{% url 'warenfamilie_edit' familie.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
         {# "Not countable" can be neither split nor merged, and nothing stands #}
         {# below it: whoever moves in or out of it changes their status in     #}
         {# every house.                                                        #}
         {% if not familie.sammelt_ignorierte %}
-        <a href="{% url 'warenfamilie_add' %}?unter={{ familie.pk }}" class="btn btn-outline-success">
-            {% translate "Neue Unterfamilie" %}
-        </a>
-        <a href="{% url 'warenfamilie_aufteilen' familie.pk %}" class="btn btn-outline-secondary">
-            {% translate "Aufteilen" %}
-        </a>
-        <a href="{% url 'warenfamilie_zusammenfuehren' familie.pk %}" class="btn btn-outline-secondary">
-            {% translate "Zusammenführen" %}
-        </a>
-        <a href="{% url 'warenfamilie_delete' familie.pk %}" class="btn btn-outline-danger">
-            {% translate "Löschen" %}
-        </a>
+        <a href="{% url 'warenfamilie_add' %}?unter={{ familie.pk }}" class="btn btn-sm btn-outline-secondary">{% translate "Neue Unterfamilie" %}</a>
+        {% endif %}
+    {% mehr %}
+        {% if not familie.sammelt_ignorierte %}
+        <a href="{% url 'warenfamilie_zusammenfuehren' familie.pk %}" class="dropdown-item">{% translate "Zusammenführen" %}</a>
+        <a href="{% url 'warenfamilie_aufteilen' familie.pk %}" class="dropdown-item">{% translate "Aufteilen" %}</a>
+        <hr class="dropdown-divider">
+        <a href="{% url 'warenfamilie_delete' familie.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
         {% endif %}
     {% endkopfleiste %}
 

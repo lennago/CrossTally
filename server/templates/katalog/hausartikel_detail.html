@@ -11,31 +11,26 @@
     {% include "components/breadcrumbs.html" with aktuell=hausartikel.name %}
 
     {% kopfleiste "satz" %}
-        <h1 class="h3 mb-1">
-            <span class="font-monospace text-body-secondary">
-                {{ hausartikel.artikelnummer|default:"–" }}
-            </span>
-            {{ hausartikel.name }}
-        </h1>
+        <h1 class="h3 mb-1">{{ hausartikel.name }}</h1>
         <div class="text-body-secondary small">
-            {{ hausartikel.haus.name }}
-            · {% if hausartikel.aktiv %}{{ hausartikel.get_status_display|lower }}{% else %}{% blocktranslate with status=hausartikel.get_status_display|lower datum=hausartikel.gueltig_bis|date:"SHORT_DATE_FORMAT" %}{{ status }} seit {{ datum }}{% endblocktranslate %}{% endif %}
+            <span class="font-monospace">{{ hausartikel.artikelnummer|default:"–" }}</span>
+            · {{ hausartikel.haus.name }}
+        </div>
+        {# An ignored one gets its product back via "Edit".                    #}
+        <div class="kopf-werte">
+            {% include "katalog/components/status_menu.html" with artikel=hausartikel %}
+            {% if not hausartikel.aktiv and hausartikel.gueltig_bis %}
+            <span class="text-body-secondary">{% blocktranslate with datum=hausartikel.gueltig_bis|date:"SHORT_DATE_FORMAT" %}seit {{ datum }}{% endblocktranslate %}</span>
+            {% endif %}
         </div>
     {% knoepfe %}
-        {# An ignored one gets its product back via "Edit".               #}
+        <a href="{% url 'hausartikel_edit' hausartikel.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+    {% mehr %}
         {% if hausartikel.status != "IGNORIERT" %}
-        {% include "katalog/components/status_menu.html" with artikel=hausartikel %}
+        <a href="{% url 'hausartikel_zusammenfuehren' hausartikel.pk %}" class="dropdown-item">{% translate "Zusammenführen" %}</a>
         {% endif %}
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'hausartikel_edit' hausartikel.pk %}"
-                class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-            {% if hausartikel.status != "IGNORIERT" %}
-            <a href="{% url 'hausartikel_zusammenfuehren' hausartikel.pk %}"
-                class="btn btn-sm btn-outline-secondary">{% translate "Zusammenführen" %}</a>
-            {% endif %}
-            <a href="{% url 'hausartikel_delete' hausartikel.pk %}"
-                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-        </div>
+        <hr class="dropdown-divider">
+        <a href="{% url 'hausartikel_delete' hausartikel.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endkopfleiste %}
 
     <div class="card mb-4">

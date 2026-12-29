@@ -9,7 +9,7 @@
 {# 'test_der_schnappschuss_gleicht_der_tabelle' holds the two together.     #}
 {% with von_hand=inventur.differenz_von_hand %}
 {% for zeile in zeilen %}
-<div data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.auffaellig %} class="tabellenzeile-auffaellig"{% endif %}>
+<div data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.hervorgehoben %} class="tabellenzeile-auffaellig"{% endif %}>
     <span data-pruefwert="stand-{{ zeile.hausartikel.pk }}">
         {% if not zeile.gezaehlt %}
         <span class="badge bg-body-secondary text-body border"

@@ -136,7 +136,7 @@ class AuswertungForm(ListenFilterForm):
         required=False,
         max_length=100,
         label=_("Titel des PDF"),
-        help_text=_("Steht über dem PDF. Leer bleibt es bei „Differenzen über Inventuren“."),
+        help_text=_("Leer heißt es „Differenzen über Inventuren“."),
     )
 
     def __init__(self, *args, **kwargs):

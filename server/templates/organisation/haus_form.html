@@ -5,10 +5,11 @@
 
 {% block neu %}{% translate "Neues Haus" %}{% endblock neu %}
 
-{% block kopf_knoepfe %}
+{% block kopf_mehr %}
 {% if haus %}
-<a href="{% url 'haus_delete' haus.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+<hr class="dropdown-divider">
+<a href="{% url 'haus_delete' haus.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
 {% endif %}
-{% endblock kopf_knoepfe %}
+{% endblock kopf_mehr %}
 
 {% block abbrechen_url %}{% if haus %}{{ haus.get_absolute_url }}{% else %}{% url 'haus_list' %}{% endif %}{% endblock abbrechen_url %}

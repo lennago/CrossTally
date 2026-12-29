@@ -21,10 +21,10 @@
             {% endif %}
         </div>
     {% knoepfe %}
-        <a href="{% url 'rezepturartikel_edit' rezepturartikel.pk %}"
-            class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-        <a href="{% url 'rezepturartikel_delete' rezepturartikel.pk %}"
-            class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
+        <a href="{% url 'rezepturartikel_edit' rezepturartikel.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+    {% mehr %}
+        <hr class="dropdown-divider">
+        <a href="{% url 'rezepturartikel_delete' rezepturartikel.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endkopfleiste %}
 
     <div class="card mb-4">

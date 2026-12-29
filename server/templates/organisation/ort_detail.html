@@ -16,22 +16,14 @@
             {{ ort.haus.name }} · {% blocktranslate with anzahl=ort.erwartungen.all|length %}{{ anzahl }} erwartete Artikel{% endblocktranslate %}
         </div>
     {% knoepfe %}
-        <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Ort bearbeiten" %}
-        </a>
-        <a href="{% url 'zaehlliste' ort.pk %}" class="btn btn-success btn-sm">
-            {% translate "Zählliste bearbeiten" %}
-        </a>
-        <a href="{% url 'ort_aufteilen' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Aufteilen" %}
-        </a>
-        <a href="{% url 'ort_zusammenfuehren' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Zusammenführen" %}
-        </a>
-        <a href="{% url 'ort_kopieren' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Kopieren" %}
-        </a>
-        <a href="{% url 'ort_delete' ort.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+        <a href="{% url 'zaehlliste' ort.pk %}" class="btn btn-sm btn-success">{% translate "Zählliste bearbeiten" %}</a>
+        <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
+    {% mehr %}
+        <a href="{% url 'ort_kopieren' ort.pk %}" class="dropdown-item">{% translate "Kopieren" %}</a>
+        <a href="{% url 'ort_zusammenfuehren' ort.pk %}" class="dropdown-item">{% translate "Zusammenführen" %}</a>
+        <a href="{% url 'ort_aufteilen' ort.pk %}" class="dropdown-item">{% translate "Aufteilen" %}</a>
+        <hr class="dropdown-divider">
+        <a href="{% url 'ort_delete' ort.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endkopfleiste %}
 
     <h2 class="h5 mb-2">{% translate "Erwartete Artikel" %}</h2>

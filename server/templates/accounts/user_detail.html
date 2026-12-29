@@ -13,9 +13,9 @@
     <h1 class="h3 mb-1">{{ object }}</h1>
     <div>
         {% if object.is_superuser %}
-        <span class="badge rounded-pill text-bg-primary">{% translate "Administrator" %}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Administrator" %}</span>
         {% elif object.is_staff %}
-        <span class="badge rounded-pill text-bg-secondary">{% translate "Führungskraft" %}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Führungskraft" %}</span>
         {% else %}
         <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
         {% endif %}
@@ -46,11 +46,15 @@
     </form>
     {% endif %}
     <a href="{% url 'user_edit' object.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-    <a href="{% url 'user_delete' object.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
     {% else %}
     <span class="text-body-secondary small">
         {% translate "Administratoren ändert nur ein Administrator." %}
     </span>
+    {% endif %}
+    {% mehr %}
+    {% if not object.is_superuser or user.is_superuser %}
+    <hr class="dropdown-divider">
+    <a href="{% url 'user_delete' object.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endif %}
     {% endkopfleiste %}
 

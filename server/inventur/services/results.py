@@ -22,7 +22,7 @@ from ..models import (
     Zaehlposition,
     in_wareneinheit,
 )
-from .display import auffaellig, gerundete_klasse
+from .display import auffaellig, gerundete_klasse, gross
 
 
 @dataclass
@@ -107,13 +107,27 @@ class Ergebniszeile:
 
     @property
     def auffaellig(self) -> bool:
-        """Whether the row should catch the eye: something is missing or there is too much.
+        """Whether the article deviates: something is missing or there is too much.
 
         By the difference as the row shows it. One that rounds to 0 stands as
         "0" in green and is no deviation, on the website as in the app (until
         10/2026 the row was marked and stood under "Only with deviation").
         """
         return auffaellig(self.differenz, self.einheit)
+
+    @property
+    def hervorgehoben(self) -> bool:
+        """Whether the whole row is coloured ('display.gross').
+
+        A difference by hand comes without a target. What was expected is
+        then the count without the difference.
+        """
+        if self.differenz is None:
+            return False
+        erwartet = self.sollbestand
+        if erwartet is None:
+            erwartet = self.gesamtmenge_basiseinheit - self.differenz
+        return gross(self.differenz, erwartet, self.einheit)
 
     @property
     def ist_text(self) -> str:

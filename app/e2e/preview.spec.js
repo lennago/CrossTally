@@ -26,11 +26,12 @@ const LOCATION = "Kühlschrank Theke";
 // Like the lists a page for the desk.
 test.use({ viewport: { width: 1280, height: 900 } });
 
-/** The page of the location, then the button to one of its actions. */
+/** The page of the location, then one of the actions in its menu "More". */
 async function openAction(page, action) {
     await signInWebsite(page, MANAGER);
     await page.goto("/haeuser/");
     await page.getByRole("link", { name: new RegExp(`^${LOCATION}`) }).click();
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
     await page.getByRole("link", { name: action, exact: true }).click();
     // Until the page has run its scripts: chosen before that, nothing listens.
     await page.waitForLoadState("domcontentloaded");

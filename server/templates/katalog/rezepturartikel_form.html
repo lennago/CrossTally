@@ -7,11 +7,12 @@
 
 {% block neu %}{% translate "Neuer Rezepturartikel" %}{% endblock neu %}
 
-{% block kopf_knoepfe %}
+{% block kopf_mehr %}
 {% if object %}
-<a href="{% url 'rezepturartikel_delete' object.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+<hr class="dropdown-divider">
+<a href="{% url 'rezepturartikel_delete' object.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
 {% endif %}
-{% endblock kopf_knoepfe %}
+{% endblock kopf_mehr %}
 
 {% block felder %}
 <div class="card mb-3">

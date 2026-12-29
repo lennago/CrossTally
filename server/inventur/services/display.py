@@ -39,3 +39,20 @@ def auffaellig(differenz: Decimal | None, einheit: Basiseinheit) -> bool:
     10/2026), and two copies of it would drift apart again.
     """
     return differenz is not None and bool(einheit.runden(differenz))
+
+
+#: From this share of the expected on, a difference colours its whole row.
+GROSS_AB = Decimal("0.1")
+
+
+def gross(differenz: Decimal | None, erwartet: Decimal, einheit: Basiseinheit) -> bool:
+    """Whether a difference is so large that its whole row should stand out.
+
+    Until 12/2026 every deviation coloured its row. In a check list nearly
+    every article deviates by a little, so nearly every row was yellow and none
+    stood out. The difference itself keeps its colour, large or small. Where
+    nothing was expected, whatever was found is large.
+    """
+    if differenz is None or not auffaellig(differenz, einheit):
+        return False
+    return abs(differenz) >= GROSS_AB * abs(erwartet)

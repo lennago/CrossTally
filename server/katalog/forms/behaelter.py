@@ -39,6 +39,7 @@ class BehaelterForm(forms.ModelForm):
         fields = ("name", "tara", "haeuser")
         field_classes = {"tara": Dezimalfeld}
         widgets = {"haeuser": forms.CheckboxSelectMultiple}
+        help_texts = {"haeuser": _("Ohne Haus steht er nur bei seinen Artikeln zur Wahl.")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -42,6 +42,7 @@ from .services import (
     betroffene_hausartikel,
     ergebniszeilen,
     gerundete_klasse,
+    gross,
     inventuren_anlegen,
     notizen_speichern,
     sollbestand_einlesen,
@@ -265,6 +266,30 @@ class EinmalGerundet(Grundlagen):
                 self.assertEqual(
                     (auffaellig(differenz, self.stueck), gerundete_klasse(differenz, self.stueck)),
                     erwartet,
+                )
+
+    def test_eine_zeile_faellt_erst_ab_einem_zehntel_auf(self):
+        """Nearly every article deviates by a little. Coloured rows are for the large ones."""
+        faelle = {
+            (None, "100"): False,
+            ("0", "100"): False,
+            ("-9", "100"): False,
+            ("-10", "100"): True,
+            ("10", "100"): True,
+            # Rounds to nothing, however little was expected.
+            ("0.4", "1"): False,
+            # Nothing was expected here: whatever was found is large.
+            ("1", "0"): True,
+        }
+        for (differenz, erwartet), hervorgehoben in faelle.items():
+            with self.subTest(differenz=differenz, erwartet=erwartet):
+                self.assertEqual(
+                    gross(
+                        None if differenz is None else Decimal(differenz),
+                        Decimal(erwartet),
+                        self.stueck,
+                    ),
+                    hervorgehoben,
                 )
 
     def portionen(self, anzahl: str, je_portion: str) -> None:

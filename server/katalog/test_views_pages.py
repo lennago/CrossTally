@@ -51,17 +51,21 @@ class SeitenRendern(KatalogBestand):
     def test_die_ean_verspricht_kein_scannen(self):
         """There is no scanning in the app, and it does not get the EAN (until 10/2026).
 
-        The text stands on the model, so the administration says the same.
+        The administration shows the model's text, the form a shorter one.
         """
-        for adresse in (
-            reverse("hausartikel_edit", args=[self.grund.pk]),
-            reverse("admin:katalog_hausartikel_change", args=[self.grund.pk]),
+        for adresse, satz in (
+            (
+                reverse("hausartikel_edit", args=[self.grund.pk]),
+                "Auch darüber findet die Suche den Artikel.",
+            ),
+            (
+                reverse("admin:katalog_hausartikel_change", args=[self.grund.pk]),
+                "Die Suche in den Listen findet den Artikel auch darüber.",
+            ),
         ):
             with self.subTest(adresse=adresse):
                 seite = self.client.get(adresse)
-                self.assertContains(
-                    seite, "Die Suche in den Listen findet den Artikel auch darüber."
-                )
+                self.assertContains(seite, satz)
                 self.assertNotContains(seite, "Scannen")
 
     def anzahl_im_kopf(self, adresse) -> str:
@@ -139,7 +143,7 @@ class SeitenRendern(KatalogBestand):
         self.assertContains(antwort, '<div class="kopf-titel">')
         self.assertContains(
             antwort,
-            f'<span class="text-truncate" title="{gruppe.name}">{gruppe.name}</span>',
+            f'<h1 class="h3 mb-1 text-truncate" title="{gruppe.name}">{gruppe.name}</h1>',
             html=True,
         )
 

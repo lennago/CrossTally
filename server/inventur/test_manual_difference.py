@@ -279,6 +279,17 @@ class DieEingetrageneDifferenz(DifferenzVonHand):
         self.assertIsNone(zeile.sollbestand)
         self.assertTrue(zeile.auffaellig)
 
+    def test_die_zeile_misst_sie_am_errechneten_soll(self):
+        """Without a target, what was expected is the count without the difference."""
+        inventur = self.inventur()
+        ist = ergebniszeilen(inventur)[0].gesamtmenge_basiseinheit
+        for differenz, hervorgehoben in ((ist / 20, False), (-ist / 20, False), (ist / 2, True)):
+            with self.subTest(differenz=differenz):
+                vermerk_aendern(inventur, self.artikel.pk, differenz=differenz)
+                zeile = ergebniszeilen(inventur)[0]
+                self.assertTrue(zeile.auffaellig)
+                self.assertEqual(zeile.hervorgehoben, hervorgehoben)
+
 
 class VermerkAendern(DifferenzVonHand):
     """The path of the counting app: one field at a time, the rest stays."""

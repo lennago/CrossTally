@@ -51,7 +51,7 @@
         </thead>
         <tbody>
             {% for zeile in zeilen %}
-            <tr data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.auffaellig %} class="tabellenzeile-auffaellig"{% endif %}>
+            <tr data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.hervorgehoben %} class="tabellenzeile-auffaellig"{% endif %}>
                 <td class="font-monospace text-body-secondary text-truncate">
                     {{ zeile.artikelnummer|default:"–" }}
                 </td>

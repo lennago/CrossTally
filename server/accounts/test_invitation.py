@@ -157,7 +157,7 @@ class EinladungBeimAnlegen(TestCase):
         antwort = self.client.get(reverse("user_add"))
         self.assertNotContains(antwort, "passwort_setzen")
         self.assertNotContains(antwort, "Einladung")
-        self.assertContains(antwort, "Die Sprache der Oberfläche.")
+        self.assertContains(antwort, "Die Person kann sie später selbst umstellen.")
         self.assertContains(antwort, 'name="password1"')
 
     @override_settings(MAILERS=NUR_LOG, DEBUG=True)
@@ -168,9 +168,9 @@ class EinladungBeimAnlegen(TestCase):
         antwort = self.client.get(reverse("user_add"))
         self.assertContains(antwort, "Passwort selbst vergeben")
         self.assertContains(antwort, "Sonst bekommt die Person eine E-Mail")
-        self.assertContains(antwort, "Der Link gilt 3 Tage.")
+        self.assertContains(antwort, "Er gilt 3 Tage.")
         self.assertContains(antwort, "js/password_choice.js")
-        self.assertContains(antwort, "Die Sprache der Einladung und der Oberfläche.")
+        self.assertContains(antwort, "Die Sprache gilt für die Oberfläche der Person und für ihre")
 
     def test_der_haken_steht_vor_den_passwortfeldern(self):
         inhalt = self.client.get(reverse("user_add")).content.decode()

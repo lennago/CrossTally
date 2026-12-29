@@ -219,6 +219,37 @@ class ListenFilterForm(forms.Form):
         """The selection lists, so the template can render them in a loop."""
         return [self[name] for name in self._auswahlnamen()]
 
+    #: What fits into one row of the card, the search included. A filter with
+    #: more fields folds.
+    EINE_REIHE = 4
+    #: So many fields stay beside the search when the rest folds.
+    VORN = 2
+
+    @property
+    def klappt(self) -> bool:
+        """Whether the card shows only its first fields and folds the rest.
+
+        Until 12/2026 the product list opened with eight fields, on the phone a
+        whole screen of them before the first product.
+        """
+        felder = len(self._auswahlnamen()) + len(self.mehrfachwahlen) + ("q" in self.fields)
+        return felder > self.EINE_REIHE
+
+    @property
+    def felder_vorn(self) -> list:
+        return self.auswahlfelder[: self.VORN] if self.klappt else self.auswahlfelder
+
+    @property
+    def felder_weitere(self) -> list:
+        return self.auswahlfelder[self.VORN :] if self.klappt else []
+
+    @property
+    def anzahl_weitere(self) -> int:
+        """How many of the folded fields are set, for the count on the button."""
+        return sum(bool(self.daten.get(feld.name)) for feld in self.felder_weitere) + sum(
+            wahl.ist_eingeschraenkt for wahl in self.mehrfachwahlen
+        )
+
     @property
     def daten(self) -> dict:
         # 'is_valid' fills 'cleaned_data' and remembers the result.

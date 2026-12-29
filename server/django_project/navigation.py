@@ -73,12 +73,14 @@ def familien_pfad(familien: Iterable[Warenfamilie]) -> list[Station]:
 
 def lauf_pfad(lauf: Lauf | None) -> list[Station]:
     """Down to the run of an inventory, where the page knows one."""
-    return [INVENTUREN, *([Station(str(lauf), lauf.get_absolute_url())] if lauf else [])]
+    return [INVENTUREN, *([Station(lauf.kurzname, lauf.get_absolute_url())] if lauf else [])]
 
 
 def inventur_pfad(inventur: Inventur, lauf: Lauf | None = None) -> list[Station]:
     """The way to an inventory, the inventory included."""
-    return [*lauf_pfad(lauf), Station(str(inventur), inventur.get_absolute_url())]
+    # Behind the day of the run the house alone says which one it is.
+    name = inventur.haus.name if lauf else inventur.kurzname
+    return [*lauf_pfad(lauf), Station(name, inventur.get_absolute_url())]
 
 
 def _von_haus(pk: int) -> list[Station]:

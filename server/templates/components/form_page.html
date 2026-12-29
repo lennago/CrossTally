@@ -10,7 +10,8 @@
 {#   neu:            heading when creating ("New container")                      #}
 {#   bearbeiten:     heading when editing, if "Edit X" is not it ("Rename X")     #}
 {#   unterzeile:     small line below the heading                                 #}
-{#   kopf_knoepfe:   right of the heading, mostly "Delete"                        #}
+{#   kopf_mehr:      entries of the menu "More" beside the heading, mostly         #}
+{#                   "Delete"                                                     #}
 {#   felder:         if '{{ form|crispy }}' is not enough                         #}
 {#   abbrechen_url:  where "Cancel" leads. Default is the record's page           #}
 {# Explanations do not belong here but in 'templates/help/'.                      #}
@@ -34,8 +35,8 @@
             {% endif %}
         </h1>
         {% block unterzeile %}{% endblock unterzeile %}
-    {% knoepfe %}
-        {% block kopf_knoepfe %}{% endblock kopf_knoepfe %}
+    {% mehr %}
+        {% block kopf_mehr %}{% endblock kopf_mehr %}
     {% endkopfleiste %}
 
     <form method="post" novalidate>

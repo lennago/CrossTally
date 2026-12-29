@@ -16,6 +16,31 @@
 {# The filter takes effect at once via 'live_filter.js'. "Apply" remains the     #}
 {# way without JavaScript. The form itself is never replaced in the process.     #}
 {# That is why "Reset filter" stands in its own place for replacing.             #}
+{# A long filter shows the search and its first two fields, the rest folds under #}
+{# "More filters" ('ListenFilterForm.klappt'). The button counts what is set in  #}
+{# there, so a short list explains itself while the fold is closed. The fields   #}
+{# are submitted either way, and without JavaScript the fold stands open.        #}
+{% partialdef auswahlfeld %}
+<div class="col-6 col-lg-{{ breite|default:3 }}">
+    <label class="form-label small mb-1" for="{{ feld.id_for_label }}">
+        {{ feld.label }}
+    </label>
+    {{ feld }}
+</div>
+{% endpartialdef %}
+{# Multi-selects only take effect with "Apply". Every single tick would          #}
+{# otherwise trigger a search of its own.                                        #}
+{% partialdef weitere %}
+{% for feld in filterform.felder_weitere %}
+{% partial auswahlfeld %}
+{% endfor %}
+{% for wahl in filterform.mehrfachwahlen %}
+<div class="col-6 col-lg-{{ breite|default:3 }}">
+    {% include "components/multi_select.html" with wahl=wahl titel=wahl.titel %}
+</div>
+{% endfor %}
+{% if zusatz %}{% include zusatz %}{% endif %}
+{% endpartialdef %}
 <form method="get" class="card card-body bg-body-tertiary mb-3" data-filter>
     {% if reiter %}<input type="hidden" name="reiter" value="{{ reiter }}">{% endif %}
     {# The sorting of the column headers rides along, otherwise it would drop    #}
@@ -32,23 +57,18 @@
             {{ filterform.q }}
         </div>
         {% endif %}
-        {% for feld in filterform.auswahlfelder %}
-        <div class="col-6 col-lg-{{ breite|default:3 }}">
-            <label class="form-label small mb-1" for="{{ feld.id_for_label }}">
-                {{ feld.label }}
-            </label>
-            {{ feld }}
-        </div>
+        {% for feld in filterform.felder_vorn %}
+        {% partial auswahlfeld %}
         {% endfor %}
-        {# Multi-selects only take effect with "Apply". Every single tick         #}
-        {# would otherwise trigger a search of its own.                           #}
-        {% for wahl in filterform.mehrfachwahlen %}
-        <div class="col-6 col-lg-{{ breite|default:3 }}">
-            {% include "components/multi_select.html" with wahl=wahl titel=wahl.titel %}
-        </div>
-        {% endfor %}
-        {% if zusatz %}{% include zusatz %}{% endif %}
-        <div class="col-auto d-flex gap-2 align-items-center">
+        {% if not filterform.klappt %}{% partial weitere %}{% endif %}
+        <div class="col-auto d-flex flex-wrap gap-2 align-items-center">
+            {% if filterform.klappt %}
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                data-bs-toggle="collapse" data-bs-target="#weitere-filter"
+                aria-expanded="false" aria-controls="weitere-filter">
+                {% translate "Mehr Filter" %}<span data-ersetzen="filter-anzahl">{% if filterform.anzahl_weitere %} ({{ filterform.anzahl_weitere }}){% endif %}</span>
+            </button>
+            {% endif %}
             <button class="btn btn-outline-secondary btn-sm" type="submit" data-anwenden>{% translate "Anwenden" %}</button>
             <span data-ersetzen="filter-zuruecksetzen">
                 {% if filterform.ist_eingeschraenkt %}
@@ -60,6 +80,13 @@
             {% if nachsatz %}{% include nachsatz %}{% endif %}
         </div>
     </div>
+    {% if filterform.klappt %}
+    <div class="collapse" id="weitere-filter">
+        <div class="row g-2 align-items-end pt-2">
+            {% partial weitere %}
+        </div>
+    </div>
+    {% endif %}
     {% if filterform.errors %}
     <div class="alert alert-warning mt-3 mb-0 py-2 small">
         {% for feld, fehler in filterform.errors.items %}

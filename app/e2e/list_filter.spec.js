@@ -145,3 +145,27 @@ test("a filter changed twice in quick succession leaves no grey veil behind", as
     answer.letGo();
     expect(errors).toEqual([]);
 });
+
+test("the folded filters work, and the button counts them", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openList(page);
+    const more = page.getByRole("button", { name: /^Mehr Filter/ });
+    const fold = page.locator("#weitere-filter");
+    await expect(fold).toBeHidden();
+    await more.click();
+    await expect(fold).toBeVisible();
+
+    // The first menu of the fold: which one that is does not matter here.
+    const field = fold.locator("select").first();
+    await field.selectOption({ index: 1 });
+    await expect(more).toHaveText(/^\s*Mehr Filter \(1\)\s*$/);
+    // Only the list came anew. The fold stays open under the hand.
+    await expect(fold).toBeVisible();
+    expect(await stillHere(page)).toBe(true);
+
+    // On a new page it is closed, and the number says why the list is short.
+    await page.reload();
+    await expect(more).toHaveText(/\(1\)/);
+    await expect(fold).toBeHidden();
+    expect(errors).toEqual([]);
+});

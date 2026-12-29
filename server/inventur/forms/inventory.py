@@ -71,10 +71,7 @@ class InventurAnlegenForm(forms.Form):
         queryset=Inventurart.objects.all(),
         widget=forms.CheckboxSelectMultiple,
         label=_("Inventurarten"),
-        help_text=_(
-            "Jede gewählte Art wird ein Reiter in der Zähl-App. "
-            "Für eine Jahresinventur alle wählen."
-        ),
+        help_text=_("Jede gewählte Art wird ein Reiter in der Zähl-App."),
     )
     stichtag = forms.DateField(
         initial=timezone.localdate,
@@ -86,10 +83,7 @@ class InventurAnlegenForm(forms.Form):
         queryset=Haus.objects.all(),
         widget=HausWahl,
         label=_("Häuser"),
-        help_text=_(
-            "Je Haus entsteht eine Inventur mit ihren eigenen Zählpositionen. Wählbar ist ein "
-            "Haus, das einen aktiven Artikel einer gewählten Art führt."
-        ),
+        help_text=_("Wählbar ist, wer einen aktiven Artikel einer gewählten Art führt."),
     )
     zaehlende_fuer_alle = forms.BooleanField(
         required=False,
@@ -102,8 +96,7 @@ class InventurAnlegenForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         label=_("Zählende"),
         help_text=_(
-            "Du zählst ohnehin mit. Die Gewählten sehen die Inventur in der Zähl-App, sobald "
-            "die Zählung beginnt."
+            "Die Gewählten sehen die Inventur in der Zähl-App, sobald die Zählung beginnt."
         ),
     )
 
@@ -193,8 +186,7 @@ class InventurArtenForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         label=_("Inventurarten"),
         help_text=_(
-            "Eine neue Art bekommt ihre Zählpositionen. Bei einer abgewählten fallen die "
-            "ungezählten weg, gezählte bleiben."
+            "Von einer abgewählten Art fallen die ungezählten Positionen weg, gezählte bleiben."
         ),
     )
 

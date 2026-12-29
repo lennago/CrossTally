@@ -14,9 +14,8 @@
         <h1 class="h3 mb-0">{% translate "Was angelegt würde" %}</h1>
     {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
-        {% translate "Bis hierher ist" %} <strong>{% translate "nichts" %}</strong>
-    {% blocktranslate with name=haus.name %}gespeichert. Hier steht nur, was eine Entscheidung braucht. Was {{ name }} schon genau so führt, fehlt. Artikelnummer, Bezeichnung, Warengruppe und Einheit stehen fest, sie kommen aus der Datei. Fehlende Warengruppen entstehen von selbst.{% endblocktranslate %}
-</p>
+        {% blocktranslate with name=haus.name %}Für {{ name }}. Noch ist nichts gespeichert.{% endblocktranslate %}
+    </p>
 
     {# The products stand here once: Tom Select fills every field            #}
     {# from them (see 'NurGewaehlteOption').                                 #}
@@ -184,9 +183,6 @@
                 {% translate "Offene Konflikte:" %} <span data-offen></span>{% translate ". Übernommen wird erst, wenn über jeden entschieden ist." %}
                 {# Rows no longer gather at the top once decided. This finds the next open one. #}
                 <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-naechster-konflikt>{% translate "Zum nächsten offenen" %}</button>
-            </span>
-            <span class="text-body-secondary small">
-                {% translate "Alles wird in einem Zug geschrieben. Eine Zeile, die sich nicht übernehmen lässt, bleibt liegen und wird danach genannt. Die anderen gehen durch." %}
             </span>
         </div>
     </form>

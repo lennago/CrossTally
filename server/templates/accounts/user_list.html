@@ -43,9 +43,9 @@
                     <td class="text-body-secondary">{{ benutzer.email }}</td>
                     <td>
                         {% if benutzer.is_superuser %}
-                        <span class="badge rounded-pill text-bg-primary">{% translate "Administrator" %}</span>
+                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Administrator" %}</span>
                         {% elif benutzer.is_staff %}
-                        <span class="badge rounded-pill text-bg-secondary">{% translate "Führungskraft" %}</span>
+                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Führungskraft" %}</span>
                         {% else %}
                         <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
                         {% endif %}

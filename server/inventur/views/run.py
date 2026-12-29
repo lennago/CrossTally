@@ -82,6 +82,11 @@ class Lauf:
     def name(self) -> str:
         return f"{stichtag_kurz(self.stichtag)} {self.arten_anzeige}"
 
+    @property
+    def kurzname(self) -> str:
+        """Only the day, for the breadcrumbs. It belongs to one run alone."""
+        return stichtag_kurz(self.stichtag)
+
     def __str__(self) -> str:
         return self.name
 

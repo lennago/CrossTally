@@ -622,7 +622,8 @@ class RollenwahlImFormular(TestCase):
     def test_aktiv_raet_nicht_zum_deaktivieren_statt_loeschen(self):
         """Django's text said "instead of deleting". Here whoever leaves is deleted.
 
-        On the site's form and in the administration (until 10/2026 both showed Django's).
+        The help of the page says so, the field only what the tick does. On the
+        site's form and in the administration (until 10/2026 both showed Django's).
         """
         zaehlerin = CustomUser.objects.create_user(
             username="zoe", email="zoe@example.com", password="geheim"
@@ -633,11 +634,11 @@ class RollenwahlImFormular(TestCase):
         ):
             with self.subTest(adresse=adresse):
                 rsp = self.client.get(adresse)
-                self.assertContains(rsp, "Wer den Betrieb verlässt, wird gelöscht.")
+                self.assertContains(rsp, "Ohne Haken wird das Konto überall abgemeldet")
                 self.assertNotContains(rsp, "anstatt Benutzer zu löschen")
         with translation.override("en"):
             hilfe = CustomUserChangeForm(instance=zaehlerin).fields["is_active"].help_text
-            self.assertIn("Whoever leaves the business is deleted.", str(hilfe))
+            self.assertIn("signed out everywhere", str(hilfe))
 
     def test_skript_findet_seine_beiden_stellen(self):
         """The hiding hangs on these ids from crispy-forms."""

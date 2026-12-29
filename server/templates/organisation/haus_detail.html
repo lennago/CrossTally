@@ -18,19 +18,13 @@
             · {% blocktranslate with inaktiv=anzahl_inaktiv eingestellt=anzahl_eingestellt bereiche=haus.bereiche.all|length orte=haus.alle_orte.count %}{{ inaktiv }} inaktiv · {{ eingestellt }} eingestellt · {{ bereiche }} Bereiche · {{ orte }} Orte{% endblocktranslate %}
         </div>
     {% knoepfe %}
-        <a href="{% url 'hausartikel_list' haus.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Hausartikel" %}
-        </a>
-        <a href="{% url 'hausartikel_add' haus.pk %}" class="btn btn-success btn-sm">
-            {% translate "Neuer Hausartikel" %}
-        </a>
-        <a href="{% url 'hausartikel_import' haus.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Importieren" %}
-        </a>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'haus_edit' haus.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-            <a href="{% url 'haus_delete' haus.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-        </div>
+        <a href="{% url 'hausartikel_list' haus.pk %}" class="btn btn-sm btn-success">{% translate "Hausartikel" %}</a>
+        <a href="{% url 'hausartikel_import' haus.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Importieren" %}</a>
+    {% mehr %}
+        <a href="{% url 'haus_edit' haus.pk %}" class="dropdown-item">{% translate "Bearbeiten" %}</a>
+        <a href="{% url 'hausartikel_add' haus.pk %}" class="dropdown-item">{% translate "Neuer Hausartikel" %}</a>
+        <hr class="dropdown-divider">
+        <a href="{% url 'haus_delete' haus.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endkopfleiste %}
 
     <div class="row g-4 mb-4">
@@ -131,7 +125,7 @@
                     <form method="post" novalidate data-sofort>
                         {% csrf_token %}
                         {{ form|crispy }}
-                        <button class="btn btn-success" type="submit">{% translate "Bereich anlegen" %}</button>
+                        <button class="btn btn-outline-secondary" type="submit">{% translate "Bereich anlegen" %}</button>
                     </form>
                 </div>
             </div>

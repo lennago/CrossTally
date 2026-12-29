@@ -1,0 +1,22 @@
+{% load i18n %}
+{% load crispy_forms_tags crispy_forms_filters %}
+{# The fields of a product, on its own form and on the one of a house article.    #}
+{#                                                                                #}
+{#   {% include "katalog/components/ware_fields.html" with form=form %}           #}
+{#                                                                                #}
+{# 'form' is a 'WareForm'. The conversions fold: most products need none of them, #}
+{# and three empty fields with a sentence each stood in the middle of every form  #}
+{# (until 12/2026). Open where one is filled or refused, and the script opens     #}
+{# them when the scale needs the weight of a unit ('static/js/ware_form.js').     #}
+{{ form|as_crispy_errors }}
+{% for feld in form.stammfelder %}
+{{ feld|as_crispy_field }}
+{% endfor %}
+<details class="border rounded" data-umrechnungen{% if form.umrechnungen_offen %} open{% endif %}>
+    <summary class="px-3 py-2">{% translate "Umrechnungen" %}</summary>
+    <div class="px-3 pt-2">
+        {% for feld in form.umrechnungsfelder %}
+        {{ feld|as_crispy_field }}
+        {% endfor %}
+    </div>
+</details>

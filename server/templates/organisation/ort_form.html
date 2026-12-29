@@ -7,7 +7,8 @@
 <div class="text-body-secondary small">{{ ort.haus.name }}</div>
 {% endblock unterzeile %}
 
-{% block kopf_knoepfe %}
-<a href="{% url 'zaehlliste' ort.pk %}" class="btn btn-outline-secondary btn-sm">{% translate "Zählliste" %}</a>
-<a href="{% url 'ort_delete' ort.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
-{% endblock kopf_knoepfe %}
+{% block kopf_mehr %}
+<a href="{% url 'zaehlliste' ort.pk %}" class="dropdown-item">{% translate "Zählliste" %}</a>
+<hr class="dropdown-divider">
+<a href="{% url 'ort_delete' ort.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
+{% endblock kopf_mehr %}

@@ -127,6 +127,15 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
         auffaellig = self.artikel[0].pk
         self.assertIn(f'data-zeile="{auffaellig}" class="tabellenzeile-auffaellig"', schnappschuss)
 
+    def test_eine_kleine_abweichung_faerbt_nur_ihre_zahl(self):
+        """39 of 40 expected: the difference is red, the row stays quiet, in both places."""
+        Sollbestand.objects.filter(hausartikel=self.artikel[0]).update(
+            menge_basiseinheit=Decimal("41")
+        )
+        html = self.seite()
+        self.assertIn("differenz-fehlt", html)
+        self.assertNotIn("tabellenzeile-auffaellig", html)
+
     def test_der_schnappschuss_ist_kein_zweites_formular(self):
         """The whole table once more weighed 5 KB per row. Fields have no business in it."""
         html = self.seite()

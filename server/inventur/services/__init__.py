@@ -35,7 +35,7 @@ from .clarification import (
     sollzeilen_verwerfen,
 )
 from .creating import inventuren_anlegen
-from .display import FEHLT, MEHR, PASST, auffaellig, differenz_klasse, gerundete_klasse
+from .display import FEHLT, MEHR, PASST, auffaellig, differenz_klasse, gerundete_klasse, gross
 from .notes import (
     NOTIZ_HOECHSTLAENGE,
     NOTIZ_ZU_LANG,
@@ -102,6 +102,7 @@ __all__ = [
     "differenz_klasse",
     "ergebniszeile",
     "gerundete_klasse",
+    "gross",
     "ergebniszeilen",
     "inventuren_anlegen",
     "ist_bemerkungsstand",
