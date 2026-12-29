@@ -260,7 +260,9 @@
                     {% with ort=zeile.ort erwartung=zeile.erwartung %}
                     {# 'data-kennung': ticks set at another location stay, after a    #}
                     {# button ('instant_actions.js') and after "Refresh".             #}
-                    <li class="list-group-item" data-kennung="ort-{{ ort.pk }}">
+                    {# Where the article is not kept, the ticks are only what would come #}
+                    {# along, and they look like it ('site.css').                        #}
+                    <li class="list-group-item{% if not erwartung %} ort-ohne-artikel{% endif %}" data-kennung="ort-{{ ort.pk }}">
                         <form method="post" data-sofort
                             action="{% url 'erwartung_umschalten' ort.pk %}">
                             {% csrf_token %}
@@ -333,8 +335,6 @@
                     </li>
                     {% endfor %}
                 </ul>
-                <div class="card-body border-top">
-                </div>
             </div>
         </div>
         {% endif %}

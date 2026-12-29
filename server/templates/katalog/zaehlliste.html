@@ -54,7 +54,7 @@
     {% if reiter == "auswahl" %}
     {% include "katalog/zaehlliste_selection.html" %}
     {% else %}
-    {# The row buttons (arrows, ✕) send in the background and get the list back  #}
+    {# The row buttons (arrows, menu) send  in the background and get the list back  #}
     {# ('instant_actions.js'). "Save" leaves the page and says so.               #}
     <div data-liste>
     <form method="post" novalidate data-sofort data-ungespeichert>
@@ -69,7 +69,7 @@
         {% endfor %}
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle min-breite-40">
                 <thead>
                     <tr>
                         <th class="breite-3" scope="col">
@@ -104,7 +104,7 @@
                                 </div>
                             </div>
                         </th>
-                        <th class="breite-13" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+                        <th class="breite-8" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
                     </tr>
                 </thead>
                 {# One section per inventory type, each sortable on its own: a row   #}
@@ -209,17 +209,27 @@
                             {{ zeile.non_field_errors }}
                         </td>
 
-                        {# The move buttons stand together, the ✕ set apart: whoever #}
-                        {# moves quickly one after the other should not take a row   #}
-                        {# out by accident. All in the same form so open inputs and  #}
-                        {# the dragged order go along.                               #}
+                        {# Two arrows for the next step, the rest in a menu: taking a row   #}
+                        {# out stands behind a second click, so whoever moves quickly one  #}
+                        {# after the other does not hit it by accident. All in the same    #}
+                        {# form so open inputs and the dragged order go along.             #}
                         <td class="text-end">
                             <div class="d-flex justify-content-end gap-2">
-                                {% include "components/move_buttons.html" with wert=erwartung.pk bezeichnung=artikel.warenname erste=forloop.first letzte=forloop.last rand=True %}
-                                <button class="btn btn-sm btn-outline-danger" type="submit"
-                                    name="entfernen" value="{{ erwartung.pk }}"
-                                    title="{% translate 'Aus der Zählliste nehmen' %}"
-                                    aria-label="{% translate 'Aus der Zählliste nehmen' %}">{% translate "&times;" %}</button>
+                                {% include "components/move_buttons.html" with wert=erwartung.pk bezeichnung=artikel.warenname erste=forloop.first letzte=forloop.last %}
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="zeile-{{ erwartung.pk }}-mehr"
+                                        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                                        title="{% translate 'Mehr' %}"
+                                        aria-label="{% blocktranslate with name=artikel.warenname %}Mehr zu „{{ name }}“{% endblocktranslate %}"><span aria-hidden="true">&#8943;</span></button>
+                                    <div class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="zeile-{{ erwartung.pk }}-mehr">
+                                        <button type="submit" class="dropdown-item" name="ganz_hoch" value="{{ erwartung.pk }}"
+                                            {% if forloop.first %}disabled{% endif %}>{% translate "Ganz nach oben" %}</button>
+                                        <button type="submit" class="dropdown-item" name="ganz_runter" value="{{ erwartung.pk }}"
+                                            {% if forloop.last %}disabled{% endif %}>{% translate "Ganz nach unten" %}</button>
+                                        <hr class="dropdown-divider">
+                                        <button type="submit" class="dropdown-item" name="entfernen" value="{{ erwartung.pk }}">{% translate "Aus der Zählliste nehmen" %}</button>
+                                    </div>
+                                </div>
                             </div>
                         </td>
                     </tr>

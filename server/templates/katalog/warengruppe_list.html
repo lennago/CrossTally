@@ -50,17 +50,11 @@
                         {{ warengruppe.anzahl_aktiv }}
                     </td>
 
-                    <td>
+                    <td class="small aufzaehlung">
                         {% for haus in warengruppe.haeuser %}
-                        <a href="{{ haus.get_absolute_url }}"
-                            class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                            {{ haus.name }}
-                        </a>
+                        <span><a href="{{ haus.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ haus.name }}</a></span>
                         {% empty %}
-                        <span
-                            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                            {% translate "von keinem Haus benutzt" %}
-                        </span>
+                        <span class="text-body-secondary">{% translate "von keinem Haus benutzt" %}</span>
                         {% endfor %}
                     </td>
 

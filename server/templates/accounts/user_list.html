@@ -43,19 +43,19 @@
                     <td class="text-body-secondary">{{ benutzer.email }}</td>
                     <td>
                         {% if benutzer.is_superuser %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Administrator" %}</span>
+                        {% translate "Administrator" %}
                         {% elif benutzer.is_staff %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Führungskraft" %}</span>
+                        {% translate "Führungskraft" %}
                         {% else %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
+                        {% translate "Zähler" context "Rolle" %}
                         {% endif %}
                     </td>
-                    <td>
+                    <td class="aufzaehlung">
                         {% if benutzer.gilt_fuer_alle_haeuser %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "alle Häuser" %}</span>
+                        {% translate "alle Häuser" %}
                         {% else %}
                         {% for haus in benutzer.haeuser.all %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{{ haus.name }}</span>
+                        <span>{{ haus.name }}</span>
                         {% empty %}
                         <span class="text-body-secondary">–</span>
                         {% endfor %}

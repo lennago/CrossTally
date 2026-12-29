@@ -127,7 +127,9 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
                 self.assertEqual(inhalt, in_tabelle[schluessel])
         # The row's class comes along too: the script copies it as well.
         auffaellig = self.artikel[0].pk
-        self.assertIn(f'data-zeile="{auffaellig}" class="tabellenzeile-auffaellig"', schnappschuss)
+        marke = f'data-zeile="{auffaellig}" class="zahlenzeile tabellenzeile-auffaellig"'
+        self.assertIn(marke, tabelle)
+        self.assertIn(marke, schnappschuss)
 
     def test_eine_kleine_abweichung_faerbt_nur_ihre_zahl(self):
         """39 of 40 expected: the difference is red, the row stays quiet, in both places."""
@@ -143,7 +145,7 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
         self.inventur.zaehlpositionen.update(eingabemenge=None)
         html = self.seite()
         tabelle, schnappschuss = html.split("<template data-schnappschuss>")
-        marke = f'data-zeile="{self.artikel[0].pk}" class="tabellenzeile-ruhig"'
+        marke = f'data-zeile="{self.artikel[0].pk}" class="zahlenzeile tabellenzeile-ruhig"'
         self.assertIn(marke, tabelle)
         self.assertIn(marke, schnappschuss)
         self.assertNotIn("tabellenzeile-auffaellig", html)

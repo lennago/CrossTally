@@ -57,13 +57,10 @@
                             {{ komponente.menge_in_basiseinheit|menge_kurz }}
                             {% if rezepturartikel.anteilig %}%{% else %}{{ komponente.ware.basiseinheit.kurz }}{% endif %}
                         </td>
-                        <td>
+                        <td class="small aufzaehlung">
                             {% for hausartikel in komponente.ware.hausartikel.all %}
                             {% if hausartikel.aktiv %}
-                            <a href="{{ hausartikel.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                                {{ hausartikel.haus.name }}
-                            </a>
+                            <span><a href="{{ hausartikel.get_absolute_url }}?von={{ herkunft|urlencode }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ hausartikel.haus.name }}</a></span>
                             {% endif %}
                             {% empty %}
                             <span

@@ -6417,12 +6417,6 @@ msgstr "%(name)s (geht auf)"
 msgid "„%(quelle)s“ in „%(ziel)s“ aufgehen lassen?"
 msgstr "„%(quelle)s“ in „%(ziel)s“ aufgehen lassen?"
 
-msgid "Ganz nach oben"
-msgstr "Ganz nach oben"
-
-msgid "„%(name)s“ ganz nach oben"
-msgstr "„%(name)s“ ganz nach oben"
-
 msgid "Nach oben"
 msgstr "Nach oben"
 
@@ -6434,12 +6428,6 @@ msgstr "Nach unten"
 
 msgid "„%(name)s“ nach unten"
 msgstr "„%(name)s“ nach unten"
-
-msgid "Ganz nach unten"
-msgstr "Ganz nach unten"
-
-msgid "„%(name)s“ ganz nach unten"
-msgstr "„%(name)s“ ganz nach unten"
 
 msgid "Keine"
 msgstr "Keine"
@@ -7685,14 +7673,8 @@ msgstr "Kein Behälter passt zu dieser Suche."
 msgid "Noch keine Behälter angelegt."
 msgstr "Noch keine Behälter angelegt."
 
-msgid "Aktivieren"
-msgstr "Aktivieren"
-
-msgid "&times;"
-msgstr "&times;"
-
-msgid "&plus;"
-msgstr "&plus;"
+msgid "Status von %(name)s"
+msgstr "Status von %(name)s"
 
 msgid ""
 "Keine Gebinde. Die Gebinde hängen an der Ware und gelten für alle "
@@ -7708,23 +7690,8 @@ msgstr ""
 "Noch keine Gebinde hinterlegt. Dann lässt sich die Ware nur in ihrer "
 "Basiseinheit zählen."
 
-msgid ""
-"Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus und beim Zählen "
-"an jedem Ort. Ein inaktives Gebinde steht nicht mehr zur Auswahl, bleibt "
-"aber an bestehenden Vorgaben erhalten."
-msgstr ""
-"Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus und beim Zählen "
-"an jedem Ort. Ein inaktives Gebinde steht nicht mehr zur Auswahl, bleibt "
-"aber an bestehenden Vorgaben erhalten."
-
-msgid ""
-"Diese Reihenfolge gilt beim Zählen an jedem Ort. Ein inaktives Gebinde "
-"steht nicht mehr zur Auswahl, bleibt aber an bestehenden Vorgaben "
-"erhalten."
-msgstr ""
-"Diese Reihenfolge gilt beim Zählen an jedem Ort. Ein inaktives Gebinde "
-"steht nicht mehr zur Auswahl, bleibt aber an bestehenden Vorgaben "
-"erhalten."
+msgid "Gilt an jedem Ort und in jedem Haus."
+msgstr "Gilt an jedem Ort und in jedem Haus."
 
 msgid "%(eintraege)s Artikel"
 msgstr "%(eintraege)s Artikel"
@@ -7738,9 +7705,6 @@ msgid ""
 msgstr ""
 "%(name)s führt noch keine Hausartikel. Entweder einzeln anlegen oder den "
 "Artikelstamm einlesen."
-
-msgid "Status von %(name)s"
-msgstr "Status von %(name)s"
 
 msgid ""
 "Aus „Nicht zählbar“ herausnehmen. Familie, Status der Hausartikel und "
@@ -8841,6 +8805,15 @@ msgstr "keine aktiven Gebinde. Beim"
 
 msgid "anlegen"
 msgstr "anlegen"
+
+msgid "Mehr zu „%(name)s“"
+msgstr "Mehr zu „%(name)s“"
+
+msgid "Ganz nach oben"
+msgstr "Ganz nach oben"
+
+msgid "Ganz nach unten"
+msgstr "Ganz nach unten"
 
 msgid "Aus der Zählliste nehmen"
 msgstr "Aus der Zählliste nehmen"

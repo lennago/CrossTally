@@ -72,17 +72,11 @@
                         </ul>
                     </td>
 
-                    <td>
+                    <td class="small aufzaehlung">
                         {% for haus in artikel.haeuser %}
-                        <a href="{{ haus.get_absolute_url }}"
-                            class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                            {{ haus.name }}
-                        </a>
+                        <span><a href="{{ haus.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ haus.name }}</a></span>
                         {% empty %}
-                        <span
-                            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                            {% translate "keinem Ort zugeordnet" %}
-                        </span>
+                        <span class="text-body-secondary">{% translate "keinem Ort zugeordnet" %}</span>
                         {% endfor %}
                     </td>
                 </tr>

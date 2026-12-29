@@ -25,7 +25,7 @@
                     {% include "components/column_header.html" with kopf=spalten.inaktiv klasse="text-center" %}
                     {% include "components/column_header.html" with kopf=spalten.eingestellt klasse="text-center" %}
                     {% include "components/column_header.html" with kopf=spalten.orte klasse="text-center" %}
-                    <th scope="col">{% translate "Bereiche und ihre Orte" %}</th>
+                    <th class="min-breite-18" scope="col">{% translate "Bereiche und ihre Orte" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -66,27 +66,18 @@
                     </td>
 
                     <td>
+                        {# One line per area. Its places are names with their count, no badges. #}
                         {% for bereich in haus.bereiche.all %}
-                        <div class="mb-1">
-                            <a href="{{ bereich.get_absolute_url }}"
-                                class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                                {{ bereich.name }}
-                            </a>
+                        <div class="small aufzaehlung">
+                            <a href="{{ bereich.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover fw-semibold me-1">{{ bereich.name }}</a>
                             {% for ort in bereich.orte.all %}
-                            <a href="{{ ort.get_absolute_url }}"
-                                class="badge rounded-pill bg-body-secondary text-body border text-body text-decoration-none me-1">
-                                {{ ort.name }}
-                                <span class="text-body-secondary">· {{ ort.anzahl_erwartungen }}</span>
-                            </a>
+                            <span class="text-nowrap"><a href="{{ ort.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ ort.name }}</a> <span class="text-body-secondary font-monospace">{{ ort.anzahl_erwartungen }}</span></span>
                             {% empty %}
-                            <span class="text-body-secondary small">{% translate "noch keine Orte" %}</span>
+                            <span class="text-body-secondary">{% translate "noch keine Orte" %}</span>
                             {% endfor %}
                         </div>
                         {% empty %}
-                        <span
-                            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                            {% translate "noch keine Bereiche" %}
-                        </span>
+                        <span class="text-body-secondary small">{% translate "noch keine Bereiche" %}</span>
                         {% endfor %}
                     </td>
                 </tr>

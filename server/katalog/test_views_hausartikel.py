@@ -319,7 +319,11 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
     def test_der_knopf_nennt_den_gewuenschten_zustand(self):
         seite = self.client.get(self.sammel.get_absolute_url()).content.decode()
         adresse = reverse("gebinde_umschalten", args=[self.gebinde.pk])
-        self.assertRegex(seite, rf'formaction="{adresse}"\s+name="aktiv" value="0"')
+        # The state that applies is no choice, the other one is.
+        self.assertRegex(
+            seite, rf'name="aktiv" value="1"[^>]*formaction="{adresse}"\s+disabled aria-current'
+        )
+        self.assertRegex(seite, rf'name="aktiv" value="0"[^>]*formaction="{adresse}"\s+>')
 
     def test_gebinde_wird_beim_anlegen_aktiv(self):
         daten = {
@@ -909,7 +913,7 @@ class GebindereihenfolgeAmHausartikel(AngemeldeteSeiten):
             "data-griff",
             "data-reihenfolge-speichern",
             "js/sortable.js",
-            "Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus",
+            "Gilt an jedem Ort und in jedem Haus.",
         ):
             with self.subTest(stueck=stueck):
                 self.assertIn(stueck, html)
@@ -966,11 +970,11 @@ class GebindereihenfolgeAmHausartikel(AngemeldeteSeiten):
         )
         self.assertRedirects(antwort, self.ware.get_absolute_url())
 
-    def test_die_seite_der_ware_bleibt_wie_sie_war(self):
+    def test_die_seite_der_ware_sagt_dasselbe(self):
+        """The order is one, wherever it is changed. Both pages say how far it reaches."""
         html = self.client.get(self.ware.get_absolute_url()).content.decode()
         self.assertIn("data-sortierbar", html)
-        self.assertIn("Diese Reihenfolge gilt beim Zählen an jedem Ort.", html)
-        self.assertNotIn("Die Reihenfolge gehört der Ware.", html)
+        self.assertIn("Gilt an jedem Ort und in jedem Haus.", html)
 
     def test_was_keine_ware_ist_hat_nichts_zu_sortieren(self):
         self.artikel.ignorieren()

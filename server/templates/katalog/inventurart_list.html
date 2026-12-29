@@ -24,7 +24,6 @@
                     <th scope="col">{% translate "Aktive Artikel je Haus" %}</th>
                     <th class="text-end breite-7" scope="col">{% translate "Artikel" context "Anzahl" %}</th>
                     <th class="text-end breite-7" scope="col">{% translate "Inventuren" %}</th>
-                    <th class="breite-13" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -62,14 +61,6 @@
                         <a href="{% url 'ware_list' %}?inventurart={{ art.pk }}" class="link-body-emphasis">{{ art.anzahl_artikel }}</a>
                     </td>
                     <td class="text-end text-body-secondary">{{ art.anzahl_inventuren }}</td>
-                    <td class="text-end">
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{% url 'inventurart_edit' art.pk %}"
-                                class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-                            <a href="{% url 'inventurart_delete' art.pk %}"
-                                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-                        </div>
-                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

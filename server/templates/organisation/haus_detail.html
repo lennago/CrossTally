@@ -103,16 +103,15 @@
                     <a href="{% url 'haus_edit' haus.pk %}" class="small link-secondary">{% translate "Bearbeiten" %}</a>
                 </div>
                 <div class="card-body">
+                    <div class="aufzaehlung">
                     {% for person in haus.zugehoerige_benutzer %}
-                    <a href="{{ person.get_absolute_url }}"
-                        class="badge rounded-pill bg-body-secondary text-body border text-body text-decoration-none me-1">
-                        {{ person }}{% if person.gilt_fuer_alle_haeuser %} *{% endif %}
-                    </a>
+                    <span><a href="{{ person.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ person }}</a>{% if person.gilt_fuer_alle_haeuser %} *{% endif %}</span>
                     {% empty %}
                     <span class="text-body-secondary">
                         {% translate "Diesem Haus ist noch niemand zugeordnet." %}
                     </span>
                     {% endfor %}
+                    </div>
                     <p class="text-body-secondary small mt-3 mb-0">
                         {% translate "Mit * sind Führungskräfte und Admins gekennzeichnet. Sie sind keinem einzelnen Haus zugeordnet. Gezählt wird, wer an der Inventur selbst eingetragen ist. Die Liste hier schlägt dort vor." %}
                     </p>
