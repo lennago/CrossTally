@@ -36,7 +36,7 @@
             {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=art_der_gruppe gemischt=arten_gemischt titel=warengruppe.anzeigename rueckfrage=frage %}
         </div>
 
-        {% include "katalog/components/sammelstatus_buttons.html" with satz=warengruppe art="gruppe" %}
+        {% include "katalog/components/sammelstatus_menu.html" with satz=warengruppe art="gruppe" %}
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'warengruppe_edit' warengruppe.pk %}"
                 class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
@@ -58,7 +58,7 @@
                         <th scope="col" class="text-end breite-7">{% translate "Einheit" %}</th>
                         <th class="breite-10" scope="col">{% translate "Inventurart" %}</th>
                         <th class="breite-7" scope="col">{% translate "Abwiegen" %}</th>
-                        <th class="breite-19" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+                        <th class="breite-9" scope="col">{% translate "Status" %}</th>
                     </tr>
                 </thead>
                 {# One body per product: its status and the type of all its      #}
@@ -71,11 +71,6 @@
                                 class="link-body-emphasis link-offset-2 text-decoration-none">
                                 {{ ware.name }}
                             </a>
-                            {% with status=ware.warenstatus %}
-                            {% if status != "AKTIV" %}
-                            <span class="badge bg-body-secondary text-body border ms-1">{{ ware.warenstatus_anzeige|lower }}</span>
-                            {% endif %}
-                            {% endwith %}
                         </th>
 
                         <td class="text-end text-body-secondary small">
@@ -88,11 +83,11 @@
                         </td>
 
                         <td>
-                            {% include "components/weighing_buttons.html" with ware=ware %}
+                            {% include "components/weighing_menu.html" with ware=ware %}
                         </td>
 
-                        <td class="text-end text-nowrap">
-                            {% include "katalog/components/sammelstatus_buttons.html" with satz=ware art="ware" %}
+                        <td>
+                            {% include "katalog/components/sammelstatus_menu.html" with satz=ware art="ware" %}
                         </td>
                     </tr>
 
@@ -123,8 +118,8 @@
 
                         <td colspan="3"></td>
 
-                        <td class="text-end text-nowrap">
-                            {% include "katalog/components/status_buttons.html" %}
+                        <td>
+                            {% include "katalog/components/status_menu.html" %}
                         </td>
                     </tr>
                     {% endfor %}

@@ -42,7 +42,7 @@
             <div class="d-flex flex-wrap gap-2">
                 {% include "components/move_buttons.html" with wert=gebinde.pk bezeichnung=gebinde.anzeigename erste=forloop.first letzte=forloop.last %}
                 {# The button names the state it wants: a stale tab switches nothing back. #}
-                <button class="btn btn-sm {% if gebinde.aktiv %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                <button class="btn btn-sm btn-outline-secondary"
                     type="submit"
                     formaction="{% url 'gebinde_umschalten' gebinde.pk %}"
                     name="aktiv" value="{% if gebinde.aktiv %}0{% else %}1{% endif %}"

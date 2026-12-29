@@ -8,20 +8,20 @@
 {# The widths are fixed ('table-layout: fixed'), in both views: otherwise        #}
 {# every column would follow the longest entry of the page, and the table        #}
 {# would jump with every sorting. What is too long is cut off and stands in      #}
-{# the tooltip. The minimum width leaves the packs, the column without a width  #}
-{# of its own, about 11 rem: at 84.5 rem, the sum of the fixed columns, nothing   #}
-{# remained for them on a laptop, and the badges lay over "Carried in".          #}
+{# the tooltip. The packs take what remains: 6.5 rem at the minimum width, more  #}
+{# on a laptop. The whole table fits there without scrolling sideways, and the   #}
+{# status on the right stays in view. Until 12/2026 it was cut off.              #}
 <div class="table-responsive">
-    <table class="table table-hover align-middle{% if gegliedert %} mb-0{% endif %} tabelle-fest min-breite-95-5">
+    <table class="table table-hover align-middle{% if gegliedert %} mb-0{% endif %} tabelle-fest min-breite-76">
         <colgroup>
             <col class="breite-15">
             <col class="breite-5-5">
             {% if not gegliedert %}<col class="breite-10">{% endif %}
-            <col class="breite-10">
+            <col class="breite-11">
             <col class="breite-7">
             <col>
-            <col class="breite-14">
-            <col class="breite-23">
+            <col class="breite-12">
+            <col class="breite-9">
         </colgroup>
         <thead>
             <tr>
@@ -34,7 +34,7 @@
                 {% include "components/column_header.html" with kopf=spalten.abwiegen aus=gegliedert %}
                 <th scope="col">{% translate "Gebinde" %}</th>
                 <th scope="col">{% translate "Geführt in" %}</th>
-                <th scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+                <th scope="col">{% translate "Status" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -46,11 +46,6 @@
                         class="link-body-emphasis link-offset-2 text-decoration-none">
                         {{ artikel.name }}
                     </a>
-                    {% if status != "AKTIV" %}
-                    <span class="d-block">
-                        <span class="badge bg-body-secondary text-body border">{{ artikel.warenstatus_anzeige|lower }}</span>
-                    </span>
-                    {% endif %}
                 </td>
 
                 <td class="text-end text-body-secondary">{{ artikel.basiseinheit.kurz }}</td>
@@ -74,40 +69,36 @@
                 </td>
 
                 <td>
-                    {% include "components/weighing_buttons.html" with ware=artikel %}
+                    {% include "components/weighing_menu.html" with ware=artikel %}
                 </td>
 
-                <td>
+                <td class="small aufzaehlung">
                     {% for gebinde in artikel.gebinde.all %}
-                    <span class="badge rounded-pill bg-body-secondary text-body border text-body me-1
-                        {% if not gebinde.aktiv %}ausgegraut{% endif %}">
-                        {{ gebinde.anzeigename }}
-                    </span>
+                    <span{% if not gebinde.aktiv %} class="ausgegraut"{% endif %}>{{ gebinde.anzeigename }}</span>
                     {% empty %}
-                    <span class="text-body-secondary small">{% translate "keine" %}</span>
+                    <span class="text-body-secondary">{% translate "keine" %}</span>
                     {% endfor %}
                 </td>
 
-                {# Active ones full, inactive ones pale. Discontinued ones do not stand here. #}
-                <td>
+                {# Discontinued ones do not stand here. The span takes the comma: in the #}
+                {# link it would belong to the name that is read out.                    #}
+                <td class="small aufzaehlung">
                     {% for hausartikel in artikel.hausartikel.all %}
                     {% if hausartikel.status == "AKTIV" or hausartikel.status == "INAKTIV" %}
-                    <a href="{{ hausartikel.get_absolute_url }}?von=ware:{{ artikel.pk }}"
-                        class="badge rounded-pill text-decoration-none me-1 {% if hausartikel.aktiv %}text-bg-secondary{% else %}bg-body-secondary text-body border{% endif %}"
-                        title="{{ hausartikel.haus.name }} {{ hausartikel.artikelnummer }}{% if not hausartikel.aktiv %} {% translate "(inaktiv)" %}{% endif %}">
-                        {{ hausartikel.haus.name }}
-                    </a>
+                    <span><a href="{{ hausartikel.get_absolute_url }}?von=ware:{{ artikel.pk }}"
+                        class="link-offset-2 text-decoration-none {% if hausartikel.aktiv %}link-body-emphasis{% else %}link-secondary{% endif %}"
+                        title="{{ hausartikel.haus.name }} {{ hausartikel.artikelnummer }}{% if not hausartikel.aktiv %} {% translate "(inaktiv)" %}{% endif %}">{{ hausartikel.haus.name }}{% if not hausartikel.aktiv %} {% translate "(inaktiv)" %}{% endif %}</a></span>
                     {% endif %}
                     {% endfor %}
                     {% if status == "EINGESTELLT" %}
-                    <span class="text-body-secondary small">{% translate "nirgends mehr" %}</span>
+                    <span class="text-body-secondary">{% translate "nirgends mehr" %}</span>
                     {% elif not artikel.hausartikel.all %}
-                    <span class="text-body-secondary small">{% translate "in keinem Haus" %}</span>
+                    <span class="text-body-secondary">{% translate "in keinem Haus" %}</span>
                     {% endif %}
                 </td>
 
-                <td class="text-end text-nowrap">
-                    {% include "katalog/components/sammelstatus_buttons.html" with satz=artikel art="ware" %}
+                <td>
+                    {% include "katalog/components/sammelstatus_menu.html" with satz=artikel art="ware" %}
                 </td>
             </tr>
             {% endwith %}

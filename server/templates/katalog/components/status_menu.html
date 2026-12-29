@@ -1,39 +1,43 @@
 {% load i18n %}
-{# Set the status of a house article directly in the row.                          #}
-{#                                                                                 #}
-{# Call: {% include "katalog/components/status_buttons.html" with artikel=... %}   #}
-{#                                                                                 #}
-{# Three states as a button row, the current one filled and disabled, as           #}
-{# with the inventory scope. "Not countable" stands set apart next to them:        #}
-{# it is no fourth state but the statement that the product is none, and           #}
-{# that applies in every house, because the product moves into the family          #}
-{# "Not countable" for it.                                                         #}
-{#                                                                                 #}
-{# An ignored article gets no buttons here: ignored is its product, and its        #}
-{# page brings it back.                                                            #}
+{# Show the status of a house article and change it directly in the row.           #}
+{#                                                                                  #}
+{# Call: {% include "katalog/components/status_menu.html" with artikel=... %}       #}
+{#                                                                                  #}
+{# Three states in a menu, the current one disabled. "Not countable" stands set     #}
+{# apart below them: it is no fourth state but the statement that the product is    #}
+{# none, and that applies in every house, because the product moves into the        #}
+{# family "Not countable" for it.                                                   #}
+{#                                                                                  #}
+{# An ignored article gets no menu here: ignored is its product, and its page       #}
+{# brings it back.                                                                  #}
 {% if artikel.status == "IGNORIERT" %}
-<a href="{{ artikel.ware.get_absolute_url }}" class="btn btn-sm btn-outline-secondary"
-    title="{% translate 'Die Ware aus „Nicht zählbar“ herausnehmen' %}">{% translate "Zur Ware" %}</a>
+<a href="{{ artikel.ware.get_absolute_url }}" class="stand stand-ignoriert small"
+    title="{% translate 'Die Ware aus „Nicht zählbar“ herausnehmen' %}">{% translate "Nicht zählbar" %}</a>
 {% else %}
-<form method="post" action="{% url 'hausartikel_status' artikel.pk %}"
-    class="d-inline-flex align-items-center gap-2" data-sofort>
-    {% csrf_token %}
-    <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
-    <div class="btn-group btn-group-sm" role="group" aria-label="{% blocktranslate with name=artikel.name %}Status von {{ name }}{% endblocktranslate %}">
-        <button type="submit" name="status" value="AKTIV" data-fokus="status-{{ artikel.pk }}-AKTIV" title="{% translate 'Wird geführt und gezählt' %}"
-            class="btn {% if artikel.status == 'AKTIV' %}btn-success{% else %}btn-outline-success{% endif %}"
-            {% if artikel.status == 'AKTIV' %}disabled aria-pressed="true"{% endif %}>{% translate "Aktiv" %}</button>
-        <button type="submit" name="status" value="INAKTIV" data-fokus="status-{{ artikel.pk }}-INAKTIV"
-            title="{% translate 'Gerade nicht im Sortiment, kommt wieder (etwa Saisonware)' %}"
-            class="btn {% if artikel.status == 'INAKTIV' %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
-            {% if artikel.status == 'INAKTIV' %}disabled aria-pressed="true"{% endif %}>{% translate "Inaktiv" %}</button>
-        <button type="submit" name="status" value="EINGESTELLT" data-fokus="status-{{ artikel.pk }}-EINGESTELLT"
-            title="{% translate 'Vorbei: bleibt nur für alte Ergebnisse stehen' %}"
-            class="btn {% if artikel.status == 'EINGESTELLT' %}btn-danger{% else %}btn-outline-danger{% endif %}"
-            {% if artikel.status == 'EINGESTELLT' %}disabled aria-pressed="true"{% endif %}>{% translate "Eingestellt" %}</button>
+{% url 'hausartikel_status' artikel.pk as ziel %}
+{% blocktranslate asvar titel with name=artikel.name %}Status von {{ name }}{% endblocktranslate %}
+{% with kennung=ziel|slugify stand=artikel.status|lower %}
+<div class="dropdown d-inline-block mw-100">
+    {% include "components/value_button.html" with wert=artikel.get_status_display klasse="stand stand-"|add:stand %}
+    <div class="dropdown-menu shadow" aria-labelledby="{{ kennung }}">
+        <form method="post" action="{{ ziel }}" data-sofort>
+            {% csrf_token %}
+            <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+            <button type="submit" name="status" value="AKTIV" class="dropdown-item"
+                title="{% translate 'Wird geführt und gezählt' %}"
+                {% if artikel.status == 'AKTIV' %}disabled aria-current="true"{% endif %}><span class="stand stand-aktiv">{% translate "Aktiv" %}</span></button>
+            <button type="submit" name="status" value="INAKTIV" class="dropdown-item"
+                title="{% translate 'Gerade nicht im Sortiment, kommt wieder (etwa Saisonware)' %}"
+                {% if artikel.status == 'INAKTIV' %}disabled aria-current="true"{% endif %}><span class="stand stand-inaktiv">{% translate "Inaktiv" %}</span></button>
+            <button type="submit" name="status" value="EINGESTELLT" class="dropdown-item"
+                title="{% translate 'Vorbei: bleibt nur für alte Ergebnisse stehen' %}"
+                {% if artikel.status == 'EINGESTELLT' %}disabled aria-current="true"{% endif %}><span class="stand stand-eingestellt">{% translate "Eingestellt" %}</span></button>
+            <div class="dropdown-divider"></div>
+            <button type="submit" name="status" value="IGNORIERT" class="dropdown-item"
+                title="{% translate 'Nicht zählbar: Pfand, Gutschein und dergleichen' %}"
+                data-rueckfrage="{% blocktranslate with name=artikel.ware.name %}Nicht zählbar? Die Ware „{{ name }}“ kommt in die Familie „Nicht zählbar“, in jedem Haus.{% endblocktranslate %}">{% translate "Nicht zählbar" %}</button>
+        </form>
     </div>
-    <button type="submit" name="status" value="IGNORIERT" class="btn btn-sm btn-outline-secondary"
-        title="{% translate 'Nicht zählbar: Pfand, Gutschein und dergleichen' %}"
-        data-rueckfrage="{% blocktranslate with name=artikel.ware.name %}Nicht zählbar? Die Ware „{{ name }}“ kommt in die Familie „Nicht zählbar“, in jedem Haus.{% endblocktranslate %}">{% translate "Nicht zählbar" %}</button>
-</form>
+</div>
+{% endwith %}
 {% endif %}

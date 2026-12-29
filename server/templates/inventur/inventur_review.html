@@ -21,7 +21,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center gap-2">
                 <h1 class="h5 mb-0">{% translate "Prüfen und abschließen" %}</h1>
-                {% include "inventur/components/status_badge.html" %}
+                {% include "inventur/components/status_mark.html" %}
             </div>
             <div class="d-flex align-items-center gap-2">
                 {# Without JavaScript an ordinary link to the same address. The      #}
@@ -69,7 +69,7 @@
             <strong>{% translate "Kein Sollbestand." %}</strong>
             {% translate "Keine Datei mit dem Bestand? Dann lässt sich die Differenz aus der Warenwirtschaft je Artikel eintragen." %}
         </span>
-        <button class="btn btn-primary btn-sm" type="submit">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">
             {% translate "Differenz von Hand eintragen" %}
         </button>
         {% endif %}
@@ -140,7 +140,7 @@
         </template>
 
         <div class="fussleiste d-flex align-items-center flex-wrap gap-2 mt-3 bg-body border-top py-3">
-            <button class="btn btn-outline-primary" type="submit">{% translate "Notizen speichern" %}</button>
+            <button class="btn btn-outline-secondary" type="submit">{% translate "Notizen speichern" %}</button>
 
             {% if kann_abschliessen %}
             {# As long as there are new values, the script disables the button and    #}

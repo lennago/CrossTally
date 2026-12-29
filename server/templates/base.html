@@ -41,7 +41,7 @@
 {# get them: there the difference stands as a raw number without colour.      #}
 <body class="d-flex flex-column min-vh-100{% if user.is_authenticated %} farben-{{ user.differenzfarben }}{% endif %}">
     {# The first stop with the tab key: past the bar and the breadcrumbs.      #}
-    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-primary" href="#inhalt">{% translate "Zum Inhalt springen" %}</a>
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-secondary" href="#inhalt">{% translate "Zum Inhalt springen" %}</a>
 
     {% include "components/demo_band.html" %}
 

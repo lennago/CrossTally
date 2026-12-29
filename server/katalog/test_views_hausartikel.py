@@ -4,6 +4,7 @@ import re
 from decimal import Decimal
 
 from django.urls import reverse
+from django.utils.text import slugify
 
 from django_project.testing import (
     AngemeldeteSeiten,
@@ -155,12 +156,12 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
         self.assertTrue(self.artikel.aktiv)
         self.assertIsNone(self.artikel.gueltig_bis)
 
-    def test_die_knoepfe_tragen_eine_marke_fuer_den_fokus(self):
-        """The pressed one comes back disabled. The script moves the focus to its neighbour."""
+    def test_das_menue_traegt_eine_nummer_fuer_den_fokus(self):
+        """The chosen value is hidden again afterwards. The script moves the focus to the menu."""
         html = self.client.get(self.artikel.get_absolute_url()).content.decode()
-        for status in (Artikelstatus.AKTIV, Artikelstatus.INAKTIV, Artikelstatus.EINGESTELLT):
-            with self.subTest(status=status):
-                self.assertIn(f'data-fokus="status-{self.artikel.pk}-{status}"', html)
+        kennung = slugify(reverse("hausartikel_status", args=[self.artikel.pk]))
+        self.assertEqual(html.count(f'id="{kennung}"'), 1)
+        self.assertIn(f'aria-labelledby="{kennung}"', html)
 
     def test_reaktivieren_scheitert_am_nachfolger(self):
         """The number has been reassigned in the meantime. The partial index would not allow it."""

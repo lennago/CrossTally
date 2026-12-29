@@ -563,7 +563,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         # mark from the stylesheet.
         inhalt = plan.content.decode()
         self.assertIn(
-            '<label class="btn btn-outline-primary" for="id_plan-0-uebernehmen_0">', inhalt
+            '<label class="btn btn-outline-secondary" for="id_plan-0-uebernehmen_0">', inhalt
         )
         self.assertIn(
             '<label class="btn btn-outline-secondary" for="id_plan-0-vorgehen_0">', inhalt

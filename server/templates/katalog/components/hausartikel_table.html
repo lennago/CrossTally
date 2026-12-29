@@ -2,30 +2,31 @@
 {# The table of the house article list, flat or as one group among many.         #}
 {#                                                                               #}
 {# Expects 'zeilen', 'gegliedert', 'spalten' (the headers), 'haus' and           #}
-{# 'filterform'. Grouped, the column grouped by is left out: product group       #}
-{# or product family ('ohne_spalte'). It then stands in the header of the        #}
-{# collapsible.                                                                  #}
+{# 'filterform'. Grouped by product group, its column is left out                #}
+{# ('ohne_spalte'). It then stands in the header of the collapsible.             #}
+{#                                                                               #}
+{# The product family has no column: with it the table did not fit a laptop,     #}
+{# and the status on the right was cut off (until 12/2026). The list filters     #}
+{# and groups by it, and the search finds it.                                    #}
 {#                                                                               #}
 {# The widths are fixed, in both views: otherwise every column would follow      #}
 {# the longest entry of the page, and the table would jump with every            #}
 {# sorting. Grouped, the groups would not stay flush. What is too long is        #}
 {# cut off and stands in the tooltip.                                            #}
 <div class="table-responsive">
-    <table class="table table-hover align-middle tabelle-fest {% if ohne_spalte == "warengruppe" %}min-breite-93{% elif ohne_spalte == "familie" %}min-breite-95{% else %}min-breite-104{% endif %}{% if gegliedert %} mb-0{% endif %}">
-        {# Every column with a fixed width, the designation too: a free column     #}
-        {# would only get what is left in a narrow window, if need be nothing.     #}
-        {# The minimum width is the sum. Below it the table scrolls sideways.      #}
+    <table class="table table-hover align-middle tabelle-fest {% if ohne_spalte == "warengruppe" %}min-breite-64{% else %}min-breite-76{% endif %}{% if gegliedert %} mb-0{% endif %}">
+        {# The designation takes what the others leave: 11 rem at the minimum     #}
+        {# width, more on a laptop. Below it the table scrolls sideways.          #}
         <colgroup>
-            <col class="breite-6-5">
-            <col class="breite-14">
-            {% if ohne_spalte != "warengruppe" %}<col class="breite-11">{% endif %}
-            <col class="breite-12">
-            {% if ohne_spalte != "familie" %}<col class="breite-9">{% endif %}
-            <col class="breite-6">
+            <col class="breite-5-5">
+            <col>
+            {% if ohne_spalte != "warengruppe" %}<col class="breite-10">{% endif %}
+            <col class="breite-11">
+            <col class="breite-5-5">
             <col class="breite-10">
             <col class="breite-7">
             <col class="breite-7">
-            <col class="breite-21-5">
+            <col class="breite-9">
         </colgroup>
         <thead>
             <tr>
@@ -35,14 +36,11 @@
                 {% include "components/column_header.html" with kopf=spalten.warengruppe aus=gegliedert %}
                 {% endif %}
                 {% include "components/column_header.html" with kopf=spalten.ware aus=gegliedert %}
-                {% if ohne_spalte != "familie" %}
-                {% include "components/column_header.html" with kopf=spalten.familie aus=gegliedert %}
-                {% endif %}
                 {% include "components/column_header.html" with kopf=spalten.einheit aus=gegliedert klasse="text-end" %}
                 {% include "components/column_header.html" with kopf=spalten.art aus=gegliedert %}
                 {% include "components/column_header.html" with kopf=spalten.abwiegen aus=gegliedert %}
                 {% include "components/column_header.html" with kopf=spalten.geaendert aus=gegliedert klasse="text-end" %}
-                <th scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+                <th scope="col">{% translate "Status" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -80,22 +78,6 @@
                     </a>
                 </td>
 
-                {# The family belongs to the product. It thus applies in every house. #}
-                {% if ohne_spalte != "familie" %}
-                {% with familie=artikel.ware.warenfamilie %}
-                <td class="text-truncate"{% if familie %} title="{{ familie.anzeigename }}"{% endif %}>
-                    {% if familie %}
-                    <a href="{{ familie.get_absolute_url }}"
-                        class="link-secondary link-offset-2 text-decoration-none">
-                        {{ familie.anzeigename }}
-                    </a>
-                    {% else %}
-                    <span class="text-body-secondary">{% translate "&ndash;" %}</span>
-                    {% endif %}
-                </td>
-                {% endwith %}
-                {% endif %}
-
                 <td class="text-end text-body-secondary">
                     {{ artikel.basiseinheit.kurz }}
                 </td>
@@ -108,20 +90,20 @@
                 </td>
 
                 <td>
-                    {% include "components/weighing_buttons.html" with ware=artikel.ware %}
+                    {% include "components/weighing_menu.html" with ware=artikel.ware zeile=artikel.pk %}
                 </td>
 
                 <td class="text-end text-body-secondary small">
                     {{ artikel.geaendert_am|date:"SHORT_DATE_FORMAT" }}
                 </td>
 
-                <td class="text-end text-nowrap">
-                    {% include "katalog/components/status_buttons.html" %}
+                <td>
+                    {% include "katalog/components/status_menu.html" %}
                 </td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="10" class="text-center text-body-secondary py-5">
+                <td colspan="9" class="text-center text-body-secondary py-5">
                     {% if filterform.ist_eingeschraenkt %}
                     {% translate "Kein Artikel passt zu diesen Filtern." %}
                     {% else %}

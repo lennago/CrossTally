@@ -49,7 +49,7 @@
         {% endfor %}
         {% if zusatz %}{% include zusatz %}{% endif %}
         <div class="col-auto d-flex gap-2 align-items-center">
-            <button class="btn btn-primary btn-sm" type="submit" data-anwenden>{% translate "Anwenden" %}</button>
+            <button class="btn btn-outline-secondary btn-sm" type="submit" data-anwenden>{% translate "Anwenden" %}</button>
             <span data-ersetzen="filter-zuruecksetzen">
                 {% if filterform.ist_eingeschraenkt %}
                 <a href="{{ zuruecksetzen }}" class="btn btn-outline-secondary btn-sm">

@@ -50,7 +50,7 @@
         {% url 'ware_inventurart' ware.pk as art_ziel %}
         {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=ware.inventurart gemischt=ware.arten_gemischt titel=ware.name rueckfrage=ware.art_rueckfrage %}
         {% endif %}
-        {% include "katalog/components/sammelstatus_buttons.html" with satz=ware art="ware" %}
+        {% include "katalog/components/sammelstatus_menu.html" with satz=ware art="ware" %}
         <a href="{% url 'ware_edit' ware.pk %}"
             class="btn btn-outline-secondary btn-sm">{% translate "Bearbeiten" %}</a>
         <a href="{% url 'ware_merge' ware.pk %}"
@@ -74,7 +74,7 @@
                                 <th scope="col">{% translate "Nr." %}</th>
                                 <th scope="col">{% translate "Bezeichnung im Haus" %}</th>
                                 <th scope="col">{% translate "Warengruppe" %}</th>
-                                <th scope="col">{% translate "Inventurart" %}</th>
+                                <th class="breite-10" scope="col">{% translate "Inventurart" %}</th>
                             </tr>
                         </thead>
                         <tbody>

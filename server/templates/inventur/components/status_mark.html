@@ -1,0 +1,16 @@
+{% load i18n %}
+{# The status of an inventory: a dot and the word, like every state ('site.css').  #}
+{# Call: {% include "inventur/components/status_mark.html" with inventur=... %}    #}
+{% if inventur.status == "VORBEREITUNG" %}
+<span class="stand stand-vorbereitung">{% translate "Vorbereitung" %}</span>
+{% elif inventur.status == "ZAEHLUNG" and inventur.gesperrt %}
+{# Two marks that may stack: beside a long title the line runs out on the phone. #}
+<span class="d-inline-flex flex-wrap column-gap-3">
+    <span class="stand stand-zaehlung">{% translate "Zählung läuft" %}</span>
+    <span class="text-nowrap">{% include "inventur/components/lock_icon.html" %} {% translate "Gesperrt" %}</span>
+</span>
+{% elif inventur.status == "ZAEHLUNG" %}
+<span class="stand stand-zaehlung">{% translate "Zählung läuft" %}</span>
+{% else %}
+<span class="stand stand-abgeschlossen">{% translate "Abgeschlossen" %}</span>
+{% endif %}

@@ -23,7 +23,7 @@
     {% kopfleiste "satz" %}
         <div class="d-flex align-items-center gap-2">
             <h1 class="h3 mb-0">{{ inventur }}</h1>
-            {% include "inventur/components/status_badge.html" %}
+            {% include "inventur/components/status_mark.html" %}
         </div>
         <div class="mt-2 max-breite-22">
             {% include "inventur/components/progress.html" %}
@@ -34,7 +34,7 @@
         {% if inventur.status == "VORBEREITUNG" %}
         <form method="post" action="{% url 'inventur_zaehlung_starten' inventur.pk %}" data-sofort>
             {% csrf_token %}
-            <button class="btn btn-primary" type="submit">{% translate "Zählen starten" %}</button>
+            <button class="btn btn-success" type="submit">{% translate "Zählen starten" %}</button>
         </form>
         {% elif inventur.status == "ZAEHLUNG" %}
         <a href="{% url 'inventur_pruefen' inventur.pk %}" class="btn btn-success">
@@ -46,7 +46,7 @@
             {% csrf_token %}
             {% if inventur.gesperrt %}
             <input type="hidden" name="an" value="0">
-            <button class="btn btn-warning" type="submit">
+            <button class="btn btn-outline-secondary" type="submit">
                 {% include "inventur/components/lock_icon.html" %} {% translate "Öffnen" %}
             </button>
             {% else %}
@@ -121,7 +121,7 @@
                     <form method="post" enctype="multipart/form-data" novalidate>
                         {% csrf_token %}
                         {{ form|crispy }}
-                        <button class="btn btn-outline-primary btn-sm" type="submit">
+                        <button class="btn btn-outline-secondary btn-sm" type="submit">
                             {% translate "Einlesen" %}
                         </button>
                         <a href="{% url 'inventur_soll_pflegen' inventur.pk %}" class="btn btn-outline-secondary btn-sm">

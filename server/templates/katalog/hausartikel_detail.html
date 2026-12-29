@@ -24,7 +24,7 @@
     {% knoepfe %}
         {# An ignored one gets its product back via "Edit".               #}
         {% if hausartikel.status != "IGNORIERT" %}
-        {% include "katalog/components/status_buttons.html" with artikel=hausartikel %}
+        {% include "katalog/components/status_menu.html" with artikel=hausartikel %}
         {% endif %}
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'hausartikel_edit' hausartikel.pk %}"

@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 17:34+0100\n"
+"POT-Creation-Date: 2026-12-29 18:34+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -65,7 +65,7 @@ msgid "Fehlversuche"
 msgstr "Failed attempts"
 
 #: accounts/admin.py:493 inventur/models/inventur.py:151
-#: templates/inventur/components/status_badge.html:10
+#: templates/inventur/components/status_mark.html:10
 msgid "Gesperrt"
 msgstr "Locked"
 
@@ -970,7 +970,7 @@ msgstr[0] "%(anzahl)s line counted"
 msgstr[1] "%(anzahl)s lines counted"
 
 #: demo/inventories.py:739 inventur/models/base.py:59
-#: templates/inventur/components/status_badge.html:5
+#: templates/inventur/components/status_mark.html:5
 msgid "Vorbereitung"
 msgstr "Preparation"
 
@@ -984,8 +984,8 @@ msgid "abgeschlossen"
 msgstr "closed"
 
 #: demo/inventories.py:816 demo/inventories.py:886
-#: templates/inventur/components/status_badge.html:9
-#: templates/inventur/components/status_badge.html:13
+#: templates/inventur/components/status_mark.html:9
+#: templates/inventur/components/status_mark.html:13
 msgid "Zählung läuft"
 msgstr "Counting"
 
@@ -1378,8 +1378,8 @@ msgstr "Any status"
 
 #: django_project/test_list_filters.py:18 katalog/forms/filters.py:53
 #: katalog/models/base.py:338 katalog/services/base.py:83
-#: templates/katalog/components/sammelstatus_buttons.html:27
-#: templates/katalog/components/status_buttons.html:25
+#: templates/katalog/components/sammelstatus_menu.html:30
+#: templates/katalog/components/status_menu.html:28
 msgid "Aktiv"
 msgstr "Active"
 
@@ -1603,7 +1603,12 @@ msgstr "Oldest first"
 #: katalog/forms/filters.py:310 katalog/forms/filters.py:530
 #: katalog/forms/filters.py:655 katalog/forms/filters.py:706
 #: katalog/models/artikel.py:393 templates/inventur/inventur_list.html:31
-#: templates/inventur/run.html:64 templates/katalog/hausartikel_detail.html:119
+#: templates/inventur/run.html:64
+#: templates/katalog/components/hausartikel_table.html:43
+#: templates/katalog/components/ware_table.html:37
+#: templates/katalog/hausartikel_detail.html:119
+#: templates/katalog/warengruppe_detail.html:61
+#: templates/katalog/warengruppe_list.html:32
 msgid "Status"
 msgstr "Status"
 
@@ -1629,7 +1634,7 @@ msgstr "Any type"
 #: katalog/forms/filters.py:532 katalog/forms/imports.py:313
 #: katalog/forms/ware.py:64 katalog/models/artikel.py:346
 #: katalog/models/inventurart.py:75
-#: templates/components/inventurart_menu.html:23
+#: templates/components/inventurart_menu.html:18
 #: templates/katalog/hausartikel_detail.html:70
 #: templates/katalog/hausartikel_form.html:75
 #: templates/katalog/import_plan.html:74 templates/katalog/ware_detail.html:77
@@ -1848,8 +1853,7 @@ msgstr "“%(name)s” does not belong to %(haus)s."
 msgid "Zählung"
 msgstr "Counting"
 
-#: inventur/models/base.py:61
-#: templates/inventur/components/status_badge.html:15
+#: inventur/models/base.py:61 templates/inventur/components/status_mark.html:15
 msgid "Abgeschlossen"
 msgstr "Closed"
 
@@ -3345,15 +3349,15 @@ msgstr "Carried"
 
 #: katalog/forms/filters.py:54 katalog/models/base.py:339
 #: katalog/services/base.py:84 katalog/services/base.py:114
-#: templates/katalog/components/sammelstatus_buttons.html:31
-#: templates/katalog/components/status_buttons.html:29
+#: templates/katalog/components/sammelstatus_menu.html:34
+#: templates/katalog/components/status_menu.html:31
 msgid "Inaktiv"
 msgstr "Inactive"
 
 #: katalog/forms/filters.py:55 katalog/models/base.py:340
 #: katalog/services/base.py:85 katalog/services/base.py:115
-#: templates/katalog/components/sammelstatus_buttons.html:35
-#: templates/katalog/components/status_buttons.html:33
+#: templates/katalog/components/sammelstatus_menu.html:38
+#: templates/katalog/components/status_menu.html:34
 msgid "Eingestellt"
 msgstr "Discontinued"
 
@@ -4519,8 +4523,9 @@ msgstr "Position within the group. Left empty, it is appended at the end."
 
 #: katalog/models/base.py:312 katalog/models/base.py:341
 #: katalog/services/base.py:86
-#: templates/katalog/components/sammelstatus_buttons.html:39
-#: templates/katalog/components/status_buttons.html:37
+#: templates/katalog/components/sammelstatus_menu.html:42
+#: templates/katalog/components/status_menu.html:15
+#: templates/katalog/components/status_menu.html:38
 msgid "Nicht zählbar"
 msgstr "Not countable"
 
@@ -5943,7 +5948,7 @@ msgstr[1] "%(anzahl)s container assignments were dropped with it."
 msgid "Behälter für „%(ware)s“ gespeichert: %(namen)s."
 msgstr "Containers for “%(ware)s” saved: %(namen)s."
 
-#: katalog/views/ware.py:672 templates/katalog/components/ware_table.html:87
+#: katalog/views/ware.py:672 templates/katalog/components/ware_table.html:79
 #: templates/organisation/ort_detail.html:89
 msgid "keine"
 msgstr "none"
@@ -7877,11 +7882,7 @@ msgstr "Size"
 #: templates/admin/site_index.html:43 templates/inventur/run.html:66
 #: templates/inventur/soll_edit.html:42 templates/inventur/soll_edit.html:89
 #: templates/katalog/behaelter_list.html:32
-#: templates/katalog/components/hausartikel_table.html:45
-#: templates/katalog/components/ware_table.html:37
 #: templates/katalog/inventurart_list.html:27
-#: templates/katalog/warengruppe_detail.html:61
-#: templates/katalog/warengruppe_list.html:32
 #: templates/katalog/zaehlliste.html:107
 #: templates/katalog/zaehlliste_selection.html:50
 #: templates/organisation/bereich_detail.html:36
@@ -8009,20 +8010,20 @@ msgstr "Remove line"
 msgid "Weitere Zeile"
 msgstr "Another row"
 
-#: templates/components/inventurart_menu.html:23
+#: templates/components/inventurart_menu.html:18
 #, python-format
 msgid "Inventurart für %(titel)s"
 msgstr "Inventory type for %(titel)s"
 
-#: templates/components/inventurart_menu.html:24
+#: templates/components/inventurart_menu.html:19
 msgid "gemischt"
 msgstr "mixed"
 
-#: templates/components/inventurart_menu.html:28
+#: templates/components/inventurart_menu.html:25
 msgid "Nur dieser Artikel"
 msgstr "This article only"
 
-#: templates/components/inventurart_menu.html:45
+#: templates/components/inventurart_menu.html:42
 #, python-format
 msgid "Mit dem anderen Artikel der Ware"
 msgid_plural "Mit den %(anzahl)s anderen Artikeln der Ware"
@@ -8361,24 +8362,30 @@ msgstr "{einheit} per {referenz}"
 msgid "{ziel} je {quelle}"
 msgstr "{ziel} per {quelle}"
 
-#: templates/components/weighing_buttons.html:17
+#: templates/components/weighing_menu.html:11
 #, python-format
 msgid "Abwiegen für %(name)s"
 msgstr "Weighing for %(name)s"
 
-#: templates/components/weighing_buttons.html:18
-msgid "Wird lose gewogen"
-msgstr "Weighed loose"
-
-#: templates/components/weighing_buttons.html:21
+#: templates/components/weighing_menu.html:12
+#: templates/components/weighing_menu.html:27
 msgid "Ja"
 msgstr "Yes"
 
-#: templates/components/weighing_buttons.html:23
+#: templates/components/weighing_menu.html:12
+#: templates/components/weighing_menu.html:31
+msgid "Nein"
+msgstr "No"
+
+#: templates/components/weighing_menu.html:26
+msgid "Wird lose gewogen"
+msgstr "Weighed loose"
+
+#: templates/components/weighing_menu.html:29
 msgid "Nur in Gebinden gezählt"
 msgstr "Counted in packs only"
 
-#: templates/components/weighing_buttons.html:26
+#: templates/components/weighing_menu.html:31
 #, python-format
 msgid ""
 "Abwiegen für „%(name)s“ abschalten? Die zugeordneten Behälter entfallen "
@@ -8386,10 +8393,6 @@ msgid ""
 msgstr ""
 "Turn off weighing for “%(name)s”? The assigned containers are dropped with "
 "it."
-
-#: templates/components/weighing_buttons.html:27
-msgid "Nein"
-msgstr "No"
 
 #: templates/inventur/components/evaluation_block.html:9
 #: templates/inventur/components/run_block.html:10
@@ -8444,7 +8447,7 @@ msgstr "&minus; %(name)s"
 #: templates/inventur/components/review_rows.html:129
 #: templates/inventur/components/review_snapshot.html:24
 #: templates/inventur/components/review_snapshot.html:28
-#: templates/katalog/components/ware_table.html:66
+#: templates/katalog/components/ware_table.html:61
 #: templates/katalog/zaehlliste_selection.html:26
 msgid "&mdash;"
 msgstr "&mdash;"
@@ -8707,10 +8710,10 @@ msgid "alle"
 msgstr "all"
 
 #: templates/inventur/inventur_closing.html:87
-#: templates/katalog/components/hausartikel_table.html:61
+#: templates/katalog/components/hausartikel_table.html:59
 #: templates/katalog/hausartikel_detail.html:22
 #: templates/katalog/ware_detail.html:99
-#: templates/katalog/warengruppe_detail.html:119
+#: templates/katalog/warengruppe_detail.html:114
 #, python-format
 msgid "%(status)s seit %(datum)s"
 msgstr "%(status)s since %(datum)s"
@@ -9877,17 +9880,13 @@ msgstr ""
 msgid "%(eintraege)s Artikel"
 msgstr "%(eintraege)s article(s)"
 
-#: templates/katalog/components/hausartikel_table.html:93
-msgid "&ndash;"
-msgstr "&ndash;"
-
-#: templates/katalog/components/hausartikel_table.html:126
+#: templates/katalog/components/hausartikel_table.html:108
 #: templates/katalog/hausartikel_list.html:46
 #: templates/katalog/zaehlliste_selection.html:87
 msgid "Kein Artikel passt zu diesen Filtern."
 msgstr "No article matches these filters."
 
-#: templates/katalog/components/hausartikel_table.html:128
+#: templates/katalog/components/hausartikel_table.html:110
 #, python-format
 msgid ""
 "%(name)s führt noch keine Hausartikel. Entweder einzeln anlegen oder den "
@@ -9896,7 +9895,13 @@ msgstr ""
 "%(name)s carries no articles yet. Either create them one by one or import "
 "the article master."
 
-#: templates/katalog/components/sammelstatus_buttons.html:21
+#: templates/katalog/components/sammelstatus_menu.html:15
+#: templates/katalog/components/status_menu.html:18
+#, python-format
+msgid "Status von %(name)s"
+msgstr "Status of %(name)s"
+
+#: templates/katalog/components/sammelstatus_menu.html:25
 msgid ""
 "Aus „Nicht zählbar“ herausnehmen. Familie, Status der Hausartikel und ihre "
 "Plätze kommen zurück, soweit sie gemerkt sind."
@@ -9904,7 +9909,7 @@ msgstr ""
 "Take out of “Not countable”. Family, status of the articles and their places "
 "come back, as far as they were remembered."
 
-#: templates/katalog/components/sammelstatus_buttons.html:22
+#: templates/katalog/components/sammelstatus_menu.html:26
 #, python-format
 msgid ""
 "„%(name)s“ wieder als Ware führen? Familie und Status der Hausartikel kommen "
@@ -9915,34 +9920,28 @@ msgstr ""
 "back, their places in the count lists to their old position, as far as they "
 "were remembered and still exist."
 
-#: templates/katalog/components/sammelstatus_buttons.html:22
+#: templates/katalog/components/sammelstatus_menu.html:26
 msgid "Wieder aufnehmen"
 msgstr "Bring back"
 
-#: templates/katalog/components/sammelstatus_buttons.html:24
-#: templates/katalog/components/status_buttons.html:22
-#, python-format
-msgid "Status von %(name)s"
-msgstr "Status of %(name)s"
-
-#: templates/katalog/components/sammelstatus_buttons.html:25
+#: templates/katalog/components/sammelstatus_menu.html:29
 msgid "Inaktive und eingestellte Hausartikel wieder aktivieren"
 msgstr "Reactivate inactive and discontinued articles"
 
-#: templates/katalog/components/sammelstatus_buttons.html:28
+#: templates/katalog/components/sammelstatus_menu.html:32
 msgid "Alle aktiven Hausartikel inaktiv setzen"
 msgstr "Set all active articles inactive"
 
-#: templates/katalog/components/sammelstatus_buttons.html:31
+#: templates/katalog/components/sammelstatus_menu.html:34
 #, python-format
 msgid "„%(name)s“ inaktiv setzen? Das trifft %(wen)s."
 msgstr "Set “%(name)s” inactive? That affects %(wen)s."
 
-#: templates/katalog/components/sammelstatus_buttons.html:32
+#: templates/katalog/components/sammelstatus_menu.html:36
 msgid "Alle Hausartikel einstellen"
 msgstr "Discontinue all articles"
 
-#: templates/katalog/components/sammelstatus_buttons.html:35
+#: templates/katalog/components/sammelstatus_menu.html:38
 #, python-format
 msgid ""
 "„%(name)s“ einstellen? Das trifft %(welche)s. Sie fallen aus den Zähllisten."
@@ -9950,20 +9949,20 @@ msgstr ""
 "Discontinue “%(name)s”? That affects %(welche)s. They drop out of the count "
 "lists."
 
-#: templates/katalog/components/sammelstatus_buttons.html:38
-#: templates/katalog/components/status_buttons.html:36
+#: templates/katalog/components/sammelstatus_menu.html:41
+#: templates/katalog/components/status_menu.html:37
 msgid "Nicht zählbar: Pfand, Gutschein und dergleichen"
 msgstr "Not countable: deposits, vouchers and the like"
 
-#: templates/katalog/components/sammelstatus_buttons.html:48
+#: templates/katalog/components/sammelstatus_menu.html:54
 msgid "alle aktiven Hausartikel dieser Warengruppe"
 msgstr "all active articles of this article group"
 
-#: templates/katalog/components/sammelstatus_buttons.html:49
+#: templates/katalog/components/sammelstatus_menu.html:55
 msgid "alle Hausartikel dieser Warengruppe"
 msgstr "all articles of this article group"
 
-#: templates/katalog/components/sammelstatus_buttons.html:50
+#: templates/katalog/components/sammelstatus_menu.html:56
 msgid ""
 "Alle Waren dieser Warengruppe nicht zählbar setzen? Sie kommen in die "
 "Familie „Nicht zählbar“, in jedem Haus, auch wo ein anderes Haus dieselbe "
@@ -9973,42 +9972,38 @@ msgstr ""
 "family “Not countable”, at every site, even where another site carries the "
 "same product under a different article group."
 
-#: templates/katalog/components/sammelstatus_buttons.html:56
+#: templates/katalog/components/sammelstatus_menu.html:62
 msgid "die aktiven Hausartikel in jedem Haus"
 msgstr "the active articles at every site"
 
-#: templates/katalog/components/sammelstatus_buttons.html:57
+#: templates/katalog/components/sammelstatus_menu.html:63
 msgid "alle Hausartikel in jedem Haus"
 msgstr "all articles at every site"
 
-#: templates/katalog/components/sammelstatus_buttons.html:58
+#: templates/katalog/components/sammelstatus_menu.html:64
 msgid ""
 "Nicht zählbar? Die Ware kommt in die Familie „Nicht zählbar“, in jedem Haus."
 msgstr ""
 "Not countable? The product moves into the family “Not countable”, at every "
 "site."
 
-#: templates/katalog/components/status_buttons.html:16
+#: templates/katalog/components/status_menu.html:15
 msgid "Die Ware aus „Nicht zählbar“ herausnehmen"
 msgstr "Take the product out of “Not countable”"
 
-#: templates/katalog/components/status_buttons.html:16
-msgid "Zur Ware"
-msgstr "To the product"
-
-#: templates/katalog/components/status_buttons.html:23
+#: templates/katalog/components/status_menu.html:27
 msgid "Wird geführt und gezählt"
 msgstr "Carried and counted"
 
-#: templates/katalog/components/status_buttons.html:27
+#: templates/katalog/components/status_menu.html:30
 msgid "Gerade nicht im Sortiment, kommt wieder (etwa Saisonware)"
 msgstr "Not in the range right now, will return (seasonal goods, for instance)"
 
-#: templates/katalog/components/status_buttons.html:31
+#: templates/katalog/components/status_menu.html:33
 msgid "Vorbei: bleibt nur für alte Ergebnisse stehen"
 msgstr "Over: kept only for old results"
 
-#: templates/katalog/components/status_buttons.html:37
+#: templates/katalog/components/status_menu.html:38
 #, python-format
 msgid ""
 "Nicht zählbar? Die Ware „%(name)s“ kommt in die Familie „Nicht zählbar“, in "
@@ -10028,26 +10023,26 @@ msgstr "%(eintraege)s products"
 msgid "Geführt in"
 msgstr "Carried at"
 
-#: templates/katalog/components/ware_table.html:97
+#: templates/katalog/components/ware_table.html:90
 msgid "(inaktiv)"
 msgstr "(inactive)"
 
-#: templates/katalog/components/ware_table.html:103
+#: templates/katalog/components/ware_table.html:94
 msgid "nirgends mehr"
 msgstr "nowhere any more"
 
-#: templates/katalog/components/ware_table.html:105
+#: templates/katalog/components/ware_table.html:96
 #: templates/katalog/inventurart_list.html:57
 #: templates/katalog/rezepturartikel_detail.html:71
 msgid "in keinem Haus"
 msgstr "at no site"
 
-#: templates/katalog/components/ware_table.html:118
+#: templates/katalog/components/ware_table.html:109
 #: templates/katalog/ware_list.html:63
 msgid "Keine Ware passt zu diesen Filtern."
 msgstr "No product matches these filters."
 
-#: templates/katalog/components/ware_table.html:120
+#: templates/katalog/components/ware_table.html:111
 #: templates/katalog/ware_list.html:63
 msgid "Noch keine Waren angelegt."
 msgstr "No products created yet."
@@ -11448,7 +11443,7 @@ msgstr ""
 msgid "Ware / Haus"
 msgstr "Product / site"
 
-#: templates/katalog/warengruppe_detail.html:136
+#: templates/katalog/warengruppe_detail.html:131
 msgid "In dieser Gruppe liegt noch kein Hausartikel."
 msgstr "There is no article in this group yet."
 
@@ -11468,20 +11463,20 @@ msgstr "%(hausartikel)s article(s) in this group"
 msgid "%(warengruppen)s Gruppen"
 msgstr "%(warengruppen)s groups"
 
-#: templates/katalog/warengruppe_list.html:65
+#: templates/katalog/warengruppe_list.html:62
 msgid "von keinem Haus benutzt"
 msgstr "used by no site"
 
-#: templates/katalog/warengruppe_list.html:74
+#: templates/katalog/warengruppe_list.html:71
 #, python-format
 msgid "Alle Hausartikel aus „%(gruppe)s“ in diese Inventurart setzen?"
 msgstr "Put all articles from “%(gruppe)s” into this inventory type?"
 
-#: templates/katalog/warengruppe_list.html:85
+#: templates/katalog/warengruppe_list.html:82
 msgid "Keine Warengruppe passt zu diesen Filtern."
 msgstr "No article group matches these filters."
 
-#: templates/katalog/warengruppe_list.html:85
+#: templates/katalog/warengruppe_list.html:82
 msgid "Noch keine Warengruppen angelegt."
 msgstr "No article groups created yet."
 
@@ -12012,6 +12007,12 @@ msgstr ""
 #: templates/registration/password_reset_form.html:21
 msgid "Anweisungen senden"
 msgstr "Send instructions"
+
+#~ msgid "&ndash;"
+#~ msgstr "&ndash;"
+
+#~ msgid "Zur Ware"
+#~ msgstr "To the product"
 
 #, python-format
 #~ msgid "%(offene_sollfragen)s offene Frage(n)"

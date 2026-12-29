@@ -6534,11 +6534,14 @@ msgstr "{ziel} je {quelle}"
 msgid "Abwiegen für %(name)s"
 msgstr "Abwiegen für %(name)s"
 
-msgid "Wird lose gewogen"
-msgstr "Wird lose gewogen"
-
 msgid "Ja"
 msgstr "Ja"
+
+msgid "Nein"
+msgstr "Nein"
+
+msgid "Wird lose gewogen"
+msgstr "Wird lose gewogen"
 
 msgid "Nur in Gebinden gezählt"
 msgstr "Nur in Gebinden gezählt"
@@ -6549,9 +6552,6 @@ msgid ""
 msgstr ""
 "Abwiegen für „%(name)s“ abschalten? Die zugeordneten Behälter entfallen "
 "damit."
-
-msgid "Nein"
-msgstr "Nein"
 
 msgid "Summe der Differenzen:"
 msgstr "Summe der Differenzen:"
@@ -7650,9 +7650,6 @@ msgstr ""
 msgid "%(eintraege)s Artikel"
 msgstr "%(eintraege)s Artikel"
 
-msgid "&ndash;"
-msgstr "&ndash;"
-
 msgid "Kein Artikel passt zu diesen Filtern."
 msgstr "Kein Artikel passt zu diesen Filtern."
 
@@ -7662,6 +7659,9 @@ msgid ""
 msgstr ""
 "%(name)s führt noch keine Hausartikel. Entweder einzeln anlegen oder den "
 "Artikelstamm einlesen."
+
+msgid "Status von %(name)s"
+msgstr "Status von %(name)s"
 
 msgid ""
 "Aus „Nicht zählbar“ herausnehmen. Familie, Status der Hausartikel und "
@@ -7681,9 +7681,6 @@ msgstr ""
 
 msgid "Wieder aufnehmen"
 msgstr "Wieder aufnehmen"
-
-msgid "Status von %(name)s"
-msgstr "Status von %(name)s"
 
 msgid "Inaktive und eingestellte Hausartikel wieder aktivieren"
 msgstr "Inaktive und eingestellte Hausartikel wieder aktivieren"
@@ -7737,9 +7734,6 @@ msgstr ""
 
 msgid "Die Ware aus „Nicht zählbar“ herausnehmen"
 msgstr "Die Ware aus „Nicht zählbar“ herausnehmen"
-
-msgid "Zur Ware"
-msgstr "Zur Ware"
 
 msgid "Wird geführt und gezählt"
 msgstr "Wird geführt und gezählt"
