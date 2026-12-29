@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load kopfleiste %}
 
 {% block title %}{{ rezepturartikel.name }}{% endblock title %}
@@ -53,7 +54,7 @@
                             </a>
                         </td>
                         <td class="text-center font-monospace text-body-secondary">
-                            {{ komponente.menge_in_basiseinheit|floatformat:"-6" }}
+                            {{ komponente.menge_in_basiseinheit|menge_kurz }}
                             {% if rezepturartikel.anteilig %}%{% else %}{{ komponente.ware.basiseinheit.kurz }}{% endif %}
                         </td>
                         <td>
@@ -94,7 +95,7 @@
                     <span class="badge bg-body-secondary text-body border">
                         {{ eintrag.anzeigename }}
                         <span class="font-monospace text-body-secondary ms-1">
-                            {{ eintrag.tara|floatformat:"-3" }} g
+                            {{ eintrag.tara|menge_kurz }} g
                         </span>
                     </span>
                 </li>

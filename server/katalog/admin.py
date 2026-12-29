@@ -5,6 +5,7 @@ from django.contrib import admin, messages
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from django_project.admin_site import DEZIMALFELDER, AuswahlMitBezuegen, NurUeberDieSeite
 from django_project.deletion import VerwaltungSperrtZuerst
@@ -105,7 +106,11 @@ class WarengruppeAdmin(NurUeberDieSeite, admin.ModelAdmin):
         betroffen = sum(gruppe.deaktivieren(jetzt) for gruppe in queryset)
         self.message_user(
             request,
-            _("%(betroffen)s Hausartikel in %(gruppen)s Warengruppe(n) auf inaktiv gesetzt.")
+            ngettext(
+                "%(betroffen)s Hausartikel in %(gruppen)s Warengruppe auf inaktiv gesetzt.",
+                "%(betroffen)s Hausartikel in %(gruppen)s Warengruppen auf inaktiv gesetzt.",
+                len(queryset),
+            )
             % {"betroffen": betroffen, "gruppen": len(queryset)},
         )
 
@@ -114,7 +119,11 @@ class WarengruppeAdmin(NurUeberDieSeite, admin.ModelAdmin):
         betroffen = sum(gruppe.einstellen() for gruppe in queryset)
         self.message_user(
             request,
-            _("%(betroffen)s Hausartikel in %(gruppen)s Warengruppe(n) eingestellt.")
+            ngettext(
+                "%(betroffen)s Hausartikel in %(gruppen)s Warengruppe eingestellt.",
+                "%(betroffen)s Hausartikel in %(gruppen)s Warengruppen eingestellt.",
+                len(queryset),
+            )
             % {"betroffen": betroffen, "gruppen": len(queryset)},
         )
 
@@ -227,7 +236,11 @@ class WareAdmin(NurUeberDieSeite, NurZuweisbareBehaelter, VerwaltungSperrtZuerst
         betroffen = sum(artikel.deaktivieren(jetzt) for artikel in queryset)
         self.message_user(
             request,
-            _("%(betroffen)s Hausartikel in %(waren)s Ware(n) auf inaktiv gesetzt.")
+            ngettext(
+                "%(betroffen)s Hausartikel in %(waren)s Ware auf inaktiv gesetzt.",
+                "%(betroffen)s Hausartikel in %(waren)s Waren auf inaktiv gesetzt.",
+                len(queryset),
+            )
             % {"betroffen": betroffen, "waren": len(queryset)},
         )
 
@@ -236,7 +249,11 @@ class WareAdmin(NurUeberDieSeite, NurZuweisbareBehaelter, VerwaltungSperrtZuerst
         betroffen = sum(ware.einstellen() for ware in queryset)
         self.message_user(
             request,
-            _("%(betroffen)s Hausartikel in %(waren)s Ware(n) eingestellt.")
+            ngettext(
+                "%(betroffen)s Hausartikel in %(waren)s Ware eingestellt.",
+                "%(betroffen)s Hausartikel in %(waren)s Waren eingestellt.",
+                len(queryset),
+            )
             % {"betroffen": betroffen, "waren": len(queryset)},
         )
 

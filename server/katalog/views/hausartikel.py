@@ -9,6 +9,7 @@ from django.db.models import Count, IntegerField, OuterRef, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -496,9 +497,12 @@ class HausartikelCreateView(PfadMixin, NeueGebindeMixin, CreateView):
         # counted along, and a pack that was not created seemed to be there.
         messages.success(
             self.request,
-            _(
+            ngettext(
                 "„%(artikel)s“ angelegt: %(gebinde)s neue Gebinde an der Ware „%(ware)s“, "
-                "erwartet an %(anzahl)s Ort(en)."
+                "erwartet an %(anzahl)s Ort.",
+                "„%(artikel)s“ angelegt: %(gebinde)s neue Gebinde an der Ware „%(ware)s“, "
+                "erwartet an %(anzahl)s Orten.",
+                anzahl,
             )
             % {
                 "artikel": artikel.name,

@@ -9,7 +9,7 @@
 
 {% block folgen %}
 <p class="mb-0">
-    {% blocktranslate with erwartet_an=object.erwartet_an.all|length %}{{ erwartet_an }} Ortserwartung(en) samt ihren Gebinde-Vorgaben entfallen dabei. Die Ware{% endblocktranslate %}
+    {% blocktranslate count anzahl=object.erwartet_an.all|length %}{{ anzahl }} Ortserwartung samt ihren Gebinde-Vorgaben entfällt dabei. Die Ware{% plural %}{{ anzahl }} Ortserwartungen samt ihren Gebinde-Vorgaben entfallen dabei. Die Ware{% endblocktranslate %}
 <strong>{{ object.ware.name }}</strong> {% translate "und ihre Gebinde bleiben bestehen, denn die anderen Häuser führen sie weiter." %}
 </p>
 <p class="text-body-secondary small mt-3 mb-0">

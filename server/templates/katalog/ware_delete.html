@@ -12,7 +12,7 @@
     {% blocktranslate with hausartikel=object.hausartikel.all|length %}{{ hausartikel }} Hausartikel in den Häusern{% endblocktranslate %}
 </li>
     <li>
-    {% blocktranslate with verwendet_in=object.verwendet_in.all|length %}{{ verwendet_in }} Rezepturkomponente(n){% endblocktranslate %}
+    {% blocktranslate count anzahl=object.verwendet_in.all|length %}{{ anzahl }} Rezepturkomponente{% plural %}{{ anzahl }} Rezepturkomponenten{% endblocktranslate %}
 </li>
 </ul>
 <p class="text-body-secondary small mb-0">
@@ -22,7 +22,7 @@
 </p>
 {% else %}
 <p class="mb-0">
-    {% blocktranslate with gebinde=object.gebinde.all|length %}Die {{ gebinde }} Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% endblocktranslate %}
+    {% blocktranslate count anzahl=object.gebinde.all|length %}{{ anzahl }} Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% plural %}{{ anzahl }} Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% endblocktranslate %}
 </p>
 {% endif %}
 {% endblock folgen %}

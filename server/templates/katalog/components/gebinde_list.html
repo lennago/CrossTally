@@ -1,4 +1,5 @@
 {% load i18n %}
+{% load mengen %}
 {# The packs of a product in their order, to drag, to move and to switch off. #}
 {#                                                                            #}
 {#   {% include "katalog/components/gebinde_list.html" with ware=ware %}      #}
@@ -33,7 +34,7 @@
             </span>
 
             <span class="text-body-secondary small text-nowrap">
-                {{ gebinde.faktor_in_basiseinheit|floatformat:"-3" }}
+                {{ gebinde.faktor_in_basiseinheit|menge_kurz }}
                 {{ ware.basiseinheit.kurz }}
             </span>
 

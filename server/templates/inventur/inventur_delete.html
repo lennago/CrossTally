@@ -7,10 +7,10 @@
 {% if inventur.laeuft %}
 <ul class="small mb-0">
     <li>
-    {% blocktranslate with anzahl_positionen=inventur.anzahl_positionen anzahl_gezaehlt=inventur.anzahl_gezaehlt %}{{ anzahl_positionen }} Zählposition(en) gehen mit, davon {{ anzahl_gezaehlt }} bereits gezählt.{% endblocktranslate %}
+    {% blocktranslate count anzahl=inventur.anzahl_positionen with gezaehlt=inventur.anzahl_gezaehlt %}{{ anzahl }} Zählposition geht mit, davon {{ gezaehlt }} bereits gezählt.{% plural %}{{ anzahl }} Zählpositionen gehen mit, davon {{ gezaehlt }} bereits gezählt.{% endblocktranslate %}
 </li>
     <li>
-    {% blocktranslate with sollbestaende=inventur.sollbestaende.count %}{{ sollbestaende }} Sollbestände gehen mit.{% endblocktranslate %}
+    {% blocktranslate count anzahl=inventur.sollbestaende.count %}{{ anzahl }} Sollbestand geht mit.{% plural %}{{ anzahl }} Sollbestände gehen mit.{% endblocktranslate %}
 </li>
     <li>{% translate "Die Zähllisten der Orte und die Artikelstammdaten bleiben unberührt. Gelöscht wird nur dieser Durchgang." %}</li>
 </ul>

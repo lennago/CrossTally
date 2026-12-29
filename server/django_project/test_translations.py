@@ -411,6 +411,21 @@ class SaetzeHaengenNichtZusammen(SimpleTestCase):
                     self.assertNotRegex(bereinigt, r"[.!?][A-Za-z]")
 
 
+class KeineMehrzahlInKlammern(SimpleTestCase):
+    """ "1 Zeile(n)" leaves the reader to finish the sentence. 'ngettext' knows both forms."""
+
+    #: A unit's name from the inventory management system, and part of no sentence.
+    EIGENNAME = "Stück(e)"
+    KLAMMER = re.compile(r"\w\((?:n|e|en|er|es|r|s)\)")
+
+    def test_kein_text_laesst_die_mehrzahl_offen(self):
+        texte = [quelle for _kontext, quelle in eintraege("django.po", "en")]
+        texte += [form for _kontext, *formen in mehrzahl("django.po", "en") for form in formen]
+        self.assertGreater(len(texte), 1000)
+        offen = [text for text in texte if self.KLAMMER.search(text.replace(self.EIGENNAME, ""))]
+        self.assertEqual(offen, [])
+
+
 class EnglischeOberflaeche(TestCase):
     """The English catalog carries everything the interface says."""
 

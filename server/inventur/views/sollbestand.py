@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext, ngettext_lazy
 from django.views import View
 from django.views.generic.detail import SingleObjectMixin
 
@@ -45,30 +46,43 @@ HINWEISE = (
     (
         "offen",
         messages.WARNING,
-        _(
-            "%(anzahl)s Zeile(n) brauchen eine Entscheidung: unbekannte Nummern, inaktive oder "
-            "eingestellte Artikel."
+        ngettext_lazy(
+            "%(anzahl)s Zeile braucht eine Entscheidung: unbekannte Nummern, inaktive oder "
+            "eingestellte Artikel.",
+            "%(anzahl)s Zeilen brauchen eine Entscheidung: unbekannte Nummern, inaktive oder "
+            "eingestellte Artikel.",
+            "anzahl",
         ),
     ),
     (
         "nicht_dran",
         messages.INFO,
-        _(
-            "%(anzahl)s Zeile(n) zu Jahresware gespeichert. Sie ist bei dieser Inventur "
-            "nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird."
+        ngettext_lazy(
+            "%(anzahl)s Zeile zu Jahresware gespeichert. Sie ist bei dieser Inventur "
+            "nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird.",
+            "%(anzahl)s Zeilen zu Jahresware gespeichert. Sie ist bei dieser Inventur "
+            "nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird.",
+            "anzahl",
         ),
     ),
     (
         "nicht_zaehlbar",
         messages.INFO,
-        _("%(anzahl)s Zeile(n) zu nicht zählbaren Nummern übergangen."),
+        ngettext_lazy(
+            "%(anzahl)s Zeile zu einer nicht zählbaren Nummer übergangen.",
+            "%(anzahl)s Zeilen zu nicht zählbaren Nummern übergangen.",
+            "anzahl",
+        ),
     ),
     (
         "zugerechnet",
         messages.INFO,
-        _(
-            "%(anzahl)s Zeile(n) zu eingestellten Dubletten dem Artikel zugerechnet, als der "
-            "sie zählen."
+        ngettext_lazy(
+            "%(anzahl)s Zeile zu einer eingestellten Dublette dem Artikel zugerechnet, als der "
+            "sie zählt.",
+            "%(anzahl)s Zeilen zu eingestellten Dubletten dem Artikel zugerechnet, als der "
+            "sie zählen.",
+            "anzahl",
         ),
     ),
     (
@@ -193,13 +207,21 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
         if grund and grund not in Sollgrund.values:
             raise Http404
         anzahl = sollzeilen_verwerfen(inventur, grund)
-        messages.info(request, _("%(anzahl)s Zeile(n) verworfen.") % {"anzahl": anzahl})
+        messages.info(
+            request,
+            ngettext("%(anzahl)s Zeile verworfen.", "%(anzahl)s Zeilen verworfen.", anzahl)
+            % {"anzahl": anzahl},
+        )
 
     def _erneut_zuordnen(self, request, inventur) -> None:
         bericht = sollzeilen_erneut_zuordnen(inventur)
         messages.success(
             request,
-            _("%(zugeordnet)s Zeile(n) zugeordnet, %(offen)s bleiben offen.")
+            ngettext(
+                "%(zugeordnet)s Zeile zugeordnet, noch offen: %(offen)s.",
+                "%(zugeordnet)s Zeilen zugeordnet, noch offen: %(offen)s.",
+                bericht.zugeordnet,
+            )
             % {"zugeordnet": bericht.zugeordnet, "offen": bericht.offen},
         )
 
@@ -235,9 +257,12 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
         anzahl = sollzeile_aktivieren(zeile)
         messages.success(
             request,
-            _(
+            ngettext(
                 "%(artikelnummer)s „%(hausartikel)s“ ist wieder aktiv. Das Soll ist "
-                "übernommen, %(anzahl)s Zählposition(en) sind dazugekommen."
+                "übernommen, %(anzahl)s Zählposition ist dazugekommen.",
+                "%(artikelnummer)s „%(hausartikel)s“ ist wieder aktiv. Das Soll ist "
+                "übernommen, %(anzahl)s Zählpositionen sind dazugekommen.",
+                anzahl,
             )
             % {
                 "artikelnummer": zeile.artikelnummer,
@@ -252,9 +277,12 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
         geloescht = ohne_soll_ausscheiden(inventur, artikel, status)
         messages.success(
             request,
-            _(
+            ngettext(
                 "%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
-                "Zählposition(en) sind entfernt."
+                "Zählposition ist entfernt.",
+                "%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
+                "Zählpositionen sind entfernt.",
+                geloescht,
             )
             % {
                 "artikelnummer": artikel.artikelnummer,

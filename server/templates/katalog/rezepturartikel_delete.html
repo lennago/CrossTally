@@ -5,6 +5,9 @@
 
 {% block folgen %}
 <p class="mb-0">
-    {% blocktranslate with komponenten=object.komponenten.all|length erwartet_an=object.erwartet_an.all|length %}Die {{ komponenten }} Rezepturkomponente(n) und {{ erwartet_an }} Ortserwartung(en) entfallen mit. Die beteiligten Hausartikel bleiben unberührt.{% endblocktranslate %}
+    {% translate "Mitgelöscht werden dabei:" %}
+    {% blocktranslate count anzahl=object.komponenten.all|length %}{{ anzahl }} Rezepturkomponente{% plural %}{{ anzahl }} Rezepturkomponenten{% endblocktranslate %}
+    {% blocktranslate count anzahl=object.erwartet_an.all|length %}und {{ anzahl }} Ortserwartung.{% plural %}und {{ anzahl }} Ortserwartungen.{% endblocktranslate %}
+    {% translate "Die beteiligten Hausartikel bleiben unberührt." %}
 </p>
 {% endblock folgen %}

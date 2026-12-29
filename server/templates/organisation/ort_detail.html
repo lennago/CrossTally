@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load kopfleiste %}
 
 {% block title %}{{ ort }}{% endblock title %}
@@ -75,7 +76,7 @@
                             {{ vorgabe.gebinde.anzeigename }}
                             {% if vorgabe.standard_menge is not None %}
                             <span class="text-body-secondary">
-                                · {{ vorgabe.standard_menge|floatformat:"-3" }}
+                                · {{ vorgabe.standard_menge|menge_kurz }}
                             </span>
                             {% endif %}
                             {# No row in new inventories, as in the counting list. #}

@@ -407,10 +407,14 @@ class WareZusammenfuehrenView(PfadMixin, FormView):
         """What the merge did. 'name' is the absorbed product's, which is gone by now."""
         messages.success(
             self.request,
-            _(
+            ngettext(
                 "„%(name)s“ wurde in „%(ziel)s“ aufgelöst: %(hausartikel)s Hausartikel und "
-                "%(rezepturzeilen)s Rezepturzeile(n) umgehängt, %(verschmolzen)s Gebinde "
-                "verschmolzen, %(umgezogen)s umgezogen."
+                "%(rezepturzeilen)s Rezepturzeile umgehängt, %(verschmolzen)s Gebinde "
+                "verschmolzen, %(umgezogen)s umgezogen.",
+                "„%(name)s“ wurde in „%(ziel)s“ aufgelöst: %(hausartikel)s Hausartikel und "
+                "%(rezepturzeilen)s Rezepturzeilen umgehängt, %(verschmolzen)s Gebinde "
+                "verschmolzen, %(umgezogen)s umgezogen.",
+                bericht.rezepturzeilen,
             )
             % {
                 "name": name,
@@ -631,9 +635,11 @@ class WareAbwiegenView(Zeilenaktion):
             ware.behaelter.clear()
             meldung = _("„%(ware)s“ wird nicht mehr abgewogen.") % {"ware": ware.name}
             if geloest:
-                meldung += " " + _("%(anzahl)s Behälterzuordnung(en) sind damit entfallen.") % {
-                    "anzahl": geloest
-                }
+                meldung += " " + ngettext(
+                    "%(anzahl)s Behälterzuordnung ist damit entfallen.",
+                    "%(anzahl)s Behälterzuordnungen sind damit entfallen.",
+                    geloest,
+                ) % {"anzahl": geloest}
             messages.success(request, meldung)
 
 

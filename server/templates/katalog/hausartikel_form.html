@@ -1,5 +1,6 @@
 {% extends "components/form_page.html" %}
 {% load i18n %}
+{% load mengen %}
 {% load crispy_forms_tags crispy_forms_filters %}
 
 {% block title %}{% if object %}{% blocktranslate with name=object.name %}{{ name }} bearbeiten{% endblocktranslate %}{% else %}{% translate "Neuer Hausartikel" %}{% endif %}{% endblock title %}
@@ -124,7 +125,7 @@
                 {% if not gebinde.aktiv %}ausgegraut{% endif %}">
                 {{ gebinde.anzeigename }}
                 <span class="text-body-secondary">
-                    · {{ gebinde.faktor_in_basiseinheit|floatformat:"-3" }}
+                    · {{ gebinde.faktor_in_basiseinheit|menge_kurz }}
                     {{ object.ware.basiseinheit.kurz }}
                     {% if not gebinde.aktiv %}· {% translate "inaktiv" %}{% endif %}
                 </span>

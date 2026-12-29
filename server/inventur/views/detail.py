@@ -471,15 +471,22 @@ class InventurArtenView(SingleObjectMixin, View):
     def get_queryset(self):
         return super().get_queryset().select_related("haus")
 
+    @staticmethod
+    def _abweisen(request, inventur):
+        """The page as well as the save: a form nobody can save only misleads."""
+        messages.error(request, _("Die Arten lassen sich nur in der Vorbereitung ändern."))
+        return redirect(inventur.get_absolute_url())
+
     def get(self, request, *args, **kwargs):
         inventur = self.get_object()
+        if inventur.status != Inventurstatus.VORBEREITUNG:
+            return self._abweisen(request, inventur)
         return self._zeigen(inventur, InventurArtenForm(inventur=inventur))
 
     def post(self, request, *args, **kwargs):
         inventur = self.get_object()
         if inventur.status != Inventurstatus.VORBEREITUNG:
-            messages.error(request, _("Die Arten lassen sich nur in der Vorbereitung ändern."))
-            return redirect(inventur.get_absolute_url())
+            return self._abweisen(request, inventur)
         form = InventurArtenForm(request.POST, inventur=inventur)
         if not form.is_valid():
             return self._zeigen(inventur, form)

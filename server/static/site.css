@@ -35,6 +35,14 @@ body:not(:has(.navbar)) {
   max-width: 72rem;
 }
 
+/* A table wider than the screen scrolls within its frame. The text only for
+   the screen reader ('visually-hidden') in its head is positioned absolutely
+   and would hang on the page instead: until 12/2026 a phone could push the
+   whole page sideways as far as the table was wide. */
+.table-responsive {
+  position: relative;
+}
+
 /* Long selection lists scroll within themselves instead of stretching the page. */
 .liste-hoch {
   max-height: 32rem;
