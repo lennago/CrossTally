@@ -4,7 +4,7 @@
 {# Expects 'zeilen', 'spalten' (the headers), 'gegliedert', 'inventur' and         #}
 {# 'notiz_hoechstlaenge', the longest note the server stores.                      #}
 {# Grouped, the product group column is left out, it stands in the group's        #}
-{# header, and the headers do not sort. The column widths are fixed so several    #}
+{# header. The headers do not sort then ('kopf_fest'). The column widths are fixed so several    #}
 {# groups stay flush below one another: each is its own table in its own          #}
 {# collapsible, and without fixed widths the columns would drift apart.            #}
 {# On the phone every row becomes a card ("zahlenkarten" in "site.css").            #}
@@ -32,16 +32,16 @@
         </colgroup>
         <thead>
             <tr>
-                {% include "components/column_header.html" with kopf=spalten.nummer aus=gegliedert %}
-                {% include "components/column_header.html" with kopf=spalten.name aus=gegliedert %}
+                {% include "components/column_header.html" with kopf=spalten.nummer aus=kopf_fest %}
+                {% include "components/column_header.html" with kopf=spalten.name aus=kopf_fest %}
                 {% if not gegliedert %}
-                {% include "components/column_header.html" with kopf=spalten.warengruppe %}
+                {% include "components/column_header.html" with kopf=spalten.warengruppe aus=kopf_fest %}
                 {% endif %}
-                {% include "components/column_header.html" with kopf=spalten.ist aus=gegliedert klasse="text-center" %}
+                {% include "components/column_header.html" with kopf=spalten.ist aus=kopf_fest klasse="text-center" %}
                 {% if not von_hand %}
-                {% include "components/column_header.html" with kopf=spalten.soll aus=gegliedert klasse="text-center" %}
+                {% include "components/column_header.html" with kopf=spalten.soll aus=kopf_fest klasse="text-center" %}
                 {% endif %}
-                {% include "components/column_header.html" with kopf=spalten.differenz aus=gegliedert klasse="text-center" %}
+                {% include "components/column_header.html" with kopf=spalten.differenz aus=kopf_fest klasse="text-center" %}
                 {% if not von_hand %}
                 <th scope="col" class="text-center" title="{% translate 'Beim Abschluss gilt der Sollbestand als Ergebnis' %}">
                     {% translate "Soll&nbsp;zählt" %}
@@ -109,6 +109,7 @@
                         aria-label="{% blocktranslate with name=zeile.hausartikel.name %}Differenz zu {{ name }}{% endblocktranslate %}"
                         title="{% blocktranslate with einheit=zeile.einheit.kurz %}In {{ einheit }}, ein Minus heißt: Es fehlt etwas{% endblocktranslate %}"
                         placeholder="—">
+                    <span data-pruefwert="familie-{{ zeile.hausartikel.pk }}">{% if zeile.familie_text %}<span class="familienrest">{{ zeile.familie_text }}</span>{% endif %}</span>
                 </td>
                 {% else %}
                 <td class="feld-soll text-center font-monospace text-body-secondary" data-spalte="{% translate 'Soll' %}">
@@ -123,9 +124,11 @@
                         {% else %}
                         {# The colour belongs inside: "Refresh values" swaps the     #}
                         {# content of the marked span, the classes in it come along. #}
-                        <span class="{{ zeile.differenz_klasse }}">{{ zeile.differenz_text }}</span>
+                        <span class="{{ zeile.differenz_klasse }}"{% if zeile.stufe_text %} title="{{ zeile.stufe_text }}"{% endif %}>{{ zeile.differenz_text }}</span>
                         {% endif %}
                     </span>
+                    {# Similar articles may make up for it ('Ergebniszeile.familie_text'). #}
+                    <span data-pruefwert="familie-{{ zeile.hausartikel.pk }}">{% if zeile.familie_text %}<span class="familienrest">{{ zeile.familie_text }}</span>{% endif %}</span>
                 </td>
                 {# Only takes effect at closing: until then what was counted stays, #}
                 {# the tick does not touch the count positions.                     #}

@@ -181,6 +181,9 @@ class ListenFilterForm(forms.Form):
     #: Per grouping (key, label in the selection, fields to group by). What a
     #: block is called is said by 'gruppenname'.
     GLIEDERUNGEN: tuple[tuple[str, Beschriftung, tuple[str, ...]], ...] = ()
+    #: Views offered beside the groupings that only order the list: key and
+    #: title. What they do is up to the form ('gliederung' knows none of them).
+    WEITERE_ANSICHTEN: tuple[tuple[str, Beschriftung], ...] = ()
     #: Fields the template renders as a row of selection lists
     AUSWAHLFELDER: tuple[str, ...] = ()
     #: Fields whose value means "the list is restricted"
@@ -197,6 +200,7 @@ class ListenFilterForm(forms.Form):
             self.fields["gliederung"] = forms.ChoiceField(
                 choices=(
                     (self.NACH_SPALTEN, _("Nach Spalten")),
+                    *self.WEITERE_ANSICHTEN,
                     *((schluessel, titel) for schluessel, titel, _feld in self.GLIEDERUNGEN),
                 ),
                 required=False,

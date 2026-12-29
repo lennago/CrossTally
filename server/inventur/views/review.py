@@ -51,6 +51,7 @@ from ..models import (
 )
 from ..services import (
     NOTIZ_HOECHSTLAENGE,
+    STARK,
     InventurAbgeschlossen,
     NotizenVeraltet,
     bemerkungsstand,
@@ -301,12 +302,15 @@ class InventurPruefenView(PfadMixin, DetailView):
             "filterform": filterform,
             "spalten": filterform.spalten.kopf(),
             "zeilen": gezeigt,
+            # Headers only sort where the view leaves the order to them.
+            "kopf_fest": filterform.gegliedert or filterform.nach_groesse,
             "gruppen": self.gruppen(filterform, gezeigt) if filterform.gegliedert else None,
             # All rows, not only the filtered ones: the snapshot from which the
             # script reinserts the numbers after filtering ('refresh.js').
             "alle": alle,
             "anzahl_gesamt": len(alle),
             "anzahl_auffaellig": sum(1 for zeile in alle if zeile.auffaellig),
+            "anzahl_stark": sum(1 for zeile in alle if zeile.stufe == STARK),
             "anzahl_offen": sum(1 for zeile in alle if not zeile.gezaehlt),
             "anzahl_notizen": sum(1 for zeile in alle if zeile.notiz),
             "stand": timezone.localtime(),

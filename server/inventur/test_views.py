@@ -1426,7 +1426,9 @@ class Pruefansicht(InventurSeiten):
         self.assertEqual(gruppe.differenz_klasse, "differenz-mehr")
         self.assertEqual(gruppe.eintraege[0].differenz_text, "+10")
         # The colour stands inside the cell: "Refresh values" only swaps the content.
-        self.assertContains(antwort, '<span class="differenz-mehr">+10</span>')
+        self.assertContains(
+            antwort, '<span class="differenz-mehr" title="Leichte Abweichung">+10</span>'
+        )
 
     def test_nach_warengruppe_ohne_summe(self):
         """A product group mixes units. A sum over it would mean nothing."""

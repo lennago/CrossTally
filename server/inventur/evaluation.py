@@ -43,7 +43,14 @@ from katalog.models import (
 )
 
 from .models import Inventur, Inventurergebnis, Inventurstatus
-from .services import auffaellig, differenz_klasse, ergebniszeilen, gerundete_klasse
+from .services import (
+    Paar,
+    auffaellig,
+    differenz_klasse,
+    ergebniszeilen,
+    gerundete_klasse,
+    in_leiteinheit,
+)
 
 __all__ = ["OHNE_FAMILIE"]
 
@@ -76,10 +83,6 @@ class Summe:
         return " = ".join(teile)
 
 
-#: A product and a quantity in its unit, or none where there was nothing.
-Paar = tuple[Ware, Decimal | None]
-
-
 def summieren(paare: list[Paar]) -> list[Summe]:
     """Sums up quantities per dimension, converted via the reference unit."""
     je_dimension: dict[str, Summe] = {}
@@ -101,35 +104,6 @@ class Zelle(NamedTuple):
     klasse: str
 
 
-def _in_leiteinheit(
-    familie: Warenfamilie | None, paare: list[Paar]
-) -> tuple[Decimal, Basiseinheit] | None:
-    """Everything in the family's lead unit, already rounded.
-
-    Every product converts for itself ('Ware.faktor_nach'): within the lead
-    dimension through its unit, across dimensions through its stored factor.
-    None where that does not work out: without a family, without a quantity
-    and where a product lacks its factor. Then the sums are shown separately
-    instead of adding two things wrongly.
-    """
-    if familie is None or familie.leiteinheit_id is None:
-        return None
-    einheit = familie.leiteinheit
-    gesamt = Decimal("0")
-    gezaehlt = False
-    for ware, menge in paare:
-        if menge is None:
-            continue
-        faktor = ware.faktor_nach(einheit.dimension)
-        if faktor is None:
-            return None
-        gesamt += menge * faktor / einheit.faktor_zur_referenz
-        gezaehlt = True
-    if not gezaehlt:
-        return None
-    return einheit.runden(gesamt), einheit
-
-
 def familiensumme(
     familie: Warenfamilie | None,
     paare: list[Paar],
@@ -141,7 +115,7 @@ def familiensumme(
     a different number might stand there than later on the sheet. It writes
     its numbers with a comma and passes 'zahl' in for that.
     """
-    gesamt = _in_leiteinheit(familie, paare)
+    gesamt = in_leiteinheit(familie, paare)
     if gesamt is None:
         return " · ".join(summe.als_text(zahl) for summe in summieren(paare))
     menge, einheit = gesamt
@@ -155,7 +129,7 @@ def summenklasse(familie: Warenfamilie | None, paare: list[Paar]) -> str:
     several dimensions that do not agree. A plus in grams and a minus in
     pieces together make no statement that would carry a colour.
     """
-    gesamt = _in_leiteinheit(familie, paare)
+    gesamt = in_leiteinheit(familie, paare)
     if gesamt is not None:
         return differenz_klasse(gesamt[0])
     klassen = {differenz_klasse(summe.referenzmenge) for summe in summieren(paare)}

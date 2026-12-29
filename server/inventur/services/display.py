@@ -41,18 +41,37 @@ def auffaellig(differenz: Decimal | None, einheit: Basiseinheit) -> bool:
     return differenz is not None and bool(einheit.runden(differenz))
 
 
-#: From this share of the expected on, a difference colours its whole row.
-GROSS_AB = Decimal("0.1")
+#: How far off a row is. Light carries a yellow edge, strong a yellow ground.
+LEICHT = "leicht"
+STARK = "stark"
+
+#: The class of a row per level ('static/site.css').
+STUFENKLASSE = {LEICHT: "tabellenzeile-abweichend", STARK: "tabellenzeile-auffaellig"}
 
 
-def gross(differenz: Decimal | None, erwartet: Decimal, einheit: Basiseinheit) -> bool:
-    """Whether a difference is so large that its whole row should stand out.
+def abweichungsstufe(
+    differenz: Decimal | None,
+    einheit: Basiseinheit,
+    *,
+    gebinde: Decimal | None,
+    lose: bool,
+) -> str:
+    """Whether a row deviates lightly, strongly, or not worth a mark (empty).
 
-    Until 12/2026 every deviation coloured its row. In a check list nearly
-    every article deviates by a little, so nearly every row was yellow and none
-    stood out. The difference itself keeps its colour, large or small. Where
-    nothing was expected, whatever was found is large.
+    'gebinde' is the smallest pack of the product in the row's unit. From a
+    whole one on a deviation is strong: a crate is missing or was counted
+    twice. What is weighed or poured ('lose') never comes out exactly, so
+    below a pack only its number is coloured. A piece is there or it is not,
+    so there every deviation counts. Without a pack nothing says how much is
+    much, and the row carries the light mark.
+
+    Until 12/2026 a tenth of the target decided. That said little: with a high
+    stock a missing crate stayed quiet, with a low one a single piece stood out.
     """
     if differenz is None or not auffaellig(differenz, einheit):
-        return False
-    return abs(differenz) >= GROSS_AB * abs(erwartet)
+        return ""
+    if gebinde is None:
+        return LEICHT
+    if abs(einheit.runden(differenz)) >= gebinde:
+        return STARK
+    return "" if lose else LEICHT

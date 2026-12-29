@@ -245,9 +245,11 @@ difference per product across both sites.
   list, with a search, article groups to collapse, the difference per article
   and a note field per row. “Update values” fetches the current state without
   rebuilding the page. As long as something has arrived, closing stays blocked.
-  Most articles deviate only a little. The yellow rows are those whose
-  difference is at least a tenth of the target. Grey is what nobody has counted
-  yet. At **Cinema East** that is the larger part.
+  A row with a yellow edge deviates, one on a yellow ground by at least a whole
+  pack. What is weighed or poured is only marked from a pack on. Two ice creams
+  were taken for each other: what one lacks, the other has too much of, and
+  their rows stay calm. “View” puts the largest deviation on top if you like.
+  Grey is what nobody has counted yet. At **Cinema East** that is the larger part.
   At the cola syrup “Target counts” is ticked, with a note saying why: it is
   still in the dispenser. At closing its target stands as the result.
 

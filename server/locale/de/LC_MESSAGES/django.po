@@ -1500,6 +1500,9 @@ msgstr "Nach Warengruppe"
 msgid "Nach Warenfamilie"
 msgstr "Nach Warenfamilie"
 
+msgid "Größte Abweichung zuerst"
+msgstr "Größte Abweichung zuerst"
+
 msgid "Nummer, Bezeichnung oder Warengruppe"
 msgstr "Nummer, Bezeichnung oder Warengruppe"
 
@@ -2012,6 +2015,18 @@ msgstr "Dieser Artikel gehört nicht zum Haus der Inventur."
 
 msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
 msgstr "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
+
+msgid "Starke Abweichung: mindestens ein ganzes Gebinde"
+msgstr "Starke Abweichung: mindestens ein ganzes Gebinde"
+
+msgid "Leichte Abweichung"
+msgstr "Leichte Abweichung"
+
+msgid "gleicht sich in der Familie aus"
+msgstr "gleicht sich in der Familie aus"
+
+msgid "Familie: %(menge)s"
+msgstr "Familie: %(menge)s"
 
 msgid "Ein Artikel gehört nicht zu diesem Haus."
 msgstr "Ein Artikel gehört nicht zu diesem Haus."
@@ -7275,6 +7290,9 @@ msgstr "Artikel"
 
 msgid "mit Abweichung"
 msgstr "mit Abweichung"
+
+msgid "davon %(anzahl_stark)s stark"
+msgstr "davon %(anzahl_stark)s stark"
 
 msgid "ohne Zählung"
 msgstr "ohne Zählung"

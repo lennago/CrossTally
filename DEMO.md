@@ -244,9 +244,11 @@ die Differenz je Ware über beide Häuser zeigt.
   mit Suche, Warengruppen zum Einklappen, Differenz je Artikel und einem
   Notizfeld je Zeile. „Werte aktualisieren“ holt den Stand nach, ohne die Seite
   neu zu bauen. Solange etwas nachgekommen ist, bleibt der Abschluss gesperrt.
-  Die meisten Artikel weichen nur wenig ab. Gelb hinterlegt sind die Zeilen,
-  deren Differenz mindestens ein Zehntel des Solls ausmacht. Grau ist, was noch
-  niemand gezählt hat. Bei **Kino Ost** ist das der größere Teil.
+  Eine Zeile mit gelbem Rand weicht ab, eine gelb hinterlegte um mindestens ein
+  ganzes Gebinde. Gewogenes und Eingeschenktes ist erst ab einem Gebinde
+  markiert. Zwei Eissorten sind verwechselt: Was der einen fehlt, hat die
+  andere zu viel, und ihre Zeilen bleiben ruhig. „Ansicht“ sortiert auf Wunsch
+  die größte Abweichung nach oben. Grau ist, was noch niemand gezählt hat. Bei **Kino Ost** ist das der größere Teil.
   Beim Colasirup ist „Soll zählt“ angehakt, mit der Notiz, warum: Er steckt in
   der Anlage. Beim Abschluss gilt dort das Soll als Ergebnis.
 

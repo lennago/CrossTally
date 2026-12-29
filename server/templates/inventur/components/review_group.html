@@ -31,6 +31,6 @@
     </div>
     {% endif %}
     {% if gruppe.eintraege %}
-    {% include "inventur/components/review_rows.html" with zeilen=gruppe.eintraege gegliedert=True %}
+    {% include "inventur/components/review_rows.html" with zeilen=gruppe.eintraege gegliedert=True kopf_fest=True %}
     {% endif %}
 </details>

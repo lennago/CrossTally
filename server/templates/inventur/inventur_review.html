@@ -42,6 +42,7 @@
     <p class="text-body-secondary small mb-3">
         <strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel" context "Zahl davor" %}
         · <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung" %}
+        {% if anzahl_stark %}({% blocktranslate %}davon {{ anzahl_stark }} stark{% endblocktranslate %}){% endif %}
         · <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% translate "ohne Zählung" %}
     </p>
 

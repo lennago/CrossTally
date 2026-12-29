@@ -13,6 +13,7 @@ results, and the bundled files can be read in.
 import io
 import re
 import tempfile
+from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 from io import StringIO
@@ -653,19 +654,23 @@ class DemoBestand(TestCase):
             "Der Upload hält die Bezeichnung aus der Datei fest.",
         )
 
-    def test_in_der_pruefliste_fallen_nur_grosse_differenzen_auf(self):
-        """Most articles deviate by a little, the coloured rows are the smaller part."""
+    def test_die_pruefliste_zeigt_jede_stufe_der_abweichung(self):
+        """Strong, light, too small to mark, and made up for within the family."""
         zeilen = services.ergebniszeilen(self.laufende(NORD))
-        hervorgehoben = sum(zeile.hervorgehoben for zeile in zeilen)
-        self.assertGreater(hervorgehoben, 0)
-        self.assertGreater(sum(zeile.auffaellig for zeile in zeilen), hervorgehoben)
-        self.assertLess(hervorgehoben, len(zeilen) / 2)
+        stufen = Counter(zeile.stufe for zeile in zeilen if zeile.auffaellig)
+        self.assertGreater(stufen[services.STARK], 0)
+        self.assertGreater(stufen[services.LEICHT], 0)
+        self.assertLess(stufen[services.STARK], len(zeilen) / 2)
+        self.assertTrue(
+            any(zeile.auffaellig and not zeile.stufe and not zeile.ausgeglichen for zeile in zeilen)
+        )
+        self.assertTrue(any(zeile.ausgeglichen for zeile in zeilen))
 
     def test_eine_halbe_zaehlung_ist_grau_und_nicht_gelb(self):
         """Uncounted is no deviation yet, and one house of the demo shows it."""
         klassen = [zeile.zeilenklasse for zeile in services.ergebniszeilen(self.laufende(OST))]
         self.assertGreater(klassen.count("tabellenzeile-ruhig"), len(klassen) / 2)
-        self.assertGreater(klassen.count("tabellenzeile-auffaellig"), 0)
+        self.assertGreater(klassen.count("tabellenzeile-abweichend"), 0)
 
     def test_sollklaerung_hat_ihre_faelle(self):
         klaerung = services.sollklaerung(self.laufende(NORD))

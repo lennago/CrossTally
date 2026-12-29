@@ -464,6 +464,32 @@ details > summary {
   --bs-table-color: var(--bs-body-color);
 }
 
+/* A deviating row of the check list and the result: a yellow edge on the left,
+   and from a whole pack on the yellow ground above as well
+   ('inventur/services/display.py'). A shadow and not a border, which would
+   shift the columns. The second one is Bootstrap's own, for hovering. */
+.tabellenzeile-abweichend > :first-child,
+.zahlenzeile.tabellenzeile-auffaellig > :first-child {
+  box-shadow:
+    inset 0.25rem 0 0 var(--laeuft),
+    inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, transparent));
+}
+
+/* Room between the edge and the number, in every row, so the numbers align. */
+.zahlenkarten > * > tr > :first-child {
+  padding-left: 0.6rem;
+}
+
+/* What stays of a difference in its family, small below the number. */
+.familienrest {
+  display: block;
+  color: var(--bs-secondary-color);
+  font-family: var(--bs-body-font-family);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
 /* The colour of the difference, so a long list can be skimmed. Green means
    it fits. Red means something is missing. Yellow means there is more than
    expected: that is no loss and should therefore not be red. Where there is
@@ -1219,6 +1245,17 @@ details > summary {
     padding-block: 0.35rem;
     background: var(--bs-table-bg);
     border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  /* On the card the edge belongs to the whole card, not to its number. */
+  .zahlenkarten .zahlenzeile {
+    border-left: 0.25rem solid transparent;
+  }
+  .zahlenkarten .zahlenzeile:is(.tabellenzeile-abweichend, .tabellenzeile-auffaellig) {
+    border-left-color: var(--laeuft);
+  }
+  .zahlenkarten .zahlenzeile > :first-child {
+    box-shadow: none;
   }
 
   .zahlenkarten.von-hand .zahlenzeile {

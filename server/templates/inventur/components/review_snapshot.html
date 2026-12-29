@@ -28,10 +28,11 @@
             {% translate "&mdash;" %}
         </span>
         {% else %}
-        <span class="{{ zeile.differenz_klasse }}">{{ zeile.differenz_text }}</span>
+        <span class="{{ zeile.differenz_klasse }}"{% if zeile.stufe_text %} title="{{ zeile.stufe_text }}"{% endif %}>{{ zeile.differenz_text }}</span>
         {% endif %}
     </span>
     {% endif %}
+    <span data-pruefwert="familie-{{ zeile.hausartikel.pk }}">{% if zeile.familie_text %}<span class="familienrest">{{ zeile.familie_text }}</span>{% endif %}</span>
 </div>
 {% endfor %}
 {% endwith %}

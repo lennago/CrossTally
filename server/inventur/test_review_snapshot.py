@@ -100,7 +100,7 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
         cls.inventur.zaehlpositionen.filter(artikel=erste).update(eingabemenge=Decimal("2"))
         cls.inventur.zaehlpositionen.filter(artikel=zweite).update(eingabemenge=Decimal("1"))
         Sollbestand.objects.create(
-            inventur=cls.inventur, hausartikel=erste, menge_basiseinheit=Decimal("30")
+            inventur=cls.inventur, hausartikel=erste, menge_basiseinheit=Decimal("60")
         )
 
     def seite(self) -> str:
@@ -116,7 +116,7 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
         im_schnappschuss = werte(schnappschuss)
         # The rows' values. The page's own state and the sums per family stay
         # out: the first changes on every fetch, the second hangs on the filter.
-        je_zeile = re.compile(r"^(stand|ist|soll|differenz)-\d+$")
+        je_zeile = re.compile(r"^(stand|ist|soll|differenz|familie)-\d+$")
         self.assertEqual(
             set(im_schnappschuss),
             {schluessel for schluessel in in_tabelle if je_zeile.match(schluessel)},
@@ -131,13 +131,14 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
         self.assertIn(marke, tabelle)
         self.assertIn(marke, schnappschuss)
 
-    def test_eine_kleine_abweichung_faerbt_nur_ihre_zahl(self):
-        """39 of 40 expected: the difference is red, the row stays quiet, in both places."""
+    def test_eine_leichte_abweichung_traegt_nur_den_rand(self):
+        """40 of 41 expected: less than a crate, so no yellow ground, in both places."""
         Sollbestand.objects.filter(hausartikel=self.artikel[0]).update(
             menge_basiseinheit=Decimal("41")
         )
         html = self.seite()
         self.assertIn("differenz-fehlt", html)
+        self.assertEqual(html.count("tabellenzeile-abweichend"), 2)
         self.assertNotIn("tabellenzeile-auffaellig", html)
 
     def test_ungezaehltes_ist_grau_und_nicht_gelb(self):

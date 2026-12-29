@@ -44,8 +44,9 @@
                         {% translate "kein Soll" %}
                     </span>
                     {% else %}
-                    <span class="{{ zeile.differenz_klasse }}">{{ zeile.differenz_text }}</span>
+                    <span class="{{ zeile.differenz_klasse }}"{% if zeile.stufe_text %} title="{{ zeile.stufe_text }}"{% endif %}>{{ zeile.differenz_text }}</span>
                     {% endif %}
+                    {% if zeile.familie_text %}<span class="familienrest">{{ zeile.familie_text }}</span>{% endif %}
                 </td>
                 <td class="feld-einheit text-body-secondary small">{{ zeile.einheit.kurz }}</td>
                 {# Taken over from the review view at closing.    #}

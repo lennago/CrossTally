@@ -240,16 +240,24 @@ class PrueflisteFilterForm(MitFamilienbaum):
     AUSWAHLFELDER = ("abweichung",)
     FILTERFELDER = ("q", "abweichung")
 
+    #: A view that orders instead of grouping: the headers do not sort then.
+    NACH_GROESSE = "groesse"
+    WEITERE_ANSICHTEN = ((NACH_GROESSE, _("Größte Abweichung zuerst")),)
+
     NUR_ABWEICHUNG = "abweichung"
     NUR_OFFEN = "offen"
     NUR_NOTIZ = "notiz"
+
+    @property
+    def nach_groesse(self) -> bool:
+        return self.daten.get("gliederung") == self.NACH_GROESSE
 
     @property
     def ist_eingeschraenkt(self) -> bool:
         """Grouping and sorting are remembered with the view, so the reset shows for them too."""
         return (
             super().ist_eingeschraenkt
-            or self.gliederung is not None
+            or bool(self.daten.get("gliederung"))
             or bool(self.daten.get("sortierung"))
         )
 
@@ -278,6 +286,9 @@ class PrueflisteFilterForm(MitFamilienbaum):
             return Spaltensortierung(
                 "gruppe", {"gruppe": ("", gliederung[2])}, "gruppe", self.ZWEITSCHLUESSEL
             ).sortieren(gefiltert)
+        if self.nach_groesse:
+            # Stable: what deviates equally far stays in the order of the numbers.
+            return sorted(gefiltert, key=lambda zeile: zeile.rang_nach_groesse)
         spalten = self.spalten
         sortiert = spalten.sortieren(gefiltert)
         if spalten.ruht:
@@ -316,12 +327,12 @@ class PrueflisteFilterForm(MitFamilienbaum):
     def filtern(self, zeilen: list, daten: dict) -> list:
         if begriff := daten.get("q", "").strip().casefold():
             zeilen = [zeile for zeile in zeilen if begriff in self._suchtext(zeile)]
-        auswahl = daten.get("abweichung")
-        if auswahl == self.NUR_ABWEICHUNG:
+        zeigen = daten.get("abweichung")
+        if zeigen == self.NUR_ABWEICHUNG:
             zeilen = [zeile for zeile in zeilen if zeile.auffaellig]
-        elif auswahl == self.NUR_OFFEN:
+        elif zeigen == self.NUR_OFFEN:
             zeilen = [zeile for zeile in zeilen if not zeile.gezaehlt]
-        elif auswahl == self.NUR_NOTIZ:
+        elif zeigen == self.NUR_NOTIZ:
             zeilen = [zeile for zeile in zeilen if zeile.notiz]
         return zeilen
 

@@ -133,6 +133,11 @@ BECHER_DIFFERENZEN = (
 #: At closing its target stands as the result. Number and note.
 SOLL_ZAEHLT = (("101006", "Sirup steckt in der Anlage"),)
 
+#: Two ice creams taken for each other in the check of Kino Nord: what one
+#: lacks the other has too much of, and the rest of the family fits. It comes
+#: out even, so neither row is marked. Number and pieces beside the target.
+VERWECHSELT = {"101401": 0, "101402": -3, "101403": 3, "101405": 0, "101410": 0}
+
 #: A weighing in a vessel assigned only to the other house. In the app that
 #: is possible when someone brings the bowl along. At closing the block
 #: "Weighed in a foreign container" asks about it.
@@ -347,9 +352,14 @@ class Zaehler:
             zufall = random.Random(f"{self.inventur.stichtag}|soll|{artikel.artikelnummer}")
             # A house that counts in a unit of its own would need its factor here.
             eigene_einheit = artikel.basiseinheit_id != artikel.ware.basiseinheit_id
-            if not positionen or eigene_einheit or zufall.random() < GROBER_ANTEIL:
+            daneben = VERWECHSELT.get(artikel.artikelnummer)
+            grob = zufall.random() < GROBER_ANTEIL and daneben is None
+            if not positionen or eigene_einheit or grob:
                 continue
-            ziel = soll.menge_basiseinheit * (1 + Decimal(zufall.randint(-6, 6)) / 100)
+            if daneben is None:
+                ziel = soll.menge_basiseinheit * (1 + Decimal(zufall.randint(-6, 6)) / 100)
+            else:
+                ziel = soll.menge_basiseinheit + daneben
             fest = ist.get(artikel.pk, Decimal("0")) - sum(
                 position.eingabemenge * position.gebinde.faktor_in_basiseinheit
                 for position in positionen
