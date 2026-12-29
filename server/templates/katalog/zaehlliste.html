@@ -138,7 +138,7 @@
 
                         <td>
                             <a href="{{ artikel.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                class="ziel">
                                 {% if artikel.artikelnummer %}
                                 <span class="font-monospace text-body-secondary">
                                     {{ artikel.artikelnummer }}
@@ -191,7 +191,7 @@
                             {% for vorgabe in zeile.inaktive_vorgaben %}
                             <div class="small text-body-secondary mb-1">
                                 {{ vorgabe.gebinde.anzeigename }}{% if vorgabe.standard_menge is not None %} · {{ vorgabe.standard_menge|menge_kurz }}{% endif %}
-                                <span class="badge bg-body-secondary text-body border ms-1">{% translate "inaktiv" %}</span>
+                                <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-2">{% translate "inaktiv" %}</span>
                             </div>
                             {% endfor %}
                             {# Weighable product: whether it goes on the scale at this         #}

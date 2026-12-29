@@ -21,13 +21,12 @@
         {% endif %}
         {# Invited: no password and never signed in, waiting for the link from the mail. #}
         {% if object.ist_eingeladen %}
-        <span class="badge rounded-pill text-bg-info-subtle text-info-emphasis border border-info-subtle"
+        <span class="stand stand-inaktiv small text-body-secondary ms-1"
             title="{% translate 'Angelegt ohne Passwort. Die Person setzt es über den Link aus der E-Mail und ist damit freigeschaltet.' %}">
             {% translate "eingeladen" %}
         </span>
         {% elif not object.is_active %}
-        <span
-            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+        <span class="stand stand-eingestellt small text-body-secondary ms-1">
             {% translate "deaktiviert" %}
         </span>
         {% endif %}
@@ -71,7 +70,7 @@
                 <dd class="col-sm-9">{{ object.last_name }}</dd>
 
                 <dt class="col-sm-3 text-body-secondary fw-normal">{% translate "E-Mail" %}</dt>
-                <dd class="col-sm-9"><a href="mailto:{{ object.email }}">{{ object.email }}</a></dd>
+                <dd class="col-sm-9"><a class="ziel" href="mailto:{{ object.email }}">{{ object.email }}</a></dd>
 
                 <dt class="col-sm-3 text-body-secondary fw-normal">{% translate "Häuser" %}</dt>
                 <dd class="col-sm-9">

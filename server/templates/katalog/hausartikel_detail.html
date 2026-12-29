@@ -40,7 +40,7 @@
                 <dt class="col-sm-4">{% translate "Ware" %}</dt>
                 <dd class="col-sm-8">
                     <a href="{{ hausartikel.ware.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                        class="ziel">
                         {{ hausartikel.ware.name }}
                     </a>
                     <span class="text-body-secondary small">
@@ -73,7 +73,7 @@
                 <dt class="col-sm-4">{% translate "Abwiegen" %}</dt>
                 <dd class="col-sm-8">
                     {% if hausartikel.ware.abwiegbar %}
-                    {% translate "ja, brutto in Gramm" %}
+                    {% include "components/tick_icon.html" %} {% translate "Wird gewogen" %}
                     {% if hausartikel.ware.braucht_wiegefaktor %}
                     <span class="text-body-secondary small">
                         {% if hausartikel.ware.gramm_je_einheit %}
@@ -84,7 +84,7 @@
                     </span>
                     {% endif %}
                     {% else %}
-                    <span class="text-body-secondary">{% translate "nein, nur in Gebinden" %}</span>
+                    <span class="text-body-secondary">{% include "components/cross_icon.html" %} {% translate "Nur in Gebinden gezählt" %}</span>
                     {% endif %}
                     <div class="text-body-secondary small">
                         {% translate "gilt für die Ware, also in jedem Haus" %}
@@ -94,7 +94,7 @@
                 <dt class="col-sm-4">{% translate "Warengruppe" %}</dt>
                 <dd class="col-sm-8">
                     <a href="{{ hausartikel.warengruppe.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                        class="ziel">
                         {{ hausartikel.warengruppe.anzeigename }}
                     </a>
                 </dd>
@@ -139,7 +139,7 @@
                 {% if hausartikel.zaehlt_als %}
                 <dt class="col-sm-4 mt-2">{% translate "Zählt als" %}</dt>
                 <dd class="col-sm-8 mt-2 mb-0">
-                    <a href="{{ hausartikel.zaehlt_als.get_absolute_url }}" class="link-body-emphasis">
+                    <a href="{{ hausartikel.zaehlt_als.get_absolute_url }}" class="ziel">
                         {{ hausartikel.zaehlt_als.artikelnummer|default:"–" }} {{ hausartikel.zaehlt_als.name }}
                     </a>
                     <div class="text-body-secondary small">
@@ -152,7 +152,7 @@
                 <dt class="col-sm-4 mt-2">{% translate "Dubletten" %}</dt>
                 <dd class="col-sm-8 mt-2 mb-0">
                     {% for dublette in dubletten %}
-                    <a href="{{ dublette.get_absolute_url }}" class="link-body-emphasis me-2">
+                    <a href="{{ dublette.get_absolute_url }}" class="ziel me-2">
                         {{ dublette.artikelnummer|default:"–" }} {{ dublette.name }}
                     </a>
                     {% endfor %}
@@ -174,7 +174,7 @@
                     <span>{% translate "Gebinde" %}</span>
                     {% if not hausartikel.ware.ist_nicht_zaehlbar %}
                     <a href="{% url 'ware_edit' hausartikel.ware.pk %}#gebinde"
-                        class="small link-secondary">{% translate "ändern" %}</a>
+                        class="small ziel">{% translate "ändern" %}</a>
                     {% endif %}
                 </div>
                 {# What is no product has packs only on paper: there the list stays #}
@@ -272,10 +272,10 @@
                                 value="{{ hausartikel.pk }}">
                             <input type="hidden" name="gebindewahl" value="1">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <a href="{{ ort.get_absolute_url }}"
-                                    class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                <span><a href="{{ ort.get_absolute_url }}"
+                                    class="ziel">
                                     {{ ort.name }}
-                                </a>
+                                </a>{% if erwartung %} {% include "components/tick_icon.html" %}{% endif %}</span>
                                 <span class="d-flex align-items-center gap-2 ms-auto">
                                     {% if erwartung %}
                                     <span class="text-body-secondary small font-monospace text-nowrap">
@@ -318,7 +318,7 @@
                             {% endif %}
                             {% for gebinde in zeile.inaktive %}
                             <span class="small text-body-secondary me-2">{{ gebinde.anzeigename }}
-                                <span class="badge bg-body-secondary text-body border">{% translate "inaktiv" %}</span></span>
+                                <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-1">{% translate "inaktiv" %}</span></span>
                             {% endfor %}
                         </form>
                     </li>

@@ -33,7 +33,7 @@
     {% blocktranslate with name=rezepturartikel.basiseinheit.kurz %}Rezeptur je 1 {{ name }}{% endblocktranslate %}
 </span>
             <a href="{% url 'rezepturartikel_edit' rezepturartikel.pk %}"
-                class="small link-secondary">{% translate "ändern" %}</a>
+                class="small ziel">{% translate "ändern" %}</a>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -41,7 +41,7 @@
                     <tr>
                         <th scope="col">{% translate "Ware" %}</th>
                         <th scope="col" class="text-center">{% translate "Menge" %}</th>
-                        <th scope="col">{% translate "Geführt in" %}</th>
+                        <th scope="col">{% translate "Hausartikel in" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,7 +49,7 @@
                     <tr>
                         <td>
                             <a href="{{ komponente.ware.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                class="ziel">
                                 {{ komponente.ware.name }}
                             </a>
                         </td>
@@ -60,7 +60,7 @@
                         <td class="small aufzaehlung">
                             {% for hausartikel in komponente.ware.hausartikel.all %}
                             {% if hausartikel.aktiv %}
-                            <span><a href="{{ hausartikel.get_absolute_url }}?von={{ herkunft|urlencode }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ hausartikel.haus.name }}</a></span>
+                            <span><a href="{{ hausartikel.get_absolute_url }}?von={{ herkunft|urlencode }}" class="ziel">{{ hausartikel.haus.name }}</a></span>
                             {% endif %}
                             {% empty %}
                             <span
@@ -111,23 +111,19 @@
                     {% for haus, stufe in haeuser %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <a href="{{ haus.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {{ haus.name }}
                         </a>
                         {% if stufe == "ja" %}
-                        <span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle">
-                            {% translate "ja" %}
-                        </span>
+                        {% include "components/tick_icon.html" %}<span class="visually-hidden">{% translate "ja" %}</span>
                         {% elif stufe == "inaktiv" %}
-                        <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">{% translate "Zutat inaktiv" %}</span>
+                        <span class="small text-body-secondary text-nowrap">{% include "components/cross_icon.html" %} {% translate "Zutat inaktiv" %}</span>
                         {% else %}
-                        <span class="badge bg-body-secondary text-body border">{% translate "Komponente fehlt" %}</span>
+                        <span class="small text-body-secondary text-nowrap">{% include "components/cross_icon.html" %} {% translate "Komponente fehlt" %}</span>
                         {% endif %}
                     </li>
                     {% endfor %}
                 </ul>
-                <div class="card-body border-top">
-                </div>
             </div>
         </div>
 
@@ -142,13 +138,13 @@
                     <li class="list-group-item bg-body-secondary-subtle py-1 d-flex
                         justify-content-between align-items-center">
                         <a href="{{ haus.get_absolute_url }}"
-                            class="small link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="small ziel">
                             {{ haus.name }}
                         </a>
                         {% if stufe == "fehlt" %}
-                        <span class="badge bg-body-secondary text-body border">{% translate "Komponente fehlt" %}</span>
+                        <span class="small text-body-secondary text-nowrap">{% include "components/cross_icon.html" %} {% translate "Komponente fehlt" %}</span>
                         {% elif stufe == "inaktiv" %}
-                        <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">{% translate "Zutat inaktiv" %}</span>
+                        <span class="small text-body-secondary text-nowrap">{% include "components/cross_icon.html" %} {% translate "Zutat inaktiv" %}</span>
                         {% endif %}
                     </li>
 
@@ -158,10 +154,10 @@
                     </li>
                     {% for ort, erwartung in orte %}
                     <li class="list-group-item d-flex justify-content-between align-items-center gap-2 ps-5">
-                        <a href="{{ ort.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                        <span><a href="{{ ort.get_absolute_url }}"
+                            class="ziel">
                             {{ ort.name }}
-                        </a>
+                        </a>{% if erwartung %} {% include "components/tick_icon.html" %}{% endif %}</span>
                         <span class="d-flex align-items-center gap-2">
                             {% if erwartung %}
                             <span class="text-body-secondary small font-monospace">
@@ -205,8 +201,6 @@
                     <li class="list-group-item text-body-secondary">{% translate "Noch keine Häuser angelegt." %}</li>
                     {% endfor %}
                 </ul>
-                <div class="card-body border-top">
-                </div>
             </div>
         </div>
 

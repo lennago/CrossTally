@@ -117,7 +117,7 @@ class SeitenRendern(InventurSeiten):
         """Not only the house name: the link covers the whole row."""
         inventur = self.inventur()
         antwort = self.client.get(reverse("inventur_list"))
-        self.assertContains(antwort, '<tr class="position-relative">')
+        self.assertContains(antwort, '<tr class="zeile-ziel">')
         seite = antwort.content.decode()
         link = seite[seite.index(f'href="{inventur.get_absolute_url()}"') :]
         self.assertIn("stretched-link", link[: link.index(">")])

@@ -170,6 +170,9 @@ class Seiten(KopierGrundlagen):
         self.assertEqual(antwort.context["anzahl_kopiert"], 1)
         self.assertEqual(antwort.context["anzahl_ausgelassen"], 1)
         self.assertContains(antwort, "wird dort nicht geführt")
+        # A tick for what comes along, a grey cross for what does not.
+        self.assertContains(antwort, 'class="ja-nein ja"', count=1)
+        self.assertContains(antwort, 'class="ja-nein nein"', count=1)
         self.assertEqual(Ort.objects.count(), 2)
 
     def test_kopieren_ueber_die_seite(self):

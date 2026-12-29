@@ -35,20 +35,20 @@
                 <tr>
                     <td>
                         <a href="{{ artikel.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel ziel-haupt">
                             {{ artikel.name }}
                         </a>
                         {% if artikel.listenstatus == "INAKTIV" %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{% translate "inaktiv" %}</span>
+                        <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-2">{% translate "inaktiv" %}</span>
                         {% elif artikel.listenstatus == "EINGESTELLT" %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{% translate "nirgends auflösbar" %}</span>
+                        <span class="stand stand-eingestellt small fw-normal text-body-secondary ms-2">{% translate "nirgends auflösbar" %}</span>
                         {% endif %}
                     </td>
 
                     <td class="text-body-secondary small">
                         {{ artikel.basiseinheit.kurz }}
                         {% if artikel.wird_gewogen %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{% translate "gewogen" %}</span>
+                        <span class="ms-1 text-nowrap">{% include "components/tick_icon.html" %} {% translate "gewogen" %}</span>
                         {% endif %}
                     </td>
 
@@ -57,7 +57,7 @@
                             {% for komponente in artikel.komponenten.all %}
                             <li>
                                 <a href="{{ komponente.ware.get_absolute_url }}"
-                                    class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                    class="ziel">
                                     {{ komponente }}
                                 </a>
                             </li>
@@ -74,7 +74,7 @@
 
                     <td class="small aufzaehlung">
                         {% for haus in artikel.haeuser %}
-                        <span><a href="{{ haus.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ haus.name }}</a></span>
+                        <span><a href="{{ haus.get_absolute_url }}" class="ziel">{{ haus.name }}</a></span>
                         {% empty %}
                         <span class="text-body-secondary">{% translate "keinem Ort zugeordnet" %}</span>
                         {% endfor %}

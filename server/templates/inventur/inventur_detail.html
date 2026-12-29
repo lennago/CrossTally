@@ -185,7 +185,7 @@
                         {% for person in inventur.alle_zaehlenden %}
                         <li>
                             <a href="{{ person.get_absolute_url }}"
-                                class="link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover">{{ person }}</a>
+                                class="ziel">{{ person }}</a>
                             {% if person.is_superuser %}
                             <span class="badge bg-body-secondary text-body border">{% translate "Admin, immer dabei" %}</span>
                             {% elif person.is_staff %}

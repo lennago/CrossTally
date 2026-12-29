@@ -177,7 +177,7 @@
                         {{ eintrag.choice_label }}
                         {# A typed pack the product carries inactive, as the counting list marks it. #}
                         {% if eintrag.data.value in orte_formset.inaktive %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{% translate "inaktiv" %}</span>
+                        <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-2">{% translate "inaktiv" %}</span>
                         {% endif %}
                     </label>
                 </div>

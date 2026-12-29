@@ -24,6 +24,10 @@ ENDGUELTIG = {
     "templates/inventur/run_delete.html",
     "templates/katalog/ware_merge.html",
 }
+#: The black links with a pale line, as every list had them until 12/2026.
+ALTER_LINK = re.compile(r"\blink-(?:underline-opacity-\d+|body-emphasis)\b")
+#: The column headers sort, they lead nowhere, so they stay black.
+SORTIERT = "templates/components/column_header.html"
 STAND = re.compile(r"\bstand-([a-z]+)\b")
 
 
@@ -44,6 +48,20 @@ class Schema(SimpleTestCase):
     def test_rot_gefuellt_ist_nur_der_letzte_schritt(self):
         gefunden = {name for name, quelle in seiten() if ROT_GEFUELLT.search(quelle)}
         self.assertEqual(gefunden, ENDGUELTIG)
+
+    def test_was_wohin_fuehrt_ist_blau(self):
+        """A black name looks like text, and the name is the click a list is there for."""
+        for name, quelle in seiten():
+            if name != SORTIERT:
+                with self.subTest(vorlage=name):
+                    self.assertEqual(ALTER_LINK.findall(quelle), [])
+
+    def test_ein_gestreckter_link_hat_eine_zeile(self):
+        """Without the row that holds it the link would cover the whole table."""
+        for name, quelle in seiten():
+            if "stretched-link" in quelle:
+                with self.subTest(vorlage=name):
+                    self.assertIn("zeile-ziel", quelle)
 
     def test_jeder_genannte_stand_hat_eine_farbe(self):
         """A misspelt state would show the grey dot of "discontinued" and look right."""

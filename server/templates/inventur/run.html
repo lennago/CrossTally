@@ -54,7 +54,7 @@
     <div class="alert alert-light border py-2 small">
         {% translate "Gemeinsam abgeschlossen wird erst, wenn in jedem Haus gezählt wird. Noch in der Vorbereitung:" %}
         {% for inventur in lauf.in_vorbereitung %}
-        <a href="{{ inventur.get_absolute_url }}" class="link-body-emphasis">{{ inventur.haus.name }}</a>{% if forloop.last %}.{% else %}, {% endif %}
+        <a href="{{ inventur.get_absolute_url }}" class="ziel">{{ inventur.haus.name }}</a>{% if forloop.last %}.{% else %}, {% endif %}
         {% endfor %}
     </div>
     {% endif %}
@@ -74,7 +74,7 @@
                 <tr>
                     <td>
                         <a href="{{ inventur.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {{ inventur.haus.name }}
                         </a>
                     </td>

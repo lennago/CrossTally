@@ -26,7 +26,7 @@
             {# What the evaluations are grouped by belongs in the header row.   #}
             {% if ware.warenfamilie %}
             · <a href="{{ ware.warenfamilie.get_absolute_url }}"
-                class="link-body-emphasis">{{ ware.warenfamilie.anzeigename }}</a>
+                class="ziel">{{ ware.warenfamilie.anzeigename }}</a>
             {% else %}
             · {% translate "ohne Warenfamilie" %}
             {% endif %}
@@ -75,7 +75,7 @@
                             <tr {% if not artikel.aktiv %}class="ausgegraut"{% endif %}>
                                 <td>
                                     <a href="{{ artikel.haus.get_absolute_url }}"
-                                        class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                        class="ziel">
                                         {{ artikel.haus.name }}
                                     </a>
                                 </td>
@@ -84,18 +84,18 @@
                                 </td>
                                 <td>
                                     <a href="{{ artikel.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                        class="ziel">
                                         {{ artikel.name }}
                                     </a>
                                     {% if not artikel.aktiv %}
-                                    <span class="badge bg-body-secondary text-body border ms-1">
+                                    <span class="stand stand-{{ artikel.status|lower }} small fw-normal text-body-secondary ms-2">
                                         {% blocktranslate with status=artikel.get_status_display|lower datum=artikel.gueltig_bis|date:"SHORT_DATE_FORMAT" %}{{ status }} seit {{ datum }}{% endblocktranslate %}
                                     </span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     <a href="{{ artikel.warengruppe.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                        class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                        class="ziel">
                                         {{ artikel.warengruppe.anzeigename }}
                                     </a>
                                 </td>
@@ -114,8 +114,6 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="card-body border-top">
-                </div>
             </div>
         </div>
 
@@ -124,7 +122,7 @@
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                     <span>{% translate "Gebinde" %}</span>
                     <a href="{% url 'ware_edit' ware.pk %}#gebinde"
-                        class="small link-secondary">{% translate "ändern" %}</a>
+                        class="small ziel">{% translate "ändern" %}</a>
                 </div>
 
                 {% include "katalog/components/gebinde_list.html" with ware=ware %}
@@ -136,7 +134,7 @@
                     {% for komponente in ware.verwendet_in.all %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <a href="{{ komponente.rezepturartikel.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {{ komponente.rezepturartikel.name }}
                         </a>
                         <span class="text-body-secondary small font-monospace">

@@ -181,7 +181,9 @@ class AusgleichInDerFamilie(ZeilenEinerInventur):
         fehlt = self.in_familie("Artikel C", "-5")
         self.in_familie("Artikel F", "2")
         zeile = self.zeilen()[fehlt.pk]
-        self.assertEqual((zeile.stufe, zeile.familie_text), (LEICHT, "Familie: -3 Stk."))
+        self.assertEqual(
+            (zeile.stufe, zeile.familie_text), (LEICHT, "Familie: -3\N{NO-BREAK SPACE}Stk.")
+        )
 
     def test_fehlt_nur_etwas_steht_kein_rest(self):
         """Two shortages do not cancel out, and their sum stands at the family anyway."""
@@ -196,8 +198,8 @@ class AusgleichInDerFamilie(ZeilenEinerInventur):
         zuviel = self.in_familie("Artikel S", "8")
         zeilen = self.zeilen()
         self.assertEqual(zeilen[fehlt.pk].familie_text, "")
-        self.assertEqual(zeilen[fehlt_auch.pk].familie_text, "Familie: -17 Stk.")
-        self.assertEqual(zeilen[zuviel.pk].familie_text, "Familie: -17 Stk.")
+        self.assertEqual(zeilen[fehlt_auch.pk].familie_text, "Familie: -17\N{NO-BREAK SPACE}Stk.")
+        self.assertEqual(zeilen[zuviel.pk].familie_text, "Familie: -17\N{NO-BREAK SPACE}Stk.")
 
     def test_eine_andere_familie_gleicht_nichts_aus(self):
         """Not even the one above: a crate of juice does not make up for a missing beer."""

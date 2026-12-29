@@ -25,7 +25,8 @@ from katalog.models import (
 )
 
 # The badges, not the words: the help text names every case too.
-FEHLT = '<span class="badge bg-body-secondary text-body border">Komponente fehlt</span>'
+#: Without a tag: the page names the reason after the cross.
+FEHLT = "Komponente fehlt</span>"
 INAKTIV = "Zutat inaktiv</span>"
 
 

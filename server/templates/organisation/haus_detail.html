@@ -48,7 +48,7 @@
                             <tr class="tabellenzeile-ruhig">
                                 <th scope="rowgroup" colspan="2">
                                     <a href="{{ bereich.get_absolute_url }}"
-                                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                        class="ziel">
                                         {{ bereich.name }}
                                     </a>
                                 </th>
@@ -61,7 +61,7 @@
                             <tr>
                                 <td class="ps-4">
                                     <a href="{{ ort.get_absolute_url }}"
-                                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                        class="ziel">
                                         {{ ort.name }}
                                     </a>
                                 </td>
@@ -100,12 +100,12 @@
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                     <span>{% translate "Zähler dieses Hauses" %}</span>
-                    <a href="{% url 'haus_edit' haus.pk %}" class="small link-secondary">{% translate "Bearbeiten" %}</a>
+                    <a href="{% url 'haus_edit' haus.pk %}" class="small ziel">{% translate "Bearbeiten" %}</a>
                 </div>
                 <div class="card-body">
                     <div class="aufzaehlung">
                     {% for person in haus.zugehoerige_benutzer %}
-                    <span><a href="{{ person.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ person }}</a>{% if person.gilt_fuer_alle_haeuser %} *{% endif %}</span>
+                    <span><a href="{{ person.get_absolute_url }}" class="ziel">{{ person }}</a>{% if person.gilt_fuer_alle_haeuser %} *{% endif %}</span>
                     {% empty %}
                     <span class="text-body-secondary">
                         {% translate "Diesem Haus ist noch niemand zugeordnet." %}
@@ -134,7 +134,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-2">
         <h2 class="h5 mb-0">{% translate "Zuletzt geänderte Hausartikel" %}</h2>
-        <a href="{% url 'hausartikel_list' haus.pk %}" class="small link-secondary">
+        <a href="{% url 'hausartikel_list' haus.pk %}" class="small ziel">
             {% blocktranslate with anzahl=anzahl_artikel %}alle {{ anzahl }} durchsuchen{% endblocktranslate %}
         </a>
     </div>
@@ -157,24 +157,24 @@
 
                     <td>
                         <a href="{{ artikel.get_absolute_url }}?von=haus:{{ haus.pk }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {% include "katalog/components/artikel_name.html" %}
                         </a>
                         {% if not artikel.aktiv %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{{ artikel.get_status_display|lower }}</span>
+                        <span class="stand stand-{{ artikel.status|lower }} small fw-normal text-body-secondary ms-2">{{ artikel.get_status_display|lower }}</span>
                         {% endif %}
                     </td>
 
                     <td>
                         <a href="{{ artikel.warengruppe.get_absolute_url }}"
-                            class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {{ artikel.warengruppe.anzeigename }}
                         </a>
                     </td>
 
                     <td>
                         <a href="{{ artikel.ware.get_absolute_url }}"
-                            class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {{ artikel.ware.name }}
                         </a>
                     </td>

@@ -37,7 +37,7 @@
                 <tr>
                     <td>
                         <a href="{{ warengruppe.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel ziel-haupt">
                             {{ warengruppe.anzeigename }}
                         </a>
                     </td>
@@ -52,7 +52,7 @@
 
                     <td class="small aufzaehlung">
                         {% for haus in warengruppe.haeuser %}
-                        <span><a href="{{ haus.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ haus.name }}</a></span>
+                        <span><a href="{{ haus.get_absolute_url }}" class="ziel">{{ haus.name }}</a></span>
                         {% empty %}
                         <span class="text-body-secondary">{% translate "von keinem Haus benutzt" %}</span>
                         {% endfor %}

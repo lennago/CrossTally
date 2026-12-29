@@ -47,7 +47,7 @@
                     </td>
                     <td>
                         <a href="{% url 'inventurart_edit' art.pk %}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ art.name }}</a>
+                            class="ziel ziel-haupt">{{ art.name }}</a>
                     </td>
                     <td class="small">
                         {% for haus, anzahl in art.haeuser_mit_artikeln %}
@@ -58,7 +58,7 @@
                     </td>
                     <td class="text-end">
                         {# The list of products is the product list, filtered by the type. #}
-                        <a href="{% url 'ware_list' %}?inventurart={{ art.pk }}" class="link-body-emphasis">{{ art.anzahl_artikel }}</a>
+                        <a href="{% url 'ware_list' %}?inventurart={{ art.pk }}" class="ziel">{{ art.anzahl_artikel }}</a>
                     </td>
                     <td class="text-end text-body-secondary">{{ art.anzahl_inventuren }}</td>
                 </tr>

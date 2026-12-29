@@ -60,11 +60,11 @@
                 {# designation, needed by whoever looks for the numbers in the ERP.        #}
                 <td class="feld-name text-truncate" title="{{ zeile.hausartikel.name }}">
                     <a href="{{ zeile.hausartikel.get_absolute_url }}"
-                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                        class="ziel ziel-haupt">
                         {{ zeile.hausartikel.ware.name }}
                     </a>
                     {% if not zeile.hausartikel.aktiv %}
-                    <span class="badge bg-body-secondary text-body border ms-1">{{ zeile.hausartikel.get_status_display|lower }}</span>
+                    <span class="stand stand-{{ zeile.hausartikel.status|lower }} small fw-normal text-body-secondary ms-2">{{ zeile.hausartikel.get_status_display|lower }}</span>
                     {% endif %}
                     <span class="d-block text-body-secondary small text-truncate">
                         {{ zeile.hausartikel.name }}

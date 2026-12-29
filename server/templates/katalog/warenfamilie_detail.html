@@ -69,10 +69,10 @@
             <table class="table table-hover align-middle mb-0">
                 <tbody>
                     {% for unter in unterfamilien %}
-                    <tr>
+                    <tr class="zeile-ziel">
                         <td>
                             <a href="{{ unter.get_absolute_url }}"
-                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                class="stretched-link ziel ziel-haupt">
                                 {{ unter.anzeigename }}
                             </a>
                         </td>
@@ -99,10 +99,11 @@
             <table class="table table-hover align-middle mb-0">
                 <tbody>
                     {% for ware in waren %}
-                    <tr>
+                    {# Not in "Not countable": there a button of its own stands in the row. #}
+                    <tr{% if not familie.sammelt_ignorierte %} class="zeile-ziel"{% endif %}>
                         <td>
                             <a href="{{ ware.get_absolute_url }}"
-                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                                class="{% if not familie.sammelt_ignorierte %}stretched-link {% endif %}ziel ziel-haupt">
                                 {{ ware.name }}
                             </a>
                         </td>

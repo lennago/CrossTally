@@ -495,11 +495,11 @@ class BehaelterAmHausartikel(AngemeldeteSeiten):
 
     def test_abwiegen_steht_auf_der_seite(self):
         antwort = self.client.get(self.gewogen.get_absolute_url())
-        self.assertContains(antwort, "ja, brutto in Gramm")
+        self.assertContains(antwort, "Wird gewogen")
 
     def test_bei_gezaehlter_ware_steht_es_auch_da(self):
         antwort = self.client.get(self.gezaehlt.get_absolute_url())
-        self.assertContains(antwort, "nur in Gebinden")
+        self.assertContains(antwort, "Nur in Gebinden gezählt")
 
     def test_behaelterkarte_nur_beim_abwiegen(self):
         self.assertContains(self.client.get(self.gewogen.get_absolute_url()), "Übliche Behälter")

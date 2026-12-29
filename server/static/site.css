@@ -472,7 +472,8 @@ details > summary {
 .zahlenzeile.tabellenzeile-auffaellig > :first-child {
   box-shadow:
     inset 0.25rem 0 0 var(--laeuft),
-    inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, transparent));
+    inset 0 0 0 9999px
+      var(--bs-table-bg-state, var(--bs-table-bg-type, transparent));
 }
 
 /* Room between the edge and the number, in every row, so the numbers align. */
@@ -576,15 +577,15 @@ details > summary {
    ('opacity-50') pushed number and badge below 3:1, and the screen reader
    sees no opacity. The colour of the secondary text holds above 4.5:1 in
    both themes, and the note "inactive since …" carries the information anyway. */
-.ausgegraut,
-.ausgegraut a {
+.ausgegraut {
   color: var(--bs-secondary-color);
 }
 
 /* The link buttons in clarification and lists stand small on grey ground.
-   The blue of the links does not reach 4.5:1 there, the emphasised colour does. */
+   Bootstrap's blue does not reach 4.5:1 there, the colour of the targets does. */
 .btn-link {
-  --bs-btn-color: var(--bs-primary-text-emphasis);
+  --bs-btn-color: var(--ziel);
+  --bs-btn-hover-color: var(--ziel);
 }
 
 /* Bootstrap's second link colour (#6c757d) stays below 4.5:1 on the ground
@@ -592,6 +593,159 @@ details > summary {
    themes. '!important', because Bootstrap sets the class that way itself. */
 .link-secondary {
   color: var(--bs-secondary-color) !important;
+}
+
+/*
+ * Where a click leads somewhere: blue. Black with a small arrow is a value
+ * that is changed on the spot ('.wertmenue').
+ *
+ * In lists the colour alone says it, without an underline: every row is full
+ * of names, and a line under each was louder than the names. In running text
+ * the underline stays, because there the blue differs too little from the
+ * words around it. The main target of a row is semibold, the others are not.
+ * The blue reads at least 4.5:1 on every ground, in both themes.
+ */
+:root {
+  --ziel: #2b5797;
+  --ziel-rgb: 43, 87, 151;
+  --ziel-grund: rgba(43, 87, 151, 0.1);
+  --bs-link-color-rgb: var(--ziel-rgb);
+  --bs-link-hover-color-rgb: var(--ziel-rgb);
+  --bs-focus-ring-color: rgba(43, 87, 151, 0.35);
+}
+[data-bs-theme="dark"] {
+  --ziel: #8ab4f0;
+  --ziel-rgb: 138, 180, 240;
+  --ziel-grund: rgba(138, 180, 240, 0.16);
+  --bs-link-color-rgb: var(--ziel-rgb);
+  --bs-link-hover-color-rgb: var(--ziel-rgb);
+  --bs-focus-ring-color: rgba(138, 180, 240, 0.4);
+}
+.pagination {
+  --bs-pagination-color: var(--ziel);
+  --bs-pagination-hover-color: var(--ziel);
+  --bs-pagination-focus-color: var(--ziel);
+}
+.ziel,
+.breadcrumb a {
+  border-radius: 0.25rem;
+  color: var(--ziel);
+  text-decoration: none;
+}
+.ziel:not(.stretched-link):is(:hover, :focus-visible),
+.breadcrumb a:is(:hover, :focus-visible) {
+  background: var(--ziel-grund);
+  box-shadow: 0 0 0 0.2rem var(--ziel-grund);
+}
+.ziel-haupt {
+  font-weight: 600;
+}
+.ziel-haupt .text-body-secondary {
+  font-weight: 400;
+}
+
+/* A row with one target is that target: it is clickable everywhere, and the
+   arrow at its right end says so. The link in it stays a real link for the
+   keyboard and the screen reader, so the focus is drawn around the row. */
+.zeile-ziel {
+  position: relative;
+}
+.zeile-ziel::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--bs-secondary-color);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.zeile-ziel:hover::after {
+  right: 0.7rem;
+  border-color: var(--ziel);
+}
+table:has(.zeile-ziel) > * > tr > :nth-last-child(1 of :not(.schmal-weg)),
+table:has(.zeile-ziel) > * > tr > :last-child {
+  padding-right: 2.25rem;
+}
+.table-hover > tbody > tr.zeile-ziel:hover > * {
+  --bs-table-bg-state: var(--ziel-grund);
+}
+.zeile-ziel:has(a:focus-visible) {
+  outline: 2px solid var(--ziel);
+  outline-offset: -2px;
+}
+.zeile-ziel a:focus-visible {
+  outline: 0;
+}
+/* The empty part of a progress bar has nearly the colour of the row below the
+   mouse. A little darker there, it stays a bar. */
+.zeile-ziel:hover .fortschritt,
+.zeile-ziel:hover .fortschritt::-webkit-progress-bar {
+  background: var(--bs-border-color);
+}
+/* Text to be copied lies above the link that fills its row. */
+.markierbar {
+  position: relative;
+  z-index: 2;
+}
+
+/* "Yes" and "no" as a drawn sign ('tick_icon.html', 'cross_icon.html'). The
+   cross is grey: red means missing or delete. */
+.ja-nein {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+}
+.ja {
+  color: #198754;
+}
+[data-bs-theme="dark"] .ja {
+  color: #3fb27f;
+}
+.nein {
+  color: var(--bs-secondary-color);
+}
+.wertmenue .nein {
+  opacity: 0.75;
+}
+
+/* A column the page behind the row shows as well gives way on the phone, so
+   the arrow stays on the screen. */
+@media (max-width: 575.98px) {
+  .schmal-weg {
+    display: none !important;
+  }
+  table:has(.zeile-ziel)
+    > tbody
+    > tr
+    > :nth-last-child(1 of :not(.schmal-weg)) {
+    padding-right: 1.9rem;
+  }
+  table:has(.zeile-ziel)
+    > thead
+    > tr
+    > :nth-last-child(1 of :not(.schmal-weg)) {
+    padding-right: 0.25rem;
+  }
+  /* The inventories: the number says what the bar shows, and it may wrap. */
+  .inventurliste {
+    font-size: 0.9rem;
+  }
+  .inventurliste > * > tr > :not(:last-child) {
+    padding-inline: 0.3rem 0.2rem;
+  }
+  .inventurliste .fortschritt {
+    display: none;
+  }
+  .inventurliste :is(.breite-10, .breite-18) {
+    width: auto;
+  }
+  .inventurliste td:nth-child(3) .text-nowrap {
+    white-space: normal !important;
+  }
 }
 
 /* Links in table cells are one text line high, around 16 pixels. A tap
@@ -1251,7 +1405,8 @@ details > summary {
   .zahlenkarten .zahlenzeile {
     border-left: 0.25rem solid transparent;
   }
-  .zahlenkarten .zahlenzeile:is(.tabellenzeile-abweichend, .tabellenzeile-auffaellig) {
+  .zahlenkarten
+    .zahlenzeile:is(.tabellenzeile-abweichend, .tabellenzeile-auffaellig) {
     border-left-color: var(--laeuft);
   }
   .zahlenkarten .zahlenzeile > :first-child {

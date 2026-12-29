@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 22:32+0100\n"
+"POT-Creation-Date: 2026-12-29 22:40+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -25,7 +25,7 @@ msgstr ""
 #: django_project/test_translations.py:253 inventur/forms/filters.py:119
 #: inventur/forms/inventory.py:91 katalog/admin.py:219
 #: katalog/models/ware.py:1080 organisation/admin.py:423
-#: organisation/models/haus.py:40 templates/accounts/user_detail.html:76
+#: organisation/models/haus.py:40 templates/accounts/user_detail.html:75
 #: templates/accounts/user_list.html:24
 #: templates/inventur/components/evaluation_block.html:26
 #: templates/katalog/warengruppe_list.html:30
@@ -166,7 +166,7 @@ msgstr "Where the person usually counts, as a suggestion for inventories."
 
 #: accounts/forms.py:108 accounts/notification.py:61
 #: demo/management/commands/demo.py:209 templates/accounts/user_detail.html:18
-#: templates/accounts/user_list.html:48
+#: templates/accounts/user_list.html:49
 #: templates/inventur/inventur_detail.html:192
 msgid "Führungskraft"
 msgstr "Manager"
@@ -181,7 +181,7 @@ msgstr ""
 
 #: accounts/forms.py:114 accounts/notification.py:60
 #: demo/management/commands/demo.py:207 templates/accounts/user_detail.html:16
-#: templates/accounts/user_list.html:46
+#: templates/accounts/user_list.html:47
 msgid "Administrator"
 msgstr "Administrator"
 
@@ -450,7 +450,7 @@ msgid "ID"
 msgstr "ID"
 
 #: accounts/models.py:369 accounts/notification.py:51 accounts/views.py:438
-#: templates/accounts/user_detail.html:64
+#: templates/accounts/user_detail.html:63
 msgid "Benutzername"
 msgstr "Username"
 
@@ -490,11 +490,11 @@ msgstr "“Forgot your password?” request"
 msgid "Anfragen „Passwort vergessen?“"
 msgstr "“Forgot your password?” requests"
 
-#: accounts/notification.py:52 templates/accounts/user_detail.html:67
+#: accounts/notification.py:52 templates/accounts/user_detail.html:66
 msgid "Vorname"
 msgstr "First name"
 
-#: accounts/notification.py:53 templates/accounts/user_detail.html:70
+#: accounts/notification.py:53 templates/accounts/user_detail.html:69
 msgid "Nachname"
 msgstr "Last name"
 
@@ -503,7 +503,7 @@ msgid "Rolle"
 msgstr "Role"
 
 #: accounts/notification.py:62 templates/accounts/user_detail.html:20
-#: templates/accounts/user_list.html:50
+#: templates/accounts/user_list.html:51
 msgctxt "Rolle"
 msgid "Zähler"
 msgstr "Counter"
@@ -677,11 +677,11 @@ msgstr ""
 msgid "Die Einladung ist noch einmal an %(email)s unterwegs."
 msgstr "The invitation is on its way to %(email)s once more."
 
-#: accounts/views.py:439 templates/accounts/user_detail.html:73
+#: accounts/views.py:439 templates/accounts/user_detail.html:72
 msgid "E-Mail"
 msgstr "E-mail"
 
-#: accounts/views.py:442 templates/accounts/user_detail.html:92
+#: accounts/views.py:442 templates/accounts/user_detail.html:91
 msgid "Letzte Anmeldung"
 msgstr "Last sign-in"
 
@@ -3054,7 +3054,7 @@ msgstr[1] ""
 #: templates/katalog/components/ware_table.html:35
 #: templates/katalog/hausartikel_detail.html:174
 #: templates/katalog/hausartikel_form.html:111
-#: templates/katalog/import_plan.html:72 templates/katalog/ware_detail.html:125
+#: templates/katalog/import_plan.html:72 templates/katalog/ware_detail.html:123
 #: templates/katalog/ware_form.html:27
 #: templates/organisation/ort_detail.html:37
 msgid "Gebinde"
@@ -6520,7 +6520,7 @@ msgstr "own text"
 msgid "nennt Namen"
 msgstr "Names who did it"
 
-#: organisation/admin.py:389 templates/katalog/rezepturartikel_detail.html:119
+#: organisation/admin.py:389 templates/katalog/rezepturartikel_detail.html:118
 msgid "ja"
 msgstr "yes"
 
@@ -7610,7 +7610,7 @@ msgstr "Remove this passkey? The device can no longer sign in with it."
 
 #: templates/accounts/passkey_list.html:80
 #: templates/katalog/hausartikel_detail.html:297
-#: templates/katalog/rezepturartikel_detail.html:186
+#: templates/katalog/rezepturartikel_detail.html:182
 msgid "Entfernen"
 msgstr "Remove"
 
@@ -7708,19 +7708,19 @@ msgstr ""
 msgid "eingeladen"
 msgstr "invited"
 
-#: templates/accounts/user_detail.html:31 templates/accounts/user_list.html:39
+#: templates/accounts/user_detail.html:30 templates/accounts/user_list.html:39
 msgid "deaktiviert"
 msgstr "deactivated"
 
-#: templates/accounts/user_detail.html:43
+#: templates/accounts/user_detail.html:42
 msgid "Einen neuen Link schicken, etwa wenn der alte abgelaufen ist."
 msgstr "Send a new link, say when the old one has expired."
 
-#: templates/accounts/user_detail.html:44
+#: templates/accounts/user_detail.html:43
 msgid "Einladung erneut senden"
 msgstr "Send invitation again"
 
-#: templates/accounts/user_detail.html:48
+#: templates/accounts/user_detail.html:47
 #: templates/components/form_page.html:26 templates/inventur/soll_edit.html:112
 #: templates/katalog/hausartikel_detail.html:27
 #: templates/katalog/rezepturartikel_detail.html:24
@@ -7735,11 +7735,11 @@ msgstr "Send invitation again"
 msgid "Bearbeiten"
 msgstr "Edit"
 
-#: templates/accounts/user_detail.html:51
+#: templates/accounts/user_detail.html:50
 msgid "Administratoren ändert nur ein Administrator."
 msgstr "Only an administrator can change administrators."
 
-#: templates/accounts/user_detail.html:57
+#: templates/accounts/user_detail.html:56
 #: templates/components/delete_page.html:23
 #: templates/inventur/inventur_detail.html:95
 #: templates/katalog/behaelter_form.html:11
@@ -7760,23 +7760,23 @@ msgstr "Only an administrator can change administrators."
 msgid "Löschen"
 msgstr "Delete"
 
-#: templates/accounts/user_detail.html:79 templates/accounts/user_list.html:55
+#: templates/accounts/user_detail.html:78 templates/accounts/user_list.html:56
 msgid "alle Häuser"
 msgstr "all sites"
 
-#: templates/accounts/user_detail.html:84
+#: templates/accounts/user_detail.html:83
 msgid "keinem Haus zugeordnet"
 msgstr "not assigned to any site"
 
-#: templates/accounts/user_detail.html:89
+#: templates/accounts/user_detail.html:88
 msgid "Registriert am"
 msgstr "Registered on"
 
-#: templates/accounts/user_detail.html:93 templates/accounts/user_list.html:66
+#: templates/accounts/user_detail.html:92 templates/accounts/user_list.html:67
 msgid "nie"
 msgstr "never"
 
-#: templates/accounts/user_list.html:72
+#: templates/accounts/user_list.html:73
 msgid "Noch keine Benutzer angelegt."
 msgstr "No users created yet."
 
@@ -7883,7 +7883,7 @@ msgstr "Restore backup"
 #: templates/components/split_page.html:99
 #: templates/inventur/inventur_counters.html:53
 #: templates/inventur/inventur_types.html:48 templates/katalog/import.html:26
-#: templates/katalog/import_plan.html:181 templates/katalog/ort_copy.html:109
+#: templates/katalog/import_plan.html:181 templates/katalog/ort_copy.html:110
 #: templates/katalog/ware_merge.html:185
 #: templates/katalog/warenfamilie_form.html:168
 #: templates/katalog/zaehlliste.html:256
@@ -8511,30 +8511,22 @@ msgstr "{einheit} per {referenz}"
 msgid "{ziel} je {quelle}"
 msgstr "{ziel} per {quelle}"
 
-#: templates/components/weighing_menu.html:11
+#: templates/components/weighing_menu.html:13
 #, python-format
-msgid "Abwiegen für %(name)s"
-msgstr "Weighing for %(name)s"
+msgid "%(name)s: wird gewogen"
+msgstr "%(name)s: weighed"
 
-#: templates/components/weighing_menu.html:14
-#: templates/components/weighing_menu.html:29
-msgid "Ja"
-msgstr "Yes"
-
-#: templates/components/weighing_menu.html:14
+#: templates/components/weighing_menu.html:13
 #, python-format
-msgid "Abwiegen für %(name)s: Nein"
-msgstr "Weighing for %(name)s: no"
+msgid "%(name)s: wird nur in Gebinden gezählt"
+msgstr "%(name)s: counted in packs only"
 
-#: templates/components/weighing_menu.html:28
-msgid "Wird lose gewogen"
-msgstr "Weighed loose"
+#: templates/components/weighing_menu.html:27
+#: templates/katalog/hausartikel_detail.html:76
+msgid "Wird gewogen"
+msgstr "Weighed"
 
-#: templates/components/weighing_menu.html:31
-msgid "Nur in Gebinden gezählt"
-msgstr "Counted in packs only"
-
-#: templates/components/weighing_menu.html:33
+#: templates/components/weighing_menu.html:30
 #, python-format
 msgid ""
 "Abwiegen für „%(name)s“ abschalten? Die zugeordneten Behälter entfallen "
@@ -8543,9 +8535,10 @@ msgstr ""
 "Turn off weighing for “%(name)s”? The assigned containers are dropped with "
 "it."
 
-#: templates/components/weighing_menu.html:33
-msgid "Nein"
-msgstr "No"
+#: templates/components/weighing_menu.html:30
+#: templates/katalog/hausartikel_detail.html:87
+msgid "Nur in Gebinden gezählt"
+msgstr "Counted in packs only"
 
 #: templates/inventur/components/count_places.html:16
 #: templates/inventur/inventur_closing.html:58
@@ -10143,8 +10136,8 @@ msgstr "Conversions"
 #: templates/katalog/components/ware_table.html:36
 #: templates/katalog/rezepturartikel_detail.html:44
 #: templates/katalog/ware_list.html:10
-msgid "Geführt in"
-msgstr "Carried at"
+msgid "Hausartikel in"
+msgstr "Articles at"
 
 #: templates/katalog/components/ware_table.html:90
 msgid "(inaktiv)"
@@ -10222,17 +10215,9 @@ msgstr "the cross-site identity of this article"
 msgid "Die Ware wird in %(einheit)s geführt."
 msgstr "The product is carried in %(einheit)s."
 
-#: templates/katalog/hausartikel_detail.html:76
-msgid "ja, brutto in Gramm"
-msgstr "yes, gross in grams"
-
 #: templates/katalog/hausartikel_detail.html:82
 msgid "(Gramm je Einheit fehlt noch, die Waage rechnet 1:1)"
 msgstr "(grams per unit still missing, the scale computes 1:1)"
-
-#: templates/katalog/hausartikel_detail.html:87
-msgid "nein, nur in Gebinden"
-msgstr "no, in packs only"
 
 #: templates/katalog/hausartikel_detail.html:90
 msgid "gilt für die Ware, also in jedem Haus"
@@ -10332,7 +10317,7 @@ msgstr "Discontinued, their target stock is added here on import."
 
 #: templates/katalog/hausartikel_detail.html:177
 #: templates/katalog/rezepturartikel_detail.html:36
-#: templates/katalog/ware_detail.html:127
+#: templates/katalog/ware_detail.html:125
 msgid "ändern"
 msgstr "change"
 
@@ -10349,23 +10334,23 @@ msgid "Behälter speichern"
 msgstr "Save containers"
 
 #: templates/katalog/hausartikel_detail.html:250
-#: templates/katalog/rezepturartikel_detail.html:136
+#: templates/katalog/rezepturartikel_detail.html:132
 msgid "Kommt vor an"
 msgstr "Occurs at"
 
 #: templates/katalog/hausartikel_detail.html:282
-#: templates/katalog/rezepturartikel_detail.html:168
+#: templates/katalog/rezepturartikel_detail.html:164
 #, python-format
 msgid "Pos. %(sortierung)s"
 msgstr "Pos. %(sortierung)s"
 
 #: templates/katalog/hausartikel_detail.html:297
-#: templates/katalog/rezepturartikel_detail.html:186
+#: templates/katalog/rezepturartikel_detail.html:182
 msgid "Hinzufügen"
 msgstr "Add"
 
 #: templates/katalog/hausartikel_detail.html:328
-#: templates/katalog/rezepturartikel_detail.html:196
+#: templates/katalog/rezepturartikel_detail.html:192
 #: templates/organisation/bereich_detail.html:59
 msgid "Noch kein Ort in diesem Bereich."
 msgstr "No location in this area yet."
@@ -10587,7 +10572,7 @@ msgstr "Move “%(name)s” back"
 msgid "%(name)s kopieren"
 msgstr "Copy %(name)s"
 
-#: templates/katalog/ort_copy.html:15 templates/katalog/ort_copy.html:108
+#: templates/katalog/ort_copy.html:15 templates/katalog/ort_copy.html:109
 #: templates/organisation/ort_detail.html:22
 msgid "Kopieren"
 msgstr "Copy"
@@ -10619,11 +10604,15 @@ msgstr[1] ""
 msgid "Zählliste der Kopie in %(haus)s, %(name)s"
 msgstr "Count list of the copy at %(haus)s, %(name)s"
 
-#: templates/katalog/ort_copy.html:86
+#: templates/katalog/ort_copy.html:78
+msgid "kommt mit:"
+msgstr "included:"
+
+#: templates/katalog/ort_copy.html:87
 msgid "wird dort nicht geführt"
 msgstr "not carried there"
 
-#: templates/katalog/ort_copy.html:91
+#: templates/katalog/ort_copy.html:92
 #, python-format
 msgid ""
 "An %(name)s wird noch nichts erwartet. Kopieren lässt sich trotzdem, die "
@@ -10759,22 +10748,22 @@ msgstr "Without components this item cannot be counted anywhere."
 msgid "Auflösbar in"
 msgstr "Resolvable at"
 
-#: templates/katalog/rezepturartikel_detail.html:122
-#: templates/katalog/rezepturartikel_detail.html:151
+#: templates/katalog/rezepturartikel_detail.html:120
+#: templates/katalog/rezepturartikel_detail.html:147
 msgid "Zutat inaktiv"
 msgstr "Ingredient inactive"
 
-#: templates/katalog/rezepturartikel_detail.html:124
-#: templates/katalog/rezepturartikel_detail.html:149
+#: templates/katalog/rezepturartikel_detail.html:122
+#: templates/katalog/rezepturartikel_detail.html:145
 msgid "Komponente fehlt"
 msgstr "Component missing"
 
-#: templates/katalog/rezepturartikel_detail.html:201
+#: templates/katalog/rezepturartikel_detail.html:197
 #, python-format
 msgid "%(name)s hat noch keine Bereiche."
 msgstr "%(name)s has no areas yet."
 
-#: templates/katalog/rezepturartikel_detail.html:205
+#: templates/katalog/rezepturartikel_detail.html:201
 #: templates/organisation/haus_list.html:87
 msgid "Noch keine Häuser angelegt."
 msgstr "No sites created yet."
@@ -10881,16 +10870,16 @@ msgid ""
 msgstr ""
 "No site carries this product. Articles are created from a site's detail page."
 
-#: templates/katalog/ware_detail.html:134
+#: templates/katalog/ware_detail.html:132
 msgid "Steckt in Rezepturartikeln"
 msgstr "Part of prepared items"
 
-#: templates/katalog/ware_detail.html:149
+#: templates/katalog/ware_detail.html:147
 #, python-format
 msgid "je %(einheit)s"
 msgstr "per %(einheit)s"
 
-#: templates/katalog/ware_detail.html:155
+#: templates/katalog/ware_detail.html:153
 msgid "Diese Ware ist in keiner Rezeptur."
 msgstr "This product is in no recipe."
 
@@ -11126,11 +11115,11 @@ msgid_plural "%(anzahl)s Waren insgesamt"
 msgstr[0] "%(anzahl)s product in total"
 msgstr[1] "%(anzahl)s products in total"
 
-#: templates/katalog/warenfamilie_detail.html:121
+#: templates/katalog/warenfamilie_detail.html:122
 msgid "Keine Ware direkt hier. Die Waren stehen in den Unterfamilien."
 msgstr "No product directly here. The products are in the subfamilies."
 
-#: templates/katalog/warenfamilie_detail.html:121
+#: templates/katalog/warenfamilie_detail.html:122
 msgid ""
 "Noch keine Ware zugeordnet. Das geschieht unter „Bearbeiten“ oder an der "
 "Ware."
@@ -11942,6 +11931,32 @@ msgstr ""
 #: templates/registration/password_reset_form.html:21
 msgid "Anweisungen senden"
 msgstr "Send instructions"
+
+#, python-format
+#~ msgid "Abwiegen für %(name)s"
+#~ msgstr "Weighing for %(name)s"
+
+#~ msgid "Ja"
+#~ msgstr "Yes"
+
+#, python-format
+#~ msgid "Abwiegen für %(name)s: Nein"
+#~ msgstr "Weighing for %(name)s: no"
+
+#~ msgid "Wird lose gewogen"
+#~ msgstr "Weighed loose"
+
+#~ msgid "Nein"
+#~ msgstr "No"
+
+#~ msgid "Geführt in"
+#~ msgstr "Carried at"
+
+#~ msgid "ja, brutto in Gramm"
+#~ msgstr "yes, gross in grams"
+
+#~ msgid "nein, nur in Gebinden"
+#~ msgstr "no, in packs only"
 
 #~ msgid ""
 #~ "Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus und beim Zählen "

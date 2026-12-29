@@ -10,7 +10,7 @@
 <span class="badge rounded-pill bg-body-secondary text-body border ms-1">{{ eintrag.artikelnummer|default:"–" }}</span>
 <span class="text-body-secondary">{{ eintrag.name }}</span>
 {% if not eintrag.aktiv %}
-<span class="badge bg-body-secondary text-body border ms-1">{{ eintrag.get_status_display|lower }}</span>
+<span class="stand stand-{{ eintrag.status|lower }} small fw-normal text-body-secondary ms-2">{{ eintrag.get_status_display|lower }}</span>
 {% endif %}
 {% endblock zeile %}
 

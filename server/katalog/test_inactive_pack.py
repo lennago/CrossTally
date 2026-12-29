@@ -166,7 +166,7 @@ class BeimAnlegen(Anlegen):
         self.assertEqual(orte.forms[0]["gebinde"].value(), ["Kiste"])
         self.assertRegex(
             antwort.content.decode(),
-            r'value="Kiste"[^>]*checked[^>]*>\s*<label[^>]*>\s*Kiste\s*<span class="badge[^"]*">'
+            r'value="Kiste"[^>]*checked[^>]*>\s*<label[^>]*>\s*Kiste\s*<span class="stand [^"]*">'
             r"inaktiv</span>",
         )
 

@@ -8,29 +8,26 @@
 {# 'zeile' is the number of the row, for a list that may name a product twice: a       #}
 {# house keeps the old numbers of a product beside the current one.                    #}
 {% url 'ware_abwiegen' ware.pk as ziel %}
-{% blocktranslate asvar titel with name=ware.name %}Abwiegen für {{ name }}{% endblocktranslate %}
-{# "No" stands as a dash: it applies to nearly every row, and the few "Yes" are what  #}
-{# one looks for. The button still says it in words.                                  #}
-{% if ware.abwiegbar %}{% translate "Ja" as wert %}{% else %}{% blocktranslate asvar titel with name=ware.name %}Abwiegen für {{ name }}: Nein{% endblocktranslate %}{% firstof "–" as wert %}{% endif %}
+{# A tick or a grey cross, no word: the column is narrow and its header says what is  #}
+{# meant. The button says it in words to the screen reader and in its tooltip.        #}
+{% if ware.abwiegbar %}{% blocktranslate asvar titel with name=ware.name %}{{ name }}: wird gewogen{% endblocktranslate %}{% else %}{% blocktranslate asvar titel with name=ware.name %}{{ name }}: wird nur in Gebinden gezählt{% endblocktranslate %}{% endif %}
 {% with adresse=ziel|slugify nummer=zeile|default:""|stringformat:"s" %}
 {% with kennung=adresse|add:"-"|add:nummer %}
 <div class="dropdown d-inline-block mw-100">
     {% if ware.abwiegbar %}
-    {% include "components/value_button.html" %}
+    {% include "components/value_button.html" with symbol="components/tick_icon.html" wert="" ansage=titel %}
     {% else %}
-    {% include "components/value_button.html" with klasse="text-body-secondary" ansage=titel %}
+    {% include "components/value_button.html" with symbol="components/cross_icon.html" wert="" ansage=titel %}
     {% endif %}
     <div class="dropdown-menu shadow" aria-labelledby="{{ kennung }}">
         <form method="post" action="{{ ziel }}" data-sofort>
             {% csrf_token %}
             <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
             <button type="submit" name="abwiegbar" value="ja" class="dropdown-item"
-                title="{% translate 'Wird lose gewogen' %}"
-                {% if ware.abwiegbar %}disabled aria-current="true"{% endif %}>{% translate "Ja" %}</button>
+                {% if ware.abwiegbar %}disabled aria-current="true"{% endif %}>{% include "components/tick_icon.html" %} {% translate "Wird gewogen" %}</button>
             <button type="submit" name="abwiegbar" value="nein" class="dropdown-item"
-                title="{% translate 'Nur in Gebinden gezählt' %}"
                 {% if not ware.abwiegbar %}disabled aria-current="true"{% endif %}
-                {% if ware.abwiegbar and ware.behaelter.all %}data-rueckfrage="{% blocktranslate with name=ware.name %}Abwiegen für „{{ name }}“ abschalten? Die zugeordneten Behälter entfallen damit.{% endblocktranslate %}"{% endif %}>{% translate "Nein" %}</button>
+                {% if ware.abwiegbar and ware.behaelter.all %}data-rueckfrage="{% blocktranslate with name=ware.name %}Abwiegen für „{{ name }}“ abschalten? Die zugeordneten Behälter entfallen damit.{% endblocktranslate %}"{% endif %}>{% include "components/cross_icon.html" %} {% translate "Nur in Gebinden gezählt" %}</button>
         </form>
     </div>
 </div>

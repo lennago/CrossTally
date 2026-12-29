@@ -134,9 +134,9 @@ class ArtikelwahlAmOrt(AngemeldeteSeiten):
             reverse("zaehlliste", args=[self.ort.pk]),
             {"reiter": "auswahl", "status": "eingestellt"},
         )
-        abzeichen = '<span class="badge bg-body-secondary text-body border ms-1">{}</span>'
-        self.assertContains(antwort, abzeichen.format("eingestellt"), html=True)
-        self.assertNotContains(antwort, abzeichen.format("inaktiv"), html=True)
+        zeichen = r'<span class="stand stand-{0} [^>]*>{0}</span>'
+        self.assertRegex(antwort.content.decode(), zeichen.format("eingestellt"))
+        self.assertNotRegex(antwort.content.decode(), zeichen.format("inaktiv"))
 
     def test_was_schon_erwartet_wird_bleibt_sichtbar(self):
         """Otherwise the entry would silently vanish at the next save."""

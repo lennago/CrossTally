@@ -16,7 +16,7 @@
         aria-label="{% translate 'Zählfortschritt' %}" value="{{ inventur.anzahl_gezaehlt }}"
         max="{{ inventur.anzahl_positionen }}"></progress>
     <span class="text-body-secondary small text-nowrap">
-    {% blocktranslate with anzahl_gezaehlt=inventur.anzahl_gezaehlt anzahl_positionen=inventur.anzahl_positionen %}{{ anzahl_gezaehlt }} von {{ anzahl_positionen }}{% endblocktranslate %}
+    {% blocktranslate with anzahl_gezaehlt=inventur.anzahl_gezaehlt anzahl_positionen=inventur.anzahl_positionen %}{{ anzahl_gezaehlt }} von {{ anzahl_positionen }}{% endblocktranslate %}{% if inventur.anzahl_gezaehlt == inventur.anzahl_positionen %} {% include "components/tick_icon.html" %}{% endif %}
 </span>
 </div>
 {% else %}

@@ -204,9 +204,9 @@ class Ergebniszeile:
         rest, einheit = self.familienrest
         if not rest:
             return _("gleicht sich in der Familie aus")
-        return _("Familie: %(menge)s") % {
-            "menge": einheit.mit_menge(rest, menge_mit_vorzeichen),
-        }
+        # The column is narrow. A non-breaking space keeps the unit at its number.
+        menge = einheit.mit_menge(rest, menge_mit_vorzeichen).replace(" ", "\N{NO-BREAK SPACE}")
+        return _("Familie: %(menge)s") % {"menge": menge}
 
     @property
     def rang_nach_groesse(self) -> tuple:

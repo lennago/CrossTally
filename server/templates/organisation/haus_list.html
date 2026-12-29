@@ -33,7 +33,7 @@
                 <tr>
                     <td>
                         <a href="{{ haus.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel ziel-haupt">
                             {{ haus.name }}
                         </a>
                     </td>
@@ -69,9 +69,9 @@
                         {# One line per area. Its places are names with their count, no badges. #}
                         {% for bereich in haus.bereiche.all %}
                         <div class="small aufzaehlung">
-                            <a href="{{ bereich.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover fw-semibold me-1">{{ bereich.name }}</a>
+                            <a href="{{ bereich.get_absolute_url }}" class="ziel">{{ bereich.name }}</a><span class="me-1">:</span>
                             {% for ort in bereich.orte.all %}
-                            <span class="text-nowrap"><a href="{{ ort.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ ort.name }}</a> <span class="text-body-secondary font-monospace">{{ ort.anzahl_erwartungen }}</span></span>
+                            <span class="text-nowrap"><a href="{{ ort.get_absolute_url }}" class="ziel">{{ ort.name }}</a> <span class="text-body-secondary font-monospace">{{ ort.anzahl_erwartungen }}</span></span>
                             {% empty %}
                             <span class="text-body-secondary">{% translate "noch keine Orte" %}</span>
                             {% endfor %}

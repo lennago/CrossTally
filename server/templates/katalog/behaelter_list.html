@@ -36,7 +36,7 @@
                 <tr>
                     <td>
                         <a href="{% url 'behaelter_edit' eintrag.pk %}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel ziel-haupt">
                             {{ eintrag.anzeigename }}
                         </a>
                     </td>
@@ -57,10 +57,10 @@
 
                     <td class="small aufzaehlung">
                         {% for ware in eintrag.waren.all %}
-                        <span><a href="{{ ware.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ ware.name }}</a></span>
+                        <span><a href="{{ ware.get_absolute_url }}" class="ziel">{{ ware.name }}</a></span>
                         {% endfor %}
                         {% for artikel in eintrag.rezepturartikel.all %}
-                        <span><a href="{{ artikel.get_absolute_url }}" class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">{{ artikel.name }}</a></span>
+                        <span><a href="{{ artikel.get_absolute_url }}" class="ziel">{{ artikel.name }}</a></span>
                         {% endfor %}
                         {% if not eintrag.waren.all and not eintrag.rezepturartikel.all %}
                         <span class="text-body-secondary">

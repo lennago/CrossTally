@@ -57,12 +57,12 @@
 
                     <td>
                         <a href="{{ artikel.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {% include "katalog/components/artikel_name.html" %}
                         </a>
                         {# The status itself: a discontinued article is not "inactive". #}
                         {% if not artikel.aktiv %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{{ artikel.get_status_display|lower }}</span>
+                        <span class="stand stand-{{ artikel.status|lower }} small fw-normal text-body-secondary ms-2">{{ artikel.get_status_display|lower }}</span>
                         {% endif %}
                     </td>
 
@@ -109,7 +109,7 @@
                 <tr>
                     <td>
                         <a href="{{ artikel.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
+                            class="ziel">
                             {{ artikel.name }}
                         </a>
                         <span class="badge rounded-pill bg-body-secondary text-body border ms-1">
