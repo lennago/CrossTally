@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 from html.parser import HTMLParser
 
+from django.template.loader import render_to_string
 from django.urls import reverse
 
 from django_project.testing import (
@@ -22,6 +23,7 @@ from django_project.testing import (
     warengruppe,
 )
 from inventur.models import Sollbestand
+from inventur.services import ergebniszeilen
 from katalog.models import (
     Erwartung,
     ErwartungGebinde,
@@ -135,6 +137,32 @@ class SchnappschussGleichtTabelle(AngemeldeteSeiten):
         html = self.seite()
         self.assertIn("differenz-fehlt", html)
         self.assertNotIn("tabellenzeile-auffaellig", html)
+
+    def test_ungezaehltes_ist_grau_und_nicht_gelb(self):
+        """Its whole target is missing only because nobody was there yet."""
+        self.inventur.zaehlpositionen.update(eingabemenge=None)
+        html = self.seite()
+        tabelle, schnappschuss = html.split("<template data-schnappschuss>")
+        marke = f'data-zeile="{self.artikel[0].pk}" class="tabellenzeile-ruhig"'
+        self.assertIn(marke, tabelle)
+        self.assertIn(marke, schnappschuss)
+        self.assertNotIn("tabellenzeile-auffaellig", html)
+        # Neither is the number red: nothing was found missing.
+        self.assertNotIn('class="differenz-fehlt"', html)
+
+    def test_das_ergebnis_faerbt_dieselben_zeilen_wie_die_pruefliste(self):
+        """Until 12/2026 the closed table coloured every deviation, however small."""
+        for soll, erwartet in (("41", False), ("80", True)):
+            with self.subTest(soll=soll):
+                Sollbestand.objects.filter(hausartikel=self.artikel[0]).update(
+                    menge_basiseinheit=Decimal(soll)
+                )
+                zeilen = ergebniszeilen(self.inventur)
+                tabelle = render_to_string(
+                    "inventur/components/result_table.html", {"zeilen": zeilen}
+                )
+                self.assertEqual("tabellenzeile-auffaellig" in self.seite(), erwartet)
+                self.assertEqual("tabellenzeile-auffaellig" in tabelle, erwartet)
 
     def test_der_schnappschuss_ist_kein_zweites_formular(self):
         """The whole table once more weighed 5 KB per row. Fields have no business in it."""

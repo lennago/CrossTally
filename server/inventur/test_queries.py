@@ -384,9 +384,11 @@ class DieArtenEinmalJeSeite(InventurSeiten):
 
     def test_seiten_der_vorbereitung(self):
         inventur = self.inventur()
-        for name in ("inventur_sollbestand", "inventur_zaehlende", "inventur_arten"):
+        # The page of the counters names house and day only, no type.
+        gelesen = {"inventur_sollbestand": 1, "inventur_zaehlende": 0, "inventur_arten": 1}
+        for name, anzahl in gelesen.items():
             with self.subTest(seite=name):
-                self.assertEqual(self.arten_gelesen(name, inventur), 1)
+                self.assertEqual(self.arten_gelesen(name, inventur), anzahl)
 
     def test_abschluss_mit_einem_artikel_einer_fremden_art(self):
         """Counted in a type the inventory does not count: the clarification names the targets."""

@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load kopfleiste %}
 
-{% block title %}{% blocktranslate %}{{ inventur }} prüfen{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}„{{ inventur }}“ prüfen{% endblocktranslate %}{% endblock title %}
 
 {# Stands in the filter card behind the buttons ('list_filter.html', 'nachsatz'). #}
 {% partialdef filter_nachsatz %}
@@ -149,7 +149,7 @@
             {# shows the note next to it ('refresh.js'). The server checks it anyway. #}
             <button class="btn btn-success" type="submit" name="abschliessen" value="1"
                 data-abschliessen
-                data-rueckfrage="{% blocktranslate %}{{ inventur }} abschließen? Was hier eingetragen ist, wird mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen (etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher noch danach gefragt. Danach werden die Ergebnisse samt Notizen eingefroren. Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht rückgängig machen.{% endblocktranslate %}">
+                data-rueckfrage="{% blocktranslate with inventur=inventur.kurzname %}„{{ inventur }}“ abschließen? Was hier eingetragen ist, wird mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen (etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher noch danach gefragt. Danach werden die Ergebnisse samt Notizen eingefroren. Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht rückgängig machen.{% endblocktranslate %}">
                 {% translate "Inventur abschließen" %}
             </button>
             <span class="small text-warning-emphasis" data-veraltet-hinweis hidden>

@@ -20,6 +20,7 @@ from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import WARENGRUPPEN, PfadMixin
 from django_project.views import (
     GefilterteListe,
+    MeldetGespeichert,
     Zeilenaktion,
 )
 from organisation.models import Haus
@@ -217,14 +218,14 @@ class WarengruppeInventurartView(Zeilenaktion):
         )
 
 
-class WarengruppeCreateView(PfadMixin, CreateView):
+class WarengruppeCreateView(PfadMixin, MeldetGespeichert, CreateView):
     model = Warengruppe
     form_class = WarengruppeForm
     template_name = "katalog/warengruppe_form.html"
     grundpfad = (WARENGRUPPEN,)
 
 
-class WarengruppeUpdateView(PfadMixin, UpdateView):
+class WarengruppeUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     model = Warengruppe
     form_class = WarengruppeForm
     template_name = "katalog/warengruppe_form.html"

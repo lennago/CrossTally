@@ -7,7 +7,7 @@
 {# releases the row: the script lifts 'disabled' and sets the release, the     #}
 {# server reads the value only with it (see 'SollPflegeForm').                 #}
 
-{% block title %}{% blocktranslate %}Sollbestand pflegen: {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Sollbestand pflegen: {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4 max-breite-80">

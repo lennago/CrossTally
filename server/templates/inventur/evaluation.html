@@ -45,7 +45,7 @@
     <p class="small text-body-secondary">
         {% translate "Ausgewertet:" %}
         {% for inventur in inventuren %}
-        <a href="{{ inventur.get_absolute_url }}" class="link-body-emphasis">{{ inventur }}</a>{% if not forloop.last %} {% translate "&middot;" %} {% endif %}
+        <a href="{{ inventur.get_absolute_url }}" class="link-body-emphasis">{{ inventur.kurzname }}</a>{% if not forloop.last %} {% translate "&middot;" %} {% endif %}
         {% endfor %}
     </p>
 

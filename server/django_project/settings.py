@@ -195,6 +195,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django_project.help.hilfe",
+                "django_project.navigation.menue",
                 "django_project.context_processors.version",
                 "django_project.context_processors.demo",
                 "django_project.context_processors.sprachen",

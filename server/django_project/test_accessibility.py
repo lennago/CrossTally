@@ -28,7 +28,10 @@ class Seitengeruest(AngemeldeteSeiten):
         self.assertContains(antwort, '<main class="flex-grow-1" id="inhalt">')
 
     def test_der_hilfe_knopf_ist_lesbar(self):
-        """As a grey outline it stayed below 4.5:1 on the bar's background."""
+        """As a grey outline it stayed below 4.5:1 on the bar's background.
+
+        '.hilfe-knopf' takes its colours from the tones made for text.
+        """
         antwort = self.client.get(reverse("inventur_list"))
-        self.assertContains(antwort, "btn-secondary order-lg-last")
+        self.assertContains(antwort, "hilfe-knopf order-lg-last")
         self.assertNotContains(antwort, "btn-outline-secondary order-lg-last")

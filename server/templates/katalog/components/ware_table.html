@@ -43,7 +43,7 @@
             <tr>
                 <td class="text-truncate" title="{{ artikel.name }}">
                     <a href="{{ artikel.get_absolute_url }}"
-                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {{ artikel.name }}
                     </a>
                 </td>
@@ -54,7 +54,7 @@
                 <td class="small text-truncate" title="{{ artikel.warenfamilie.anzeigename|default:'' }}">
                     {% if artikel.warenfamilie %}
                     <a href="{{ artikel.warenfamilie.get_absolute_url }}"
-                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {{ artikel.warenfamilie.anzeigename }}
                     </a>
                     {% else %}
@@ -86,7 +86,7 @@
                     {% for hausartikel in artikel.hausartikel.all %}
                     {% if hausartikel.status == "AKTIV" or hausartikel.status == "INAKTIV" %}
                     <span><a href="{{ hausartikel.get_absolute_url }}?von=ware:{{ artikel.pk }}"
-                        class="link-offset-2 text-decoration-none {% if hausartikel.aktiv %}link-body-emphasis{% else %}link-secondary{% endif %}"
+                        class="link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover {% if hausartikel.aktiv %}link-body-emphasis{% else %}link-secondary{% endif %}"
                         title="{{ hausartikel.haus.name }} {{ hausartikel.artikelnummer }}{% if not hausartikel.aktiv %} {% translate "(inaktiv)" %}{% endif %}">{{ hausartikel.haus.name }}{% if not hausartikel.aktiv %} {% translate "(inaktiv)" %}{% endif %}</a></span>
                     {% endif %}
                     {% endfor %}

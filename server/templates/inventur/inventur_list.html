@@ -43,7 +43,7 @@
                 <tr class="tabellenzeile-ruhig position-relative">
                     <th colspan="4" class="fw-semibold">
                         <a href="{{ lauf.url }}"
-                            class="stretched-link link-body-emphasis link-offset-2 text-decoration-none">
+                            class="stretched-link link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                             {{ lauf.stichtag|date:"SHORT_DATE_FORMAT" }} &middot; {{ lauf.arten }}
                         </a>
                         {% if lauf.inventuren|length > 1 %}
@@ -59,7 +59,7 @@
                 <tr class="position-relative">
                     <td>
                         <a href="{{ inventur.get_absolute_url }}"
-                            class="stretched-link link-body-emphasis link-offset-2 text-decoration-none">
+                            class="stretched-link link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                             {{ inventur.haus.name }}
                         </a>
                     </td>

@@ -35,7 +35,7 @@
                 <tr>
                     <td>
                         <a href="{{ artikel.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                             {{ artikel.name }}
                         </a>
                         {% if artikel.listenstatus == "INAKTIV" %}
@@ -57,7 +57,7 @@
                             {% for komponente in artikel.komponenten.all %}
                             <li>
                                 <a href="{{ komponente.ware.get_absolute_url }}"
-                                    class="link-body-emphasis link-offset-2 text-decoration-none">
+                                    class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                     {{ komponente }}
                                 </a>
                             </li>

@@ -3,7 +3,7 @@
 {% load kopfleiste %}
 {% load crispy_forms_tags %}
 
-{% block title %}{{ inventur }}{% endblock title %}
+{% block title %}{{ inventur.kurzname }}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4">
@@ -135,7 +135,7 @@
                     </p>
                     {% else %}
                     <p class="text-body-secondary small mb-0">
-                        {% translate "Eingelesen wird in der Vorbereitung. Fehlt eine Datei oder ist sie falsch: „Zurück in die Vorbereitung“, dann hochladen. Die gezählten Mengen bleiben dabei erhalten." %}
+                        {% translate "Eingelesen wird in der Vorbereitung. Fehlt eine Datei oder ist sie falsch: oben unter „Mehr“ zurück in die Vorbereitung, dann hochladen. Die gezählten Mengen bleiben dabei erhalten." %}
                     </p>
                     {% endif %}
                     {% if not hat_sollbestand %}
@@ -192,7 +192,7 @@
                         {% for person in inventur.alle_zaehlenden %}
                         <li>
                             <a href="{{ person.get_absolute_url }}"
-                                class="link-body-emphasis text-decoration-none">{{ person }}</a>
+                                class="link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover">{{ person }}</a>
                             {% if person.is_superuser %}
                             <span class="badge bg-body-secondary text-body border">{% translate "Admin, immer dabei" %}</span>
                             {% elif person.is_staff %}

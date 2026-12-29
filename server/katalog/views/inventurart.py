@@ -14,7 +14,7 @@ from django.views.generic import (
 
 from django_project.deletion import GeschuetztesLoeschen, woran_es_haengt
 from django_project.navigation import INVENTURARTEN, PfadMixin
-from django_project.views import Zeilenaktion
+from django_project.views import MeldetGespeichert, Zeilenaktion
 
 from ..forms import InventurartForm, InventurartLoeschenForm
 from ..models import SICHTBAR, Hausartikel, Inventurart
@@ -56,7 +56,7 @@ class InventurartListView(ListView):
         return kontext
 
 
-class InventurartCreateView(PfadMixin, CreateView):
+class InventurartCreateView(PfadMixin, MeldetGespeichert, CreateView):
     model = Inventurart
     form_class = InventurartForm
     template_name = "katalog/inventurart_form.html"
@@ -64,7 +64,7 @@ class InventurartCreateView(PfadMixin, CreateView):
     success_url = reverse_lazy("inventurart_list")
 
 
-class InventurartUpdateView(PfadMixin, UpdateView):
+class InventurartUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     model = Inventurart
     form_class = InventurartForm
     template_name = "katalog/inventurart_form.html"

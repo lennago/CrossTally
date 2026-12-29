@@ -41,7 +41,7 @@ OHNE_SOLL_VON_HAND = gettext_lazy(
 #: Why no target comes in once counting has begun.
 NUR_IN_DER_VORBEREITUNG = gettext_lazy(
     "Der Sollbestand kommt in der Vorbereitung herein. Läuft die Zählung schon: "
-    "„Zurück in die Vorbereitung“, dann die Datei. Die gezählten Mengen bleiben."
+    "„Zurück in die Vorbereitung“ unter „Mehr“, dann die Datei. Die gezählten Mengen bleiben."
 )
 
 

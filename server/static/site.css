@@ -429,7 +429,8 @@ details > summary {
   padding-bottom: 0;
 }
 
-/* Calm interim row in tables. Not 'table-light': that stays light in dark
+/* Calm row in tables: an interim heading, or an article nobody has counted
+   yet. Not 'table-light': that stays light in dark
    mode too, because Bootstrap does not attach the table's colour variants
    to the theme. */
 .tabellenzeile-ruhig {
@@ -566,13 +567,49 @@ details > summary {
 
 /* Messages lay themselves over the content instead of shifting it:
    otherwise everything slides down one line after every button press,
-   and one clicks next to it. */
+   and one clicks next to it. They stand in the middle: on the right they
+   covered the page's main button for five seconds after every saving. On a
+   narrow screen the title and the buttons fill the whole top, so there they
+   stand below, above the footer bar of a form. */
 .meldungen {
   position: fixed;
-  top: calc(var(--nav-hoehe) + 0.5rem);
-  right: 1rem;
+  bottom: 5.5rem;
+  left: 50%;
   z-index: 1080;
   width: min(30rem, calc(100vw - 2rem));
+  max-height: 60vh;
+  overflow-y: auto;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 992px) {
+  .meldungen {
+    top: calc(var(--band-hoehe) + var(--nav-hoehe) + 0.5rem);
+    bottom: auto;
+  }
+}
+
+/* The entry of the menu the page belongs to. */
+.navbar .nav-link.active {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.navbar .dropdown-item.active {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+/* "Help" stands on every page and should never compete with its main button. */
+.hilfe-knopf {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
 }
 
 /* ---------------------------------------------------------------------------
@@ -906,6 +943,16 @@ details > summary {
 [data-bs-theme="dark"] .btn-outline-secondary {
   --bs-btn-color: #adb5bd;
   --bs-btn-border-color: #adb5bd;
+}
+[data-bs-theme="dark"] .btn-outline-success {
+  --bs-btn-color: var(--bs-success-text-emphasis);
+  --bs-btn-border-color: var(--bs-success-text-emphasis);
+  --bs-btn-disabled-color: var(--bs-success-text-emphasis);
+  --bs-btn-disabled-border-color: var(--bs-success-text-emphasis);
+}
+/* Bootstrap's utility is '!important' and the same green in both themes. */
+[data-bs-theme="dark"] .text-success {
+  color: var(--bs-success-text-emphasis) !important;
 }
 [data-bs-theme="dark"] .btn-outline-danger {
   --bs-btn-color: var(--bs-danger-text-emphasis);

@@ -246,7 +246,8 @@ difference per product across both sites.
   and a note field per row. “Update values” fetches the current state without
   rebuilding the page. As long as something has arrived, closing stays blocked.
   Most articles deviate only a little. The yellow rows are those whose
-  difference is at least a tenth of the target.
+  difference is at least a tenth of the target. Grey is what nobody has counted
+  yet. At **Cinema East** that is the larger part.
   At the cola syrup “Target counts” is ticked, with a note saying why: it is
   still in the dispenser. At closing its target stands as the result.
 

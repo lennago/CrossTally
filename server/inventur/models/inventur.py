@@ -718,8 +718,8 @@ class Inventur(models.Model):
             raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
         if self.status != Inventurstatus.ZAEHLUNG:
             raise ValidationError(
-                _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
-                % {"inventur": self}
+                _("„%(inventur)s“ steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
+                % {"inventur": self.kurzname}
             )
 
     def ergebnisse_einfrieren(

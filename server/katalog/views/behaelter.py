@@ -15,6 +15,7 @@ from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import BEHAELTER, PfadMixin
 from django_project.views import (
     GefilterteListe,
+    MeldetGespeichert,
 )
 
 from ..forms import (
@@ -36,7 +37,7 @@ class BehaelterListView(GefilterteListe, ListView):
         return Behaelter.objects.prefetch_related("haeuser", "waren", "rezepturartikel")
 
 
-class BehaelterCreateView(PfadMixin, CreateView):
+class BehaelterCreateView(PfadMixin, MeldetGespeichert, CreateView):
     model = Behaelter
     form_class = BehaelterForm
     template_name = "katalog/behaelter_form.html"
@@ -44,7 +45,7 @@ class BehaelterCreateView(PfadMixin, CreateView):
     success_url = reverse_lazy("behaelter_list")
 
 
-class BehaelterUpdateView(PfadMixin, UpdateView):
+class BehaelterUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     model = Behaelter
     form_class = BehaelterForm
     template_name = "katalog/behaelter_form.html"

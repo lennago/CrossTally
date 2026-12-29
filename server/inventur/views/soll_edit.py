@@ -42,7 +42,7 @@ class SollPflegeView(SingleObjectMixin, View):
             request,
             _(
                 "Der Sollbestand wird in der Vorbereitung gepflegt. Läuft die Zählung schon: "
-                "„Zurück in die Vorbereitung“. Die gezählten Mengen bleiben."
+                "„Zurück in die Vorbereitung“ unter „Mehr“. Die gezählten Mengen bleiben."
             ),
         )
         return redirect(inventur.get_absolute_url())

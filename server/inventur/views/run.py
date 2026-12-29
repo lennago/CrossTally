@@ -273,7 +273,7 @@ def lauf_fortsetzen(request, lauf: Lauf):
             messages.error(
                 request,
                 _("%(inventur)s: %(messages)s")
-                % {"inventur": inventur, "messages": " ".join(fehler.messages)},
+                % {"inventur": inventur.kurzname, "messages": " ".join(fehler.messages)},
             )
         else:
             melde_abschluss(request, inventur, bericht)

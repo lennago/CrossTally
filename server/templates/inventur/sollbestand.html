@@ -21,7 +21,7 @@
 </form>
 {% endpartialdef %}
 
-{% block title %}{% blocktranslate %}Sollbestand klären: {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Sollbestand klären: {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4 max-breite-80">

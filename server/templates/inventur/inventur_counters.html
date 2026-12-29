@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load kopfleiste %}
 
-{% block title %}{% blocktranslate %}Zählende für {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Zählende für {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container py-4 max-breite-46">
@@ -14,7 +14,7 @@
         <h1 class="h3 mb-0">{% translate "Zählende zuordnen" %}</h1>
     {% endkopfleiste %}
     <p class="text-body-secondary small mb-3">
-    {% blocktranslate %}Nur wer hier angehakt ist, sieht {{ inventur }} in der Zähl-App und kann dort Mengen eintragen, dazu jeder Administrator.{% endblocktranslate %}
+    {% blocktranslate with inventur=inventur.kurzname %}Nur wer hier angehakt ist, sieht {{ inventur }} in der Zähl-App und kann dort Mengen eintragen, dazu jeder Administrator.{% endblocktranslate %}
 </p>
 
     <form method="post" novalidate>

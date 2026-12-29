@@ -29,7 +29,7 @@ from django_project.roles import (
     ist_administrator,
     letzter_administrator_geht,
 )
-from django_project.views import zurueck_zu
+from django_project.views import gespeichert_melden, zurueck_zu
 
 from .account_update import Geschuetzt, KontoWeg, LetzterAdministratorBleibt, konto_speichern
 from .email_change import (
@@ -210,6 +210,8 @@ class UserCreateView(PfadMixin, CreateView):
                 _("„%(name)s“ ist angelegt. Die Einladung ist an %(email)s unterwegs.")
                 % {"name": konto, "email": konto.email},
             )
+        else:
+            gespeichert_melden(self.request, konto)
         return redirect(self.get_success_url())
 
 
@@ -524,6 +526,7 @@ class UserUpdateView(PfadMixin, AdminsSindGeschuetztMixin, UpdateView):
             self.request, konto, aenderung_melden(konto, ergebnis.vorher, self.request.user)
         )
         self.object = konto
+        gespeichert_melden(self.request, konto)
         return HttpResponseRedirect(self.get_success_url())
 
     def konto_weg(self, form: CustomUserChangeForm):

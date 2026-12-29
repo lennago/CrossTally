@@ -40,7 +40,7 @@
                 <dt class="col-sm-4">{% translate "Ware" %}</dt>
                 <dd class="col-sm-8">
                     <a href="{{ hausartikel.ware.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {{ hausartikel.ware.name }}
                     </a>
                     <span class="text-body-secondary small">
@@ -94,7 +94,7 @@
                 <dt class="col-sm-4">{% translate "Warengruppe" %}</dt>
                 <dd class="col-sm-8">
                     <a href="{{ hausartikel.warengruppe.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {{ hausartikel.warengruppe.anzeigename }}
                     </a>
                 </dd>
@@ -271,7 +271,7 @@
                             <input type="hidden" name="gebindewahl" value="1">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <a href="{{ ort.get_absolute_url }}"
-                                    class="link-body-emphasis link-offset-2 text-decoration-none">
+                                    class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                     {{ ort.name }}
                                 </a>
                                 <span class="d-flex align-items-center gap-2 ms-auto">

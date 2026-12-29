@@ -24,6 +24,7 @@ from django_project.mixin_bases import ModellformularAnsichtBasis
 from django_project.navigation import PfadMixin, haus_pfad, hausartikel_pfad
 from django_project.views import (
     GegliedertOhneSeiten,
+    MeldetGespeichert,
     Zeilenaktion,
     sicheres_ziel,
 )
@@ -566,7 +567,7 @@ class _EinstellungenUngueltig(Exception):
         super().__init__("Einstellungen der Ware ungültig")
 
 
-class HausartikelUpdateView(PfadMixin, NeueGebindeMixin, UpdateView):
+class HausartikelUpdateView(PfadMixin, MeldetGespeichert, NeueGebindeMixin, UpdateView):
     """The house article, and on the same page the settings of its product.
 
     The settings ('WareEinstellungenForm') belong to the product the article

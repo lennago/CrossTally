@@ -512,16 +512,16 @@ class InventurAbschlussView(SingleObjectMixin, View):
             messages.info(
                 request,
                 _(
-                    "%(inventur)s ist schon abgeschlossen. Die übrigen Häuser schließt "
+                    "„%(inventur)s“ ist schon abgeschlossen. Die übrigen Häuser schließt "
                     "„Alle abschließen“ hier im Lauf ab."
                 )
-                % {"inventur": inventur},
+                % {"inventur": inventur.kurzname},
             )
         else:
             messages.error(
                 request,
-                _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
-                % {"inventur": inventur},
+                _("„%(inventur)s“ steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
+                % {"inventur": inventur.kurzname},
             )
         if self._im_lauf():
             return redirect(Lauf.von(inventur).get_absolute_url())

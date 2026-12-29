@@ -543,7 +543,7 @@ class GemeinsamerAbschluss(LaufSeiten):
         self.assertRedirects(antwort, ost.get_absolute_url())
         self.assertEqual(
             meldungen(antwort),
-            [f"{ost} steht nicht in der Zählung. Abgeschlossen wird nur von dort."],
+            [f"„{ost.kurzname}“ steht nicht in der Zählung. Abgeschlossen wird nur von dort."],
         )
 
     def test_einzeln_abgeschlossen_geht_es_zur_inventur_zurueck(self):

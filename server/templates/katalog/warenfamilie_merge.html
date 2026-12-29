@@ -11,7 +11,7 @@
 
 {% block keine_weitere %}{% translate "Es gibt keine weitere Familie." %}{% endblock keine_weitere %}
 
-{% block bleibt_anzahl %}{% blocktranslate with anzahl=bleibende|length %}{{ anzahl }} Waren{% endblocktranslate %}{% endblock bleibt_anzahl %}
+{% block bleibt_anzahl %}{% blocktranslate count anzahl=bleibende|length %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% endblock bleibt_anzahl %}
 
 {% block bleibt_liste %}
 {% for ware in bleibende %}
@@ -26,7 +26,7 @@
 {% endfor %}
 {% endblock bleibt_liste %}
 
-{% block kommt_anzahl %}{% blocktranslate with anzahl=dazu|length %}{{ anzahl }} Waren{% endblocktranslate %}{% endblock kommt_anzahl %}
+{% block kommt_anzahl %}{% blocktranslate count anzahl=dazu|length %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}{% endblock kommt_anzahl %}
 
 {% block kommt_liste %}
 {% for ware in dazu %}
@@ -46,9 +46,8 @@
 <div class="card card-body mb-3">
     <h3 class="h6">{% translate "Fehlende Umrechnung" %}</h3>
     <p class="text-body-secondary small">
-    {% blocktranslate with name=familie.anzeigename %}{{ name }} summiert in{% endblocktranslate %}
-<strong>{{ familie.leiteinheit.kurz }}</strong>
-    {% translate ". Diese dazukommenden Waren führen noch keine Umrechnung dorthin oder in die Einheit einer Familie darüber. Der Faktor wird an der Ware gespeichert." %}
+    {% blocktranslate with name=familie.anzeigename einheit=familie.leiteinheit.kurz %}{{ name }} summiert in <strong>{{ einheit }}</strong>.{% endblocktranslate %}
+    {% translate "Diese dazukommenden Waren führen noch keine Umrechnung dorthin oder in die Einheit einer Familie darüber. Der Faktor wird an der Ware gespeichert." %}
 </p>
     <div class="row g-3">
         {% for feld in form.faktorfelder %}

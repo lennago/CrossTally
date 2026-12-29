@@ -6,7 +6,7 @@
 {# Between "really close?" and freezing: what the count shows about the         #}
 {# master data. Without a tick nothing changes, see 'inventur/closing/'.        #}
 
-{% block title %}{% blocktranslate %}Vor dem Abschluss: {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Vor dem Abschluss: {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4 max-breite-80">
@@ -437,7 +437,7 @@
 
         <div class="fussleiste d-flex align-items-center flex-wrap gap-2 bg-body border-top py-3">
             <button class="btn btn-success" type="submit">
-    {% blocktranslate %}{{ inventur }} jetzt abschließen{% endblocktranslate %}
+    {% blocktranslate with inventur=inventur.kurzname %}„{{ inventur }}“ jetzt abschließen{% endblocktranslate %}
 </button>
             {% if lauf %}
             <a href="{{ lauf.get_absolute_url }}" class="btn btn-outline-secondary">

@@ -509,7 +509,7 @@ class ZaehlendeZuordnen(InventurSeiten):
         self.assertEqual(
             [str(meldung) for meldung in get_messages(antwort.wsgi_request)],
             [
-                f"2 Zählende für {inventur} eingetragen. Sie sehen die Inventur in der "
+                f"2 Zählende für „{inventur.kurzname}“ eingetragen. Sie sehen die Inventur in der "
                 "Zähl-App, sobald die Zählung beginnt."
             ],
         )
@@ -526,8 +526,8 @@ class ZaehlendeZuordnen(InventurSeiten):
         self.assertEqual(
             [str(meldung) for meldung in get_messages(antwort.wsgi_request)],
             [
-                f"1 Zählende für {inventur} eingetragen. Sie sehen die Inventur ab sofort in "
-                "der Zähl-App."
+                f"1 Zählende für „{inventur.kurzname}“ eingetragen. Sie sehen die Inventur ab "
+                "sofort in der Zähl-App."
             ],
         )
         self.assertEqual(list(Inventur.zaehlbare_fuer(self.zaehler)), [inventur])

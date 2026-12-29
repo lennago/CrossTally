@@ -301,8 +301,8 @@ class StatuswechselView(Zeilenaktion):
 class ZaehlungStartenView(StatuswechselView):
     def wechseln(self, inventur: Inventur) -> Beschriftung:
         inventur.zaehlung_starten()
-        return _("%(inventur)s läuft. Die Zählenden können in der Zähl-App loslegen.") % {
-            "inventur": inventur
+        return _("„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen.") % {
+            "inventur": inventur.kurzname
         }
 
 
@@ -312,9 +312,9 @@ class ZurueckInVorbereitungView(StatuswechselView):
     def wechseln(self, inventur: Inventur) -> Beschriftung:
         inventur.zurueck_in_vorbereitung()
         return _(
-            "%(inventur)s steht wieder in der Vorbereitung. Die bereits gezählten Mengen "
+            "„%(inventur)s“ steht wieder in der Vorbereitung. Die bereits gezählten Mengen "
             "bleiben erhalten."
-        ) % {"inventur": inventur}
+        ) % {"inventur": inventur.kurzname}
 
 
 class DifferenzVonHandView(StatuswechselView):
@@ -327,11 +327,11 @@ class DifferenzVonHandView(StatuswechselView):
             return _(
                 "%(inventur)s: Die Differenz wird jetzt je Artikel von Hand eingetragen, in der "
                 "Prüfliste oder in der Zähl-App."
-            ) % {"inventur": inventur}
+            ) % {"inventur": inventur.kurzname}
         return _(
             "%(inventur)s: Die Differenz wird nicht mehr von Hand eingetragen. Was schon "
             "eingetragen ist, bleibt gespeichert und gilt wieder, wenn es wieder an ist."
-        ) % {"inventur": inventur}
+        ) % {"inventur": inventur.kurzname}
 
 
 class SperreView(StatuswechselView):
@@ -342,11 +342,11 @@ class SperreView(StatuswechselView):
         inventur.sperre_setzen(an)
         if an:
             return _(
-                "%(inventur)s ist gesperrt. In der Zähl-App ist nur noch die Prüfliste offen, "
+                "„%(inventur)s“ ist gesperrt. In der Zähl-App ist nur noch die Prüfliste offen, "
                 "gezählt wird erst wieder nach dem Öffnen."
-            ) % {"inventur": inventur}
-        return _("%(inventur)s ist wieder offen. Es kann weiter gezählt werden.") % {
-            "inventur": inventur
+            ) % {"inventur": inventur.kurzname}
+        return _("„%(inventur)s“ ist wieder offen. Es kann weiter gezählt werden.") % {
+            "inventur": inventur.kurzname
         }
 
 
@@ -366,10 +366,10 @@ class InventurPdfView(DetailView):
             messages.error(
                 request,
                 _(
-                    "%(inventur)s ist noch nicht abgeschlossen. Gedruckt wird der eingefrorene "
+                    "„%(inventur)s“ ist noch nicht abgeschlossen. Gedruckt wird der eingefrorene "
                     "Stand."
                 )
-                % {"inventur": inventur},
+                % {"inventur": inventur.kurzname},
             )
             return redirect(inventur.get_absolute_url())
 
@@ -434,15 +434,15 @@ class ZaehlendeView(SingleObjectMixin, View):
         # ('Inventur.zaehlbare_fuer'). Until 10/2026 the page said "from now on".
         if inventur.status == Inventurstatus.VORBEREITUNG:
             text = _(
-                "%(anzahl)s Zählende für %(inventur)s eingetragen. Sie sehen die Inventur in "
+                "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur in "
                 "der Zähl-App, sobald die Zählung beginnt."
             )
         else:
             text = _(
-                "%(anzahl)s Zählende für %(inventur)s eingetragen. Sie sehen die Inventur ab "
+                "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur ab "
                 "sofort in der Zähl-App."
             )
-        messages.success(request, text % {"anzahl": anzahl, "inventur": inventur})
+        messages.success(request, text % {"anzahl": anzahl, "inventur": inventur.kurzname})
         return redirect(inventur.get_absolute_url())
 
     @staticmethod
@@ -494,11 +494,11 @@ class InventurArtenView(SingleObjectMixin, View):
         messages.success(
             request,
             _(
-                "%(inventur)s zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
+                "„%(inventur)s“ zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
                 "%(entfernt)s entfernt."
             )
             % {
-                "inventur": inventur,
+                "inventur": inventur.kurzname,
                 "arten": inventur.arten_anzeige,
                 "dazu": dazu,
                 "entfernt": entfernt,

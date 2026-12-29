@@ -51,7 +51,7 @@
         </thead>
         <tbody>
             {% for zeile in zeilen %}
-            <tr data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.hervorgehoben %} class="tabellenzeile-auffaellig"{% endif %}>
+            <tr data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.zeilenklasse %} class="{{ zeile.zeilenklasse }}"{% endif %}>
                 <td class="font-monospace text-body-secondary text-truncate">
                     {{ zeile.artikelnummer|default:"–" }}
                 </td>
@@ -59,7 +59,7 @@
                 {# designation, needed by whoever looks for the numbers in the ERP.        #}
                 <td class="text-truncate" title="{{ zeile.hausartikel.name }}">
                     <a href="{{ zeile.hausartikel.get_absolute_url }}"
-                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {{ zeile.hausartikel.ware.name }}
                     </a>
                     {% if not zeile.hausartikel.aktiv %}

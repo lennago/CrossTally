@@ -120,14 +120,27 @@ class Ergebniszeile:
         """Whether the whole row is coloured ('display.gross').
 
         A difference by hand comes without a target. What was expected is
-        then the count without the difference.
+        then the count without the difference. An uncounted article is no
+        finding yet: its whole target is missing only because nobody was there.
         """
-        if self.differenz is None:
+        if self.differenz is None or not self.gezaehlt:
             return False
         erwartet = self.sollbestand
         if erwartet is None:
             erwartet = self.gesamtmenge_basiseinheit - self.differenz
         return gross(self.differenz, erwartet, self.einheit)
+
+    @property
+    def zeilenklasse(self) -> str:
+        """How the row looks in every table: calm while uncounted, yellow if far off.
+
+        One rule for the check list and the result. Until 12/2026 the result
+        coloured every deviation, and the same inventory had twice as many
+        yellow rows after closing as before.
+        """
+        if not self.gezaehlt:
+            return "tabellenzeile-ruhig"
+        return "tabellenzeile-auffaellig" if self.hervorgehoben else ""
 
     @property
     def ist_text(self) -> str:
@@ -146,6 +159,13 @@ class Ergebniszeile:
 
     @property
     def differenz_klasse(self) -> str:
+        """The colour of the number, muted as long as nobody counted the article.
+
+        A difference by hand (no target beside it) was typed by someone who
+        looked, and keeps its colour.
+        """
+        if not self.gezaehlt and self.sollbestand is not None:
+            return "text-body-secondary"
         return gerundete_klasse(self.differenz, self.einheit)
 
     @property

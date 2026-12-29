@@ -49,7 +49,7 @@
                     <tr>
                         <td>
                             <a href="{{ komponente.ware.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                 {{ komponente.ware.name }}
                             </a>
                         </td>
@@ -114,7 +114,7 @@
                     {% for haus, stufe in haeuser %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <a href="{{ haus.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                             {{ haus.name }}
                         </a>
                         {% if stufe == "ja" %}
@@ -145,7 +145,7 @@
                     <li class="list-group-item bg-body-secondary-subtle py-1 d-flex
                         justify-content-between align-items-center">
                         <a href="{{ haus.get_absolute_url }}"
-                            class="small link-body-emphasis text-decoration-none">
+                            class="small link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover">
                             {{ haus.name }}
                         </a>
                         {% if stufe == "fehlt" %}
@@ -162,7 +162,7 @@
                     {% for ort, erwartung in orte %}
                     <li class="list-group-item d-flex justify-content-between align-items-center gap-2 ps-5">
                         <a href="{{ ort.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                             {{ ort.name }}
                         </a>
                         <span class="d-flex align-items-center gap-2">

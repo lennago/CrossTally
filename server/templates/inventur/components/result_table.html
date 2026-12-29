@@ -20,14 +20,14 @@
         </thead>
         <tbody>
             {% for zeile in zeilen %}
-            <tr{% if zeile.auffaellig %} class="tabellenzeile-auffaellig"{% endif %}>
+            <tr{% if zeile.zeilenklasse %} class="{{ zeile.zeilenklasse }}"{% endif %}>
                 <td class="font-monospace text-body-secondary">
                     {{ zeile.hausartikel.artikelnummer|default:"–" }}
                 </td>
                 <td>
                     {# The product name, the house's designation small where it differs. #}
                     <a href="{{ zeile.hausartikel.get_absolute_url }}"
-                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                        class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                         {% include "katalog/components/artikel_name.html" with artikel=zeile.hausartikel %}
                     </a>
                     {% if not zeile.hausartikel.aktiv %}

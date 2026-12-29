@@ -127,7 +127,8 @@ class MehrAlsEinErgebnisFasst(Klaerung):
             antwort, reverse("inventur_lauf", args=[stichtag]), fetch_redirect_response=False
         )
         self.assertEqual(
-            [str(m) for m in get_messages(antwort.wsgi_request)], [f"{self.inv}: {self.MELDUNG}"]
+            [str(m) for m in get_messages(antwort.wsgi_request)],
+            [f"{self.inv.kurzname}: {self.MELDUNG}"],
         )
         self.assertNichtsEingefroren()
 

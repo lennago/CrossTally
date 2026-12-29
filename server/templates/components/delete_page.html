@@ -13,7 +13,7 @@
 {# 'object' comes from the 'DeleteView'. Back leads to its page. The breadcrumbs before #}
 {# it come from the view as 'pfad' ('navigation.PfadMixin').                             #}
 
-{% block title %}{% firstof object.anzeigename object.name object %} {% translate "löschen" %}{% endblock title %}
+{% block title %}{% firstof object.anzeigename object.kurzname object.name object %} {% translate "löschen" %}{% endblock title %}
 
 {% block content %}
 <div class="container py-4 seite-schmal">
@@ -29,7 +29,7 @@
         <div class="card-body">
             <p>
                 {% block frage %}
-                {% firstof object.anzeigename object.name object as bezeichnung %}
+                {% firstof object.anzeigename object.kurzname object.name object as bezeichnung %}
                 {% blocktranslate %}Soll <strong>{{ bezeichnung }}</strong> wirklich gelöscht werden?{% endblocktranslate %}
                 {% endblock frage %}
             </p>

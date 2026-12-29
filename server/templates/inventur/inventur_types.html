@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load kopfleiste %}
 
-{% block title %}{% blocktranslate %}Inventurarten für {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Inventurarten für {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container py-4 max-breite-46">

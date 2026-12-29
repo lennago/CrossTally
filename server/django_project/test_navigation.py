@@ -1,5 +1,7 @@
 """The breadcrumb bar from 'von': every origin leads back to its page, a gone one nowhere."""
 
+import re
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -15,8 +17,8 @@ from katalog.models import (
     Rezepturartikel,
 )
 
-from .navigation import HERKUENFTE, stationen
-from .testing import bereich
+from .navigation import HERKUENFTE, MENUEPUNKTE, menuepunkt, stationen
+from .testing import AngemeldeteSeiten, bereich
 
 
 class JedeHerkunft(TestCase):
@@ -59,3 +61,49 @@ class JedeHerkunft(TestCase):
         for schluessel in HERKUENFTE:
             with self.subTest(schluessel=schluessel):
                 self.assertEqual(stationen(f"{schluessel}:999999"), [])
+
+
+class Menue(AngemeldeteSeiten):
+    """The bar says where one is. Until 12/2026 every entry looked the same on every page."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.haus = haus("Kino Nord")
+        cls.ware = ware("Ware N", einheit())
+        cls.artikel = hausartikel(cls.haus, cls.ware, "101001", name="Artikel C")
+
+    def markiert(self, adresse: str) -> list[str]:
+        """The addresses of the entries marked as current, in their order."""
+        html = self.client.get(adresse).content.decode()
+        eintrag = r'(?:nav-link|dropdown-item) active" aria-current="true"\s+href="([^"]+)"'
+        return re.findall(eintrag, html)
+
+    def test_die_seite_markiert_ihren_eintrag(self):
+        faelle = {
+            reverse("inventur_list"): "inventur_list",
+            reverse("inventurart_list"): "inventurart_list",
+            reverse("auswertung"): "auswertung",
+            reverse("user_list"): "user_list",
+            self.ware.get_absolute_url(): "ware_list",
+            reverse("warenfamilie_list"): "warenfamilie_list",
+            # An article belongs to its house, whichever way one came.
+            f"{self.artikel.get_absolute_url()}?von=ware:{self.ware.pk}": "haus_list",
+        }
+        for adresse, eintrag in faelle.items():
+            with self.subTest(adresse=adresse):
+                self.assertEqual(self.markiert(adresse), [reverse(eintrag)])
+
+    def test_stammdaten_ist_nur_mit_einem_eintrag_darunter_markiert(self):
+        offen = "dropdown-toggle active"
+        self.assertContains(self.client.get(reverse("ware_list")), offen)
+        self.assertNotContains(self.client.get(reverse("inventur_list")), offen)
+
+    def test_was_nicht_im_menue_steht_markiert_nichts(self):
+        self.assertEqual(self.markiert(reverse("passkey_list")), [])
+
+    def test_jeder_punkt_ist_ueber_seine_eigene_liste_erreichbar(self):
+        """Also guards the order: "inventurart" must not end up at the inventories."""
+        for _anfang, punkt in MENUEPUNKTE:
+            with self.subTest(punkt=punkt):
+                self.assertEqual(menuepunkt(punkt), punkt)

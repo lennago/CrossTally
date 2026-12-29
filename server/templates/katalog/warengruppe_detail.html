@@ -12,7 +12,7 @@
     {% kopfleiste "satz" kuerzbar=True %}
         <h1 class="h3 mb-1 text-truncate" title="{{ warengruppe.anzeigename }}">{{ warengruppe.anzeigename }}</h1>
         <div class="text-body-secondary small" data-ersetzen="kopfzahlen">
-{% blocktranslate with waren=page_obj.paginator.count anzahl_artikel=warengruppe.anzahl_artikel %}{{ waren }} Waren · {{ anzahl_artikel }} Hausartikel{% endblocktranslate %}
+{% blocktranslate count waren=page_obj.paginator.count with anzahl_artikel=warengruppe.anzahl_artikel %}{{ waren }} Ware · {{ anzahl_artikel }} Hausartikel{% plural %}{{ waren }} Waren · {{ anzahl_artikel }} Hausartikel{% endblocktranslate %}
 </div>
         {# The menu **sets** the type of every house article of the group, it  #}
         {# does not filter. Every choice asks first, because it hits all rows of #}
@@ -60,7 +60,7 @@
                     <tr class="tabellenzeile-ruhig">
                         <th scope="rowgroup" colspan="3">
                             <a href="{{ ware.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                 {{ ware.name }}
                             </a>
                         </th>
@@ -87,7 +87,7 @@
                     <tr {% if not artikel.aktiv %}class="ausgegraut"{% endif %}>
                         <td class="ps-4">
                             <a href="{{ artikel.haus.get_absolute_url }}"
-                                class="link-secondary link-offset-2 text-decoration-none">
+                                class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                 {{ artikel.haus.name }}
                             </a>
                         </td>
@@ -98,7 +98,7 @@
 
                         <td>
                             <a href="{{ artikel.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                 {% include "katalog/components/artikel_name.html" %}
                             </a>
                             {% if not artikel.aktiv %}

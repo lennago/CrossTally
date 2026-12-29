@@ -661,6 +661,12 @@ class DemoBestand(TestCase):
         self.assertGreater(sum(zeile.auffaellig for zeile in zeilen), hervorgehoben)
         self.assertLess(hervorgehoben, len(zeilen) / 2)
 
+    def test_eine_halbe_zaehlung_ist_grau_und_nicht_gelb(self):
+        """Uncounted is no deviation yet, and one house of the demo shows it."""
+        klassen = [zeile.zeilenklasse for zeile in services.ergebniszeilen(self.laufende(OST))]
+        self.assertGreater(klassen.count("tabellenzeile-ruhig"), len(klassen) / 2)
+        self.assertGreater(klassen.count("tabellenzeile-auffaellig"), 0)
+
     def test_sollklaerung_hat_ihre_faelle(self):
         klaerung = services.sollklaerung(self.laufende(NORD))
         self.assertFalse(klaerung.leer)

@@ -72,7 +72,7 @@
                     <tr>
                         <td>
                             <a href="{{ unter.get_absolute_url }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                 {{ unter.anzeigename }}
                             </a>
                         </td>
@@ -80,7 +80,7 @@
                             {% if unter.leiteinheit %}{{ unter.leiteinheit.kurz }}{% endif %}
                         </td>
                         <td class="text-end text-body-secondary small breite-8">
-                            {% blocktranslate with anzahl=unter.warenzahl %}{{ anzahl }} Waren{% endblocktranslate %}
+                            {% blocktranslate count anzahl=unter.warenzahl %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -102,7 +102,7 @@
                     <tr>
                         <td>
                             <a href="{{ ware.get_absolute_url }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">
                                 {{ ware.name }}
                             </a>
                         </td>
