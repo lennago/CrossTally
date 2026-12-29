@@ -779,11 +779,9 @@ class BlattUeberAlleHaeuser(LaufSeiten):
 
         _, je_ware = self.blatt()
 
-        self.assertIn('class="zahl differenz-fehlt umbrechbar">-1\u202f000\u202f010 Stk.<', je_ware)
+        self.assertIn('class="zahl differenz-fehlt umbrechbar">-1000010 Stk.<', je_ware)
         self.assertIn('class="zahl differenz-mehr">+10 Stk.<', je_ware)
-        self.assertIn(
-            'class="zahl gesamt differenz-fehlt umbrechbar">-1\u202f000\u202f000 Stk.<', je_ware
-        )
+        self.assertIn('class="zahl gesamt differenz-fehlt umbrechbar">-1000000 Stk.<', je_ware)
 
     def test_eine_lange_summe_der_uebersicht_darf_umbrechen(self):
         """The overview breaks a long sum as the blocks do. Until 10/2026 its row ran off."""
@@ -792,13 +790,9 @@ class BlattUeberAlleHaeuser(LaufSeiten):
 
         uebersicht, _ = self.blatt()
 
-        self.assertIn(
-            'class="zahl differenz-fehlt umbrechbar">-1\u202f000\u202f010 Stk.<', uebersicht
-        )
+        self.assertIn('class="zahl differenz-fehlt umbrechbar">-1000010 Stk.<', uebersicht)
         self.assertIn('class="zahl differenz-mehr">+10 Stk.<', uebersicht)
-        self.assertIn(
-            'class="zahl gesamt differenz-fehlt umbrechbar">-1\u202f000\u202f000 Stk.<', uebersicht
-        )
+        self.assertIn('class="zahl gesamt differenz-fehlt umbrechbar">-1000000 Stk.<', uebersicht)
         self.assertRegex(
             uebersicht, r"\.uebersicht \.zahl\.umbrechbar \{\s*white-space: normal;\s*\}"
         )
@@ -816,9 +810,7 @@ class TeileZusammenhalten(SimpleTestCase):
 
     def test_ein_teil_darf_seine_einheit_unter_die_zahl_stellen(self):
         """A large number has no other place to break ('umbrechbar' in 'pdf/base.html')."""
-        self.assertEqual(
-            teile_zusammenhalten("-1\u202f000\u202f010 Stk."), "-1\u202f000\u202f010 Stk."
-        )
+        self.assertEqual(teile_zusammenhalten("-1000010 Stk."), "-1000010 Stk.")
 
     def test_nichts_bleibt_nichts(self):
         self.assertEqual(teile_zusammenhalten(None), "")

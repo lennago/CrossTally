@@ -435,10 +435,7 @@ class WasNichtGeht(ApiGrundlagen):
         The app notes the job as rejected, with this reason. Until 10/2026 the
         number went in, and the closing failed on it.
         """
-        meldung = [
-            "Das wären 1\u202f999\u202f999\u202f980 Stk., mehr als ein Ergebnis fasst. Bitte "
-            "die Zahl prüfen."
-        ]
+        meldung = ["Das wären 1999999980 Stk., mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."]
         self.anmelden()
         position = self.inventur.zaehlpositionen.get()
         rsp = self.client.patch(

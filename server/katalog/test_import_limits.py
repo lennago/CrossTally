@@ -50,7 +50,7 @@ class Gebindefeld(SimpleTestCase):
                     fehler,
                     [
                         f"„Karton = {wert}“: „{wert}“ ist zu groß. Ein Gebinde fasst höchstens "
-                        "9\u202f999\u202f999,999."
+                        "9999999,999."
                     ],
                 )
 
@@ -150,8 +150,7 @@ class UeberDieSeite(AngemeldeteSeiten):
 
                 self.assertContains(
                     antwort,
-                    "„1000000000000000“ ist zu groß. Ein Gebinde fasst höchstens "
-                    "9\u202f999\u202f999,999.",
+                    "„1000000000000000“ ist zu groß. Ein Gebinde fasst höchstens 9999999,999.",
                 )
                 self.assertFalse(Ware.objects.filter(name="Ware N").exists())
 
@@ -298,8 +297,8 @@ class InDerEinheitDerWare(TestCase):
         self.assertEqual(
             bericht.fehler,
             [
-                "101001: „Sack“ fasste in g 20000000. Ein Gebinde fasst höchstens "
-                "9999999,999. Das Gebinde wurde übergangen."
+                "101001: „Sack“ fasste in g 20000000. Ein Gebinde fasst höchstens 9999999,999. "
+                "Das Gebinde wurde übergangen."
             ],
         )
         self.assertEqual(

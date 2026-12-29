@@ -258,8 +258,7 @@ class FaktorUeberDerSpalte(AngemeldeteSeiten):
     def meldung(self, ware: str) -> str:
         return (
             f"Im Ergebnis von „Ware K“ der Inventur {self.inventur} wäre 1 Stk. danach "
-            f"1\u202f000\u202f000 {ware}. Eine Umrechnung fasst höchstens "
-            "999\u202f999,999999999999."
+            f"1000000 {ware}. Eine Umrechnung fasst höchstens 999999,999999999999."
         )
 
     def unveraendert(self) -> None:
@@ -445,7 +444,7 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
     def meldung(self, menge: str, einheit: str) -> str:
         return (
             f"Im Ergebnis von „Artikel C“ der Inventur {self.inventur} wäre 1 kg danach "
-            f"{menge} {einheit}. Eine Umrechnung fasst höchstens 999\u202f999,999999999999."
+            f"{menge} {einheit}. Eine Umrechnung fasst höchstens 999999,999999999999."
         )
 
     def unveraendert(self) -> None:
@@ -463,8 +462,7 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
             self.artikel.full_clean()
 
         self.assertEqual(
-            fang.exception.message_dict["ware"],
-            [self.meldung("999\u202f999\u202f000\u202f000\u202f000\u202f000\u202f000", "ml")],
+            fang.exception.message_dict["ware"], [self.meldung("999999000000000000000", "ml")]
         )
         self.unveraendert()
 
@@ -475,12 +473,7 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
             self.artikel.save()
 
         self.assertEqual(
-            fang.exception.message_dict,
-            {
-                "ware": [
-                    self.meldung("999\u202f999\u202f000\u202f000\u202f000\u202f000\u202f000", "ml")
-                ]
-            },
+            fang.exception.message_dict, {"ware": [self.meldung("999999000000000000000", "ml")]}
         )
         self.unveraendert()
 
@@ -497,12 +490,7 @@ class FaktorJenseitsDerRechengenauigkeit(TestCase):
             self.artikel.ergebnisse_nachziehen(einheit("GRAMM"), Decimal("1e15"))
 
         self.assertEqual(
-            fang.exception.message_dict,
-            {
-                "ware": [
-                    self.meldung("1\u202f000\u202f000\u202f000\u202f000\u202f000\u202f000", "l")
-                ]
-            },
+            fang.exception.message_dict, {"ware": [self.meldung("1000000000000000000", "l")]}
         )
         ergebnis = self.inventur.ergebnisse.get()
         self.assertEqual((ergebnis.einheit, ergebnis.faktor_zur_ware), (einheit("KILOGRAMM"), None))

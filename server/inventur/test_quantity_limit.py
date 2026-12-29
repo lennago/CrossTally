@@ -19,8 +19,7 @@ from .models import Wiegung, Zaehlposition
 
 #: Ten million portions of 140 g each.
 PORTIONEN_ZU_VIEL = (
-    "Für „Ware N“ wären das 1\u202f400\u202f000\u202f000 g, "
-    "mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
+    "Für „Ware N“ wären das 1400000000 g, mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
 )
 
 
@@ -94,9 +93,7 @@ class WasEinErgebnisFasst(InventurGrundlagen):
         position = self.waage()
         self.schale_mit(position, "600000250").save()
         zweite = self.schale_mit(position, "400000250")
-        self.assertEqual(
-            self.fehler(zweite), {"brutto_gramm": [zu_viel("1\u202f000\u202f000\u202f000 g")]}
-        )
+        self.assertEqual(self.fehler(zweite), {"brutto_gramm": [zu_viel("1000000000 g")]})
 
         zweite.brutto_gramm = Decimal("400000249")
         zweite.full_clean()
@@ -109,9 +106,7 @@ class WasEinErgebnisFasst(InventurGrundlagen):
         self.schale_mit(position, "300000250").save()
 
         erste.brutto_gramm = Decimal("700000250")
-        self.assertEqual(
-            self.fehler(erste), {"brutto_gramm": [zu_viel("1\u202f000\u202f000\u202f000 g")]}
-        )
+        self.assertEqual(self.fehler(erste), {"brutto_gramm": [zu_viel("1000000000 g")]})
         erste.brutto_gramm = Decimal("650000250")
         erste.full_clean()
 
@@ -123,9 +118,7 @@ class WasEinErgebnisFasst(InventurGrundlagen):
             kaffee, basiseinheit=einheit("Stück(e)"), faktor_zur_ware=Decimal("0.000001")
         )
         tonne = self.schale_mit(self.waage(bohnen), "1000250")
-        self.assertEqual(
-            self.fehler(tonne), {"brutto_gramm": [zu_viel("1\u202f000\u202f000\u202f000 Stk.")]}
-        )
+        self.assertEqual(self.fehler(tonne), {"brutto_gramm": [zu_viel("1000000000 Stk.")]})
 
     def test_eine_gewogene_mischung_reicht_ueber_ihre_rezeptur_ins_ergebnis(self):
         """60 % of 1.8 billion grams are more than a result holds, 40 % are not."""
@@ -148,8 +141,7 @@ class WasEinErgebnisFasst(InventurGrundlagen):
             self.fehler(zweite),
             {
                 "brutto_gramm": [
-                    "Für „Ware A“ wären das 1\u202f080\u202f000\u202f000 g, mehr als ein "
-                    "Ergebnis fasst. Bitte die "
+                    "Für „Ware A“ wären das 1080000000 g, mehr als ein Ergebnis fasst. Bitte die "
                     "Zahl prüfen."
                 ]
             },

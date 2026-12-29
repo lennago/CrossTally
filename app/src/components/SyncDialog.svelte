@@ -21,7 +21,7 @@
         submit,
     } from "../services/sync.js";
     import { counting, loadFromStorage, refresh } from "../services/counting.svelte.js";
-    import { addQuantities, displayQuantity } from "../services/numbers.js";
+    import { addQuantities, formatQuantity } from "../services/numbers.js";
     import { locale, t } from "../services/language.svelte.js";
 
     let { onclose } = $props();
@@ -46,7 +46,7 @@
     }
 
     function quantityText(value) {
-        return displayQuantity(value) || t("sync.empty");
+        return formatQuantity(value) || t("sync.empty");
     }
 
     /** The number with its pack, where the conflict knows one: "14 Kasten". */
@@ -56,7 +56,7 @@
 
     /** The number a job carries: grams for a weighing, "leer" for a cleared quantity. */
     function valueText(entry) {
-        if (entry.unit === "g") return t("sync.weight", { quantity: displayQuantity(entry.value) });
+        if (entry.unit === "g") return t("sync.weight", { quantity: formatQuantity(entry.value) });
         return quantityText(entry.value);
     }
 

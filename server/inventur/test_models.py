@@ -519,8 +519,7 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
             fehler.exception.message_dict,
             {
                 "eingabemenge": [
-                    "Das wären 1\u202f999\u202f999\u202f980 Stk., mehr als ein Ergebnis fasst. "
-                    "Bitte die Zahl prüfen."
+                    "Das wären 1999999980 Stk., mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
                 ]
             },
         )

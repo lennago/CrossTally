@@ -61,12 +61,7 @@
         switchLock,
         switchManualDifference,
     } from "../services/sync.js";
-    import {
-        asNumberText,
-        displayQuantity,
-        formatQuantity,
-        numberProblem,
-    } from "../services/numbers.js";
+    import { asNumberText, formatQuantity, numberProblem } from "../services/numbers.js";
     import { unitText } from "../services/units.js";
     import { places } from "../services/progress.js";
     import { rememberedView, rememberView } from "../services/review_view.js";
@@ -240,7 +235,7 @@
     /** A difference with its sign: "+12" and "-12" are two different messages. */
     function signed(value) {
         if (value === null || value === undefined || value === "") return "–";
-        const text = displayQuantity(value);
+        const text = formatQuantity(value);
         return Number(value) > 0 ? `+${text}` : text;
     }
 
@@ -576,7 +571,7 @@
                         </span> ·{/if}
                     <span class="part">
                         {t("review.actual")}
-                        <span class="value">{displayQuantity(row.ist)}</span>
+                        <span class="value">{formatQuantity(row.ist)}</span>
                         {unitText(row.einheit)}
                     </span>
                     {#if !manual}
@@ -584,7 +579,7 @@
                         <span class="part">
                             {t("review.target")}
                             <span class="value">
-                                {row.soll === null ? "–" : displayQuantity(row.soll)}
+                                {row.soll === null ? "–" : formatQuantity(row.soll)}
                             </span>
                         </span>
                     {/if}
@@ -652,7 +647,7 @@
                                     </span>
                                     <span class="value">
                                         {#if place.quantity !== null}
-                                            {displayQuantity(place.quantity)}
+                                            {formatQuantity(place.quantity)}
                                             {unitText(row.einheit)}
                                         {:else if place.counted}
                                             {t("review.not_sent")}
@@ -669,7 +664,7 @@
                         {#if row.aus_rezepturen}
                             <li class="from-recipes">
                                 {t("review.from_recipes", {
-                                    quantity: displayQuantity(row.aus_rezepturen),
+                                    quantity: formatQuantity(row.aus_rezepturen),
                                     unit: unitText(row.einheit),
                                 })}
                             </li>

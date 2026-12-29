@@ -17,31 +17,13 @@ from django_project.labels import Beschriftung
 
 from .base import NachNameManager
 
-#: Whole digits from which a displayed quantity is grouped, and what separates the groups.
-GRUPPIERT_AB = 5
-GRUPPENTRENNER = "\N{NARROW NO-BREAK SPACE}"
-
 
 def menge_kurz(wert: Decimal) -> str:
     """Quantity without superfluous decimal places, with the language's decimal separator.
 
     For display, in templates as in messages. Whoever computes on with the
-    number takes the Decimal itself, not this text, and a form field takes
-    'menge_eingabe'.
-
-    From five digits on they stand in groups of three, with a narrow space
-    and not with the thousands point: a typed "1.500" is read as one and a
-    half ('dezimal_normalisieren'), so a displayed one must not mean fifteen
-    hundred.
+    number takes the Decimal itself, not this text.
     """
-    ganze, trenner, stellen = menge_eingabe(wert).partition(dezimaltrenner())
-    if len(ganze.lstrip("-")) >= GRUPPIERT_AB:
-        ganze = f"{int(ganze):,}".replace(",", GRUPPENTRENNER)
-    return f"{ganze}{trenner}{stellen}"
-
-
-def menge_eingabe(wert: Decimal) -> str:
-    """Like 'menge_kurz', as a field shows it: ungrouped, so it reads back the same."""
     return f"{wert.normalize():f}".replace(".", dezimaltrenner())
 
 

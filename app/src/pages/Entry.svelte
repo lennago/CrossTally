@@ -45,7 +45,7 @@
         validate,
         weighingExpected,
     } from "../services/draft.js";
-    import { asNumberText, displayQuantity, multiplyQuantities, sum } from "../services/numbers.js";
+    import { asNumberText, formatQuantity, multiplyQuantities, sum } from "../services/numbers.js";
     import { articles as articlesAt, inTabs, next, previous } from "../services/progress.js";
     import { guardBack } from "../services/route.svelte.js";
     import { holdKeyboard } from "../services/keyboard.js";
@@ -178,7 +178,7 @@
 
     /** What usually stands here, grey in the empty field so it does not count. */
     function expectedText(row) {
-        return row?.erwartete_menge ? displayQuantity(row.erwartete_menge) : "—";
+        return row?.erwartete_menge ? formatQuantity(row.erwartete_menge) : "—";
     }
 
     /**
@@ -190,7 +190,7 @@
         const factor = entry.pack.faktor_in_basiseinheit;
         if (!typed || Number(typed) < 0 || Number(factor) === 1) return "";
         return t("entry.makes", {
-            quantity: displayQuantity(multiplyQuantities(typed, factor)),
+            quantity: formatQuantity(multiplyQuantities(typed, factor)),
             unit: unitText(article.einheit),
         });
     }
@@ -352,12 +352,12 @@
                     <strong>{packName(entry.pack)}</strong>
                     <span class="small">
                         {t("entry.each", {
-                            quantity: displayQuantity(entry.pack.faktor_in_basiseinheit),
+                            quantity: formatQuantity(entry.pack.faktor_in_basiseinheit),
                             unit: unitText(article.einheit),
                         })}
                         {#if entry.row?.erwartete_menge}
                             {t("entry.usual", {
-                                quantity: displayQuantity(entry.row.erwartete_menge),
+                                quantity: formatQuantity(entry.row.erwartete_menge),
                             })}
                         {/if}
                         {#if !entry.row}{t("entry.unexpected")}{/if}
@@ -464,7 +464,7 @@
                  is only distributed through the recipe at closing. -->
             <p class="sum small">
                 {t("entry.so_far", {
-                    quantity: displayQuantity(counted),
+                    quantity: formatQuantity(counted),
                     unit: unitText(article.einheit),
                 })}
             </p>

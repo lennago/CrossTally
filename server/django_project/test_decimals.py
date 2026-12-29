@@ -6,7 +6,7 @@ from django import forms
 from django.test import SimpleTestCase
 from django.utils import translation
 
-from katalog.models import menge_eingabe, menge_kurz, menge_mit_vorzeichen
+from katalog.models import menge_kurz, menge_mit_vorzeichen
 
 from .decimals import dezimal_normalisieren, dezimaltrenner
 from .form_fields import Dezimalfeld
@@ -98,22 +98,6 @@ class Feld(SimpleTestCase):
 
 
 class Schreiben(SimpleTestCase):
-    def test_grosse_zahlen_stehen_in_gruppen_und_im_feld_nicht(self):
-        """With a narrow space: a typed "1.500" is one and a half, a shown one must not be more."""
-        schmal = "\N{NARROW NO-BREAK SPACE}"
-        faelle = (
-            ("1500", "1500"),
-            ("-37932", f"-37{schmal}932"),
-            ("1234567.500", f"1{schmal}234{schmal}567,5"),
-        )
-        for roh, gezeigt in faelle:
-            with translation.override("de"), self.subTest(roh):
-                wert = Decimal(roh)
-                self.assertEqual(menge_kurz(wert), gezeigt)
-                self.assertEqual(menge_eingabe(wert), gezeigt.replace(schmal, ""))
-                # Copied into a field, it is the same number again.
-                self.assertEqual(Decimal(dezimal_normalisieren(gezeigt)), wert)
-
     def test_die_anzeige_folgt_der_sprache(self):
         for sprache, trenner in (("de", ","), ("en", ".")):
             with translation.override(sprache), self.subTest(sprache=sprache):

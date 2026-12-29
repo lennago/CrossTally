@@ -80,8 +80,7 @@ class MehrAlsEinErgebnisFasst(Klaerung):
     """
 
     MELDUNG = (
-        "„Artikel C 0,33 Flasche“: 1\u202f200\u202f000\u202f000 Stk. sind mehr, als ein "
-        "Ergebnis fasst. "
+        "„Artikel C 0,33 Flasche“: 1200000000 Stk. sind mehr, als ein Ergebnis fasst. "
         "Bitte die Zählung prüfen."
     )
 

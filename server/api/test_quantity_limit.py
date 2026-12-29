@@ -14,12 +14,9 @@ from inventur.models import Wiegung, Zaehlposition
 
 #: Ten million portions of 140 g each ('ApiGrundlagen.portion').
 PORTIONEN_ZU_VIEL = (
-    "Für „Artikel N“ wären das 1\u202f400\u202f000\u202f000 g, "
-    "mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
+    "Für „Artikel N“ wären das 1400000000 g, mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
 )
-SCHALEN_ZU_VIEL = (
-    "Das wären 1\u202f000\u202f000\u202f000 g, mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
-)
+SCHALEN_ZU_VIEL = "Das wären 1000000000 g, mehr als ein Ergebnis fasst. Bitte die Zahl prüfen."
 KENNUNG = "5d9c2b7e-4f1a-4c3b-8e2d-6a7b8c9d0e1f"
 
 
