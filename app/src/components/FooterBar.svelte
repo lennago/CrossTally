@@ -72,8 +72,7 @@
 <!-- 'top' is set by the script via the CSSOM. The Content-Security-Policy
      does not block that, unlike a 'style' attribute. -->
 <div
-    class="footer-bar"
-    class:above-keyboard={top !== null}
+    class={["footer-bar", { "above-keyboard": top !== null }]}
     style:top={top !== null ? `${top}px` : null}
     bind:this={bar}
 >

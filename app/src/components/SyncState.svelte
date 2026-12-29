@@ -11,7 +11,7 @@
     let { online, pending = 0, conflicts = 0 } = $props();
 </script>
 
-<svg viewBox="0 0 24 24" aria-hidden="true" class:offline={!online}>
+<svg viewBox="0 0 24 24" aria-hidden="true" class={{ offline: !online }}>
     <!-- Two arrows: up and down, the sync in both directions. -->
     <path d="M8 20V5m0 0L4.5 8.5M8 5l3.5 3.5" />
     <path d="M16 4v15m0 0l3.5-3.5M16 19l-3.5-3.5" />

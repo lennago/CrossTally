@@ -164,7 +164,7 @@
     aria-label={t("header.account")}
     tabindex="-1"
     bind:this={panel}
-    use:modal={() => onclose?.()}
+    {@attach modal(() => onclose?.())}
 >
     <div class="row">
         <p class="who">{t("account.who", { who: username ?? "?" })}</p>
@@ -191,7 +191,7 @@
     <div class="choices" role="group" aria-label={t("appearance.title")}>
         {#each CHOICES as entry (entry.value)}
             <button
-                class:chosen={appearance.choice === entry.value}
+                class={{ chosen: appearance.choice === entry.value }}
                 aria-pressed={appearance.choice === entry.value}
                 onclick={() => void choose(entry.value)}
             >
@@ -205,7 +205,7 @@
     <div class="choices" role="group" aria-label={t("language.title")}>
         {#each LANGUAGES as entry (entry.value)}
             <button
-                class:chosen={language.choice === entry.value}
+                class={{ chosen: language.choice === entry.value }}
                 aria-pressed={language.choice === entry.value}
                 onclick={() => void switchLanguage(entry.value)}
             >

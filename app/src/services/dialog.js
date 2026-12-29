@@ -6,7 +6,10 @@
  * them. Whoever counts with a keyboard or a screen reader did not notice
  * that a dialog was open at all.
  *
- * A Svelte action: 'use:modal={onclose}' on the dialog's element. On mount
+ * A Svelte attachment: '{@attach modal(() => onclose())}' on the dialog's
+ * element. The arrow keeps 'onclose' from being read while mounting: a new
+ * function from the parent would run it again and pull the focus out of the
+ * field someone is typing in. On mount
  * the first field (or else the first button) inside gets the focus, Escape
  * calls 'onclose', Tab stays inside, and on destroy the focus returns to
  * where it was.
@@ -25,41 +28,41 @@ function entry(node) {
     return elements.find((element) => element.matches("input, select, textarea")) ?? elements[0];
 }
 
-export function modal(node, close) {
-    const opener = document.activeElement;
-    (entry(node) ?? node).focus();
+export function modal(close) {
+    return (node) => {
+        const opener = document.activeElement;
+        (entry(node) ?? node).focus();
 
-    function onKeydown(event) {
-        if (event.key === "Escape") {
-            event.preventDefault();
-            close();
-            return;
+        function onKeydown(event) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                close();
+                return;
+            }
+            if (event.key !== "Tab") return;
+            const elements = focusable(node);
+            if (!elements.length) {
+                event.preventDefault();
+                return;
+            }
+            const start = elements[0];
+            const end = elements.at(-1);
+            if (
+                event.shiftKey &&
+                (document.activeElement === start || document.activeElement === node)
+            ) {
+                event.preventDefault();
+                end.focus();
+            } else if (!event.shiftKey && document.activeElement === end) {
+                event.preventDefault();
+                start.focus();
+            }
         }
-        if (event.key !== "Tab") return;
-        const elements = focusable(node);
-        if (!elements.length) {
-            event.preventDefault();
-            return;
-        }
-        const start = elements[0];
-        const end = elements.at(-1);
-        if (
-            event.shiftKey &&
-            (document.activeElement === start || document.activeElement === node)
-        ) {
-            event.preventDefault();
-            end.focus();
-        } else if (!event.shiftKey && document.activeElement === end) {
-            event.preventDefault();
-            start.focus();
-        }
-    }
 
-    node.addEventListener("keydown", onKeydown);
-    return {
-        destroy() {
+        node.addEventListener("keydown", onKeydown);
+        return () => {
             node.removeEventListener("keydown", onKeydown);
             if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-        },
+        };
     };
 }

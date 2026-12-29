@@ -25,7 +25,7 @@
     } = $props();
 </script>
 
-<div class="weighing" class:removed>
+<div class={["weighing", { removed }]}>
     <div class="fields">
         <!-- Per weighing its own vessel: the same product
              often lies in different containers. It stands
@@ -80,7 +80,7 @@
                 enterkeyhint="next"
                 onkeydown={onenter}
                 placeholder={container == null ? t("entry.container_first") : t("entry.gross")}
-                class:too-light={tooLight}
+                class={{ "too-light": tooLight }}
                 readonly={container == null}
                 disabled={removed}
                 bind:value={gross}

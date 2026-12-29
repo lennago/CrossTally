@@ -17,7 +17,7 @@
 </script>
 
 <button {onclick} disabled={running} aria-label={t("header.refresh")} title={t("header.refresh")}>
-    <svg viewBox="0 0 24 24" aria-hidden="true" class:spinning={running}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class={{ spinning: running }}>
         <!-- A circle that is almost closed, with an arrowhead at the end. -->
         <path d="M20 12a8 8 0 1 1-2.3-5.6" />
         <path d="M20 4v5h-5" />

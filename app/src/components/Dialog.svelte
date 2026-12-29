@@ -38,7 +38,7 @@
     </div>
 {/snippet}
 
-<div class="overlay" class:top role="presentation" onclick={onclose}></div>
+<div class={["overlay", { top }]} role="presentation" onclick={onclose}></div>
 
 {#if top}
     <div
@@ -57,7 +57,7 @@
         aria-modal="true"
         aria-label={label}
         tabindex="-1"
-        use:modal={onclose}
+        {@attach modal(() => onclose())}
     >
         {@render header()}
         {@render children()}
