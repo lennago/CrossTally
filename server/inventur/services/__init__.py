@@ -15,6 +15,7 @@ They do not belong on the model because they know files, forms and pages:
 - **The target by hand** ('target_by_hand'), where no file names it.
 - **Remarks** on an article ('notes'): note, "Target counts" and the
   difference by hand, from the website and from the app.
+- **Where** an article was counted ('locations'), from the check list.
 - **Result rows** for display ('results', with the numbers and colours of
   'display'). As long as counting goes on, they are computed from the count
   positions. After closing they come from the frozen 'Inventurergebnis'
@@ -36,6 +37,7 @@ from .clarification import (
 )
 from .creating import inventuren_anlegen
 from .display import FEHLT, MEHR, PASST, auffaellig, differenz_klasse, gerundete_klasse, gross
+from .locations import Fundort, fundorte, worin
 from .notes import (
     NOTIZ_HOECHSTLAENGE,
     NOTIZ_ZU_LANG,
@@ -76,6 +78,7 @@ from .target_stock import (
 __all__ = [
     "Ergebniszeile",
     "FEHLT",
+    "Fundort",
     "Gesichert",
     "InventurAbgeschlossen",
     "KLAERUNG_NUR_IN_DER_VORBEREITUNG",
@@ -104,6 +107,7 @@ __all__ = [
     "gerundete_klasse",
     "gross",
     "ergebniszeilen",
+    "fundorte",
     "inventuren_anlegen",
     "ist_bemerkungsstand",
     "notizen_speichern",
@@ -120,4 +124,5 @@ __all__ = [
     "sollzeilen_verwerfen",
     "vermerk_aendern",
     "zaehlstand",
+    "worin",
 ]

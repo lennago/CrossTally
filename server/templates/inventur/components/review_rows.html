@@ -88,8 +88,13 @@
                 {# every table cell itself, and the mark of "Refresh values" did   #}
                 {# not show there ('.wert-neu').                                   #}
                 <td class="text-center font-monospace fs-6 fw-semibold">
-                    <span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
-                        <span class="text-body-secondary small fw-normal">{{ zeile.einheit.kurz }}</span></span>
+                    {# The way back to the shelf: the number opens the locations it #}
+                    {# was counted at ('count_places.js').                           #}
+                    <button class="aufklapp-zahl" type="button" aria-expanded="false"
+                        data-fundorte="{% url 'inventur_fundorte' inventur.pk zeile.hausartikel.pk %}"
+                        title="{% translate 'Wo gezählt wurde' %}"
+                        aria-label="{% blocktranslate with name=zeile.hausartikel.name %}Wo {{ name }} gezählt wurde{% endblocktranslate %}"><span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
+                        <span class="text-body-secondary small fw-normal">{{ zeile.einheit.kurz }}</span></span></button>
                 </td>
                 {% if von_hand %}
                 {# Typed in from the inventory management system, saved like a note.  #}

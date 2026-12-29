@@ -855,3 +855,77 @@ it("saves a note with Enter and opens the next one, Shift+Enter breaks the line"
     await vi.waitFor(() => expect(rowOf("Artikel C").querySelector("textarea")).toBeTruthy());
     expect(rowOf("Ware N").querySelector("textarea")).toBeNull();
 });
+
+/** The article of row 1 at two locations: counted at the counter, open in the store. */
+async function atTwoLocations() {
+    const at = (id, name, bereich, extra) => ({
+        id,
+        inventur_id: INVENTORY,
+        ort: { id, name, bereich },
+        location_id: id,
+        artikel_id: 1,
+        artikel: "Ware N",
+        einheit: "STUECK",
+        gebinde: null,
+        wird_gewogen: false,
+        wiegungen: [],
+        eingabemenge: null,
+        menge_basiseinheit: null,
+        ...extra,
+    });
+    await db.positions.bulkPut([
+        at(7, "Thekenfront", "Theke", { eingabemenge: "27", menge_basiseinheit: "27.000" }),
+        at(8, "Regal", "Lager"),
+    ]);
+}
+
+it("shows where an article was counted, leads there and back to the same list", async () => {
+    await atTwoLocations();
+    await start();
+    findButton(target, "Abweichung").click();
+    await tick();
+    rowOf("Ware N").querySelector("button.name").click();
+    await tick();
+
+    const places = [...rowOf("Ware N").querySelectorAll(".places li")];
+    expect(places.map((place) => place.textContent.replace(/\s+/g, " ").trim())).toEqual([
+        expect.stringContaining("Lager · Regal noch nicht gezählt"),
+        expect.stringContaining("Theke · Thekenfront 27 Stk."),
+    ]);
+
+    places[1].querySelector("button").click();
+    await vi.waitFor(() =>
+        expect(route.parts).toEqual([
+            "inventory",
+            "1",
+            "area",
+            "Theke",
+            "location",
+            "7",
+            "article",
+            "1",
+        ]),
+    );
+    await tick();
+    target.querySelector("button.back").click();
+
+    // Back on the list as it was left, not on the articles of the counter.
+    await vi.waitFor(() => expect(route.parts).toEqual(["inventory", "1", "review"]));
+    await shows("Regal");
+    expect(findButton(target, "Abweichung").getAttribute("aria-pressed")).toBe("true");
+});
+
+it("names the share from prepared items, and only informs while locked", async () => {
+    await atTwoLocations();
+    const mixed = row(5, { name: "Ware M", aus_rezepturen: "6" });
+    await start({ locked: true, extra: [mixed] });
+    rowOf("Ware M").querySelector("button.name").click();
+    await tick();
+    expect(rowOf("Ware M").textContent).toContain("Dazu 6 Stk. aus gezählten Rezepturartikeln");
+
+    rowOf("Ware N").querySelector("button.name").click();
+    await tick();
+    const buttons = [...rowOf("Ware N").querySelectorAll(".places button")];
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+});

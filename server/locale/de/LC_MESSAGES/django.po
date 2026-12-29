@@ -6589,6 +6589,15 @@ msgstr ""
 "Abwiegen für „%(name)s“ abschalten? Die zugeordneten Behälter entfallen "
 "damit."
 
+msgid "nicht gezählt"
+msgstr "nicht gezählt"
+
+msgid "In der App zählen"
+msgstr "In der App zählen"
+
+msgid "Dieser Artikel steht auf keiner Zählliste dieser Inventur."
+msgstr "Dieser Artikel steht auf keiner Zählliste dieser Inventur."
+
 msgid "Summe der Differenzen:"
 msgstr "Summe der Differenzen:"
 
@@ -6675,6 +6684,12 @@ msgstr "Es gibt Zählpositionen, aber es ist noch nichts eingetragen"
 
 msgid "noch nicht gezählt"
 msgstr "noch nicht gezählt"
+
+msgid "Wo gezählt wurde"
+msgstr "Wo gezählt wurde"
+
+msgid "Wo %(name)s gezählt wurde"
+msgstr "Wo %(name)s gezählt wurde"
 
 msgid "Differenz zu %(name)s"
 msgstr "Differenz zu %(name)s"
@@ -6786,9 +6801,6 @@ msgstr "%(gezaehlt)s von %(gesamt)s"
 
 msgid "Artikel gezählt"
 msgstr "Artikel gezählt"
-
-msgid "nicht gezählt"
-msgstr "nicht gezählt"
 
 msgid "ungezählt, Soll zählt"
 msgstr "ungezählt, Soll zählt"
@@ -7284,6 +7296,9 @@ msgstr "Es gibt neue Werte. Erst aktualisieren und prüfen, dann abschließen."
 
 msgid "<kbd>Enter</kbd> nächste Zeile"
 msgstr "<kbd>Enter</kbd> nächste Zeile"
+
+msgid "Die Orte ließen sich nicht laden."
+msgstr "Die Orte ließen sich nicht laden."
 
 msgid "Inventurarten für %(inventur)s"
 msgstr "Inventurarten für %(inventur)s"

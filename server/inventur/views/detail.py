@@ -39,21 +39,11 @@ from ..services import (
     ergebniszeilen,
     sollbestand_einlesen,
     sollklaerung,
+    worin,
 )
 from .base import mit_fortschritt
 from .run import lauf_reiter
 from .sollbestand import melde_sollbestand
-
-
-def _worin(position, einheit) -> Beschriftung:
-    """What is counted in on this row: pack, scale or bare unit.
-
-    A counted recipe article has neither pack nor scale. A missing pack alone
-    therefore does not yet mean "weighed".
-    """
-    if position.gebinde_id:
-        return str(position.gebinde.anzeigename)
-    return _("abgewogen") if position.wird_gewogen else einheit.kurz
 
 
 def reihenfolge_der_app(zeilen: list[dict]):
@@ -123,7 +113,7 @@ def positionszeilen(inventur: Inventur) -> list[dict]:
             {
                 "position": position,
                 "artikel": artikel,
-                "worin": _worin(position, einheit),
+                "worin": worin(position, einheit),
                 "einheit": einheit,
                 "menge": (menge := position.menge_in_basiseinheit()),
                 # As the sheet shows it: the unit's places, no superfluous zeros.

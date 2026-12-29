@@ -92,7 +92,7 @@
 
 <style>
     /* The buttons stick at the bottom, where the thumb is, on the keyboard
-       when it is open. Both equal: forward and back are a pair. */
+       when it is open. */
     .footer-bar {
         display: flex;
         flex-wrap: wrap;
@@ -129,5 +129,23 @@
         min-height: 3.25rem;
         font-size: 1.05rem;
         font-weight: 600;
+    }
+
+    /* The one tapped at every article. Green like every main action. */
+    .footer-bar .next {
+        flex: 1.6;
+        color: var(--on-done);
+        background: var(--done);
+        border-color: var(--done);
+    }
+
+    @media (max-height: 30rem) {
+        .footer-bar {
+            padding-block: 0.4rem;
+        }
+
+        .footer-bar button {
+            min-height: 2.75rem;
+        }
     }
 </style>

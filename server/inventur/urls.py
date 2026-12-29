@@ -8,6 +8,7 @@ from .views import (
     InventurCreateView,
     InventurDeleteView,
     InventurDetailView,
+    InventurFundorteView,
     InventurListView,
     InventurPdfView,
     InventurPruefenView,
@@ -71,6 +72,11 @@ urlpatterns = [
     # same go as saving the notes, otherwise via 'abschliessen/', the page
     # with the questions, reachable only from there.
     pfad("inventuren/<int:pk>/pruefen/", InventurPruefenView.as_view(), name="inventur_pruefen"),
+    pfad(
+        "inventuren/<int:pk>/pruefen/<int:artikel>/fundorte/",
+        InventurFundorteView.as_view(),
+        name="inventur_fundorte",
+    ),
     # The id of the stored count state that the check view queries regularly.
     # "Stand" like the key in the response.
     pfad("inventuren/<int:pk>/stand/", InventurZaehlstandView.as_view(), name="inventur_stand"),

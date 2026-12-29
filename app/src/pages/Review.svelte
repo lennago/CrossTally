@@ -63,11 +63,13 @@
     } from "../services/sync.js";
     import { asNumberText, formatQuantity, numberProblem } from "../services/numbers.js";
     import { unitText } from "../services/units.js";
+    import { places } from "../services/progress.js";
+    import { rememberedView, rememberView } from "../services/review_view.js";
     import { locale, t } from "../services/language.svelte.js";
 
     import Dialog from "../components/Dialog.svelte";
 
-    let { manager = false } = $props();
+    let { manager = false, oncount } = $props();
 
     //: What the list shows: everything, deviations, uncounted, with a note.
     const FILTERS = ["all", "deviating", "uncounted", "notes"];
@@ -78,8 +80,12 @@
         notes: "review.with_note",
     };
 
-    let term = $state("");
-    let filter = $state("all");
+    //: As it was left for the entry form ('review_view.js').
+    const left = rememberedView(untrack(() => counting.inventoryId));
+    let term = $state(left.term);
+    let filter = $state(left.filter);
+    //: The article whose locations are shown.
+    let showing = $state(left.article);
     //: The article whose note field is open, and what is typed in it.
     let editing = $state(null);
     let draft = $state("");
@@ -236,6 +242,21 @@
     /** Whether the row has a target that could count. Not with the difference by hand. */
     function hasTarget(row) {
         return !manual && row.soll !== null && row.soll !== undefined;
+    }
+
+    //: Where the shown article was counted, from the rows on the device: they
+    //: also know what still waits to be sent.
+    let found = $derived(showing === null ? [] : places(counting.positions, showing));
+
+    /** To the count of an article at a location. The way back leads here again. */
+    function count(place) {
+        rememberView(counting.inventoryId, { term, filter, article: showing });
+        oncount({ area: place.area, locationId: place.id, articleId: showing });
+    }
+
+    /** The article someone went counting from stands in the middle on coming back. */
+    function comeBack(element, id) {
+        if (id === left.article) element.scrollIntoView({ block: "center" });
     }
 
     async function switchTarget(row) {
@@ -484,11 +505,21 @@
     {/if}
     <ul class="rows">
         {#each shown as row (row.hausartikel)}
-            <li class={["row", { open: editing === row.hausartikel }]}>
-                <span class="name">
+            <li
+                class={[
+                    "row",
+                    { open: editing === row.hausartikel, showing: showing === row.hausartikel },
+                ]}
+                {@attach (element) => comeBack(element, row.hausartikel)}
+            >
+                <button
+                    class="name"
+                    aria-expanded={showing === row.hausartikel}
+                    onclick={() => (showing = showing === row.hausartikel ? null : row.hausartikel)}
+                >
                     <strong>{row.name}</strong>
                     {#if !row.aktiv}<span class="badge">{t("search.inactive")}</span>{/if}
-                </span>
+                </button>
                 <span class="difference">
                     {#if manual}
                         <!-- The number pad of a phone has no minus, and a difference
@@ -604,6 +635,44 @@
                         </button>
                     {/if}
                 </span>
+                {#if showing === row.hausartikel}
+                    <ul class="places">
+                        {#each found as place (place.id)}
+                            <li>
+                                <!-- Locked, nobody counts: then the row only informs. -->
+                                <button disabled={locked} onclick={() => count(place)}>
+                                    <span class="place">
+                                        <span class="area">{place.area} ·</span>
+                                        {place.name}
+                                    </span>
+                                    <span class="value">
+                                        {#if place.quantity !== null}
+                                            {formatQuantity(place.quantity)}
+                                            {unitText(row.einheit)}
+                                        {:else if place.counted}
+                                            {t("review.not_sent")}
+                                        {:else}
+                                            {t("review.not_counted")}
+                                        {/if}
+                                    </span>
+                                    {#if !locked}<span class="arrow" aria-hidden="true">
+                                            ›
+                                        </span>{/if}
+                                </button>
+                            </li>
+                        {/each}
+                        {#if row.aus_rezepturen}
+                            <li class="from-recipes">
+                                {t("review.from_recipes", {
+                                    quantity: formatQuantity(row.aus_rezepturen),
+                                    unit: unitText(row.einheit),
+                                })}
+                            </li>
+                        {:else if !found.length}
+                            <li class="from-recipes">{t("review.no_place")}</li>
+                        {/if}
+                    </ul>
+                {/if}
                 {#if editing === row.hausartikel}
                     <div class="note">
                         <!-- The field opens because someone tapped the pencil to type.
@@ -658,6 +727,12 @@
         z-index: 1;
         background: var(--background);
         border-bottom: 1px solid var(--border);
+    }
+
+    /* While someone types in a row, search and filters scroll away with the
+       list: above the open keyboard they took half of what is left. */
+    .header:has(~ .rows input:focus, ~ .rows textarea:focus) {
+        position: static;
     }
 
     .search {
@@ -783,19 +858,86 @@
         background: var(--surface);
     }
 
-    .row.open {
-        grid-template-areas:
-            "name difference"
-            "meta actions"
-            "note note";
-    }
-
+    /* The name opens the locations. It stays text, the small triangle says
+       that there is more. */
     .name {
         grid-area: name;
         min-width: 0;
+        min-height: 2.5rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        text-align: left;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .name::before {
+        content: "";
+        display: inline-block;
+        margin-right: 0.4rem;
+        border-block: 0.28rem solid transparent;
+        border-left: 0.38rem solid var(--muted);
+        transition: transform 0.15s;
+    }
+
+    .name[aria-expanded="true"]::before {
+        transform: rotate(90deg);
+    }
+
+    .places {
+        grid-column: 1 / -1;
+        list-style: none;
+        margin: 0.25rem 0 0.4rem;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+
+    .places li + li {
+        border-top: 1px solid var(--border);
+    }
+
+    .places button {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.4rem 0.75rem;
+        border: 0;
+        border-radius: 0;
+        background: var(--background);
+        text-align: left;
+    }
+
+    .places button:disabled {
+        color: inherit;
+        opacity: 1;
+    }
+
+    .place {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .area,
+    .arrow {
+        color: var(--muted);
+    }
+
+    .places .value {
+        white-space: nowrap;
+    }
+
+    .from-recipes {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.85rem;
+        color: var(--muted);
     }
 
     .difference {
@@ -895,7 +1037,7 @@
     }
 
     .note {
-        grid-area: note;
+        grid-column: 1 / -1;
         padding: 0.25rem 0 0.5rem;
     }
 
@@ -920,9 +1062,9 @@
 
     .note .save {
         font-weight: 600;
-        color: #fff;
-        background: var(--accent);
-        border-color: var(--accent);
+        color: var(--on-done);
+        background: var(--done);
+        border-color: var(--done);
     }
 
     /* The same colours as on the website: red is missing, yellow is more,

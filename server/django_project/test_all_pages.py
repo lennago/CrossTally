@@ -263,9 +263,10 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             elif parameter_name == "name":
                 # The icons: without an own logo they point to the placeholder.
                 angaben["name"] = "logo"
-            elif parameter_name == "hausartikel":
-                # A row of the app's check list: the article within the inventory.
-                angaben["hausartikel"] = self.hausartikel.pk
+            elif parameter_name in ("hausartikel", "artikel"):
+                # A row of the check list, in the app and on the website: the
+                # article within the inventory.
+                angaben[parameter_name] = self.hausartikel.pk
             elif parameter_name == "stichtag":
                 # The run: the cut-off date of the one inventory, without a number.
                 angaben["stichtag"] = self.inventur.stichtag.isoformat()

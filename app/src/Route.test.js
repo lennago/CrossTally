@@ -505,3 +505,54 @@ it("leads to the list when another article of an inventory out of the count is a
     await shows("Nicht gespeichert: Artikel C 0,33 · Thekenfront");
     unmount(app);
 });
+
+/**
+ * The bar below the articles says how the round goes on. An article passed
+ * without a number is named there, and after the last one the next location.
+ */
+it("leads from the open articles to the next location and then to the review list", async () => {
+    const store = { id: 8, name: "Regal", bereich: "Lager" };
+    const [counted] = await db.positions.where("id").equals(102).toArray();
+    await db.positions.put({
+        ...counted,
+        id: 103,
+        ort: store,
+        location_id: store.id,
+        wiegungen: [],
+        menge_basiseinheit: null,
+    });
+    const app = mount(App, { target: target });
+    await shows("Kino Ost");
+    go("inventory", INVENTORY, "area", "Theke", "location", LOCATION.id);
+    await shows("Weiter · 1 offen");
+    findButton(target, "Weiter · 1 offen").click();
+    await vi.waitFor(() => expect(route.parts.at(-1)).toBe("11"));
+
+    await db.positions.update(101, { eingabemenge: "2", menge_basiseinheit: "40" });
+    await refresh();
+    go("inventory", INVENTORY, "area", "Theke", "location", LOCATION.id);
+    await shows("Weiter mit Regal");
+    findButton(target, "Weiter mit Regal").click();
+    await vi.waitFor(() => expect(route.parts.slice(3)).toEqual(["Lager", "location", "8"]));
+
+    await db.positions.update(103, { wiegungen: counted.wiegungen, menge_basiseinheit: "1000" });
+    await refresh();
+    await shows("Alles gezählt");
+    findButton(target, "Alles gezählt").click();
+    await vi.waitFor(() => expect(route.parts.at(-1)).toBe("review"));
+
+    unmount(app);
+});
+
+it("says while typing what the packs make", async () => {
+    const app = mount(App, { target: target });
+    await shows("Kino Ost");
+    go("inventory", INVENTORY, "area", "Theke", "location", LOCATION.id, "article", 11);
+    await shows("Kasten");
+    const field = target.querySelector('[data-pack="2"] input');
+    field.value = "5";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await shows("= 100 Stk.");
+
+    unmount(app);
+});

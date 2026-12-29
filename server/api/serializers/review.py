@@ -44,9 +44,18 @@ class PrueflisteZeileSerializer(serializers.Serializer):
     #: a difference by hand of 0.4 pieces is none (until 10/2026 the app
     #: counted it, the website did not).
     auffaellig = serializers.BooleanField()
+    #: What of the actual comes from counted recipe articles, or null. The app
+    #: shows where an article was counted from its own rows, and this share
+    #: stands in none of them.
+    aus_rezepturen = serializers.SerializerMethodField()
 
     def get_ist(self, zeile: Ergebniszeile) -> str | None:
         return zahl(zeile.einheit.runden(zeile.gesamtmenge_basiseinheit))
+
+    def get_aus_rezepturen(self, zeile: Ergebniszeile) -> str | None:
+        if zeile.aus_rezepturen is None:
+            return None
+        return zahl(zeile.einheit.runden(zeile.aus_rezepturen))
 
     def get_soll(self, zeile: Ergebniszeile) -> str | None:
         return None if zeile.sollbestand is None else zahl(zeile.einheit.runden(zeile.sollbestand))

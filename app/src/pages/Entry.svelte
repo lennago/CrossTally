@@ -45,7 +45,7 @@
         validate,
         weighingExpected,
     } from "../services/draft.js";
-    import { formatQuantity, sum } from "../services/numbers.js";
+    import { asNumberText, formatQuantity, multiplyQuantities, sum } from "../services/numbers.js";
     import { articles as articlesAt, inTabs, next, previous } from "../services/progress.js";
     import { guardBack } from "../services/route.svelte.js";
     import { holdKeyboard } from "../services/keyboard.js";
@@ -179,6 +179,20 @@
     /** What usually stands here, grey in the empty field so it does not count. */
     function expectedText(row) {
         return row?.erwartete_menge ? formatQuantity(row.erwartete_menge) : "—";
+    }
+
+    /**
+     * What the typed packs make, while typing: five crates of 24 are 120, and
+     * a slip shows at once. Not for the single piece, there it is the same number.
+     */
+    function makes(entry) {
+        const typed = asNumberText(entry.quantity);
+        const factor = entry.pack.faktor_in_basiseinheit;
+        if (!typed || Number(typed) < 0 || Number(factor) === 1) return "";
+        return t("entry.makes", {
+            quantity: formatQuantity(multiplyQuantities(typed, factor)),
+            unit: unitText(article.einheit),
+        });
     }
 
     function removeWeighingRow(index) {
@@ -350,6 +364,9 @@
                         {#if adding}
                             <span class="adding">{adding}</span>
                         {/if}
+                        {#if makes(entry)}
+                            <span class="adding">{makes(entry)}</span>
+                        {/if}
                     </span>
                 {/snippet}
             </QuantityInput>
@@ -483,6 +500,14 @@
         border-left: 5px solid var(--accent);
         border-bottom: 1px solid var(--border);
         background: var(--selected);
+    }
+
+    /* A phone held sideways has room for the keyboard and one field. There
+       the name scrolls away with the rest. */
+    @media (max-height: 30rem) {
+        header {
+            position: static;
+        }
     }
 
     header h1 {

@@ -414,6 +414,11 @@ export const TEXTS = {
     "articles.types": { de: "Inventurarten", en: "Inventory types" },
     "articles.empty": { de: "Hier wird nichts erwartet.", en: "Nothing is expected here." },
 
+    // -- The round --------------------------------------------------------
+    "round.open": { de: "Weiter · {n} offen", en: "Continue · {n} open" },
+    "round.place": { de: "Weiter mit {name}", en: "On to {name}" },
+    "round.review": { de: "Alles gezählt · Prüfliste", en: "All counted · Review list" },
+
     // -- Review list ------------------------------------------------------
     "review.entry": { de: "Prüfliste", en: "Review list" },
     "review.entry_hint": {
@@ -450,6 +455,15 @@ export const TEXTS = {
     "review.actual": { de: "Ist", en: "Actual" },
     "review.target": { de: "Soll", en: "Target" },
     "review.not_counted": { de: "noch nicht gezählt", en: "not counted yet" },
+    "review.not_sent": { de: "gewogen, noch nicht gesendet", en: "weighed, not sent yet" },
+    "review.from_recipes": {
+        de: "Dazu {quantity} {unit} aus gezählten Rezepturartikeln",
+        en: "Plus {quantity} {unit} from counted prepared items",
+    },
+    "review.no_place": {
+        de: "Dieser Artikel steht auf keiner Zählliste.",
+        en: "This article is on no count list.",
+    },
     "review.note_of": { de: "Notiz zu {name}", en: "Note on {name}" },
     "review.note_remove": { de: "Notiz zu {name} löschen", en: "Delete the note on {name}" },
     "review.note_remove_sure": {
@@ -512,6 +526,7 @@ export const TEXTS = {
     },
     "entry.discard": { de: "Verwerfen", en: "Discard" },
     "entry.each": { de: "à {quantity} {unit}", en: "{quantity} {unit} each" },
+    "entry.makes": { de: "= {quantity} {unit}", en: "= {quantity} {unit}" },
     "entry.usual": { de: "· üblich {quantity}", en: "· usually {quantity}" },
     "entry.unexpected": { de: "· unerwartet", en: "· unexpected" },
     "entry.remove": { de: "entfernen", en: "remove" },

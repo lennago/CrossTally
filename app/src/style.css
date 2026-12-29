@@ -54,6 +54,15 @@
     color-scheme: dark;
 }
 
+/* Held sideways the row with "Back" scrolls away ('NavBar.svelte'). What
+   sticks below it must not leave its room free. '!important', because the
+   script sets the measured height on the root itself. */
+@media (max-height: 30rem) {
+    :root {
+        --nav-height: 0px !important;
+    }
+}
+
 * {
     box-sizing: border-box;
 }

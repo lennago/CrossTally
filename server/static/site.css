@@ -1104,3 +1104,52 @@ details > summary {
     display: none;
   }
 }
+
+/* The counted number of the check list opens the locations it comes from.
+   It stays a number: only the small triangle says there is more, as at the
+   groups. */
+.aufklapp-zahl {
+  padding: 0.25rem 0.25rem;
+  border: 0;
+  border-radius: var(--bs-border-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.aufklapp-zahl::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.35rem;
+  border-block: 0.25rem solid transparent;
+  border-left: 0.35rem solid var(--bs-secondary-color);
+  vertical-align: 0.1em;
+  transition: transform 0.15s;
+}
+
+.aufklapp-zahl[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+.aufklapp-zahl:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+/* One location per line, the numbers below one another. On the phone the
+   parts wrap. */
+.fundorte > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.fundorte > li + li {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.fundort-ort {
+  flex: 0 1 18rem;
+}

@@ -60,6 +60,14 @@
         border-bottom: 1px solid var(--border);
     }
 
+    /* Held sideways, a phone keeps only the header: with the keyboard open
+       the count field had no room left. The height below follows in 'style.css'. */
+    @media (max-height: 30rem) {
+        .nav {
+            position: static;
+        }
+    }
+
     /* Big enough for the thumb and clearly recognisable as the way back. */
     .back {
         display: flex;

@@ -16,16 +16,23 @@
      * article** instead of at the top: at a location with sixty rows every way
      * back would otherwise mean searching for the place anew.
      */
-    import { articles as articlesAt, inTabs, search, tabs } from "../services/progress.js";
+    import {
+        articles as articlesAt,
+        inTabs,
+        nextPlace,
+        search,
+        tabs,
+    } from "../services/progress.js";
     import { rememberedArticle, setTab, tabOf } from "../services/tabs.svelte.js";
     import { go } from "../services/route.svelte.js";
     import { holdKeyboard } from "../services/keyboard.js";
     import { counting } from "../services/counting.svelte.js";
     import Progress from "../components/Progress.svelte";
+    import RoundBar from "../components/RoundBar.svelte";
     import Row from "../components/Row.svelte";
     import { t } from "../services/language.svelte.js";
 
-    let { area, locationId } = $props();
+    let { area, locationId, onadd } = $props();
 
     let term = $state("");
     let types = $derived(counting.inventory?.inventurarten ?? []);
@@ -76,6 +83,29 @@
         document.querySelector(`[data-key="${last}"]`)?.scrollIntoView({ block: "center" });
     });
 
+    // What the bar at the bottom offers: the articles here with an open row,
+    // those of the shown tab first, and behind them the next location.
+    let openHere = $derived(
+        expected
+            .filter((entry) => entry.counted < entry.total)
+            .sort((a, b) => Number(b.tab === tab) - Number(a.tab === tab)),
+    );
+    let place = $derived(nextPlace(counting.positions, locationId));
+
+    function openFirst() {
+        term = "";
+        setTab(locationId, openHere[0].tab);
+        open(openHere[0].id);
+    }
+
+    function toPlace() {
+        // The page stays mounted from one location to the next: it starts at
+        // the top there, with an empty search.
+        term = "";
+        go("inventory", counting.inventoryId, "area", place.area, "location", place.id);
+        window.scrollTo(0, 0);
+    }
+
     function open(articleId) {
         // In the tap itself, so the keyboard is open in the form ('keyboard.js').
         holdKeyboard();
@@ -121,27 +151,38 @@
     </div>
 </div>
 
-{#each shown as entry (entry.id)}
-    <Row
-        key={entry.id}
-        marked={entry.id === last}
-        title={entry.name}
-        hint={typeHint(entry)}
-        onclick={() => open(entry.id)}
-    >
-        {#snippet progress()}
-            <Progress {...entry} />
-        {/snippet}
-    </Row>
-{:else}
-    <p class="hint">
-        {#if searching}
-            {t("search.no_match")}
-        {:else}
-            {t("articles.empty")}
-        {/if}
-    </p>
-{/each}
+<div class="list">
+    {#each shown as entry (entry.id)}
+        <Row
+            key={entry.id}
+            marked={entry.id === last}
+            title={entry.name}
+            hint={typeHint(entry)}
+            onclick={() => open(entry.id)}
+        >
+            {#snippet progress()}
+                <Progress {...entry} />
+            {/snippet}
+        </Row>
+    {:else}
+        <p class="hint">
+            {#if searching}
+                {t("search.no_match")}
+            {:else}
+                {t("articles.empty")}
+            {/if}
+        </p>
+    {/each}
+</div>
+
+<RoundBar
+    open={openHere.length}
+    {place}
+    onopen={openFirst}
+    onplace={toPlace}
+    onreview={() => go("inventory", counting.inventoryId, "review")}
+    {onadd}
+/>
 
 <style>
     .header {
@@ -205,6 +246,11 @@
 
     .search input {
         width: 100%;
+    }
+
+    /* Room for the bar below the last row. */
+    .list {
+        padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
 
     .hint {

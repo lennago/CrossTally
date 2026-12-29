@@ -175,5 +175,7 @@
 {% include "components/notes_script.html" %}
 {% include "components/script.html" with name="row_keys" %}
 {% include "components/script.html" with name="head_height" %}
+{% translate "Die Orte ließen sich nicht laden." as fehler %}
+{% include "components/script.html" with name="count_places" wert=fehler %}
 {% include "components/list_filter_script.html" %}
 {% endblock extra_scripts %}

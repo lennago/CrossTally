@@ -55,6 +55,7 @@ from ..services import (
     NotizenVeraltet,
     bemerkungsstand,
     ergebniszeilen,
+    fundorte,
     ist_bemerkungsstand,
     notizen_speichern,
     zaehlstand,
@@ -190,6 +191,38 @@ class InventurZaehlstandView(View):
         inventur = get_object_or_404(Inventur, pk=pk)
         return JsonResponse(
             {"stand": zaehlstand(inventur), "bemerkungen": bemerkungsstand(inventur)}
+        )
+
+
+class InventurFundorteView(View):
+    """Where an article of the check list was counted, for the row that opens below it.
+
+    Only this piece of the page, fetched when someone asks
+    ('static/js/count_places.js'). With the whole list it would be every count
+    position of the inventory once more, for the two or three rows someone
+    has a question about. The way into the counting app stands beside a
+    location only for those who can count there now.
+    """
+
+    def get(self, request, pk, artikel):
+        inventur = get_object_or_404(Inventur, pk=pk)
+        hausartikel = get_object_or_404(
+            Hausartikel.objects.select_related("basiseinheit", "ware__basiseinheit"),
+            pk=artikel,
+            haus_id=inventur.haus_id,
+        )
+        zaehlbar = (
+            Inventur.zaehlbare_fuer(request.user).filter(pk=inventur.pk, gesperrt=False).exists()
+        )
+        return render(
+            request,
+            "inventur/components/count_places.html",
+            {
+                "inventur": inventur,
+                "hausartikel": hausartikel,
+                "fundorte": fundorte(inventur, hausartikel),
+                "zaehlbar": zaehlbar,
+            },
         )
 
 

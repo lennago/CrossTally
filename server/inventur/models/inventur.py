@@ -978,6 +978,20 @@ class Inventur(models.Model):
         With 'nur' only this article's positions are read, and those of every
         recipe article: a portion counted somewhere may land on it.
         """
+        selbst, aus_rezepturen = self.mengen_nach_herkunft(nur=nur)
+        return {
+            pk: selbst.get(pk, Decimal("0")) + aus_rezepturen.get(pk, Decimal("0"))
+            for pk in selbst | aus_rezepturen
+        }
+
+    def mengen_nach_herkunft(
+        self, nur: int | None = None
+    ) -> tuple[dict[int, Decimal], dict[int, Decimal]]:
+        """'mengen_je_hausartikel' in two parts: counted themselves, and from recipe articles.
+
+        The check list of the app says where an article was counted, and a
+        share from a recipe was counted at none of its own locations.
+        """
         gezaehlt: dict[int, Decimal] = {}
         je_rezepturartikel: dict[int, Decimal] = {}
 
@@ -1008,6 +1022,7 @@ class Inventur(models.Model):
                 continue
             gezaehlt[artikel.pk] = gezaehlt.get(artikel.pk, Decimal("0")) + menge
 
+        aus_rezepturen: dict[int, Decimal] = {}
         nach_ware = verteilt_ueber_rezepturen(je_rezepturartikel)
         if nach_ware:
             # The shares are in the product's unit. The house article brings
@@ -1018,10 +1033,8 @@ class Inventur(models.Model):
             if nur is not None:
                 aufloesung = aufloesung.filter(pk=nur)
             for artikel in aufloesung:
-                gezaehlt[artikel.pk] = gezaehlt.get(artikel.pk, Decimal("0")) + (
-                    artikel.in_hauseinheit(nach_ware[artikel.ware_id])
-                )
-        return gezaehlt
+                aus_rezepturen[artikel.pk] = artikel.in_hauseinheit(nach_ware[artikel.ware_id])
+        return gezaehlt, aus_rezepturen
 
 
 def arten_des_laufs(inventuren) -> str:

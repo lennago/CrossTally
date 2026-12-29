@@ -74,6 +74,7 @@ SEGMENTE = {
     "zurueck": "back",
     "pruefen": "review",
     "stand": "state",
+    "fundorte": "places",
     "zaehlende": "counters",
     "arten": "types",
     "sollbestand": "target-stock",

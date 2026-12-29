@@ -45,6 +45,9 @@ class Ergebniszeile:
     #: Whether anything has been entered for this article at all. A row without
     #: a count stands with actual 0. Exactly so the closing freezes it.
     gezaehlt: bool = True
+    #: How much of the actual comes from counted recipe articles. Those rows
+    #: stand at no location of the article itself.
+    aus_rezepturen: Decimal | None = None
     #: After closing the frozen result behind the row. It carries the unit the
     #: house counted in then, and that stays when the house counts in another.
     ergebnis: Inventurergebnis | None = None
@@ -340,7 +343,11 @@ def _gerechnete_zeilen(inventur: Inventur, nur: int | None = None) -> list[Ergeb
     With the difference by hand the typed one stands there, empty until
     someone types it, and no target, as at closing ('Inventur._ergebnisse').
     """
-    ist = inventur.mengen_je_hausartikel(nur=nur)
+    selbst, aus_rezepturen = inventur.mengen_nach_herkunft(nur=nur)
+    ist = {
+        pk: selbst.get(pk, Decimal("0")) + aus_rezepturen.get(pk, Decimal("0"))
+        for pk in selbst | aus_rezepturen
+    }
     von_hand = inventur.differenz_von_hand
     soll = {} if von_hand else inventur.wirksame_sollbestaende(nur=nur)
     # The remark of an article in "Not countable" only where its row stands
@@ -385,6 +392,7 @@ def _gerechnete_zeilen(inventur: Inventur, nur: int | None = None) -> list[Ergeb
                 notiz=text,
                 soll_statt_ist=uebernehmen,
                 gezaehlt=pk in ist,
+                aus_rezepturen=aus_rezepturen.get(pk),
             )
         )
     return zeilen
