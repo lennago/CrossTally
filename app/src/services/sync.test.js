@@ -941,6 +941,49 @@ it("locks an inventory and keeps that here", async () => {
     expect((await db.inventories.get(1)).gesperrt).toBe(true);
 });
 
+/** A server whose first answer to a GET waits until 'release'. The switch goes through at once. */
+function slowServer(old, answer) {
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    globalThis.fetch = async (_url, options = {}) => {
+        if (options.method === "POST") return await respond(answer);
+        await held;
+        return await respond(old);
+    };
+    return release;
+}
+
+/**
+ * Until 12/2026 the answer of a sync already on its way locked an inventory
+ * again that a manager had just opened, until the next sync.
+ */
+it.each([
+    ["the rows", () => fetchPositions(1), (old) => ({ ...old, zaehlpositionen: [] })],
+    ["the list", () => fetchInventories(), (old) => [old]],
+])("keeps an inventory open when %s asked for before still say locked", async (_, ask, shape) => {
+    const old = { id: 1, haus: "Kino Ost", gesperrt: true, status: "ZAEHLUNG" };
+    await db.inventories.put(old);
+    const release = slowServer(shape(old), { gesperrt: false });
+
+    const sync = ask();
+    await switchLock(1, false);
+    release();
+    await sync;
+
+    expect(await db.inventories.get(1)).toEqual({ ...old, gesperrt: false });
+});
+
+it("takes over a lock from an answer asked for after the own switch", async () => {
+    await db.inventories.put({ id: 1, haus: "Kino Ost", gesperrt: true });
+    globalThis.fetch = () => respond({ gesperrt: false });
+    await switchLock(1, false);
+    globalThis.fetch = () => respond([{ id: 1, haus: "Kino Ost", gesperrt: true }]);
+
+    await fetchInventories();
+
+    expect((await db.inventories.get(1)).gesperrt).toBe(true);
+});
+
 it("rejects with the number when the inventory is closed for good", async () => {
     await db.positions.put({ ...row(55, { wird_gewogen: false }), server_id: 55, location_id: 7 });
     await db.queue.add({

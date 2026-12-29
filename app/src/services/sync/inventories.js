@@ -9,10 +9,43 @@ import { get, guarded } from "../api.js";
 import { forgetDrafts, savedDrafts } from "../draft_backup.js";
 import { SYNC_MARK, currentMark, db, forget } from "../storage.js";
 
+//: What was switched in this window: inventory → field → its value and when.
+//: Counted, not timed: only the order of requests and switches matters.
+const switched = new Map();
+let moment = 0;
+
+/** The moment a request leaves. To be taken right before it, see 'asSwitched'. */
+export function nextMoment() {
+    return ++moment;
+}
+
+/** The server confirmed a switch ('switchLock', 'switchManualDifference'). */
+export function noteSwitch(inventoryId, field, value) {
+    const fields = switched.get(inventoryId) ?? {};
+    switched.set(inventoryId, { ...fields, [field]: { value, at: nextMoment() } });
+}
+
+/**
+ * An answer of the server, with what was switched here since it was asked for.
+ *
+ * A switch goes straight to the server, past the sync. An answer asked for
+ * before the switch and stored after it still carried the old value: until
+ * 12/2026 an inventory just opened stood there as locked again, until the
+ * next sync. An answer asked for later knows the switch, and what it says
+ * applies, also where someone else switched back.
+ */
+export function asSwitched(inventoryId, data, asked) {
+    const later = Object.entries(switched.get(inventoryId) ?? {})
+        .filter(([, entry]) => entry.at > asked)
+        .map(([field, entry]) => [field, entry.value]);
+    return later.length ? { ...data, ...Object.fromEntries(later) } : data;
+}
+
 export async function fetchInventories(taken = currentMark()) {
+    const asked = nextMoment();
     const inventories = await get("/inventuren/", taken);
     await guarded(taken, async () => {
-        for (const inventory of inventories) await storeInventory(inventory);
+        for (const inventory of inventories) await storeInventory(inventory, asked);
         await cleanUp(inventories.map((inventory) => inventory.id));
     });
     return inventories;
@@ -26,9 +59,11 @@ export async function fetchInventories(taken = currentMark()) {
  * rows, normalised in one place. Written out field by field in one of them,
  * a field the server adds would stand there after the list and be gone
  * after the rows, until the next round.
+ *
+ * 'asked' is the moment its request left ('nextMoment').
  */
-export async function storeInventory(row) {
-    const { zaehlpositionen: _rows, ...inventory } = row;
+export async function storeInventory(row, asked) {
+    const { zaehlpositionen: _rows, ...inventory } = asSwitched(row.id, row, asked);
     await db.inventories.put({ ...inventory, gesperrt: inventory.gesperrt === true });
 }
 

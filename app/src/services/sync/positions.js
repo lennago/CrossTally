@@ -19,7 +19,7 @@ import {
     remembered,
 } from "../storage.js";
 import { t } from "../language.svelte.js";
-import { storeInventory } from "./inventories.js";
+import { nextMoment, storeInventory } from "./inventories.js";
 import { fail } from "./jobs.js";
 import { sameWeighing } from "./weighings.js";
 
@@ -54,13 +54,15 @@ function setBack(timestamp) {
 export async function fetchPositions(inventoryId, taken = currentMark()) {
     const since = await remembered(SYNC_MARK(inventoryId));
     const query = since ? `?geaendert_seit=${encodeURIComponent(since)}` : "";
+    const asked = nextMoment();
     const data = await get(`/inventuren/${inventoryId}/${query}`, taken);
-    return await guarded(taken, () => storePositions(inventoryId, since, data));
+    return await guarded(taken, async () => {
+        await storeInventory(data, asked);
+        return await storePositions(inventoryId, since, data);
+    });
 }
 
 async function storePositions(inventoryId, since, data) {
-    await storeInventory(data);
-
     const positions = data.zaehlpositionen ?? [];
     // A row marked as deleted is deleted: it comes along exactly once so it
     // can vanish here. The own number of a not yet sent row is not

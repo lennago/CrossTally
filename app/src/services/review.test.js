@@ -272,6 +272,25 @@ it("switches the difference by hand and says so everywhere", async () => {
     expect((await db.reviews.get(INVENTORY)).differenz_von_hand).toBe(true);
 });
 
+/** The columns follow the switch, so an older list must not turn them back. */
+it("keeps the switch when a list asked for before it arrives", async () => {
+    await db.inventories.put({ id: INVENTORY, haus: "Kino Ost", differenz_von_hand: false });
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    globalThis.fetch = async (_url, options = {}) => {
+        if (options.method === "POST") return await respond({ differenz_von_hand: true });
+        await held;
+        return await respond(list([row(11)], { hat_sollbestand: false }));
+    };
+
+    const fetched = fetchReview(INVENTORY);
+    await switchManualDifference(INVENTORY, true);
+    release();
+
+    expect((await fetched).differenz_von_hand).toBe(true);
+    expect((await db.reviews.get(INVENTORY)).differenz_von_hand).toBe(true);
+});
+
 it("clears the list away with its inventory", async () => {
     await db.reviews.put({ inventory_id: INVENTORY, ...list([row(11)]) });
 

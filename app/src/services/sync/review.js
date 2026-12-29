@@ -8,6 +8,7 @@
 
 import { SignedOutMeanwhile, get, guarded, send } from "../api.js";
 import { asPlainData, currentMark, db } from "../storage.js";
+import { asSwitched, nextMoment, noteSwitch } from "./inventories.js";
 
 //: The jobs that change a row of the review list: its note, its difference by
 //: hand, or whether its target counts.
@@ -23,10 +24,11 @@ export const REVIEW_KINDS = new Set(["note", "difference", "target"]);
  * although it still goes out.
  */
 export async function fetchReview(inventoryId, taken = currentMark()) {
+    const asked = nextMoment();
     const data = await get(`/inventuren/${inventoryId}/pruefliste/`, taken);
     return await guarded(taken, async () => {
         const review = {
-            ...data,
+            ...asSwitched(inventoryId, data, asked),
             inventory_id: inventoryId,
             zeilen: await withPending(inventoryId, data.zeilen ?? []),
         };
@@ -290,6 +292,7 @@ export async function switchManualDifference(inventoryId, on, taken = currentMar
     const answer = await send(address, { an: on }, "POST", taken);
     const value = answer?.differenz_von_hand === true;
     await guarded(taken, async () => {
+        noteSwitch(inventoryId, "differenz_von_hand", value);
         const inventory = await db.inventories.get(inventoryId);
         if (inventory) await db.inventories.put({ ...inventory, differenz_von_hand: value });
         const review = await db.reviews.get(inventoryId);
@@ -309,6 +312,7 @@ export async function switchLock(inventoryId, on, taken = currentMark()) {
     const answer = await send(`/inventuren/${inventoryId}/sperre/`, { an: on }, "POST", taken);
     const value = answer?.gesperrt === true;
     await guarded(taken, async () => {
+        noteSwitch(inventoryId, "gesperrt", value);
         const inventory = await db.inventories.get(inventoryId);
         if (inventory) await db.inventories.put({ ...inventory, gesperrt: value });
     });
@@ -335,11 +339,14 @@ export async function switchLock(inventoryId, on, taken = currentMark()) {
  */
 export async function restoreReview(job, taken, lists = new Map()) {
     if (!lists.has(job.inventory)) {
-        lists.set(job.inventory, await reviewOrNothing(job.inventory, taken));
+        const asked = nextMoment();
+        const answer = await reviewOrNothing(job.inventory, taken);
+        lists.set(job.inventory, { asked, answer });
     }
-    const data = lists.get(job.inventory);
-    if (data === null) return;
+    const { asked, answer } = lists.get(job.inventory);
+    if (answer === null) return;
     await guarded(taken, async () => {
+        const data = asSwitched(job.inventory, answer, asked);
         const review = await db.reviews.get(job.inventory);
         if (!review) return;
         const fresh = (data?.zeilen ?? []).find((row) => row.hausartikel === job.article);
