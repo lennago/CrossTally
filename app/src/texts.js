@@ -15,7 +15,6 @@
 
 export const TEXTS = {
     // -- The way through the house ---------------------------------------
-    "list.open": { de: "{n} offen", en: "{n} open" },
     "list.nothing_expected": { de: "nichts erwartet", en: "nothing expected" },
     "areas.empty": {
         de: "Dieses Haus hat noch keine Orte. Bereiche und Orte werden in der Weboberfläche angelegt.",
@@ -413,10 +412,6 @@ export const TEXTS = {
 
     // -- Articles of a location ------------------------------------------
     "articles.types": { de: "Inventurarten", en: "Inventory types" },
-    "articles.rows": {
-        de: { one: "{n} Zeile · {open} offen", many: "{n} Zeilen · {open} offen" },
-        en: { one: "{n} line · {open} open", many: "{n} lines · {open} open" },
-    },
     "articles.empty": { de: "Hier wird nichts erwartet.", en: "Nothing is expected here." },
 
     // -- Review list ------------------------------------------------------

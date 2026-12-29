@@ -186,7 +186,7 @@
     .green {
         min-height: 3rem;
         font-weight: 600;
-        color: #fff;
+        color: var(--on-done);
         background: var(--done);
         border-color: var(--done);
     }

@@ -42,7 +42,7 @@ describe("t", () => {
     });
 
     it("fills in placeholders", () => {
-        expect(t("list.open", { n: 3 })).toBe("3 offen");
+        expect(t("sync_state.offline_pending", { n: 3 })).toBe("Offline, 3 wartet");
     });
 
     it("distinguishes singular and plural", () => {

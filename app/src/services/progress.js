@@ -26,7 +26,6 @@ export function progressFrom(total, counted) {
     return {
         total,
         counted,
-        open: total - counted,
         // Three states because they differ in urgency: nothing started, in the
         // middle, done.
         state: counted === 0 ? "empty" : counted === total ? "done" : "partial",

@@ -17,6 +17,8 @@
     /* The counter of a started tab stands small on the light background: 4.6:1. */
     --partial: #8a6508;
     --done: #1e7a46;
+    /* The writing on a button filled with '--done'. */
+    --on-done: #fff;
     /* What can be tapped and leads on: back, new version, "+". */
     --accent: #2563eb;
     --header-height: 3rem;
@@ -44,6 +46,8 @@
     --open: #f07167;
     --partial: #e3b341;
     --done: #4ade80;
+    /* White read 1.7:1 on the light green. */
+    --on-done: #10241a;
     /* The light accent read 2.7:1 on the dark header. This one reads 7:1 on
        the surfaces and keeps the hue. */
     --accent: #7aa7ff;

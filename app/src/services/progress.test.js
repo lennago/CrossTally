@@ -51,8 +51,8 @@ describe("progress", () => {
         expect(progress([position({ eingabemenge: "1" })]).state).toBe("done");
     });
 
-    it("counts open rows", () => {
-        expect(progress([position({ eingabemenge: "1" }), position()]).open).toBe(1);
+    it("counts the counted rows", () => {
+        expect(progress([position({ eingabemenge: "1" }), position()]).counted).toBe(1);
     });
 });
 
@@ -104,7 +104,7 @@ describe("grouping", () => {
         it("counts nothing for an area without rows", () => {
             const office = areas(positions, places).find((entry) => entry.name === "Verwaltung");
             expect(office.total).toBe(0);
-            expect(office.open).toBe(0);
+            expect(office.counted).toBe(office.total);
             expect(office.rows).toEqual([]);
         });
 

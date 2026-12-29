@@ -301,7 +301,7 @@
 
     .green {
         font-weight: 600;
-        color: #fff;
+        color: var(--on-done);
         background: var(--done);
         border-color: var(--done);
     }

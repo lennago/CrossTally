@@ -288,7 +288,7 @@ it("shows an article of a type not counted here in the same list, with its type"
 
     expect(target.querySelectorAll("[role=tab]").length).toBe(0);
     expect(target.querySelector("main").textContent).toContain("Artikel N lose");
-    expect(target.querySelector("main").textContent).toContain("· Jahresinventur");
+    expect(target.querySelector("main").textContent).toContain("Jahresinventur");
 
     unmount(app);
 });

@@ -32,7 +32,7 @@
 {#each list as area (area.name)}
     <Row
         title={area.name}
-        hint={area.total ? t("list.open", { n: area.open }) : t("list.nothing_expected")}
+        hint={area.total ? "" : t("list.nothing_expected")}
         onclick={() => go("inventory", counting.inventoryId, "area", area.name)}
     >
         {#snippet progress()}

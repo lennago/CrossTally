@@ -63,7 +63,7 @@ export const submitPending = setting.submitPending;
  * itself. That shows up in the interface at once, and a test additionally
  * pins it down.
  *
- * Placeholders stand in curly braces: t("list.open", { n: 3 }). If an
+ * Placeholders stand in curly braces: t("sync_state.offline_pending", { n: 3 }). If an
  * entry carries singular and plural, 'n' decides.
  */
 export function t(key, values) {

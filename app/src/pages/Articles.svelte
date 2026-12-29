@@ -54,7 +54,7 @@
      * The type of a row where it says something: counted on top, outside the
      * inventory's types, or in a search over several tabs.
      */
-    function typeSuffix(entry) {
+    function typeHint(entry) {
         // Without the list of types nothing is foreign: an inventory stored
         // before the types arrived knows none until the first sync succeeds.
         const outside =
@@ -62,7 +62,7 @@
             entry.type !== null &&
             !types.some((type) => type.id === entry.type);
         const name = typeNames.get(entry.type);
-        return name && (outside || (several && searching)) ? ` · ${name}` : "";
+        return name && (outside || (several && searching)) ? name : "";
     }
 
     // Once per build, as soon as the list is there. After that scrolling
@@ -126,7 +126,7 @@
         key={entry.id}
         marked={entry.id === last}
         title={entry.name}
-        hint={t("articles.rows", { n: entry.total, open: entry.open }) + typeSuffix(entry)}
+        hint={typeHint(entry)}
         onclick={() => open(entry.id)}
     >
         {#snippet progress()}
