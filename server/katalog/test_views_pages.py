@@ -464,6 +464,22 @@ class KnoepfeInDenListen(AngemeldeteSeiten):
         self.assertEqual(self.artikel.inventurart, monatsinventur())
         self.assertRedirects(antwort, self.cola.get_absolute_url())
 
+    def test_was_keine_nummer_ist_wird_zur_meldung(self):
+        """Only a crafted form sends it, on each of the three buttons. No error page."""
+        for name, satz in (
+            ("ware_inventurart", self.cola),
+            ("hausartikel_inventurart", self.artikel),
+            ("warengruppe_inventurart", self.artikel.warengruppe),
+        ):
+            for wert in ("abc", "²", ""):
+                with self.subTest(name=name, wert=wert):
+                    antwort = self.client.post(
+                        reverse(name, args=[satz.pk]), {"inventurart": wert}, follow=True
+                    )
+                    self.assertContains(antwort, "Unbekannte Inventurart.")
+        self.artikel.refresh_from_db()
+        self.assertEqual(self.artikel.inventurart, monatsinventur())
+
     def test_ware_aus_der_liste_inaktiv_und_eingestellt(self):
         liste = reverse("ware_list") + "?q=artikel+c"
         ziel = reverse("ware_status", args=[self.cola.pk])

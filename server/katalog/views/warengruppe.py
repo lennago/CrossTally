@@ -39,7 +39,7 @@ from ..models import (
     Warengruppe,
     mit_statuszahlen,
 )
-from .base import SammelstatusView
+from .base import SammelstatusView, gewaehlte_art
 
 
 class WarengruppeListView(GefilterteListe, ListView):
@@ -196,10 +196,7 @@ class WarengruppeInventurartView(Zeilenaktion):
     model = Warengruppe
 
     def ausfuehren(self, satz: Warengruppe) -> None:
-        art = Inventurart.objects.filter(pk=self.request.POST.get("inventurart") or None).first()
-        if art is None:
-            messages.error(self.request, _("Unbekannte Inventurart."))
-            return
+        art = gewaehlte_art(self.request)
         geaendert = satz.inventurart_setzen(art)
         if not geaendert:
             messages.info(

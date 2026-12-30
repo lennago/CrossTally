@@ -46,6 +46,12 @@ class SprachwahlAmKonto(TestCase):
         )
         self.assertEqual(antwort["Location"], reverse("home"))
 
+    def test_ein_ziel_ohne_schraegstrich_ist_kein_serverfehler(self):
+        """The choice is open to everyone, signed in or not."""
+        self.client.logout()
+        antwort = self.client.post(reverse("sprachwahl"), {"sprache": "en", "weiter": "abc"})
+        self.assertEqual(antwort["Location"], reverse("home"))
+
     def test_beide_leisten_bieten_die_wahl_an(self):
         for adresse in (reverse("inventur_list"), reverse("admin:index")):
             with self.subTest(adresse=adresse):

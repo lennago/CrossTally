@@ -1,16 +1,32 @@
 """What the views of product and product group share."""
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
 from django_project.labels import Beschriftung
+from django_project.validation import ganzzahl
 from django_project.views import (
     Zeilenaktion,
 )
 
 from ..models import (
     Artikelstatus,
+    Inventurart,
 )
+
+
+def gewaehlte_art(request: HttpRequest) -> Inventurart:
+    """The inventory type a button sends. Anything that is none becomes a message.
+
+    'Zeilenaktion' reports the 'ValidationError'. Only a crafted form sends
+    something that is no number, and that is no reason for an error page.
+    """
+    art = Inventurart.objects.filter(pk=ganzzahl(request.POST.get("inventurart"))).first()
+    if art is None:
+        raise ValidationError(_("Unbekannte Inventurart."))
+    return art
 
 
 class SammelstatusView(Zeilenaktion):
