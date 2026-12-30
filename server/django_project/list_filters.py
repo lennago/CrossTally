@@ -297,11 +297,6 @@ class ListenFilterForm(forms.Form):
         return spalten
 
     @property
-    def nach_relevanz(self) -> bool:
-        """Whether the hits of a search come by how well they match."""
-        return self.spalten.ruht
-
-    @property
     def gliederung(self) -> tuple[str, Beschriftung, tuple[str, ...]] | None:
         """The chosen grouping or none. Without grouping the columns sort."""
         if not self.gliederbar:

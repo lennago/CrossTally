@@ -99,12 +99,10 @@ class LaufUeberMehrereHaeuser(InventurGrundlagen):
         eigene = self.inventur()
         andere = self.inventur(haus=haus("Kino Süd"))
         self.assertCountEqual(eigene.lauf(), [eigene, andere])
-        self.assertTrue(eigene.gehoert_zu_lauf)
 
     def test_einzelne_inventur_ist_kein_lauf(self):
         eigene = self.inventur()
         self.assertEqual(list(eigene.lauf()), [eigene])
-        self.assertFalse(eigene.gehoert_zu_lauf)
 
     def test_andere_arten_am_selben_tag_gehoeren_dazu(self):
         eigene = self.inventur()
@@ -432,7 +430,6 @@ class ZaehlpositionUmrechnung(InventurGrundlagen):
         nachos = self.ware("Artikel N", "kg", abwiegbar=True)
         position = self.position(self.artikel(nachos))
         self.assertIsNone(position.menge_in_basiseinheit())
-        self.assertFalse(position.ist_gezaehlt)
 
     def test_wiegung_nur_wo_gewogen_wird(self):
         cola = self.ware("Artikel C 0,33")

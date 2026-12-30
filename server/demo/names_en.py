@@ -309,11 +309,6 @@ def in_datei(feld: str) -> str:
     return feld.replace(gestrafft, ersatz) if ersatz else feld
 
 
-def zeile_in_datei(zeile: str) -> str:
-    """A whole row, field by field."""
-    return ";".join(in_datei(feld) for feld in zeile.split(";"))
-
-
 class Namen:
     """Returns a name of the blueprint in the language of the build.
 

@@ -244,11 +244,6 @@ class Inventur(models.Model):
         """
         return Inventur.objects.filter(stichtag=self.stichtag)
 
-    @property
-    def gehoert_zu_lauf(self) -> bool:
-        """Whether other houses run the same inventory on the same day."""
-        return self.lauf().exclude(pk=self.pk).exists()
-
     def lauf_url(self) -> str:
         """The overall view of the run. With only one house it leads back here."""
         return reverse("inventur_lauf", kwargs={"stichtag": self.stichtag.isoformat()})

@@ -396,16 +396,9 @@ class Familienblock(Familienknoten):
     def paare(self, feld: str) -> list[Paar]:
         return [(zeile.ware, getattr(zeile, feld)) for zeile in self.alle_zeilen]
 
-    def summen(self, feld: str) -> list[Summe]:
-        return summieren(self.paare(feld))
-
     def gesamt(self, feld: str, zahl: Callable[[Decimal], str] = menge_kurz) -> str:
         """Everything in the lead unit: the one value under the family."""
         return familiensumme(self.familie, self.paare(feld), zahl)
-
-    @property
-    def ist_gesamt(self) -> str:
-        return self.gesamt("ist")
 
     @property
     def differenz_gesamt(self) -> str:
@@ -509,16 +502,14 @@ class Warengruppenblock:
         return self.zeilen
 
 
-def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list[Warenzeile]:
+def _zeilen_einer_inventur(inventur: Inventur) -> list[Warenzeile]:
     """The frozen rows of a closed inventory, one per house article.
 
     Within a house one carried article stands behind every product. A
     discontinued one may stand beside it with rows of its own, a duplicate
-    merged during the count. The sheet lists both, each under its number,
-    and the sums under the families add them. With 'im_haus' the quantities stay
-    as they were frozen, in the unit the house counted in at closing
-    ('Inventurergebnis.einheit'). Otherwise they are converted into the
-    product's unit, which the sums under the families need.
+    merged during the count. The sheet lists both, each under its number.
+    The quantities stay as they were frozen, in the unit the house counted
+    in at closing ('Inventurergebnis.einheit').
     """
     # Ignored goods belong in no report, not even retroactively: their
     # product would be called "Not countable".
@@ -530,31 +521,19 @@ def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list
             "hausartikel__basiseinheit",
             "hausartikel__warengruppe",
             "hausartikel__ware__basiseinheit",
-            "hausartikel__ware__warenfamilie__leiteinheit",
         )
-        # The sum under every family needs the products' factors, see '_in_leiteinheit'.
-        # Its packs tell a strong deviation from a light one.
-        .prefetch_related("hausartikel__ware__umrechnungen", "hausartikel__ware__gebinde")
+        # The packs tell a strong deviation from a light one.
+        .prefetch_related("hausartikel__ware__gebinde")
     )
     zeilen = []
     for ergebnis in ergebnisse:
         artikel = ergebnis.hausartikel
-        if im_haus:
-            ist, soll, differenz = (
-                ergebnis.gesamtmenge_basiseinheit,
-                ergebnis.sollbestand,
-                ergebnis.differenz,
-            )
-        else:
-            ist = ergebnis.in_wareneinheit(ergebnis.gesamtmenge_basiseinheit)
-            soll = ergebnis.in_wareneinheit(ergebnis.sollbestand)
-            differenz = ergebnis.in_wareneinheit(ergebnis.differenz)
         zeilen.append(
             Warenzeile(
                 ware=artikel.ware,
-                ist=ist,
-                soll=soll,
-                differenz=differenz,
+                ist=ergebnis.gesamtmenge_basiseinheit,
+                soll=ergebnis.sollbestand,
+                differenz=ergebnis.differenz,
                 haeuser=1,
                 # On the sheet the house's number is searched for. It stands that way
                 # in the inventory management system too.
@@ -566,17 +545,11 @@ def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list
                 ),
                 notiz=ergebnis.notiz,
                 ungezaehlt=int(ergebnis.gesamtmenge_basiseinheit is None),
-                hauseinheit=ergebnis.einheit if im_haus else None,
-                faktor_zur_ware=ergebnis.faktor_zur_ware_wirksam if im_haus else Decimal("1"),
-                ohne_umrechnung=int(not im_haus and ergebnis.faktor_zur_ware_wirksam is None),
+                hauseinheit=ergebnis.einheit,
+                faktor_zur_ware=ergebnis.faktor_zur_ware_wirksam,
             )
         )
     return zeilen
-
-
-def familien_einer_inventur(inventur: Inventur) -> list[Familienblock]:
-    """The frozen rows of a closed inventory, in the tree of their families."""
-    return _blocke(_zeilen_einer_inventur(inventur))
 
 
 def warengruppen_einer_inventur(inventur: Inventur) -> list[Warengruppenblock]:
@@ -591,7 +564,7 @@ def warengruppen_einer_inventur(inventur: Inventur) -> list[Warengruppenblock]:
     articles without a number stand last in their group, by product name.
     """
     zeilen = sorted(
-        _zeilen_einer_inventur(inventur, im_haus=True),
+        _zeilen_einer_inventur(inventur),
         key=lambda zeile: (
             zeile.warengruppe,
             zeile.nummer == "",
@@ -630,7 +603,7 @@ def familien_ueber_inventuren(
     # the page's time (measured on 2026-09-28). This way each exists once and
     # the results share it. The price is eight queries, however many rows.
     # Within one inventory every article comes once, there joining stays
-    # cheaper ('_eingefrorene_zeilen').
+    # cheaper ('_zeilen_einer_inventur').
     ergebnisse = nach_familien(
         Inventurergebnis.objects.filter(inventur__in=inventuren).exclude(
             hausartikel__status=Artikelstatus.IGNORIERT
