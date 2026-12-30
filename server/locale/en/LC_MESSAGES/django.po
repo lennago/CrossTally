@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 14:00+0100\n"
+"POT-Creation-Date: 2026-12-30 14:21+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -912,7 +912,7 @@ msgstr "Only a manager can lock and open it."
 msgid "Demo"
 msgstr "Demo"
 
-#: demo/builder.py:113 templates/pdf/run.html:9
+#: demo/builder.py:113 templates/pdf/run.html:11
 #, python-format
 msgid "%(anzahl)s Haus"
 msgid_plural "%(anzahl)s Häuser"
@@ -1252,7 +1252,7 @@ msgstr "The key does not fit this file, or the file is damaged."
 msgid "Version"
 msgstr "Version"
 
-#: django_project/feedback.py:55 templates/components/pagination.html:52
+#: django_project/feedback.py:55 templates/components/pagination.html:57
 #: templates/pdf/base.html:17 templates/pdf/components/run_overview.html:18
 msgid "Seite"
 msgstr "Page"
@@ -1327,7 +1327,7 @@ msgstr "Product families"
 #: katalog/models/rezeptur.py:335 templates/admin/components/navbar.html:33
 #: templates/base.html:87 templates/katalog/rezepturartikel_list.html:5
 #: templates/katalog/rezepturartikel_list.html:11
-#: templates/katalog/zaehlliste.html:151
+#: templates/katalog/zaehlliste.html:153
 #: templates/katalog/zaehlliste_selection.html:104
 #: templates/organisation/ort_detail.html:59
 msgid "Rezepturartikel"
@@ -1356,7 +1356,7 @@ msgstr "Inventory types"
 #: katalog/forms/filters.py:649 katalog/models/artikel.py:468
 #: katalog/models/artikel.py:469 organisation/views.py:104
 #: templates/katalog/hausartikel_list.html:10
-#: templates/katalog/ware_split.html:24 templates/katalog/zaehlliste.html:179
+#: templates/katalog/ware_split.html:24 templates/katalog/zaehlliste.html:181
 #: templates/organisation/haus_detail.html:21
 msgid "Hausartikel"
 msgstr "Articles"
@@ -1524,7 +1524,7 @@ msgstr "Weighing, the article leaves the location"
 
 #: inventur/closing/questions.py:103 katalog/forms/zaehlliste.py:240
 #: templates/katalog/hausartikel_detail.html:315
-#: templates/katalog/zaehlliste.html:204
+#: templates/katalog/zaehlliste.html:206
 #: templates/organisation/ort_detail.html:87
 msgid "Wiegen"
 msgstr "Weighing"
@@ -2204,7 +2204,7 @@ msgstr "Location"
 #: katalog/models/erwartung.py:48 templates/components/split_page.html:107
 #: templates/inventur/components/positions.html:27
 #: templates/inventur/soll_edit.html:39 templates/inventur/soll_edit.html:86
-#: templates/katalog/zaehlliste.html:78
+#: templates/katalog/zaehlliste.html:80
 #: templates/organisation/ort_detail.html:36
 msgid "Artikel"
 msgstr "Article"
@@ -6125,7 +6125,7 @@ msgstr "none"
 #: templates/katalog/hausartikel_form.html:127
 #: templates/katalog/hausartikel_form.html:180
 #: templates/katalog/rezepturartikel_list.html:42
-#: templates/katalog/zaehlliste.html:194
+#: templates/katalog/zaehlliste.html:196
 #: templates/organisation/ort_detail.html:61
 #: templates/organisation/ort_detail.html:76
 msgid "inaktiv"
@@ -7900,7 +7900,7 @@ msgstr "Restore backup"
 #: templates/katalog/import_plan.html:181 templates/katalog/ort_copy.html:110
 #: templates/katalog/ware_merge.html:185
 #: templates/katalog/warenfamilie_form.html:168
-#: templates/katalog/zaehlliste.html:256
+#: templates/katalog/zaehlliste.html:258
 msgid "Abbrechen"
 msgstr "Cancel"
 
@@ -8052,7 +8052,7 @@ msgstr "Size"
 
 #: templates/admin/site_index.html:43 templates/inventur/run.html:69
 #: templates/inventur/soll_edit.html:42 templates/inventur/soll_edit.html:89
-#: templates/katalog/zaehlliste.html:107
+#: templates/katalog/zaehlliste.html:109
 #: templates/katalog/zaehlliste_selection.html:50
 #: templates/organisation/bereich_detail.html:36
 #: templates/organisation/haus_detail.html:41
@@ -8161,7 +8161,7 @@ msgstr "New"
 #: templates/components/form_page.html:47 templates/inventur/soll_edit.html:128
 #: templates/katalog/hausartikel_detail.html:293
 #: templates/katalog/warenfamilie_form.html:165
-#: templates/katalog/zaehlliste.html:255
+#: templates/katalog/zaehlliste.html:257
 msgid "Speichern"
 msgstr "Save"
 
@@ -8323,7 +8323,7 @@ msgstr ""
 "tab, then press “Save notes” here."
 
 #: templates/components/page_header.html:17
-#: templates/katalog/zaehlliste.html:222
+#: templates/katalog/zaehlliste.html:224
 msgid "Mehr"
 msgstr "More"
 
@@ -8335,44 +8335,49 @@ msgstr "Pagination above"
 msgid "Seitennavigation unten"
 msgstr "Pagination below"
 
-#: templates/components/pagination.html:16
+#: templates/components/pagination.html:12
+#, python-format
+msgid "Seite %(seite)s von %(num_pages)s"
+msgstr "Page %(seite)s of %(num_pages)s"
+
+#: templates/components/pagination.html:21
 msgid "Erste Seite"
 msgstr "First page"
 
-#: templates/components/pagination.html:16
-#: templates/components/pagination.html:24
+#: templates/components/pagination.html:21
+#: templates/components/pagination.html:29
 msgid "&laquo;"
 msgstr "&laquo;"
 
-#: templates/components/pagination.html:20
 #: templates/components/pagination.html:25
+#: templates/components/pagination.html:30
 msgid "Zurück"
 msgstr "Back"
 
-#: templates/components/pagination.html:30
-#: templates/components/pagination.html:37
+#: templates/components/pagination.html:35
+#: templates/components/pagination.html:42
 msgid "Weiter"
 msgstr "Next"
 
-#: templates/components/pagination.html:34
+#: templates/components/pagination.html:39
 msgid "Letzte Seite"
 msgstr "Last page"
 
-#: templates/components/pagination.html:34
-#: templates/components/pagination.html:38
+#: templates/components/pagination.html:39
+#: templates/components/pagination.html:43
 msgid "&raquo;"
 msgstr "&raquo;"
 
-#: templates/components/pagination.html:56
+#: templates/components/pagination.html:61
 msgid "Seitenzahl"
 msgstr "Page number"
 
-#: templates/components/pagination.html:58
+#: templates/components/pagination.html:63
 #, python-format
 msgid "von %(num_pages)s"
 msgstr "of %(num_pages)s"
 
-#: templates/components/pagination.html:60
+#: templates/components/pagination.html:65
 msgid "Los"
 msgstr "Go"
 
@@ -8424,7 +8429,7 @@ msgid "Kommt vor an %(name)s"
 msgstr "Occurs at %(name)s"
 
 #: templates/components/place_tick.html:13
-#: templates/katalog/zaehlliste.html:230
+#: templates/katalog/zaehlliste.html:232
 #: templates/katalog/zaehlliste_selection.html:14
 msgid "Aus der Zählliste nehmen"
 msgstr "Remove from the count list"
@@ -9632,7 +9637,7 @@ msgstr ""
 "Closing together only works once every site is counting. Still in "
 "preparation:"
 
-#: templates/inventur/run.html:99 templates/pdf/run.html:28
+#: templates/inventur/run.html:99 templates/pdf/run.html:30
 msgid "Differenzen je Ware"
 msgstr "Differences per product"
 
@@ -10771,13 +10776,13 @@ msgid "vorbereitete Ware"
 msgstr "prepared product"
 
 #: templates/katalog/rezepturartikel_detail.html:18
-#: templates/katalog/zaehlliste.html:181
+#: templates/katalog/zaehlliste.html:183
 #, python-format
 msgid "wird in %(einheit)s gewogen"
 msgstr "is weighed in %(einheit)s"
 
 #: templates/katalog/rezepturartikel_detail.html:20
-#: templates/katalog/zaehlliste.html:183
+#: templates/katalog/zaehlliste.html:185
 #, python-format
 msgid "wird in %(einheit)s gezählt"
 msgstr "is counted in %(einheit)s"
@@ -11479,43 +11484,43 @@ msgstr ""
 msgid "Aktualisieren"
 msgstr "Refresh"
 
-#: templates/katalog/zaehlliste.html:49 templates/katalog/zaehlliste.html:245
+#: templates/katalog/zaehlliste.html:49 templates/katalog/zaehlliste.html:247
 #: templates/organisation/ort_detail.html:97
 msgid "Artikel auswählen"
 msgstr "Select articles"
 
-#: templates/katalog/zaehlliste.html:76
+#: templates/katalog/zaehlliste.html:78
 msgid "Ziehen"
 msgstr "Drag"
 
-#: templates/katalog/zaehlliste.html:81
+#: templates/katalog/zaehlliste.html:83
 msgid "Gebinde und Standardmenge"
 msgstr "Pack and default quantity"
 
-#: templates/katalog/zaehlliste.html:91
+#: templates/katalog/zaehlliste.html:93
 msgid "Alle Zeilen"
 msgstr "All rows"
 
-#: templates/katalog/zaehlliste.html:93
+#: templates/katalog/zaehlliste.html:95
 msgid "Alle Gebinde anwählen"
 msgstr "Select all packs"
 
-#: templates/katalog/zaehlliste.html:95
+#: templates/katalog/zaehlliste.html:97
 msgid ""
 "Alle Gebinde abwählen? Die eingetragenen Standardmengen gehen dabei verloren."
 msgstr ""
 "Deselect all packs? The default quantities entered will be lost in the "
 "process."
 
-#: templates/katalog/zaehlliste.html:95
+#: templates/katalog/zaehlliste.html:97
 msgid "Alle Gebinde abwählen"
 msgstr "Deselect all packs"
 
-#: templates/katalog/zaehlliste.html:97
+#: templates/katalog/zaehlliste.html:99
 msgid "Überall „Einzeln“ anwählen"
 msgstr "Tick “Single” everywhere"
 
-#: templates/katalog/zaehlliste.html:99
+#: templates/katalog/zaehlliste.html:101
 msgid ""
 "Überall „Einzeln“ abwählen? Die dort eingetragenen Standardmengen gehen "
 "verloren."
@@ -11523,50 +11528,50 @@ msgstr ""
 "Untick “Single” everywhere? The default quantities entered there will be "
 "lost."
 
-#: templates/katalog/zaehlliste.html:99
+#: templates/katalog/zaehlliste.html:101
 msgid "Überall „Einzeln“ abwählen"
 msgstr "Untick “Single” everywhere"
 
-#: templates/katalog/zaehlliste.html:101
+#: templates/katalog/zaehlliste.html:103
 msgid "Überall Wiegen anwählen"
 msgstr "Tick weighing everywhere"
 
-#: templates/katalog/zaehlliste.html:102
+#: templates/katalog/zaehlliste.html:104
 msgid "Überall Wiegen abwählen"
 msgstr "Untick weighing everywhere"
 
-#: templates/katalog/zaehlliste.html:178
+#: templates/katalog/zaehlliste.html:180
 msgid "keine aktiven Gebinde. Beim"
 msgstr "no active packs. Create them on the"
 
-#: templates/katalog/zaehlliste.html:179
+#: templates/katalog/zaehlliste.html:181
 msgid "anlegen"
 msgstr "page"
 
-#: templates/katalog/zaehlliste.html:223
+#: templates/katalog/zaehlliste.html:225
 #, python-format
 msgid "Mehr zu „%(name)s“"
 msgstr "More on “%(name)s”"
 
-#: templates/katalog/zaehlliste.html:226
+#: templates/katalog/zaehlliste.html:228
 msgid "Ganz nach oben"
 msgstr "Move to top"
 
-#: templates/katalog/zaehlliste.html:228
+#: templates/katalog/zaehlliste.html:230
 msgid "Ganz nach unten"
 msgstr "Move to bottom"
 
-#: templates/katalog/zaehlliste.html:244
+#: templates/katalog/zaehlliste.html:246
 #: templates/organisation/ort_detail.html:96
 msgid "An diesem Ort wird noch kein Artikel erwartet. Im Reiter"
 msgstr "No article is expected at this location yet. Assemble it in the"
 
-#: templates/katalog/zaehlliste.html:245
+#: templates/katalog/zaehlliste.html:247
 #: templates/organisation/ort_detail.html:97
 msgid "zusammenstellen."
 msgstr "tab."
 
-#: templates/katalog/zaehlliste.html:273
+#: templates/katalog/zaehlliste.html:275
 msgid "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden."
 msgstr "Refreshing did not work. Please reload the page."
 
@@ -11885,18 +11890,18 @@ msgstr "%(name)s &middot; %(arten)s"
 msgid "Für diese Inventur wurden keine Ergebnisse eingefroren."
 msgstr "No results were frozen for this inventory."
 
-#: templates/pdf/run.html:23
+#: templates/pdf/run.html:25
 msgid "Differenzen je Warenfamilie"
 msgstr "Differences per product family"
 
-#: templates/pdf/run.html:30
+#: templates/pdf/run.html:32
 msgid ""
 "Ist und Soll über alle Häuser, die Differenz je Haus und rechts insgesamt."
 msgstr ""
 "Actual and target stock across all sites, the difference per site and on the "
 "right in total."
 
-#: templates/pdf/run.html:39
+#: templates/pdf/run.html:41
 msgid "In diesem Lauf gibt es keine eingefrorenen Ergebnisse."
 msgstr "There are no frozen results in this run."
 

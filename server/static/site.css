@@ -1653,8 +1653,65 @@ button.ort-haken:hover:not(:disabled) {
   main form[method="get"],
   [data-aufklapp-knoepfe],
   [data-auffrischen],
-  main .btn {
+  main .pagination,
+  main .greifbar,
+  main .btn:not(.wertmenue) {
     display: none !important;
+  }
+
+  /* Browsers leave grounds out, and here they say something: the levels of a
+     deviation, the tick at a location, the dot of a state, the progress.
+     Until 12/2026 every location of an article printed as an empty box. */
+  main {
+    print-color-adjust: exact;
+  }
+
+  /* A value that can be changed on the spot is a value on paper. Hidden with
+     the buttons, the columns type, weighing and status were empty. */
+  .wertmenue {
+    display: inline;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .dropdown:has(> .wertmenue) {
+    margin-left: 0;
+  }
+
+  .wertmenue.dropdown-toggle::after {
+    content: none;
+  }
+
+  /* The fixed widths belong to a screen. On the narrower page they left
+     nothing for the packs, and those ran into the next column. */
+  .listenkarten {
+    table-layout: auto;
+  }
+
+  .listenkarten col {
+    width: auto;
+  }
+
+  /* On the screen every head keeps room for the arrow of the sorting. */
+  thead .invisible {
+    display: none;
+  }
+
+  /* The arrow promises a click. */
+  .zeile-ziel::after {
+    content: none;
+  }
+
+  table:has(.zeile-ziel) > * > tr > :nth-last-child(1 of :not(.schmal-weg)),
+  table:has(.zeile-ziel) > * > tr > :last-child {
+    padding-right: 0.5rem;
+  }
+
+  /* The dot of a state and its word stay on one line, in a menu too. */
+  .table .wertmenue.stand {
+    white-space: nowrap;
   }
 
   /* Nothing sticks to a page, and nothing scrolls on it. The path stays, on
@@ -1705,11 +1762,5 @@ button.ort-haken:hover:not(:disabled) {
 
   details > summary {
     break-after: avoid;
-  }
-
-  /* The levels of a deviation carry meaning, and browsers leave grounds out. */
-  .tabellenzeile-abweichend,
-  .tabellenzeile-auffaellig {
-    print-color-adjust: exact;
   }
 }

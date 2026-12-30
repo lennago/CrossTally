@@ -72,7 +72,9 @@
             <table class="table table-hover align-middle min-breite-40">
                 <thead>
                     <tr>
-                        <th class="breite-3" scope="col">
+                        {# Head and cells of the handle leave the print together, or every #}
+                        {# value would stand below the wrong head.                          #}
+                        <th class="breite-3 d-print-none" scope="col">
                             <span class="visually-hidden">{% translate "Ziehen" %}</span>
                         </th>
                         <th scope="col">{% translate "Artikel" %}</th>
@@ -130,7 +132,7 @@
                     {# 'data-kennung': "Refresh" keeps a tick with its article, #}
                     {# even if the rows were re-sorted elsewhere meanwhile.      #}
                     <tr data-kennung="{{ erwartung.pk }}">
-                        <td class="text-body-secondary greifbar" data-griff aria-hidden="true">
+                        <td class="text-body-secondary greifbar d-print-none" data-griff aria-hidden="true">
                             &#8942;&#8942;
                             <input type="hidden" name="reihenfolge" value="{{ erwartung.pk }}">
                             {{ zeile.erwartung }}

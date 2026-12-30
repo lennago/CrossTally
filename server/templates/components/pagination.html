@@ -7,6 +7,11 @@
 <nav aria-label="{% if stelle == 'oben' %}{% translate 'Seitennavigation oben' %}{% else %}{% translate 'Seitennavigation unten' %}{% endif %}"
     class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3">
 
+    {# On paper nothing leads on, but the sheet has to say that it is one part. #}
+    <span class="d-none d-print-inline">
+    {% blocktranslate with seite=page_obj.number num_pages=page_obj.paginator.num_pages %}Seite {{ seite }} von {{ num_pages }}{% endblocktranslate %}
+</span>
+
     <ul class="pagination pagination-sm mb-0">
         {# 'querystring' keeps the active filters when paging. Only ask for the #}
         {# page numbers if they exist, otherwise the paginator throws an        #}

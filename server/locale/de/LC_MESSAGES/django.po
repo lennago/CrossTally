@@ -6484,6 +6484,9 @@ msgstr "Seitennavigation oben"
 msgid "Seitennavigation unten"
 msgstr "Seitennavigation unten"
 
+msgid "Seite %(seite)s von %(num_pages)s"
+msgstr "Seite %(seite)s von %(num_pages)s"
+
 msgid "Erste Seite"
 msgstr "Erste Seite"
 

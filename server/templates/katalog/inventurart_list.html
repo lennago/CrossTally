@@ -19,7 +19,7 @@
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th class="breite-7" scope="col"><span class="visually-hidden">{% translate "Reihenfolge" %}</span></th>
+                    <th class="breite-7 d-print-none" scope="col"><span class="visually-hidden">{% translate "Reihenfolge" %}</span></th>
                     <th scope="col">{% translate "Name" %}</th>
                     <th scope="col">{% translate "Aktive Artikel je Haus" %}</th>
                     <th class="text-end breite-7" scope="col">{% translate "Artikel" context "Anzahl" %}</th>
@@ -29,7 +29,7 @@
             <tbody>
                 {% for art in inventurarten %}
                 <tr>
-                    <td>
+                    <td class="d-print-none">
                         <form method="post" action="{% url 'inventurart_verschieben' art.pk %}" class="d-inline-flex gap-1" data-sofort>
                             {% csrf_token %}
                             <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
