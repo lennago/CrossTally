@@ -11,6 +11,20 @@
     (708)</strong>. When saving, choose “Excel-Datei ohne Formatierung” (Excel file
     without formatting).
 </p>
+<h3>What the import does</h3>
+<p>
+    The file belongs to the site on whose page the import was started, and its lines are
+    booked to that site. At first it is only read. The plan then shows what would be created
+    or changed, and product, inventory type and packs can still be adjusted there. Number,
+    name, article group and unit are fixed, because they come from the file.
+</p>
+<p>
+    Applying creates missing <strong>article groups</strong> by itself. For every unknown
+    name it creates a <strong>product</strong> with its packs and an
+    <strong>article</strong> below it. If the same product has another name at another site,
+    the two can be merged afterwards. Everything is written in one go. A line that cannot be
+    applied is left out and named afterwards. The others go through.
+</p>
 <h3>What the plan contains</h3>
 <p>
     Only what needs a decision. The import recognises an article by
@@ -28,8 +42,8 @@
 </p>
 <p>
     A line stays in its place, whatever is chosen. What happens to it shows in its
-    <strong>colour</strong>: the chosen button is filled, and a bar on the left edge of the
-    line has the same colour. Green means create as active, light blue inactive, grey
+    <strong>colour</strong>: a line under the chosen button and a bar on the left edge
+    of the row share it. Green means create as active, light blue inactive, grey
     discontinued and dark not countable. Blue changes something that already exists, and
     yellow is a conflict not yet decided. <em>Leave</em> fades the line into the
     background. The head of every block and every article group counts how many lines
@@ -46,13 +60,13 @@
 <p>
     <em>Active</em> means create and carry it, <em>Inactive</em> means create it but do not
     count it for now, such as seasonal goods. <em>Discontinued</em> creates the article for
-    the record only: it takes neither number nor product and gets no line in any
-    inventory. In the counting app it can be added at the very end if the inventory counts
-    its inventory type. That is what is suggested when the file holds no quantity per pack. <em>Not
-    countable</em> puts the product into the family “Not countable”: for deposits, vouchers
-    and everything the merchandise management system carries as an article without it being one. That applies at every
-    site. An article cannot be left
-    uncreated. It would otherwise show up here at every import again.
+    the record only: it takes neither number nor product and gets no line in any inventory.
+    In the counting app it can be added at the very end if the inventory counts its
+    inventory type. That is what is suggested when the file holds no quantity per pack.
+    <em>Not countable</em> puts the product into the family “Not countable”: for deposits,
+    vouchers and everything the merchandise management system carries as an article without
+    it being one. That applies at every site. An article cannot be left uncreated. It would
+    otherwise show up here at every import again.
 </p>
 <p>
     The column <strong>Inventory type</strong> says in which tab the new article is counted.
@@ -175,7 +189,7 @@
 </p>
 <p>
     For products counted in pieces, <em>Einzeln = 1</em> (the loose single unit, stored
-    under its German name) is in the field as well.
-    The merchandise management system only knows the purchase pack, but what stands on the shelf is an opened one.
-    If the product carries the single unit inactive, it stays that way.
+    under its German name) is in the field as well. The merchandise management system only
+    knows the purchase pack, but what stands on the shelf is an opened one. If the product
+    carries the single unit inactive, it stays that way.
 </p>

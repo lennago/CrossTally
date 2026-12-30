@@ -803,7 +803,7 @@ it("stays in the form when the input is wrong before moving on", async () => {
     await typeInto(target.querySelector(".count-row input"), "viele");
     confirm();
 
-    await vi.waitFor(() => expect(target.textContent).toContain("Bitte nur Zahlen"));
+    await vi.waitFor(() => expect(target.textContent).toContain("Bitte eine Zahl eintragen"));
     expect(target.querySelector("header h1").textContent).toBe("Artikel C 0,33");
 });
 
@@ -1701,17 +1701,54 @@ it("blocks a weight below the empty vessel, jumps there and lets the 0 through",
         expect(target.textContent).toContain("leichter als das leere Gefäß „Schale“ (250 g)"),
     );
     expect(document.activeElement).toBe(weight);
-    expect(weight.classList.contains("too-light")).toBe(true);
+    expect(weight.getAttribute("aria-invalid")).toBe("true");
+    // At its field, once: at the end of the form nobody saw it behind the bar.
+    expect(weight.closest(".weighing").textContent).toContain("leichter als das leere Gefäß");
+    expect(target.querySelectorAll(".error").length).toBe(1);
     expect(await db.queue.count()).toBe(0);
 
     // Nothing to weigh: the 0 is a count and goes out.
     await typeInto(weight, "0");
-    expect(weight.classList.contains("too-light")).toBe(false);
+    expect(weight.getAttribute("aria-invalid")).toBeNull();
+    expect(target.querySelector(".error")).toBeNull();
     confirm();
     await vi.waitFor(async () => {
         const job = (await db.queue.toArray()).find((a) => a.kind === "weighing");
         expect(job.payload).toMatchObject({ brutto_gramm: "0", behaelter: 3 });
     });
+});
+
+it("asks to check a weight no scale shows", async () => {
+    await open(12);
+    await vi.waitFor(() => expect(target.querySelector(".weighing select")).toBeTruthy());
+    const weight = target.querySelector(".weighing input");
+    await chooseContainer(target.querySelector(".weighing select"), 3);
+    await typeInto(weight, "99999999");
+
+    confirm();
+    await vi.waitFor(() =>
+        expect(weight.closest(".weighing").textContent).toContain("sind 100 Tonnen"),
+    );
+    expect(await db.queue.count()).toBe(0);
+});
+
+it("says why it stays above the buttons and jumps to the field it is about", async () => {
+    await twoArticlesAtLocation();
+    await open(11);
+    await vi.waitFor(() => expect(target.querySelector(".count-row input")).toBeTruthy());
+    const field = target.querySelector(".count-row input");
+    await typeInto(field, "viele");
+    target.querySelector("button.next").focus();
+
+    confirm();
+    await vi.waitFor(() =>
+        expect(target.querySelector(".footer-bar .error")?.textContent).toContain("eine Zahl"),
+    );
+    expect(document.activeElement).toBe(field);
+
+    // Corrected, the sentence goes: it is about what stood there before.
+    await typeInto(field, "3");
+    expect(target.querySelector(".error")).toBeNull();
 });
 
 it("puts the focus into a fetched pack", async () => {
@@ -1895,7 +1932,7 @@ it("keeps a typo typed while adding, and moving on refuses it", async () => {
     await vi.waitFor(() => expect(target.querySelector(".count-row input").value).toBe("3x"));
 
     confirm();
-    await vi.waitFor(() => expect(target.textContent).toContain("Bitte nur Zahlen"));
+    await vi.waitFor(() => expect(target.textContent).toContain("Bitte eine Zahl eintragen"));
     expect(target.querySelector("header h1").textContent).toBe("Artikel C 0,33");
     expect(await db.queue.count()).toBe(0);
     expect((await db.positions.get(127)).eingabemenge).toBe("12.000");

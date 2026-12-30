@@ -8,9 +8,13 @@
      * only what is looked for: the name, the difference large and in its
      * colour, below it actual and target. The product group stays out.
      *
-     * **The note stays hidden.** A pen per row opens the field with it, and
-     * an × beside the pen says that there is one and removes it. Otherwise
-     * two hundred notes would push the numbers apart.
+     * **The note stands below the row**, at most two lines of it, and a tap on
+     * it or on the pen opens the field. The bin beside the pen removes it.
+     * Until 12/2026 only an × said that there was a note, and nobody could
+     * read it without opening it, nor see that the × deletes.
+     *
+     * **How far off a row is** the server says ('stufe'), as on the website: a
+     * yellow edge for every deviation, a yellow ground from a whole pack on.
      *
      * **With the difference by hand** ('differenz_von_hand') the difference is
      * a field and the target goes: there is none. Whoever counts here types
@@ -63,23 +67,30 @@
     } from "../services/sync.js";
     import { asNumberText, formatQuantity, numberProblem } from "../services/numbers.js";
     import { unitText } from "../services/units.js";
+    import { places } from "../services/progress.js";
+    import { rememberedView, rememberView } from "../services/review_view.js";
     import { locale, t } from "../services/language.svelte.js";
 
     import Dialog from "../components/Dialog.svelte";
 
-    let { manager = false } = $props();
+    let { manager = false, oncount } = $props();
 
-    //: What the list shows: everything, deviations, uncounted, with a note.
-    const FILTERS = ["all", "deviating", "uncounted", "notes"];
+    //: What the list shows: everything, deviations, strong ones, uncounted, with a note.
+    const FILTERS = ["all", "deviating", "strong", "uncounted", "notes"];
     const FILTER_TEXT = {
         all: "review.all",
         deviating: "review.deviating",
+        strong: "review.strong",
         uncounted: "review.uncounted",
         notes: "review.with_note",
     };
 
-    let term = $state("");
-    let filter = $state("all");
+    //: As it was left for the entry form ('review_view.js').
+    const left = rememberedView(untrack(() => counting.inventoryId));
+    let term = $state(left.term);
+    let filter = $state(left.filter);
+    //: The article whose locations are shown.
+    let showing = $state(left.article);
     //: The article whose note field is open, and what is typed in it.
     let editing = $state(null);
     let draft = $state("");
@@ -154,6 +165,7 @@
         !manual && (manager ? withTarget : rows.some((row) => row.soll_statt_ist)),
     );
     let deviating = $derived(rows.filter(deviates).length);
+    let strong = $derived(rows.filter((row) => level(row) === "strong").length);
     let uncounted = $derived(rows.filter((row) => !row.gezaehlt).length);
     let asOf = $derived(review?.stand ? asOfText(review.stand) : "");
 
@@ -194,14 +206,27 @@
      * itself, and a difference by hand of 0.4 pieces deviated here and not
      * there. A difference typed here that has not reached the server has no
      * verdict yet, and an older server sends none: then the number decides.
+     * Where nobody counted yet, a computed difference is only the target.
      */
     function deviates(row) {
         if (typeof row.auffaellig === "boolean") return row.auffaellig;
+        if (!row.gezaehlt && !manual) return false;
         return row.differenz !== null && row.differenz !== undefined && Number(row.differenz) !== 0;
+    }
+
+    /**
+     * How far off a row is: "strong" from a whole pack on, "light" below, "" where
+     * it fits. The pack is the server's to know. A difference typed here that
+     * it has not judged yet is light until its answer comes.
+     */
+    function level(row) {
+        if (!deviates(row)) return "";
+        return row.stufe === "stark" ? "strong" : "light";
     }
 
     function passes(row, chosen) {
         if (chosen === "deviating") return deviates(row);
+        if (chosen === "strong") return level(row) === "strong";
         if (chosen === "uncounted") return !row.gezaehlt;
         if (chosen === "notes") return !!row.notiz;
         return true;
@@ -236,6 +261,27 @@
     /** Whether the row has a target that could count. Not with the difference by hand. */
     function hasTarget(row) {
         return !manual && row.soll !== null && row.soll !== undefined;
+    }
+
+    //: Where the shown article was counted, from the rows on the device: they
+    //: also know what still waits to be sent.
+    let found = $derived(showing === null ? [] : places(counting.positions, showing));
+
+    /** To the count of an article at a location. The way back leads here again. */
+    function count(place) {
+        rememberView(counting.inventoryId, { term, filter, article: showing });
+        oncount({ area: place.area, locationId: place.id, articleId: showing });
+    }
+
+    //: Only once: the rows are built anew with every sync, and the list jumped
+    //: back to this article while someone read on further down.
+    let cameBack = false;
+
+    /** The article someone went counting from stands in the middle on coming back. */
+    function comeBack(element, id) {
+        if (cameBack || id !== left.article) return;
+        cameBack = true;
+        element.scrollIntoView({ block: "center" });
     }
 
     async function switchTarget(row) {
@@ -292,7 +338,7 @@
     }
 
     /**
-     * The × asks first, in the app's own frame and language. The browser's
+     * The bin asks first, in the app's own frame and language. The browser's
      * question came in the browser's language, in the system's style, and
      * held the page while the sync went on behind it.
      */
@@ -418,7 +464,12 @@
     </div>
     {#if review}
         <p class="summary">
-            {t("review.summary", { n: rows.length, deviating, open: uncounted })}
+            {t(strong ? "review.summary_strong" : "review.summary", {
+                n: rows.length,
+                deviating,
+                strong,
+                open: uncounted,
+            })}
             <span class="as-of">
                 · {counting.online
                     ? t("review.as_of", { time: asOf })
@@ -484,11 +535,22 @@
     {/if}
     <ul class="rows">
         {#each shown as row (row.hausartikel)}
-            <li class={["row", { open: editing === row.hausartikel }]}>
-                <span class="name">
+            <li
+                class={[
+                    "row",
+                    level(row),
+                    { open: editing === row.hausartikel, showing: showing === row.hausartikel },
+                ]}
+                {@attach (element) => comeBack(element, row.hausartikel)}
+            >
+                <button
+                    class="name"
+                    aria-expanded={showing === row.hausartikel}
+                    onclick={() => (showing = showing === row.hausartikel ? null : row.hausartikel)}
+                >
                     <strong>{row.name}</strong>
                     {#if !row.aktiv}<span class="badge">{t("search.inactive")}</span>{/if}
-                </span>
+                </button>
                 <span class="difference">
                     {#if manual}
                         <!-- The number pad of a phone has no minus, and a difference
@@ -538,11 +600,16 @@
                     {#if row.nummer}<span class="part">
                             {t("review.number", { number: row.nummer })}
                         </span> ·{/if}
-                    <span class="part">
-                        {t("review.actual")}
-                        <span class="value">{formatQuantity(row.ist)}</span>
-                        {unitText(row.einheit)}
-                    </span>
+                    <!-- Nobody counted is no 0, so there is no number either. -->
+                    {#if row.gezaehlt}
+                        <span class="part">
+                            {t("review.actual")}
+                            <span class="value">{formatQuantity(row.ist)}</span>
+                            {unitText(row.einheit)}
+                        </span>
+                    {:else}
+                        <span class="badge">{t("review.not_counted")}</span>
+                    {/if}
                     {#if !manual}
                         ·
                         <span class="part">
@@ -550,10 +617,8 @@
                             <span class="value">
                                 {row.soll === null ? "–" : formatQuantity(row.soll)}
                             </span>
+                            {#if !row.gezaehlt}{unitText(row.einheit)}{/if}
                         </span>
-                    {/if}
-                    {#if !row.gezaehlt}
-                        · <span class="badge">{t("review.not_counted")}</span>
                     {/if}
                     {#if !manager && hasTarget(row) && row.soll_statt_ist}
                         · <span class="badge">{t("review.target_counts")}</span>
@@ -593,27 +658,77 @@
                             aria-label={t("review.note_remove", { name: row.name })}
                             onclick={() => askRemoveNote(row)}
                         >
-                            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <!-- A bin: an × would close something. -->
+                            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                                 <path
-                                    d="M6 6l12 12M18 6L6 18"
+                                    d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"
+                                    fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2.5"
+                                    stroke-width="2"
                                     stroke-linecap="round"
+                                    stroke-linejoin="round"
                                 />
                             </svg>
                         </button>
                     {/if}
                 </span>
+                {#if row.notiz && editing !== row.hausartikel}
+                    <!-- The pen beside it does the same and carries the name for the
+                         screen reader, so this one is only for finger and eye. -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+                    <p class="noted" onclick={() => openNote(row)}>{row.notiz}</p>
+                {/if}
+                {#if showing === row.hausartikel}
+                    <ul class="places">
+                        {#each found as place (place.id)}
+                            <li>
+                                <!-- Locked, nobody counts: then the row only informs. -->
+                                <button disabled={locked} onclick={() => count(place)}>
+                                    <span class="place">
+                                        <span class="area">{place.area} ·</span>
+                                        {place.name}
+                                    </span>
+                                    <span class="value">
+                                        {#if place.quantity !== null}
+                                            {formatQuantity(place.quantity)}
+                                            {unitText(row.einheit)}
+                                        {:else if place.counted}
+                                            {t("review.not_sent")}
+                                        {:else}
+                                            {t("review.not_counted")}
+                                        {/if}
+                                    </span>
+                                    {#if !locked}<span class="arrow" aria-hidden="true">
+                                            ›
+                                        </span>{/if}
+                                </button>
+                            </li>
+                        {/each}
+                        {#if row.aus_rezepturen}
+                            <li class="from-recipes">
+                                {t("review.from_recipes", {
+                                    quantity: formatQuantity(row.aus_rezepturen),
+                                    unit: unitText(row.einheit),
+                                })}
+                            </li>
+                        {:else if !found.length}
+                            <li class="from-recipes">{t("review.no_place")}</li>
+                        {/if}
+                    </ul>
+                {/if}
                 {#if editing === row.hausartikel}
                     <div class="note">
-                        <!-- The field opens because someone tapped the pencil to type. -->
-                        <!-- svelte-ignore a11y_autofocus -->
+                        <!-- The field opens because someone tapped the pencil to type.
+                             'autofocus' would not do: Svelte sets it only while nothing
+                             has the focus, and here the pencil has it (until 12/2026 a
+                             second tap was needed). -->
                         <!-- The server keeps at most 2000 characters and refuses more. -->
                         <textarea
                             bind:value={draft}
                             rows="3"
                             maxlength="2000"
-                            autofocus
+                            {@attach (field) => field.focus()}
                             enterkeyhint="next"
                             onkeydown={(event) => noteKey(event, row)}
                             aria-label={t("review.note_of", { name: row.name })}></textarea>
@@ -658,6 +773,12 @@
         border-bottom: 1px solid var(--border);
     }
 
+    /* While someone types in a row, search and filters scroll away with the
+       list: above the open keyboard they took half of what is left. */
+    .header:has(~ .rows input:focus, ~ .rows textarea:focus) {
+        position: static;
+    }
+
     .search {
         padding: 0.75rem 1rem 0.5rem;
     }
@@ -670,12 +791,13 @@
        deviations should reach them with the thumb. */
     .filters {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.25rem;
         padding: 0 1rem 0.5rem;
     }
 
     .filters button {
-        flex: 1;
+        flex: 1 1 auto;
         min-height: 2.5rem;
         padding: 0.3rem 0.25rem;
         font-size: 0.85rem;
@@ -776,24 +898,103 @@
             "meta actions";
         align-items: center;
         column-gap: 0.75rem;
-        padding: 0.6rem 1rem 0.4rem;
+        padding: 0.6rem 1rem 0.4rem 0.75rem;
         border-bottom: 1px solid var(--border);
+        border-left: 0.25rem solid transparent;
         background: var(--surface);
     }
 
-    .row.open {
-        grid-template-areas:
-            "name difference"
-            "meta actions"
-            "note note";
+    /* As on the website: every deviation has the edge, from a whole pack on
+       the ground as well. */
+    .row.light,
+    .row.strong {
+        border-left-color: var(--partial);
     }
 
+    .row.strong {
+        background: var(--notice);
+    }
+
+    /* The name opens the locations. It stays text, the small triangle says
+       that there is more. */
     .name {
         grid-area: name;
         min-width: 0;
+        min-height: 2.5rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        text-align: left;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .name::before {
+        content: "";
+        display: inline-block;
+        margin-right: 0.4rem;
+        border-block: 0.28rem solid transparent;
+        border-left: 0.38rem solid var(--muted);
+        transition: transform 0.15s;
+    }
+
+    .name[aria-expanded="true"]::before {
+        transform: rotate(90deg);
+    }
+
+    .places {
+        grid-column: 1 / -1;
+        list-style: none;
+        margin: 0.25rem 0 0.4rem;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+
+    .places li + li {
+        border-top: 1px solid var(--border);
+    }
+
+    .places button {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.4rem 0.75rem;
+        border: 0;
+        border-radius: 0;
+        background: var(--background);
+        text-align: left;
+    }
+
+    .places button:disabled {
+        color: inherit;
+        opacity: 1;
+    }
+
+    .place {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .area,
+    .arrow {
+        color: var(--muted);
+    }
+
+    .places .value {
+        white-space: nowrap;
+    }
+
+    .from-recipes {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.85rem;
+        color: var(--muted);
     }
 
     .difference {
@@ -892,8 +1093,21 @@
         color: var(--muted);
     }
 
+    /* Two lines are enough to recognise a note, the field shows all of it. */
+    .noted {
+        display: -webkit-box;
+        grid-column: 1 / -1;
+        margin: 0 0 0.35rem;
+        overflow: hidden;
+        font-size: 0.85rem;
+        line-clamp: 2;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
     .note {
-        grid-area: note;
+        grid-column: 1 / -1;
         padding: 0.25rem 0 0.5rem;
     }
 
@@ -918,9 +1132,9 @@
 
     .note .save {
         font-weight: 600;
-        color: #fff;
-        background: var(--accent);
-        border-color: var(--accent);
+        color: var(--on-done);
+        background: var(--done);
+        border-color: var(--done);
     }
 
     /* The same colours as on the website: red is missing, yellow is more,
@@ -935,6 +1149,22 @@
 
     .fits {
         color: var(--done);
+    }
+
+    /* How much colour the account wants ('services/colors.svelte.js'), as on
+       the website: without the green zero, or without any. Then the marks of
+       the rows stay, in grey. They say something colour alone does not. */
+    :global([data-colors="abweichungen"]) .fits,
+    :global([data-colors="aus"]) :is(.fits, .more, .missing) {
+        color: inherit;
+    }
+
+    :global([data-colors="aus"]) .row:is(.light, .strong) {
+        border-left-color: var(--muted);
+    }
+
+    :global([data-colors="aus"]) .row.strong {
+        background: var(--selected);
     }
 
     .hint {

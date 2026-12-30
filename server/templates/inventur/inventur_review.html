@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load kopfleiste %}
 
-{% block title %}{% blocktranslate %}{{ inventur }} prüfen{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}„{{ inventur }}“ prüfen{% endblocktranslate %}{% endblock title %}
 
 {# Stands in the filter card behind the buttons ('list_filter.html', 'nachsatz'). #}
 {% partialdef filter_nachsatz %}
@@ -21,7 +21,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center gap-2">
                 <h1 class="h5 mb-0">{% translate "Prüfen und abschließen" %}</h1>
-                {% include "inventur/components/status_badge.html" %}
+                {% include "inventur/components/status_mark.html" %}
             </div>
             <div class="d-flex align-items-center gap-2">
                 {# Without JavaScript an ordinary link to the same address. The      #}
@@ -37,10 +37,14 @@
             </div>
         </div>
     {% endkopfleiste %}
+    {# What the closing freezes, in three numbers. Where they come from and   #}
+    {# what is entered here says the help.                                    #}
     <p class="text-body-secondary small mb-3">
-    {% blocktranslate %}{{ inventur }}. Hier steht, was der Abschluss einfriert:{% endblocktranslate %}
-<strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel, davon" %}
-        <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung und" %} <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% if inventur.differenz_von_hand %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und die Differenz aus der Warenwirtschaft, in der Einheit des Ist." %}{% else %}{% translate "ohne jede Zählung. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz und der Haken „Soll zählt“." %}{% endif %}
+        <strong data-pruefwert="anzahl-gesamt">{{ anzahl_gesamt }}</strong> {% translate "Artikel" context "Zahl davor" %}
+        · <strong data-pruefwert="anzahl-auffaellig">{{ anzahl_auffaellig }}</strong> {% translate "mit Abweichung" %}
+        {# Always there, empty without a strong one: the refresh only fills places it finds. #}
+        <span data-pruefwert="anzahl-stark">{% if anzahl_stark %}({% blocktranslate %}davon {{ anzahl_stark }} stark{% endblocktranslate %}){% endif %}</span>
+        · <span data-pruefwert="anzahl-offen">{{ anzahl_offen }}</span> {% translate "ohne Zählung" %}
     </p>
 
     {# Without a target the difference can be typed in instead, switched here  #}
@@ -69,7 +73,7 @@
             <strong>{% translate "Kein Sollbestand." %}</strong>
             {% translate "Keine Datei mit dem Bestand? Dann lässt sich die Differenz aus der Warenwirtschaft je Artikel eintragen." %}
         </span>
-        <button class="btn btn-primary btn-sm" type="submit">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">
             {% translate "Differenz von Hand eintragen" %}
         </button>
         {% endif %}
@@ -104,7 +108,7 @@
     {# back what the fields held when the page was left, over the stored notes. #}
     {# 'data-von-hand' tells the script whether a fetched page has the same    #}
     {# columns before it takes over the remarks of others ('notes.js').       #}
-    <form method="post" data-pruefliste autocomplete="off"
+    <form method="post" data-pruefliste autocomplete="off" data-zeilentasten
         data-von-hand="{% if inventur.differenz_von_hand %}1{% endif %}">
         {% csrf_token %}
         {# The state whose numbers are visible here. Closed only if it still     #}
@@ -139,15 +143,14 @@
             {% include "inventur/components/review_snapshot.html" with zeilen=alle %}
         </template>
 
-        <div class="fussleiste d-flex align-items-center flex-wrap gap-2 mt-3 bg-body border-top py-3">
-            <button class="btn btn-outline-primary" type="submit">{% translate "Notizen speichern" %}</button>
+        <div class="fussleiste d-flex align-items-center flex-wrap gap-2 mt-3 bg-body border-top py-2">
+            <button class="btn btn-outline-secondary" type="submit">{% translate "Notizen speichern" %}</button>
 
             {% if kann_abschliessen %}
             {# As long as there are new values, the script disables the button and    #}
             {# shows the note next to it ('refresh.js'). The server checks it anyway. #}
             <button class="btn btn-success" type="submit" name="abschliessen" value="1"
-                data-abschliessen
-                data-rueckfrage="{% blocktranslate %}{{ inventur }} abschließen? Was hier eingetragen ist, wird mitgespeichert. Zeigt die Zählung, dass Stammdaten nicht mehr passen (etwa inaktive Artikel, unerwartete oder leere Gebinde), wird vorher noch danach gefragt. Danach werden die Ergebnisse samt Notizen eingefroren. Zählpositionen und Sollbestände verschwinden. Das lässt sich nicht rückgängig machen.{% endblocktranslate %}">
+                data-abschliessen>
                 {% translate "Inventur abschließen" %}
             </button>
             <span class="small text-warning-emphasis" data-veraltet-hinweis hidden>
@@ -162,10 +165,7 @@
             {# The state of the notes: the script saves on leaving by itself,     #}
             {# and whoever does not see that otherwise presses again to be safe.  #}
             <span class="text-body-secondary small ms-2" data-notizstand aria-live="polite"></span>
-
-            <a href="{{ inventur.get_absolute_url }}" class="btn btn-outline-secondary ms-auto">
-                {% translate "Zurück zur Übersicht" %}
-            </a>
+            <span class="text-body-secondary small ms-auto d-none d-lg-inline">{% translate "<kbd>Enter</kbd> nächste Zeile" %}</span>
         </div>
     </form>
 
@@ -175,5 +175,9 @@
 {% block extra_scripts %}
 {% include "components/refresh_script.html" %}
 {% include "components/notes_script.html" %}
+{% include "components/script.html" with name="row_keys" %}
+{% include "components/script.html" with name="head_height" %}
+{% translate "Die Orte ließen sich nicht laden." as fehler %}
+{% include "components/script.html" with name="count_places" wert=fehler %}
 {% include "components/list_filter_script.html" %}
 {% endblock extra_scripts %}

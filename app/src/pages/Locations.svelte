@@ -19,7 +19,7 @@
 {#each list as location (location.id)}
     <Row
         title={location.name}
-        hint={location.total ? t("list.open", { n: location.open }) : t("list.nothing_expected")}
+        hint={location.total ? "" : t("list.nothing_expected")}
         onclick={() => go("inventory", counting.inventoryId, "area", area, "location", location.id)}
     >
         {#snippet progress()}

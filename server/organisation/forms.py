@@ -49,10 +49,7 @@ class HausForm(forms.ModelForm):
         queryset=Haus.objects.none(),
         required=False,
         label=_("Zähler"),
-        help_text=_(
-            "Wer hier üblicherweise zählt. Bei Inventuren des Hauses werden diese Leute "
-            "vorgeschlagen."
-        ),
+        help_text=_("Wer hier üblicherweise zählt, als Vorschlag für Inventuren."),
         widget=forms.SelectMultiple(attrs={"class": "form-select", "size": 8}),
     )
 

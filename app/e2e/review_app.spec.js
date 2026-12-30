@@ -106,13 +106,15 @@ test("counters see the list and keep a note behind the pen", async ({ page }) =>
     await expect(row.locator(".difference strong")).not.toHaveText("–");
 
     await row.getByRole("button", { name: text("review.note_of", { name }), exact: true }).click();
+    // One tap is enough: the cursor is in the field, not still on the pen.
+    await expect(row.locator("textarea")).toBeFocused();
     await row.locator("textarea").fill("zwei Kästen hinten im Lager");
     const answer = sent(page);
     await row.getByRole("button", { name: text("review.note_save") }).click();
     await answer;
-    // The note does not stand in the list, only the × says there is one.
+    // The note stands below the row, and beside the pen a bin to delete it.
     await expect(row.locator("textarea")).toHaveCount(0);
-    await expect(row).not.toContainText("zwei Kästen hinten im Lager");
+    await expect(row.locator(".noted")).toHaveText("zwei Kästen hinten im Lager");
     const remove = text("review.note_remove", { name });
     await expect(row.getByRole("button", { name: remove })).toBeVisible();
 
@@ -141,7 +143,7 @@ test("a note typed without network reaches the server later", async ({ page, req
     await row.getByRole("button", { name: text("review.note_of", { name }), exact: true }).click();
     await row.locator("textarea").fill("aus dem Funkloch");
     await row.getByRole("button", { name: text("review.note_save") }).click();
-    // Shown at once, waiting on the device: the × says there is a note.
+    // Shown at once, waiting on the device: the bin says there is a note.
     const remove = text("review.note_remove", { name });
     await expect(row.getByRole("button", { name: remove })).toBeVisible();
     await expect(state.locator(".count")).toHaveText("1");

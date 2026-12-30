@@ -124,23 +124,22 @@
         {/if}
     </label>
     {#if onremove || addable}
+        <!-- "Remove" stands at the other end: beside "− off" a thumb hit it by mistake. -->
         <span class="actions">
-            {#if addable}
-                <span class="plus-minus">
-                    <button class="flat" onclick={() => startAdding()}>
-                        {t("entry.add")}
-                    </button>
-                    {#if subtractable}
-                        <button class="flat" onclick={() => startAdding(true)}>
-                            {t("entry.subtract")}
-                        </button>
-                    {/if}
-                </span>
-            {/if}
             {#if onremove}
-                <button class="flat" onclick={onremove}>
+                <button class="flat remove" onclick={onremove}>
                     {t("entry.remove")}
                 </button>
+            {/if}
+            {#if addable}
+                <button class="flat" onclick={() => startAdding()}>
+                    {t("entry.add")}
+                </button>
+                {#if subtractable}
+                    <button class="flat" onclick={() => startAdding(true)}>
+                        {t("entry.subtract")}
+                    </button>
+                {/if}
             {/if}
         </span>
     {/if}
@@ -148,18 +147,12 @@
 
 <style>
     .count-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
         padding: 0.75rem 1rem;
         border-bottom: 1px solid var(--border);
     }
 
     .count-row label {
         display: flex;
-        flex: 1;
-        min-width: 0;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
@@ -171,26 +164,23 @@
         text-align: right;
     }
 
-    /* "+ add" above "remove", at the right edge: side by side they would
-       squeeze the field on a narrow phone. */
-    .count-row .actions {
+    /* A line of their own below the field, so each is as high as a thumb
+       needs it. Next to the field they were stacked and 36 pixels high. */
+    .actions {
         display: flex;
-        flex-direction: column;
-        align-items: flex-end;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: 0.4rem;
     }
 
-    /* Plus and minus belong together. One above the other like the rest:
-       side by side they lay over the field on a narrow phone. Only where
-       the screen is wide enough do they stand next to each other. */
-    .plus-minus {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
+    .actions button {
+        min-height: 2.75rem;
+        padding-inline: 0.75rem;
     }
 
-    @media (min-width: 26rem) {
-        .plus-minus {
-            flex-direction: row;
-        }
+    .actions .remove {
+        margin-right: auto;
+        padding-left: 0;
+        color: var(--muted);
     }
 </style>

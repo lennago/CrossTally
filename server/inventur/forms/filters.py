@@ -25,6 +25,7 @@ from ..models import (
     Inventur,
     Inventurstatus,
 )
+from ..services import STARK
 
 
 class InventurFilterForm(ListenFilterForm):
@@ -116,32 +117,24 @@ class AuswertungForm(ListenFilterForm):
         label=_("Stichtag bis"),
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
-    haeuser = forms.ModelMultipleChoiceField(
-        queryset=Haus.objects.all(),
-        required=False,
-        widget=forms.CheckboxSelectMultiple,
-        label=_("Häuser"),
-        help_text=_("Ohne Auswahl zählen alle Häuser mit."),
-    )
+    haeuser = forms.MultipleChoiceField(required=False, label=_("Häuser"))
     nur_mehrere_haeuser = forms.BooleanField(
         required=False,
         label=_("Nur Waren, die in mehreren Häusern gezählt wurden"),
-        help_text=_(
-            "Für die Suche nach Warenbewegungen: was nur ein Haus führt, kann "
-            "nicht zwischen Häusern verrutscht sein."
-        ),
     )
     familie = forms.MultipleChoiceField(required=False, label=_("Warenfamilien"))
     titel = forms.CharField(
         required=False,
         max_length=100,
         label=_("Titel des PDF"),
-        help_text=_("Steht über dem PDF. Leer bleibt es bei „Differenzen über Inventuren“."),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["titel"].widget.attrs["placeholder"] = self.STANDARD_TITEL
+        for name in ("von", "bis", "titel"):
+            self.fields[name].widget.attrs["class"] = "form-control form-control-sm"
+        self.fields["nur_mehrere_haeuser"].widget.attrs["class"] = "form-check-input"
         familien = familien_geordnet(Warenfamilie.objects.exclude(sammelt_ignorierte=True))
         self.familienwahl = Mehrfachwahl(
             self,
@@ -151,7 +144,13 @@ class AuswertungForm(ListenFilterForm):
             kursiv=(OHNE_FAMILIE_WAHL,),
             struktur=familienstruktur(familien),
         )
-        self.mehrfachwahlen = (self.familienwahl,)
+        self.hauswahl = Mehrfachwahl(
+            self,
+            "haeuser",
+            [(str(pk), name) for pk, name in Haus.objects.values_list("pk", "name")],
+            vorgabe_text=_("Alle Häuser"),
+        )
+        self.mehrfachwahlen = (self.hauswahl, self.familienwahl)
 
     def clean(self) -> dict:
         super().clean()
@@ -242,16 +241,25 @@ class PrueflisteFilterForm(MitFamilienbaum):
     AUSWAHLFELDER = ("abweichung",)
     FILTERFELDER = ("q", "abweichung")
 
+    #: A view that orders instead of grouping: the headers do not sort then.
+    NACH_GROESSE = "groesse"
+    WEITERE_ANSICHTEN = ((NACH_GROESSE, _("Größte Abweichung zuerst")),)
+
     NUR_ABWEICHUNG = "abweichung"
+    NUR_STARKE = "stark"
     NUR_OFFEN = "offen"
     NUR_NOTIZ = "notiz"
+
+    @property
+    def nach_groesse(self) -> bool:
+        return self.daten.get("gliederung") == self.NACH_GROESSE
 
     @property
     def ist_eingeschraenkt(self) -> bool:
         """Grouping and sorting are remembered with the view, so the reset shows for them too."""
         return (
             super().ist_eingeschraenkt
-            or self.gliederung is not None
+            or bool(self.daten.get("gliederung"))
             or bool(self.daten.get("sortierung"))
         )
 
@@ -266,6 +274,7 @@ class PrueflisteFilterForm(MitFamilienbaum):
         choices=(
             ("", _("Alle Artikel")),
             (NUR_ABWEICHUNG, _("Nur mit Abweichung")),
+            (NUR_STARKE, _("Nur starke Abweichungen")),
             (NUR_OFFEN, _("Nur noch nicht gezählte")),
             (NUR_NOTIZ, _("Nur mit Notiz")),
         ),
@@ -280,6 +289,9 @@ class PrueflisteFilterForm(MitFamilienbaum):
             return Spaltensortierung(
                 "gruppe", {"gruppe": ("", gliederung[2])}, "gruppe", self.ZWEITSCHLUESSEL
             ).sortieren(gefiltert)
+        if self.nach_groesse:
+            # Stable: what deviates equally far stays in the order of the numbers.
+            return sorted(gefiltert, key=lambda zeile: zeile.rang_nach_groesse)
         spalten = self.spalten
         sortiert = spalten.sortieren(gefiltert)
         if spalten.ruht:
@@ -318,12 +330,14 @@ class PrueflisteFilterForm(MitFamilienbaum):
     def filtern(self, zeilen: list, daten: dict) -> list:
         if begriff := daten.get("q", "").strip().casefold():
             zeilen = [zeile for zeile in zeilen if begriff in self._suchtext(zeile)]
-        auswahl = daten.get("abweichung")
-        if auswahl == self.NUR_ABWEICHUNG:
+        zeigen = daten.get("abweichung")
+        if zeigen == self.NUR_ABWEICHUNG:
             zeilen = [zeile for zeile in zeilen if zeile.auffaellig]
-        elif auswahl == self.NUR_OFFEN:
+        elif zeigen == self.NUR_STARKE:
+            zeilen = [zeile for zeile in zeilen if zeile.stufe == STARK]
+        elif zeigen == self.NUR_OFFEN:
             zeilen = [zeile for zeile in zeilen if not zeile.gezaehlt]
-        elif auswahl == self.NUR_NOTIZ:
+        elif zeigen == self.NUR_NOTIZ:
             zeilen = [zeile for zeile in zeilen if zeile.notiz]
         return zeilen
 

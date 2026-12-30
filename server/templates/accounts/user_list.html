@@ -18,51 +18,52 @@
             <thead>
                 <tr>
                     {% include "components/column_header.html" with kopf=spalten.name %}
-                    {% include "components/column_header.html" with kopf=spalten.benutzername %}
-                    {% include "components/column_header.html" with kopf=spalten.email %}
+                    {% include "components/column_header.html" with kopf=spalten.benutzername klasse="schmal-weg" %}
+                    {% include "components/column_header.html" with kopf=spalten.email klasse="schmal-weg" %}
                     {% include "components/column_header.html" with kopf=spalten.rolle %}
-                    <th scope="col">{% translate "Häuser" %}</th>
-                    {% include "components/column_header.html" with kopf=spalten.login %}
+                    <th scope="col" class="schmal-weg">{% translate "Häuser" %}</th>
+                    {% include "components/column_header.html" with kopf=spalten.login klasse="schmal-weg" %}
                 </tr>
             </thead>
             <tbody>
                 {% for benutzer in object_list %}
-                <tr>
+                <tr class="zeile-ziel">
                     <td>
                         <a href="{{ benutzer.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="stretched-link ziel ziel-haupt">
                             {{ benutzer }}
                         </a>
                         {% if benutzer.ist_eingeladen %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{% translate "eingeladen" %}</span>
+                        <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-2">{% translate "eingeladen" %}</span>
                         {% elif not benutzer.is_active %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{% translate "deaktiviert" %}</span>
+                        <span class="stand stand-eingestellt small fw-normal text-body-secondary ms-2">{% translate "deaktiviert" %}</span>
                         {% endif %}
                     </td>
-                    <td class="font-monospace text-body-secondary">{{ benutzer.username }}</td>
-                    <td class="text-body-secondary">{{ benutzer.email }}</td>
+                    <td class="schmal-weg font-monospace text-body-secondary">{{ benutzer.username }}</td>
+                    {# The address stays markable: it lies above the link that fills the row. #}
+                    <td class="schmal-weg text-body-secondary"><span class="markierbar">{{ benutzer.email }}</span></td>
                     <td>
                         {% if benutzer.is_superuser %}
-                        <span class="badge rounded-pill text-bg-primary">{% translate "Administrator" %}</span>
+                        {% translate "Administrator" %}
                         {% elif benutzer.is_staff %}
-                        <span class="badge rounded-pill text-bg-secondary">{% translate "Führungskraft" %}</span>
+                        {% translate "Führungskraft" %}
                         {% else %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
+                        {% translate "Zähler" context "Rolle" %}
                         {% endif %}
                     </td>
-                    <td>
+                    <td class="schmal-weg aufzaehlung">
                         {% if benutzer.gilt_fuer_alle_haeuser %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "alle Häuser" %}</span>
+                        {% translate "alle Häuser" %}
                         {% else %}
                         {% for haus in benutzer.haeuser.all %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border">{{ haus.name }}</span>
+                        <span>{{ haus.name }}</span>
                         {% empty %}
                         <span class="text-body-secondary">–</span>
                         {% endfor %}
                         {% endif %}
                     </td>
 
-                    <td class="text-body-secondary small">
+                    <td class="text-body-secondary small schmal-weg">
                         {% translate "nie" as nie %}{{ benutzer.last_login|date:"SHORT_DATETIME_FORMAT"|default:nie }}
                     </td>
                 </tr>

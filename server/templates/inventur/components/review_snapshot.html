@@ -9,7 +9,7 @@
 {# 'test_der_schnappschuss_gleicht_der_tabelle' holds the two together.     #}
 {% with von_hand=inventur.differenz_von_hand %}
 {% for zeile in zeilen %}
-<div data-zeile="{{ zeile.hausartikel.pk }}"{% if zeile.auffaellig %} class="tabellenzeile-auffaellig"{% endif %}>
+<div data-zeile="{{ zeile.hausartikel.pk }}" class="zahlenzeile {{ zeile.zeilenklasse }}">
     <span data-pruefwert="stand-{{ zeile.hausartikel.pk }}">
         {% if not zeile.gezaehlt %}
         <span class="badge bg-body-secondary text-body border"
@@ -18,20 +18,21 @@
         </span>
         {% endif %}
     </span>
-    <span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
+    <span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{% if zeile.gezaehlt %}{{ zeile.ist_text }}{% else %}{% translate "&mdash;" %}{% endif %}
         <span class="text-body-secondary small fw-normal">{{ zeile.einheit.kurz }}</span></span>
     {% if not von_hand %}
     <span data-pruefwert="soll-{{ zeile.hausartikel.pk }}">{% if zeile.sollbestand is None %}{% translate "&mdash;" %}{% else %}{{ zeile.soll_text }}{% endif %}</span>
     <span data-pruefwert="differenz-{{ zeile.hausartikel.pk }}">
         {% if zeile.differenz is None %}
-        <span class="text-body-secondary fw-normal" title="{% translate 'Für diesen Artikel kam kein Soll herein' %}">
+        <span class="text-body-secondary fw-normal" title="{% if zeile.sollbestand is None %}{% translate 'Für diesen Artikel kam kein Soll herein' %}{% else %}{% translate 'Ohne Zählung gibt es keine Differenz' %}{% endif %}">
             {% translate "&mdash;" %}
         </span>
         {% else %}
-        <span class="{{ zeile.differenz_klasse }}">{{ zeile.differenz_text }}</span>
+        <span class="{{ zeile.differenz_klasse }}"{% if zeile.stufe_text %} title="{{ zeile.stufe_text }}"{% endif %}>{{ zeile.differenz_text }}</span>
         {% endif %}
     </span>
     {% endif %}
+    <span data-pruefwert="familie-{{ zeile.hausartikel.pk }}">{% if zeile.familie_text %}<span class="familienrest">{{ zeile.familie_text }}</span>{% endif %}</span>
 </div>
 {% endfor %}
 {% endwith %}

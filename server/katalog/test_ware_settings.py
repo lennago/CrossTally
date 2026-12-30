@@ -7,6 +7,7 @@ that cannot be corrected because its product has an open end, and half a
 save when the settings do not hold.
 """
 
+import re
 from decimal import Decimal
 
 from django import forms
@@ -158,6 +159,26 @@ class EinstellungenDerWare(AngemeldeteSeiten):
         antwort = self.client.get(self.adresse())
         self.assertContains(antwort, "g je Stk.")
         self.assertContains(antwort, "ml je Stk.")
+
+    def test_die_umrechnungen_stehen_offen_wo_eine_ausgefuellt_ist(self):
+        """Folded away while empty. A filled or refused one nobody would look for."""
+        zu, offen = '<details class="border rounded" data-umrechnungen>', "data-umrechnungen open>"
+        self.assertContains(self.client.get(self.adresse()), zu)
+        # Refused: the scale misses its weight, and the message stands at the field.
+        self.assertContains(self.speichern(abwiegbar="on"), offen)
+
+        self.ware.umrechnungen_setzen({Dimension.MASSE: Decimal("345.5")})
+        for adresse in (self.adresse(), reverse("ware_edit", args=[self.ware.pk])):
+            with self.subTest(adresse=adresse):
+                self.assertContains(self.client.get(adresse), offen)
+
+    def test_die_karte_steht_offen_wenn_die_ware_abgewiesen_wird(self):
+        karte = re.compile(r"<details class=\"card mb-3\"[^>]*>")
+        self.assertNotIn(
+            " open", karte.findall(self.client.get(self.adresse()).content.decode())[0]
+        )
+        antwort = self.speichern(name=self.andere.name)
+        self.assertIn(" open", karte.findall(antwort.content.decode())[0])
 
     def test_die_skripte_finden_die_felder_unter_dem_praefix(self):
         antwort = self.client.get(self.adresse())

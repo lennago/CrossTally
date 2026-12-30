@@ -23,6 +23,7 @@ from django_project.testing import (
     inventur_anlegen,
     stylesheet,
 )
+from inventur.evaluation import blattzahlen
 
 
 class FarbwahlAmKonto(TestCase):
@@ -121,7 +122,8 @@ class AufDemBlatt(TestCase):
 
     def test_die_vorlage_setzt_die_klasse(self):
         seite = render_to_string(
-            "pdf/inventur.html", {"bloecke": [], "anzahl_waren": 0, "farben": "abweichungen"}
+            "pdf/inventur.html",
+            {"bloecke": [], "zahlen": blattzahlen([]), "farben": "abweichungen"},
         )
 
         self.assertIn('<body class="farben-abweichungen">', seite)
@@ -145,26 +147,46 @@ class DieRegelnStehenInBeidenStylesheets(TestCase):
             with self.subTest(stylesheet=name):
                 self.assertIn('[data-farben][aria-current="true"]::before', stylesheet(name))
 
+    def test_aus_nimmt_auch_den_zeilen_die_farbe(self):
+        """Until 12/2026 the yellow rows stayed on the website. On the sheet they were grey."""
+        self.assertIn(".farben-aus .zahlenzeile", stylesheet("site.css"))
+        blatt = settings.BASE_DIR / "templates" / "pdf" / "base.html"
+        self.assertIn(".farben-aus .stark", blatt.read_text(encoding="utf-8"))
+
     def test_jede_abschaltung_hat_ihre_regel(self):
-        for name, pfad in {
-            "site.css": settings.BASE_DIR / "static" / "site.css",
-            "pdf/base.html": settings.BASE_DIR / "templates" / "pdf" / "base.html",
-        }.items():
-            text = pfad.read_text(encoding="utf-8")
-            for wert in (Differenzfarben.ABWEICHUNGEN, Differenzfarben.AUS):
+        blatt = settings.BASE_DIR / "templates" / "pdf" / "base.html"
+        # On paper the zero is grey in every choice, so there "deviations only"
+        # has nothing to switch off.
+        for name, text, werte in (
+            ("site.css", stylesheet("site.css"), ("abweichungen", "aus")),
+            ("pdf/base.html", blatt.read_text(encoding="utf-8"), ("aus",)),
+        ):
+            for wert in werte:
                 with self.subTest(stylesheet=name, wert=wert):
-                    self.assertIn(f".farben-{wert.value} ", text)
+                    self.assertIn(f".farben-{wert} ", text)
 
 
-class NurFuerDieOberflaeche(TestCase):
-    """Counters do not see the choice: the counting app shows no differences."""
+class InDerApp(TestCase):
+    """The app shows differences to everyone who counts, so the choice applies there too."""
 
-    def test_die_schnittstelle_nennt_sie_nicht(self):
-        zaehler = CustomUser.objects.create_user(
+    def setUp(self):
+        self.zaehler = CustomUser.objects.create_user(
             username="zaehler", email="zaehler@example.org", password="testpass1234"
         )
-        self.client.force_login(zaehler)
+        self.client.force_login(self.zaehler)
 
-        antwort = self.client.get("/api/v1/ich/")
+    def test_die_schnittstelle_nennt_und_nimmt_sie(self):
+        antwort = self.client.patch(
+            "/api/v1/ich/", {"differenzfarben": "aus"}, content_type="application/json"
+        )
 
-        self.assertNotIn("differenzfarben", json.loads(antwort.content))
+        self.assertEqual(json.loads(antwort.content)["differenzfarben"], "aus")
+        self.zaehler.refresh_from_db()
+        self.assertEqual(self.zaehler.differenzfarben, Differenzfarben.AUS)
+
+    def test_ein_unbekannter_wert_wird_abgewiesen(self):
+        antwort = self.client.patch(
+            "/api/v1/ich/", {"differenzfarben": "bunt"}, content_type="application/json"
+        )
+
+        self.assertEqual(antwort.status_code, 400)

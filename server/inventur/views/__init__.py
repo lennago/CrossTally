@@ -34,7 +34,12 @@ from .detail import (
 )
 from .evaluation import AuswertungView
 from .list import InventurCreateView, InventurDeleteView, InventurListView
-from .review import InventurAbschlussView, InventurPruefenView, InventurZaehlstandView
+from .review import (
+    InventurAbschlussView,
+    InventurFundorteView,
+    InventurPruefenView,
+    InventurZaehlstandView,
+)
 from .run import (
     Lauf,
     LaufAbschlussView,
@@ -56,6 +61,7 @@ __all__ = [
     "InventurCreateView",
     "InventurDeleteView",
     "InventurDetailView",
+    "InventurFundorteView",
     "InventurListView",
     "InventurPdfView",
     "InventurPruefenView",

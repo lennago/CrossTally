@@ -1,7 +1,7 @@
 /**
  * A house article's page says per location in which packs it is counted there.
  *
- * Every location has a form and a button of its own, and after each button the
+ * Every location has a form of its own with a box to tick, and after each click the
  * list comes anew ('instant_actions.js'). Ticks set at another location and
  * not sent yet have to survive that: otherwise its button would then send
  * other packs than the ones someone chose.
@@ -41,7 +41,7 @@ test("packs are chosen per location, and other ticks stay", async ({ page }) => 
 
     const free = page
         .locator("li[data-kennung]")
-        .filter({ has: page.getByRole("button", { name: "Hinzufügen" }) });
+        .filter({ has: page.getByRole("checkbox", { name: /^Kommt vor an/, checked: false }) });
     const [one, two] = await Promise.all(
         [0, 1].map(async (index) => {
             const key = await free.nth(index).getAttribute("data-kennung");
@@ -55,8 +55,9 @@ test("packs are chosen per location, and other ticks stay", async ({ page }) => 
     // Choose at both, then add only at the first.
     await one.getByLabel(first, { exact: true }).uncheck();
     await two.getByLabel(all.at(-1), { exact: true }).uncheck();
-    await one.getByRole("button", { name: "Hinzufügen" }).click();
-    await expect(one.getByRole("button", { name: "Entfernen" })).toBeVisible();
+    const here = one.getByRole("checkbox", { name: /^Kommt vor an/ });
+    await here.click();
+    await expect(here).toBeChecked();
     expect(await ticked(one)).toEqual(rest);
     expect(await ticked(two)).toEqual(all.slice(0, -1));
 
@@ -68,8 +69,13 @@ test("packs are chosen per location, and other ticks stay", async ({ page }) => 
     expect(await ticked(one)).toEqual(all);
     expect(await ticked(two)).toEqual(all);
 
+    // Enter in a pack's tick saves, it does not take the article off the list.
+    await one.getByLabel(first, { exact: true }).press("Enter");
+    await expect(page.getByText(/Gebinde von .* gespeichert/)).toBeVisible();
+    await expect(here).toBeChecked();
+
     // The stock stays as the other tests know it.
-    await one.getByRole("button", { name: "Entfernen" }).click();
-    await expect(one.getByRole("button", { name: "Hinzufügen" })).toBeVisible();
+    await here.click();
+    await expect(here).not.toBeChecked();
     expect(errors).toEqual([]);
 });

@@ -15,7 +15,7 @@
     {% endkopfleiste %}
 
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle listenkarten">
             <thead>
                 <tr>
                     {% include "components/column_header.html" with kopf=spalten.name %}
@@ -25,68 +25,59 @@
                     {% include "components/column_header.html" with kopf=spalten.inaktiv klasse="text-center" %}
                     {% include "components/column_header.html" with kopf=spalten.eingestellt klasse="text-center" %}
                     {% include "components/column_header.html" with kopf=spalten.orte klasse="text-center" %}
-                    <th scope="col">{% translate "Bereiche und ihre Orte" %}</th>
+                    <th class="min-breite-18" scope="col">{% translate "Bereiche und ihre Orte" %}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for haus in haeuser %}
                 <tr>
-                    <td>
+                    <td class="karte-name">
                         <a href="{{ haus.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="ziel ziel-haupt">
                             {{ haus.name }}
                         </a>
                     </td>
 
-                    <td class="text-center text-body-secondary font-monospace">
+                    <td data-spalte="{{ spalten.artikel.titel }}" class="text-center text-body-secondary font-monospace">
                         {{ haus.anzahl_artikel }}
                     </td>
 
-                    <td class="text-center font-monospace">{{ haus.anzahl_aktiv }}</td>
+                    <td data-spalte="{{ spalten.aktiv.titel }}" class="text-center font-monospace">{{ haus.anzahl_aktiv }}</td>
 
                     {# The working set per tab: active, by inventory type. #}
-                    <td class="small">
+                    <td class="small karte-breit" data-spalte="{% translate "aktiv je Inventurart" %}">
                         {% for art, anzahl in haus.arten_zahlen %}
                         <span class="text-nowrap">{{ art.name }} <span class="font-monospace">{{ anzahl }}</span></span>{% if not forloop.last %}<br>{% endif %}
                         {% endfor %}
                     </td>
 
-                    <td class="text-center text-body-secondary font-monospace">
+                    <td data-spalte="{{ spalten.inaktiv.titel }}" class="text-center text-body-secondary font-monospace">
                         {{ haus.anzahl_inaktiv }}
                     </td>
 
                     {# Discontinued is over: the records only stand for old       #}
                     {# results any more, but occupy neither number nor product.   #}
-                    <td class="text-center text-body-secondary font-monospace">
+                    <td data-spalte="{{ spalten.eingestellt.titel }}" class="text-center text-body-secondary font-monospace">
                         {{ haus.anzahl_eingestellt }}
                     </td>
 
-                    <td class="text-center text-body-secondary font-monospace">
+                    <td data-spalte="{{ spalten.orte.titel }}" class="text-center text-body-secondary font-monospace">
                         {{ haus.anzahl_orte }}
                     </td>
 
-                    <td>
+                    <td class="karte-breit">
+                        {# One line per area. Its places are names with their count, no badges. #}
                         {% for bereich in haus.bereiche.all %}
-                        <div class="mb-1">
-                            <a href="{{ bereich.get_absolute_url }}"
-                                class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                                {{ bereich.name }}
-                            </a>
+                        <div class="small aufzaehlung">
+                            <a href="{{ bereich.get_absolute_url }}" class="ziel">{{ bereich.name }}</a>:
                             {% for ort in bereich.orte.all %}
-                            <a href="{{ ort.get_absolute_url }}"
-                                class="badge rounded-pill bg-body-secondary text-body border text-body text-decoration-none me-1">
-                                {{ ort.name }}
-                                <span class="text-body-secondary">· {{ ort.anzahl_erwartungen }}</span>
-                            </a>
+                            <span class="text-nowrap"><a href="{{ ort.get_absolute_url }}" class="ziel">{{ ort.name }}</a> <span class="text-body-secondary font-monospace">{{ ort.anzahl_erwartungen }}</span></span>
                             {% empty %}
-                            <span class="text-body-secondary small">{% translate "noch keine Orte" %}</span>
+                            <span class="text-body-secondary">{% translate "noch keine Orte" %}</span>
                             {% endfor %}
                         </div>
                         {% empty %}
-                        <span
-                            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                            {% translate "noch keine Bereiche" %}
-                        </span>
+                        <span class="text-body-secondary small">{% translate "noch keine Bereiche" %}</span>
                         {% endfor %}
                     </td>
                 </tr>

@@ -70,6 +70,7 @@
     // No flag for the sign-in page here: this is a page of its own. Until
     // 10/2026 it was set for every one, and the next sign-in in this tab,
     // say after signing out, said the session had expired.
+    window.ohneRueckfrage?.();
     window.location.assign(antwort.url);
   }
 
@@ -140,14 +141,19 @@
   // gone or disabled (the pressed status, a removed row), the next usable
   // element of its row takes the focus, else the list itself: better its
   // start than the top of the page (until 10/2026 Tab began there again).
-  function fokusZurueck(bereich, knopf) {
+  //
+  // A value chosen in a menu ('components/value_button.html') is hidden
+  // again once the menu closed. The focus goes to the button of that menu,
+  // found by its number: name and value stand in every row, and until 12/2026
+  // the first row of the list answered.
+  function fokusZurueck(bereich, knopf, menue) {
     if (!knopf) return;
-    let ziel = null;
-    if (knopf.dataset.fokus)
+    let ziel = menue ? document.getElementById(menue) : null;
+    if (!ziel && knopf.dataset.fokus)
       ziel = bereich.querySelector(
         `[data-fokus="${CSS.escape(knopf.dataset.fokus)}"]`,
       );
-    if (!ziel && knopf.name)
+    if (!ziel && !menue && knopf.name)
       ziel = bereich.querySelector(
         `button[name="${CSS.escape(knopf.name)}"][value="${CSS.escape(knopf.value)}"]`,
       );
@@ -169,6 +175,9 @@
     const formular = ereignis.target.closest("form[data-sofort]");
     if (!formular || ereignis.defaultPrevented) return;
     const knopf = ereignis.submitter;
+    const menue = knopf
+      ?.closest(".dropdown")
+      ?.querySelector('[data-bs-toggle="dropdown"]')?.id;
     if (knopf?.hasAttribute("data-seitenwechsel")) return;
     // The ordinary way after a failure, see below.
     if ("ohneSkript" in formular.dataset) return;
@@ -213,7 +222,7 @@
       // the input would be gone on the next click.
       window.ersetzen(frisch);
 
-      fokusZurueck(alt, knopf);
+      fokusZurueck(alt, knopf, menue);
     } catch (fehler) {
       // The session has expired ('StaffOnlyMiddleware'). Reloaded, this
       // page leads to the sign-in, which says why ('login_notice.js') and

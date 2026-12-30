@@ -5,7 +5,9 @@
      * The form holds the draft: the vessel and the weight are bound to it
      * ('container', 'gross'), a removed row stays struck through until
      * moving on ('removed', 'onremove'). 'netto' is what the server made of
-     * a stored weighing, 'tooLight' that the weight lies below the tare.
+     * a stored weighing, 'problem' the sentence why the weight cannot be right.
+     * It stands directly below the field: at the end of the form it lay behind
+     * the bar with the buttons, and "Next" seemed to do nothing (until 12/2026).
      */
     import { containerChosen } from "../services/focus.js";
     import { t } from "../services/language.svelte.js";
@@ -19,7 +21,7 @@
         netto,
         groups,
         unit,
-        tooLight,
+        problem,
         onenter,
         onremove,
     } = $props();
@@ -80,7 +82,8 @@
                 enterkeyhint="next"
                 onkeydown={onenter}
                 placeholder={container == null ? t("entry.container_first") : t("entry.gross")}
-                class={{ "too-light": tooLight }}
+                class={{ problem }}
+                aria-invalid={problem ? "true" : undefined}
                 readonly={container == null}
                 disabled={removed}
                 bind:value={gross}
@@ -89,6 +92,7 @@
                 {removed ? t("entry.keep") : t("entry.remove")}
             </button>
         </div>
+        {#if problem}<p class="error" role="alert">{problem}</p>{/if}
         {#if netto}
             <span class="small">
                 {t("entry.saved", {
@@ -139,8 +143,13 @@
         min-width: 0;
     }
 
-    /* Lighter than the empty vessel: outlined red until it is right. */
-    .input input.too-light {
+    .error {
+        margin: 0.4rem 0 0;
+        color: var(--open);
+    }
+
+    /* A weight that cannot be right: outlined red until it is. */
+    .input input.problem {
         border-color: var(--open);
         outline: 2px solid var(--open);
     }

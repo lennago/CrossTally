@@ -10,7 +10,8 @@
 
 import { tick } from "svelte";
 
-import { belowTare } from "./draft.js";
+import { weighingProblem } from "./draft.js";
+import { isBelowZero, numberProblem } from "./numbers.js";
 
 /**
  * Where the focus wanders in turn: the fields and the **empty** vessel
@@ -40,12 +41,18 @@ export function jumpTo(field) {
     }
 }
 
-/** Where it sticks: a missing vessel, otherwise a weight below the tare. */
+/**
+ * Where it sticks, in the order 'validate' names it: a field that holds no
+ * usable number, a missing vessel, otherwise a weight that cannot be right.
+ */
 export function problemField(content, weighings, containers) {
-    const index = weighings.findIndex((entry) => belowTare(entry, containers));
-    const tooLight =
+    const noNumber = [...(content?.querySelectorAll("input:not(:disabled)") ?? [])].find(
+        (field) => numberProblem(field.value) || isBelowZero(field.value),
+    );
+    const index = weighings.findIndex((entry) => weighingProblem(entry, containers));
+    const weight =
         index < 0 ? null : content?.querySelectorAll(".weighing")[index]?.querySelector("input");
-    return missingContainer(content) ?? tooLight ?? null;
+    return noNumber ?? missingContainer(content) ?? weight ?? null;
 }
 
 /** The first empty vessel selection of a weighing that already has a weight. */

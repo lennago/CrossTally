@@ -242,7 +242,7 @@ async function reviewList(browser, names) {
     // The time of the numbers is the server's clock. It would change every
     // picture without anything on the page having changed.
     await page
-        .locator('[data-wert="stand"]')
+        .locator('[data-pruefwert="stand"]')
         .locator("..")
         .evaluate((element) => (element.style.visibility = "hidden"));
     const picture = await page.screenshot({ animations: "disabled" });

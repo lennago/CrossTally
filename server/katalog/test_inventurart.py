@@ -310,7 +310,7 @@ class KnoepfeInDenListen(Grundlage):
     @staticmethod
     def knopf_der_art(antwort) -> str:
         """The text on the first type menu of the page: on a product's page its own."""
-        treffer = re.search(r'id="art-[^"]*"[^>]*>\s*([^<]*?)\s*</button>', antwort.text)
+        treffer = re.search(r'id="[^"]*inventurart"[^>]*>\s*([^<]*?)\s*</button>', antwort.text)
         assert treffer is not None
         return treffer.group(1)
 

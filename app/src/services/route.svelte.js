@@ -97,7 +97,7 @@ export function up() {
     go(...route.parts.slice(0, route.parts.length % 2 === 1 ? -1 : -2));
 }
 
-/** "Back" in the bar: first the guard, then one level up. */
-export async function back() {
-    if (await mayProceed()) up();
+/** "Back" in the bar: first the guard, then one level up, or where 'leave' leads. */
+export async function back(leave = up) {
+    if (await mayProceed()) leave();
 }

@@ -29,12 +29,12 @@
             </thead>
             <tbody>
                 {% for familie in familien %}
-                <tr>
+                <tr class="zeile-ziel">
                     <td>
                         <div class="{% if familie.tiefe %}baum-ebene-{{ familie.tiefe }}{% endif %}">
                             {% if familie.tiefe %}<span class="text-body-secondary baum-zweig" aria-hidden="true"></span>{% endif %}
                             <a href="{{ familie.get_absolute_url }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="stretched-link ziel ziel-haupt">
                                 {{ familie.anzeigename }}
                             </a>
                             {% if familie.anzeigebeschreibung %}
@@ -50,7 +50,7 @@
                         {{ familie.warenzahl }}
                         {# With families below: what the family sums in total. #}
                         {% if familie.gesamtzahl != familie.warenzahl %}
-                        <span class="text-body-secondary small text-nowrap">
+                        <span class="text-body-secondary small text-nowrap schmal-weg">
                             {% blocktranslate with anzahl=familie.gesamtzahl %}({{ anzahl }} mit Unterfamilien){% endblocktranslate %}
                         </span>
                         {% endif %}

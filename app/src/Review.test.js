@@ -1,8 +1,8 @@
 /**
  * The review list on the phone, against a filled storage and without network.
  *
- * Per article the difference stands large, the note only on request: a pen
- * opens it, an × says that there is one. With the difference by hand the
+ * Per article the difference stands large and the note small below it. A pen
+ * opens its field, a bin deletes it. With the difference by hand the
  * difference is a field. Whether it is typed by hand, only a manager switches.
  * "Target counts" likewise: a button for managers where there is a target.
  * A few cases put a server behind it that notes what it is asked for.
@@ -73,7 +73,7 @@ async function start({
                 differenz: manual ? null : "0",
                 soll: manual ? null : "40",
             }),
-            row(3, { name: "Ware Z", gezaehlt: false, ist: "0", differenz: manual ? null : "-5" }),
+            row(3, { name: "Ware Z", gezaehlt: false, ist: null, differenz: null }),
             ...extra,
         ],
     });
@@ -107,22 +107,55 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-it("shows the difference large and the note only on request", async () => {
+it("shows the difference large and the note below it", async () => {
     await start();
 
     expect(rowOf("Ware N").querySelector(".difference").textContent.trim()).toBe("-3");
     expect(rowOf("Artikel C").querySelector(".difference").textContent.trim()).toBe("0");
-    expect(target.textContent).not.toContain("lag hinten");
+    expect(rowOf("Ware N").querySelector(".noted").textContent).toBe("lag hinten");
+    expect(rowOf("Artikel C").querySelector(".noted")).toBeNull();
     // The product group is not shown: the API does not even send it.
-    expect(target.textContent).toContain("3 Artikel · 2 mit Abweichung · 1 ungezählt");
+    expect(target.textContent).toContain("3 Artikel · 1 mit Abweichung · 1 ungezählt");
 
-    // The × only where there is a note.
+    // The bin only where there is a note.
     expect(rowOf("Ware N").querySelectorAll("button.icon")).toHaveLength(2);
     expect(rowOf("Artikel C").querySelectorAll("button.icon")).toHaveLength(1);
 
     rowOf("Ware N").querySelector("button.icon").click();
     await tick();
     expect(rowOf("Ware N").querySelector("textarea").value).toBe("lag hinten");
+    // Not twice: while the field is open, the line below the row goes.
+    expect(rowOf("Ware N").querySelector(".noted")).toBeNull();
+});
+
+it("opens the note's field with a tap on the note", async () => {
+    await start();
+    rowOf("Ware N").querySelector(".noted").click();
+    await tick();
+    expect(rowOf("Ware N").querySelector("textarea").value).toBe("lag hinten");
+});
+
+/** How far off a row is the server says: only it knows the packs of the product. */
+it("tells strong deviations from light ones", async () => {
+    await start({
+        extra: [
+            row(4, { name: "Ware R", differenz: "-24", auffaellig: true, stufe: "stark" }),
+            row(5, { name: "Ware S", differenz: "-3", auffaellig: true, stufe: "leicht" }),
+            row(6, { name: "Ware T", differenz: "0", auffaellig: false, stufe: "" }),
+        ],
+    });
+    const level = (name) =>
+        ["light", "strong"].filter((entry) => rowOf(name).classList.contains(entry));
+    expect(level("Ware R")).toEqual(["strong"]);
+    expect(level("Ware S")).toEqual(["light"]);
+    expect(level("Ware T")).toEqual([]);
+    // Nobody counted it: only the target is missing there.
+    expect(level("Ware Z")).toEqual([]);
+    expect(target.textContent).toContain("6 Artikel · 3 mit Abweichung, davon 1 stark");
+
+    findButton(target, "Stark").click();
+    await vi.waitFor(() => expect(rowOf("Ware S")).toBeUndefined());
+    expect(rowOf("Ware R")).toBeTruthy();
 });
 
 /** The list lies on the device: one from another day says which, one from today only when. */
@@ -167,7 +200,7 @@ it("keeps a note typed with the pen, here at once", async () => {
             payload: { notiz: "zwei Kästen hinten" },
         });
     });
-    // Now there is one: the × appears beside the pen.
+    // Now there is one: the bin appears beside the pen.
     await vi.waitFor(() =>
         expect(rowOf("Artikel C").querySelectorAll("button.icon")).toHaveLength(2),
     );
@@ -184,10 +217,10 @@ it("stops a note at the length the server keeps", async () => {
 });
 
 /**
- * The × asks in the app's own dialog, in the account's language, not with
+ * The bin asks in the app's own dialog, in the account's language, not with
  * the browser's question. Cancelled, the note stays.
  */
-it("removes a note with the × after asking", async () => {
+it("removes a note with the bin after asking", async () => {
     await start();
     const confirm = vi.spyOn(window, "confirm");
     const question = () => target.querySelector('[role="dialog"]');
@@ -210,6 +243,16 @@ it("removes a note with the × after asking", async () => {
         const [job] = await db.queue.toArray();
         expect(job).toMatchObject({ kind: "note", article: 1, payload: { notiz: "" } });
     });
+});
+
+it("shows no number where nobody counted, for that is no 0", async () => {
+    await start();
+
+    const open = rowOf("Ware Z").querySelector(".meta").textContent.replace(/\s+/g, " ");
+    expect(open).toContain("noch nicht gezählt");
+    expect(open).not.toContain("Ist");
+    expect(open).toContain("Soll 30 Stk.");
+    expect(rowOf("Artikel C").querySelector(".meta").textContent).toContain("Ist");
 });
 
 it("filters the deviations and the uncounted", async () => {
@@ -330,7 +373,7 @@ it("a minus before the number waits for it", async () => {
 
     expect(field.value).toBe("-");
     expect(await db.queue.count()).toBe(0);
-    expect(target.textContent).not.toContain("Bitte nur Zahlen eintragen.");
+    expect(target.textContent).not.toContain("Bitte eine Zahl eintragen, zum Beispiel 1500,5.");
     field.value = "-5";
     field.dispatchEvent(new Event("change", { bubbles: true }));
     await vi.waitFor(async () => expect(await queuedDifference()).toBe("-5"));
@@ -343,7 +386,7 @@ it("says when a difference is no number and keeps it out", async () => {
     field.value = "drei";
     field.dispatchEvent(new Event("change", { bubbles: true }));
 
-    await shows("Bitte nur Zahlen eintragen.");
+    await shows("Bitte eine Zahl eintragen, zum Beispiel 1500,5.");
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(await db.queue.count()).toBe(0);
 });
@@ -854,4 +897,115 @@ it("saves a note with Enter and opens the next one, Shift+Enter breaks the line"
     });
     await vi.waitFor(() => expect(rowOf("Artikel C").querySelector("textarea")).toBeTruthy());
     expect(rowOf("Ware N").querySelector("textarea")).toBeNull();
+});
+
+/** The article of row 1 at two locations: counted at the counter, open in the store. */
+async function atTwoLocations() {
+    const at = (id, name, bereich, extra) => ({
+        id,
+        inventur_id: INVENTORY,
+        ort: { id, name, bereich },
+        location_id: id,
+        artikel_id: 1,
+        artikel: "Ware N",
+        einheit: "STUECK",
+        gebinde: null,
+        wird_gewogen: false,
+        wiegungen: [],
+        eingabemenge: null,
+        menge_basiseinheit: null,
+        ...extra,
+    });
+    await db.positions.bulkPut([
+        at(7, "Thekenfront", "Theke", { eingabemenge: "27", menge_basiseinheit: "27.000" }),
+        at(8, "Regal", "Lager"),
+    ]);
+}
+
+it("shows where an article was counted, leads there and back to the same list", async () => {
+    await atTwoLocations();
+    await start();
+    findButton(target, "Abweichung").click();
+    await tick();
+    rowOf("Ware N").querySelector("button.name").click();
+    await tick();
+
+    const places = [...rowOf("Ware N").querySelectorAll(".places li")];
+    expect(places.map((place) => place.textContent.replace(/\s+/g, " ").trim())).toEqual([
+        expect.stringContaining("Lager · Regal noch nicht gezählt"),
+        expect.stringContaining("Theke · Thekenfront 27 Stk."),
+    ]);
+
+    places[1].querySelector("button").click();
+    await vi.waitFor(() =>
+        expect(route.parts).toEqual([
+            "inventory",
+            "1",
+            "area",
+            "Theke",
+            "location",
+            "7",
+            "article",
+            "1",
+        ]),
+    );
+    await tick();
+    target.querySelector("button.back").click();
+
+    // Back on the list as it was left, not on the articles of the counter.
+    await vi.waitFor(() => expect(route.parts).toEqual(["inventory", "1", "review"]));
+    await shows("Regal");
+    expect(findButton(target, "Abweichung").getAttribute("aria-pressed")).toBe("true");
+});
+
+it("scrolls to the corrected article once, not again with every sync", async () => {
+    await atTwoLocations();
+    await start();
+    rowOf("Ware N").querySelector("button.name").click();
+    await tick();
+    rowOf("Ware N").querySelector(".places button").click();
+    await vi.waitFor(() => {
+        expect(route.parts).toContain("article");
+        expect(target.querySelector("button.back")).toBeTruthy();
+    });
+    const scrollSpy = vi.spyOn(Element.prototype, "scrollIntoView");
+    target.querySelector("button.back").click();
+    await vi.waitFor(() => expect(scrollSpy).toHaveBeenCalledTimes(1));
+
+    // The row comes anew with the sync, and once more through the search.
+    serving(() =>
+        respond({
+            inventur: INVENTORY,
+            differenz_von_hand: false,
+            hat_sollbestand: true,
+            stand: "2026-01-31T11:00:00+01:00",
+            zeilen: [row(1, { name: "Ware N", ist: "41" })],
+        }),
+    );
+    await refresh();
+    await shows("41");
+    const search = target.querySelector("input[type=search]");
+    for (const term of ["gibt es nicht", ""]) {
+        search.value = term;
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+        await tick();
+    }
+    expect(rowOf("Ware N")).toBeTruthy();
+
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+});
+
+it("names the share from prepared items, and only informs while locked", async () => {
+    await atTwoLocations();
+    const mixed = row(5, { name: "Ware M", aus_rezepturen: "6" });
+    await start({ locked: true, extra: [mixed] });
+    rowOf("Ware M").querySelector("button.name").click();
+    await tick();
+    expect(rowOf("Ware M").textContent).toContain("Dazu 6 Stk. aus gezählten Rezepturartikeln");
+
+    rowOf("Ware N").querySelector("button.name").click();
+    await tick();
+    const buttons = [...rowOf("Ware N").querySelectorAll(".places button")];
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
 });

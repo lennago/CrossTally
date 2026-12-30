@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 
 from ..evaluation import (
     abgeschlossene,
+    blattzahlen,
     familien_ueber_inventuren,
 )
 from ..forms import (
@@ -45,6 +46,7 @@ class AuswertungView(TemplateView):
             "bloecke": bloecke,
             "bestaende_sinnvoll": bestaende_sinnvoll,
             "anzahl_waren": sum(block.anzahl for block in bloecke),
+            "zahlen": blattzahlen(bloecke, mit_stufe=bestaende_sinnvoll),
             "nur_mehrere_haeuser": nur_mehrere_haeuser,
             "familien_text": form.familien_text,
             "titel": form.pdf_titel,

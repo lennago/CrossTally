@@ -11,6 +11,7 @@
    everything sits where it sits. */
 :root {
   --nav-hoehe: 3.5rem;
+  --kopf-hoehe: 0px;
   --pfad-hoehe: 2.25rem;
   --band-hoehe: 0px;
 }
@@ -106,6 +107,16 @@ body:not(:has(.navbar)) {
   min-width: 0;
 }
 
+/* The values of a record below its name, changed on the spot: status, type. */
+.kopf-werte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-top: 0.25rem;
+  font-size: 0.875em;
+}
+
 /* The breadcrumbs stick as well, directly below the navigation bar: the
    way back should be visible far down in a long list too. Their height is
    fixed so a header bar can attach itself below. The background reaches
@@ -134,25 +145,8 @@ main:has(nav.pfadleiste) .kopfleiste {
   top: calc(var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe));
 }
 
-/* An arrow with a bar: "all the way up / down". Drawn instead of as a
-   character (⤒ ⤓), because these arrows are not in every system font.
-   An empty box would appear there. */
-.pfeil-bis-rand {
-  display: inline-block;
-  line-height: 1;
-  border: 0 solid currentColor;
-}
-
-.pfeil-bis-rand.oben {
-  border-top-width: 2px;
-}
-
-.pfeil-bis-rand.unten {
-  border-bottom-width: 2px;
-}
-
-/* The lock of a counting stopped for the check ('lock_icon.html'). Drawn as
-   well. On the text line its body sits where the letters stand. */
+/* The lock of a counting stopped for the check ('lock_icon.html'). Drawn,
+   not a character. On the text line its body sits where the letters stand. */
 .schloss {
   vertical-align: -0.125em;
 }
@@ -172,6 +166,64 @@ main:has(nav.pfadleiste) .kopfleiste {
   position: sticky;
   bottom: 0;
   z-index: 3;
+}
+
+/* Whoever goes from field to field by keyboard sees the field: the browser
+   scrolls it to the edge, and there the bar stands. */
+html:has(.fussleiste) {
+  scroll-padding-bottom: 6rem;
+}
+
+form[data-zeilentasten] :is(textarea, input) {
+  scroll-margin-top: calc(
+    var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe) +
+      var(--kopf-hoehe) + 3.5rem
+  );
+}
+
+/* The column headers of a long list stay below the page header: after thirty
+   rows nobody knows which number is the target. Only where the table fits
+   the screen. Narrower it scrolls sideways in its own frame, and a header
+   sticks to that frame and not to the page. */
+@media (min-width: 80rem) {
+  .kopf-fest {
+    overflow: visible;
+  }
+
+  .kopf-fest > table > thead th {
+    position: sticky;
+    top: calc(
+      var(--band-hoehe) + var(--nav-hoehe) + var(--pfad-hoehe) +
+        var(--kopf-hoehe)
+    );
+    z-index: 2;
+    background: var(--bs-body-bg);
+    box-shadow: inset 0 -1px 0 var(--bs-border-color);
+  }
+}
+
+/* On the phone "Save notes" and "Close inventory" fit side by side only like
+   this. One below the other they covered a third of the list. */
+@media (max-width: 575.98px) {
+  .fussleiste .btn {
+    padding-inline: 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* The state of the notes stands above the bar and takes no room in it. It
+     appears while a finger is still on the button, because leaving the field
+     saves. In the row it wrapped, the button moved, and the tap was lost. */
+  .fussleiste [data-notizstand]:not(:empty) {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    padding: 0.25rem 0.5rem;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+  }
 }
 
 /* Expanded groups have header rows of their own. They should not lie over
@@ -220,22 +272,20 @@ details > summary {
 }
 
 /* The import plan keeps every row in its place and shows on the row what it
-   will do: the chosen button is filled, a bar on the left of the row and the
-   dot in the count of the heading carry the same colour. The word on the
+   will do: a bar under the chosen button, a bar on the left of the row and
+   the dot in the count of the heading carry the same colour. The word on the
    button says it too, the colour only helps to skim. Green is created
    active, light blue inactive, grey discontinued, dark not countable, the
    primary colour changes something existing. "Leave" stays neutral, and an
-   open conflict stands in the warning colour. White text reads at least
-   4.5:1 on every fill ('import_plan.js' sets 'data-stand'). */
+   open conflict stands in the warning colour ('import_plan.js' sets
+   'data-stand'). */
 [data-importplan] {
   --stand-lassen: var(--bs-secondary-bg);
   --stand-dunkel: #343a40;
-  --stand-dunkel-schrift: #fff;
 }
 
 [data-bs-theme="dark"] [data-importplan] {
   --stand-dunkel: #dee2e6;
-  --stand-dunkel-schrift: #000;
 }
 
 /* The default without weight: ':is()' would take the weight of its heaviest
@@ -243,7 +293,6 @@ details > summary {
 :where([data-importplan])
   :where([data-stand], [data-stand-anzahl], .btn-check + .btn) {
   --stand-farbe: transparent;
-  --stand-schrift: #fff;
 }
 
 [data-importplan]
@@ -262,7 +311,6 @@ details > summary {
     [value="inaktiv"] + .btn
   ) {
   --stand-farbe: #0dcaf0;
-  --stand-schrift: #000;
 }
 
 [data-importplan]
@@ -281,7 +329,6 @@ details > summary {
     [value="ignorieren"] + .btn
   ) {
   --stand-farbe: var(--stand-dunkel);
-  --stand-schrift: var(--stand-dunkel-schrift);
 }
 
 [data-importplan]
@@ -306,22 +353,26 @@ details > summary {
     [value="uebergehen"] + .btn
   ) {
   --stand-farbe: var(--stand-lassen);
-  --stand-schrift: var(--bs-body-color);
 }
 
 [data-importplan] :is([data-stand="offen"], [data-stand-anzahl="offen"]) {
   --stand-farbe: #ffc107;
 }
 
-[data-importplan] .btn-check[type="radio"]:checked + .btn {
-  --bs-btn-active-bg: var(--stand-farbe);
-  --bs-btn-active-border-color: var(--stand-farbe);
-  --bs-btn-active-color: var(--stand-schrift);
+/* Four buttons in every row are quiet: thin lines, and only the chosen one
+   stands out, by its ground, its weight and a bar in the colour of the state.
+   Until 12/2026 it was filled with that colour, and every row had a loud
+   button. */
+[data-importplan] .btn-check[type="radio"] + .btn {
+  --bs-btn-border-color: var(--bs-border-color);
 }
 
-/* "Leave" has a light fill. Its border keeps it apart from its neighbours. */
-[data-importplan] .btn-check[value="uebergehen"]:checked + .btn {
-  --bs-btn-active-border-color: var(--bs-secondary-color);
+[data-importplan] .btn-check[type="radio"]:checked + .btn {
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: var(--bs-border-color);
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  box-shadow: inset 0 -0.2rem 0 var(--stand-farbe);
+  font-weight: 600;
 }
 
 /* Bootstrap paints hover and stripes of a cell as an inset shadow. The bar
@@ -395,7 +446,8 @@ details > summary {
   padding-bottom: 0;
 }
 
-/* Calm interim row in tables. Not 'table-light': that stays light in dark
+/* Calm row in tables: an interim heading, or an article nobody has counted
+   yet. Not 'table-light': that stays light in dark
    mode too, because Bootstrap does not attach the table's colour variants
    to the theme. */
 .tabellenzeile-ruhig {
@@ -410,6 +462,33 @@ details > summary {
 .tabellenzeile-auffaellig {
   --bs-table-bg: var(--bs-warning-bg-subtle);
   --bs-table-color: var(--bs-body-color);
+}
+
+/* A deviating row of the check list and the result: a yellow edge on the left,
+   and from a whole pack on the yellow ground above as well
+   ('inventur/services/display.py'). A shadow and not a border, which would
+   shift the columns. The second one is Bootstrap's own, for hovering. */
+.tabellenzeile-abweichend > :first-child,
+.zahlenzeile.tabellenzeile-auffaellig > :first-child {
+  box-shadow:
+    inset 0.25rem 0 0 var(--laeuft),
+    inset 0 0 0 9999px
+      var(--bs-table-bg-state, var(--bs-table-bg-type, transparent));
+}
+
+/* Room between the edge and the number, in every row, so the numbers align. */
+.zahlenkarten > * > tr > :first-child {
+  padding-left: 0.6rem;
+}
+
+/* What stays of a difference in its family, small below the number. */
+.familienrest {
+  display: block;
+  color: var(--bs-secondary-color);
+  font-family: var(--bs-body-font-family);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
 }
 
 /* The colour of the difference, so a long list can be skimmed. Green means
@@ -465,6 +544,16 @@ details > summary {
   color: inherit;
 }
 
+/* The marks of the rows stay, but in grey, as on the sheets
+   ('templates/pdf/base.html'): edge and ground tell light from strong
+   without a colour. Until 12/2026 "off" left them yellow. */
+.farben-aus .zahlenzeile {
+  --laeuft: var(--bs-secondary-color);
+}
+.farben-aus .zahlenzeile.tabellenzeile-auffaellig {
+  --bs-table-bg: var(--bs-secondary-bg);
+}
+
 /* What changed with "Refresh values" ('refresh.js'). The mark stays until
    the next fetch, after a reload nothing is marked. The '-subtle' tones
    follow the theme. In a table it belongs on a span inside the cell:
@@ -498,15 +587,19 @@ details > summary {
    ('opacity-50') pushed number and badge below 3:1, and the screen reader
    sees no opacity. The colour of the secondary text holds above 4.5:1 in
    both themes, and the note "inactive since …" carries the information anyway. */
-.ausgegraut,
-.ausgegraut a {
+.ausgegraut {
   color: var(--bs-secondary-color);
 }
 
 /* The link buttons in clarification and lists stand small on grey ground.
-   The blue of the links does not reach 4.5:1 there, the emphasised colour does. */
+   Bootstrap's blue does not reach 4.5:1 there, the colour of the targets does. */
 .btn-link {
-  --bs-btn-color: var(--bs-primary-text-emphasis);
+  --bs-btn-color: var(--ziel);
+  --bs-btn-hover-color: var(--ziel);
+  text-decoration: none;
+}
+.btn-link:is(:hover, :focus-visible) {
+  background: var(--ziel-grund);
 }
 
 /* Bootstrap's second link colour (#6c757d) stays below 4.5:1 on the ground
@@ -514,6 +607,159 @@ details > summary {
    themes. '!important', because Bootstrap sets the class that way itself. */
 .link-secondary {
   color: var(--bs-secondary-color) !important;
+}
+
+/*
+ * Where a click leads somewhere: blue. Black with a small arrow is a value
+ * that is changed on the spot ('.wertmenue').
+ *
+ * In lists the colour alone says it, without an underline: every row is full
+ * of names, and a line under each was louder than the names. In running text
+ * the underline stays, because there the blue differs too little from the
+ * words around it. The main target of a row is semibold, the others are not.
+ * The blue reads at least 4.5:1 on every ground, in both themes.
+ */
+:root {
+  --ziel: #2b5797;
+  --ziel-rgb: 43, 87, 151;
+  --ziel-grund: rgba(43, 87, 151, 0.1);
+  --bs-link-color-rgb: var(--ziel-rgb);
+  --bs-link-hover-color-rgb: var(--ziel-rgb);
+  --bs-focus-ring-color: rgba(43, 87, 151, 0.35);
+}
+[data-bs-theme="dark"] {
+  --ziel: #8ab4f0;
+  --ziel-rgb: 138, 180, 240;
+  --ziel-grund: rgba(138, 180, 240, 0.16);
+  --bs-link-color-rgb: var(--ziel-rgb);
+  --bs-link-hover-color-rgb: var(--ziel-rgb);
+  --bs-focus-ring-color: rgba(138, 180, 240, 0.4);
+}
+.pagination {
+  --bs-pagination-color: var(--ziel);
+  --bs-pagination-hover-color: var(--ziel);
+  --bs-pagination-focus-color: var(--ziel);
+}
+.ziel,
+.breadcrumb a {
+  border-radius: 0.25rem;
+  color: var(--ziel);
+  text-decoration: none;
+}
+.ziel:not(.stretched-link):is(:hover, :focus-visible),
+.breadcrumb a:is(:hover, :focus-visible) {
+  background: var(--ziel-grund);
+  box-shadow: 0 0 0 0.2rem var(--ziel-grund);
+}
+.ziel-haupt {
+  font-weight: 600;
+}
+.ziel-haupt .text-body-secondary {
+  font-weight: 400;
+}
+
+/* A row with one target is that target: it is clickable everywhere, and the
+   arrow at its right end says so. The link in it stays a real link for the
+   keyboard and the screen reader, so the focus is drawn around the row. */
+.zeile-ziel {
+  position: relative;
+}
+.zeile-ziel::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--bs-secondary-color);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.zeile-ziel:hover::after {
+  right: 0.7rem;
+  border-color: var(--ziel);
+}
+table:has(.zeile-ziel) > * > tr > :nth-last-child(1 of :not(.schmal-weg)),
+table:has(.zeile-ziel) > * > tr > :last-child {
+  padding-right: 2.25rem;
+}
+.table-hover > tbody > tr.zeile-ziel:hover > * {
+  --bs-table-bg-state: var(--ziel-grund);
+}
+.zeile-ziel:has(a:focus-visible) {
+  outline: 2px solid var(--ziel);
+  outline-offset: -2px;
+}
+.zeile-ziel a:focus-visible {
+  outline: 0;
+}
+/* The empty part of a progress bar has nearly the colour of the row below the
+   mouse. A little darker there, it stays a bar. */
+.zeile-ziel:hover .fortschritt,
+.zeile-ziel:hover .fortschritt::-webkit-progress-bar {
+  background: var(--bs-border-color);
+}
+/* Text to be copied lies above the link that fills its row. */
+.markierbar {
+  position: relative;
+  z-index: 2;
+}
+
+/* "Yes" and "no" as a drawn sign ('tick_icon.html', 'cross_icon.html'). The
+   cross is grey: red means missing or delete. */
+.ja-nein {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+}
+.ja {
+  color: #198754;
+}
+[data-bs-theme="dark"] .ja {
+  color: #3fb27f;
+}
+.nein {
+  color: var(--bs-secondary-color);
+}
+.wertmenue .nein {
+  opacity: 0.75;
+}
+
+/* A column the page behind the row shows as well gives way on the phone, so
+   the arrow stays on the screen. */
+@media (max-width: 575.98px) {
+  .schmal-weg {
+    display: none !important;
+  }
+  table:has(.zeile-ziel)
+    > tbody
+    > tr
+    > :nth-last-child(1 of :not(.schmal-weg)) {
+    padding-right: 1.9rem;
+  }
+  table:has(.zeile-ziel)
+    > thead
+    > tr
+    > :nth-last-child(1 of :not(.schmal-weg)) {
+    padding-right: 0.25rem;
+  }
+  /* The inventories: the number says what the bar shows, and it may wrap. */
+  .inventurliste {
+    font-size: 0.9rem;
+  }
+  .inventurliste > * > tr > :not(:last-child) {
+    padding-inline: 0.3rem 0.2rem;
+  }
+  .inventurliste .fortschritt {
+    display: none;
+  }
+  .inventurliste :is(.breite-10, .breite-18) {
+    width: auto;
+  }
+  .inventurliste td:nth-child(3) .text-nowrap {
+    white-space: normal !important;
+  }
 }
 
 /* Links in table cells are one text line high, around 16 pixels. A tap
@@ -532,13 +778,68 @@ details > summary {
 
 /* Messages lay themselves over the content instead of shifting it:
    otherwise everything slides down one line after every button press,
-   and one clicks next to it. */
+   and one clicks next to it. They stand in the middle: on the right they
+   covered the page's main button for five seconds after every saving. On a
+   narrow screen the title and the buttons fill the whole top, so there they
+   stand below, above the footer bar of a form. */
 .meldungen {
   position: fixed;
-  top: calc(var(--nav-hoehe) + 0.5rem);
-  right: 1rem;
+  bottom: 5.5rem;
+  left: 50%;
   z-index: 1080;
   width: min(30rem, calc(100vw - 2rem));
+  max-height: 60vh;
+  overflow-y: auto;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 992px) {
+  .meldungen {
+    top: calc(var(--band-hoehe) + var(--nav-hoehe) + 0.5rem);
+    bottom: auto;
+  }
+}
+
+/* The application's name is chosen in the administration and may be long. It
+   gives way to the buttons beside it instead of pushing the page sideways. */
+.navbar-fest .navbar-brand {
+  min-width: 0;
+  max-width: calc(100% - 9.5rem);
+}
+
+.marke-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 992px) {
+  .navbar-fest .navbar-brand {
+    max-width: 20rem;
+  }
+}
+
+/* The entry of the menu the page belongs to. */
+.navbar .nav-link.active {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.navbar .dropdown-item.active {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+/* "Help" stands on every page and should never compete with its main button. */
+.hilfe-knopf {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
 }
 
 /* ---------------------------------------------------------------------------
@@ -722,12 +1023,6 @@ details > summary {
 .breite-20 {
   width: 20rem;
 }
-.breite-21-5 {
-  width: 21.5rem;
-}
-.breite-23 {
-  width: 23rem;
-}
 .breite-24 {
   width: 24rem;
 }
@@ -770,23 +1065,14 @@ details > summary {
 .min-breite-18 {
   min-width: 18rem;
 }
+.min-breite-40 {
+  min-width: 40rem;
+}
 .min-breite-64 {
   min-width: 64rem;
 }
 .min-breite-76 {
   min-width: 76rem;
-}
-.min-breite-93 {
-  min-width: 93rem;
-}
-.min-breite-95 {
-  min-width: 95rem;
-}
-.min-breite-95-5 {
-  min-width: 95.5rem;
-}
-.min-breite-104 {
-  min-width: 104rem;
 }
 
 .tabelle-fest {
@@ -804,7 +1090,9 @@ details > summary {
 }
 
 /* The counting progress as the browser's own element, dressed like
-   Bootstrap's bar: its width would stand as a 'style' attribute in the page. */
+   Bootstrap's bar: its width would stand as a 'style' attribute in the page.
+   Yellow is running and green is done, as at the state beside it and in the
+   counting app. */
 .fortschritt {
   appearance: none;
   height: 0.5rem;
@@ -820,11 +1108,11 @@ details > summary {
 }
 
 .fortschritt::-webkit-progress-value {
-  background: var(--bs-primary);
+  background: var(--laeuft);
 }
 
 .fortschritt::-moz-progress-bar {
-  background: var(--bs-primary);
+  background: var(--laeuft);
 }
 
 .fortschritt.fertig::-webkit-progress-value {
@@ -891,11 +1179,588 @@ details > summary {
   --bs-btn-color: #adb5bd;
   --bs-btn-border-color: #adb5bd;
 }
+[data-bs-theme="dark"] .btn-outline-success {
+  --bs-btn-color: var(--bs-success-text-emphasis);
+  --bs-btn-border-color: var(--bs-success-text-emphasis);
+  --bs-btn-disabled-color: var(--bs-success-text-emphasis);
+  --bs-btn-disabled-border-color: var(--bs-success-text-emphasis);
+}
+/* Bootstrap's utility is '!important' and the same green in both themes. */
+[data-bs-theme="dark"] .text-success {
+  color: var(--bs-success-text-emphasis) !important;
+}
 [data-bs-theme="dark"] .btn-outline-danger {
   --bs-btn-color: var(--bs-danger-text-emphasis);
   --bs-btn-border-color: var(--bs-danger-text-emphasis);
 }
-[data-bs-theme="dark"] .btn-outline-primary {
-  --bs-btn-color: var(--bs-primary-text-emphasis);
-  --bs-btn-border-color: var(--bs-primary-text-emphasis);
+
+/*
+ * The scheme: filled means act, a dot and a word means state.
+ *
+ * Every page has at most one green button, its main action. States are no
+ * buttons and no badges: until 12/2026 a green "active" in every row was
+ * louder than the name beside it. The dot carries the colour, the word the
+ * meaning, so nobody has to tell colours apart. Green is in order, yellow is
+ * running, hollow is not yet or not at the moment, grey is over.
+ *
+ * The dots read at least 3:1 on the page and on a hovered row, in both themes.
+ */
+:root {
+  --laeuft: #b07d00;
+}
+[data-bs-theme="dark"] {
+  --laeuft: #ffc107;
+}
+.stand {
+  --punkt: var(--bs-secondary-color);
+  white-space: nowrap;
+}
+.stand::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.45rem;
+  border: 1.5px solid var(--punkt);
+  border-radius: 50%;
+  background: var(--punkt);
+}
+.stand-inaktiv::before,
+.stand-vorbereitung::before {
+  background: transparent;
+}
+.stand-aktiv,
+.stand-abgeschlossen {
+  --punkt: #198754;
+}
+.stand-zaehlung {
+  --punkt: var(--laeuft);
+}
+[data-bs-theme="dark"] :is(.stand-aktiv, .stand-abgeschlossen) {
+  --punkt: #3fb27f;
+}
+
+/* A value that can be changed on the spot ('components/value_button.html').
+   Only the arrow says so, border and ground come with the mouse or the focus. */
+.wertmenue {
+  --bs-btn-padding-x: 0.35rem;
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: var(--bs-border-color);
+}
+/* Moved left by the padding of its button, so the values stand flush with
+   their header. On the button itself the margin would narrow its own frame,
+   and every value would be cut off. */
+.dropdown:has(> .wertmenue) {
+  margin-left: -0.35rem;
+}
+.wertmenue.dropdown-toggle::after {
+  opacity: 0.5;
+}
+.wertmenue:is(:hover, :focus-visible, .show)::after {
+  opacity: 1;
+}
+
+/* Names in a row with commas between them, however many a condition leaves out.
+   A link stands inside an element of its own, so the comma is not part of it. */
+.aufzaehlung > span:not(:last-child)::after {
+  content: ",";
+}
+
+/* The value that applies stands in its menu as chosen, not as unavailable. */
+.dropdown-item[aria-current="true"]:disabled {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+/* The rare actions of a page ('components/page_header.html'). The line before
+   "Delete" falls away where nothing stands above it. */
+.mehr-menue > hr:first-child {
+  display: none;
+}
+
+/* Whatever folds out says that it is open: the arrow turns, and an outlined
+   button gets a quiet ground, not the dark one of Bootstrap, which looks like
+   an action. The filters used to unfold under a button that stayed the same. */
+.dropdown-toggle[aria-expanded="true"]::after {
+  border-top: 0;
+  border-bottom: 0.3em solid;
+}
+.btn-outline-secondary.dropdown-toggle[aria-expanded="true"] {
+  color: var(--bs-emphasis-color);
+  background: var(--bs-secondary-bg);
+}
+
+/* What a filter or a form folds needs a script to open. Without one it stands
+   open, otherwise its fields could not be reached at all. */
+@media (scripting: none) {
+  .collapse {
+    display: block;
+  }
+  [data-bs-toggle="collapse"] {
+    display: none;
+  }
+}
+
+/* The counted number of the check list opens the locations it comes from.
+   It stays a number: only the small triangle says there is more, as at the
+   groups. */
+.aufklapp-zahl {
+  padding: 0.25rem 0.25rem;
+  border: 0;
+  border-radius: var(--bs-border-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.aufklapp-zahl::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.35rem;
+  border-block: 0.25rem solid transparent;
+  border-left: 0.35rem solid var(--bs-secondary-color);
+  vertical-align: 0.1em;
+  transition: transform 0.15s;
+}
+
+.aufklapp-zahl[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+.aufklapp-zahl:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+/* One location per line, the numbers below one another. On the phone the
+   parts wrap. */
+.fundorte > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.fundorte > li + li {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.fundort-ort {
+  flex: 0 1 18rem;
+}
+
+/* The locations of an article that does not keep it ("Kommt vor an"). The
+   ticks only say what would come along with it. Pale and grey they do not
+   look like those of a location where it is counted. */
+.ort-ohne-artikel .form-check-input:not(:focus) {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.ort-ohne-artikel .form-check-label {
+  color: var(--bs-secondary-color);
+}
+
+/* The box before a location ('components/place_tick.html'): larger than the
+   ticks of the packs below it, which belong to it. Where it cannot be ticked
+   it is only drawn, and pale. */
+.ort-haken {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 1px solid var(--bs-secondary-color);
+  border-radius: 0.3rem;
+  background: none;
+  line-height: 1;
+}
+span.ort-haken {
+  border-color: var(--bs-border-color);
+}
+/* A finger hits more than the box. */
+button.ort-haken::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+.ort-haken[aria-checked="true"] {
+  border-color: #198754;
+  background: #198754;
+}
+.ort-haken .ja {
+  color: #fff;
+  vertical-align: 0;
+}
+button.ort-haken:hover:not(:disabled) {
+  border-color: var(--ziel);
+}
+.ort-haken:focus-visible {
+  outline: 2px solid var(--ziel);
+  outline-offset: 2px;
+}
+.ort-haken:disabled {
+  opacity: 0.5;
+}
+.ort-gebinde {
+  padding-left: 1.8rem;
+}
+
+/* On the phone every article of the check list and of the result is a card:
+   its name, below it counted, expected and difference side by side, then the
+   note. As a table the difference lay outside the screen, and that is the
+   number the page is opened for. The headers that sort stay as a row of
+   links, the others go, their words stand at the numbers ('data-spalte').
+   Not on paper: a portrait page is as narrow as a phone and still has room
+   for the table. */
+@media screen and (max-width: 767.98px) {
+  .zahlenkarten {
+    display: block;
+    min-width: 0;
+  }
+
+  .zahlenkarten > :is(thead, tbody),
+  .zahlenkarten > tbody > tr:not(.zahlenzeile),
+  .zahlenkarten > tbody > tr:not(.zahlenzeile) > td {
+    display: block;
+  }
+
+  .zahlenkarten > colgroup,
+  .zahlenkarten > thead th:not(:has(a)) {
+    display: none;
+  }
+
+  .zahlenkarten > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+  }
+
+  .zahlenkarten > thead > tr > th {
+    width: auto;
+    border: 0;
+  }
+
+  .zahlenkarten .zahlenzeile {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "name name nr"
+      "gruppe gruppe gruppe"
+      "ist soll differenz"
+      "notiz notiz haken";
+    padding-block: 0.35rem;
+    background: var(--bs-table-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  /* On the card the edge belongs to the whole card, not to its number. */
+  .zahlenkarten .zahlenzeile {
+    border-left: 0.25rem solid transparent;
+  }
+  .zahlenkarten
+    .zahlenzeile:is(.tabellenzeile-abweichend, .tabellenzeile-auffaellig) {
+    border-left-color: var(--laeuft);
+  }
+  .zahlenkarten .zahlenzeile > :first-child {
+    box-shadow: none;
+  }
+
+  .zahlenkarten.von-hand .zahlenzeile {
+    grid-template-areas:
+      "name name nr"
+      "gruppe gruppe gruppe"
+      "ist differenz differenz"
+      "notiz notiz notiz";
+  }
+
+  .zahlenkarten.nur-lesen .zahlenzeile {
+    grid-template-areas:
+      "name name nr"
+      "ist soll differenz"
+      "notiz notiz notiz";
+  }
+
+  .zahlenkarten .zahlenzeile > td {
+    border: 0;
+  }
+
+  .zahlenkarten .zahlenzeile > td[data-spalte]::before {
+    content: attr(data-spalte);
+    display: block;
+    color: var(--bs-secondary-color);
+    font-family: var(--bs-body-font-family);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  .zahlenkarten .feld-nr {
+    grid-area: nr;
+    text-align: right;
+  }
+  .zahlenkarten .feld-name {
+    grid-area: name;
+    white-space: normal;
+  }
+  .zahlenkarten .feld-gruppe {
+    grid-area: gruppe;
+  }
+  .zahlenkarten .feld-ist {
+    grid-area: ist;
+  }
+  /* The number stays on one line with its neighbours, its button is higher. */
+  .zahlenkarten .aufklapp-zahl {
+    margin-top: -0.25rem;
+  }
+  .zahlenkarten .feld-soll {
+    grid-area: soll;
+  }
+  .zahlenkarten .feld-differenz {
+    grid-area: differenz;
+  }
+  .zahlenkarten .feld-haken {
+    grid-area: haken;
+  }
+  .zahlenkarten .feld-notiz {
+    grid-area: notiz;
+  }
+  .zahlenkarten .feld-einheit,
+  .zahlenkarten .feld-notiz:empty {
+    display: none;
+  }
+
+  /* The lists of the master data as cards too: name and status on top, below
+     them what the columns say, each behind its word. As tables they were
+     pushed sideways (until 12/2026). What the page of the record shows
+     anyway goes ('schmal-weg'). */
+  .listenkarten {
+    display: block;
+    min-width: 0;
+  }
+  .listenkarten > :is(thead, tbody) {
+    display: block;
+  }
+  .listenkarten > colgroup,
+  .listenkarten > thead th:not(:has(a)) {
+    display: none;
+  }
+  .listenkarten > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.25rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .listenkarten > thead > tr > th {
+    width: auto;
+    padding: 0.4rem 0.25rem;
+    border: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .listenkarten > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .listenkarten > tbody > tr > td {
+    order: 2;
+    padding: 0.1rem 0.25rem;
+    border: 0;
+    text-align: left !important;
+    white-space: normal;
+  }
+  .listenkarten > * > tr > .schmal-weg {
+    display: none;
+  }
+  .listenkarten > tbody > tr > .karte-name {
+    flex: 1 1 60%;
+    order: 0;
+  }
+  .listenkarten > tbody > tr > .karte-rechts {
+    flex: none;
+    order: 1;
+  }
+  .listenkarten > tbody > tr > .karte-breit,
+  .listenkarten > tbody > tr > .karte-name:not(:has(~ .karte-rechts)),
+  .listenkarten > tbody > tr > [colspan] {
+    flex: 1 1 100%;
+  }
+  .listenkarten > tbody > tr > td[data-spalte]::before {
+    content: attr(data-spalte) ": ";
+    color: var(--bs-secondary-color);
+    font-family: var(--bs-body-font-family);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  .listenkarten .dropdown {
+    display: inline-block;
+  }
+  /* Pushed left by its margin, the value would be cut off at its full width. */
+  .listenkarten .wertmenue {
+    max-width: none !important;
+  }
+
+  /* A finger needs 44 pixels. Bootstrap's small buttons have 31. */
+  .btn {
+    --bs-btn-padding-y: 0.5625rem;
+  }
+  .btn-sm,
+  .btn-group-sm > .btn {
+    --bs-btn-padding-y: 0.65rem;
+  }
+  .btn-link.p-0 {
+    --bs-btn-padding-y: 0;
+  }
+  .form-control-sm,
+  .form-select-sm {
+    min-height: 2.75rem;
+  }
+}
+
+/* Printed from the browser: what is on screen, without what one operates it
+   with. Whoever recounts takes the check list along on paper, and until
+   12/2026 the page cut it off before "Difference". Everything is measured in
+   'rem', so a smaller root brings a wide table onto a portrait page. */
+@media print {
+  @page {
+    margin: 12mm 10mm;
+  }
+
+  html {
+    font-size: 10.5px;
+  }
+
+  body > nav,
+  body > footer,
+  .demo-band,
+  .fussleiste,
+  .kopf-knoepfe,
+  .meldungen,
+  main .nav-tabs,
+  main form[method="get"],
+  [data-aufklapp-knoepfe],
+  [data-auffrischen],
+  main .pagination,
+  main .greifbar,
+  main .btn:not(.wertmenue) {
+    display: none !important;
+  }
+
+  /* Browsers leave grounds out, and here they say something: the levels of a
+     deviation, the tick at a location, the dot of a state, the progress.
+     Until 12/2026 every location of an article printed as an empty box. */
+  main {
+    print-color-adjust: exact;
+  }
+
+  /* A value that can be changed on the spot is a value on paper. Hidden with
+     the buttons, the columns type, weighing and status were empty. */
+  .wertmenue {
+    display: inline;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .dropdown:has(> .wertmenue) {
+    margin-left: 0;
+  }
+
+  .wertmenue.dropdown-toggle::after {
+    content: none;
+  }
+
+  /* The fixed widths belong to a screen. On the narrower page they left
+     nothing for the packs, and those ran into the next column. */
+  .listenkarten {
+    table-layout: auto;
+  }
+
+  .listenkarten col {
+    width: auto;
+  }
+
+  /* On the screen every head keeps room for the arrow of the sorting. */
+  thead .invisible {
+    display: none;
+  }
+
+  /* The arrow promises a click. */
+  .zeile-ziel::after {
+    content: none;
+  }
+
+  table:has(.zeile-ziel) > * > tr > :nth-last-child(1 of :not(.schmal-weg)),
+  table:has(.zeile-ziel) > * > tr > :last-child {
+    padding-right: 0.5rem;
+  }
+
+  /* The dot of a state and its word stay on one line, in a menu too. */
+  .table .wertmenue.stand {
+    white-space: nowrap;
+  }
+
+  /* Nothing sticks to a page, and nothing scrolls on it. The path stays, on
+     the check list only it names the house. */
+  .pfadleiste,
+  .kopfleiste,
+  .kopf-fest > table > thead th {
+    position: static;
+  }
+
+  .table-responsive {
+    overflow: visible;
+  }
+
+  .table {
+    min-width: 0 !important;
+  }
+
+  /* No pointer shows the rest of a shortened name. The names get the room the
+     product group and the note give up. */
+  .table .text-truncate {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .tabelle-fest col.breite-12 {
+    width: 9rem;
+  }
+
+  .tabelle-fest col.breite-16 {
+    width: 13rem;
+  }
+
+  /* A field on paper does not scroll: it is as high as its note is long. */
+  textarea {
+    height: auto !important;
+    resize: none;
+    field-sizing: content;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  details > summary {
+    break-after: avoid;
+  }
 }

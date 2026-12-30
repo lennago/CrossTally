@@ -25,11 +25,16 @@
         submitPending as submitPendingLanguage,
         t,
     } from "./services/language.svelte.js";
+    import {
+        fromAccount as colorsFromAccount,
+        submitPending as submitPendingColors,
+    } from "./services/colors.svelte.js";
     import { newVersion } from "./services/version.svelte.js";
     import { back, go, replace, route, up } from "./services/route.svelte.js";
     import { rememberArticle, setTab } from "./services/tabs.svelte.js";
     import {
         close,
+        connectionLost,
         counting,
         loadFromStorage,
         locationFromMasterData,
@@ -91,6 +96,7 @@
         me = who;
         themeFromAccount(who);
         languageFromAccount(who);
+        colorsFromAccount(who);
     }
     let holder = $state(null);
     $effect(() => setHolder(holder));
@@ -122,10 +128,11 @@
      * was chosen here without network.
      */
     async function refreshAccount() {
-        // Both: until 10/2026 only the theme went, and a language chosen
+        // All of them: until 10/2026 only the theme went, and a language chosen
         // without network waited forever, blocking the account's own.
         await submitPendingTheme();
         await submitPendingLanguage();
+        await submitPendingColors();
         try {
             applyAccount(await fetchMe());
         } catch (error) {
@@ -237,10 +244,38 @@
         }
     });
 
+    //: Whether the open entry form was entered from the review list. Then out of
+    //: it the way leads back there and not to the articles of the location.
+    let fromReview = $state(false);
+    $effect(() => {
+        if (articleId === null) fromReview = false;
+    });
+
+    function countFromReview(place) {
+        holdKeyboard();
+        fromReview = true;
+        go(
+            "inventory",
+            inventoryId,
+            "area",
+            place.area,
+            "location",
+            place.locationId,
+            "article",
+            place.articleId,
+        );
+    }
+
+    /** Out of the entry form, or one level up from any other page. */
+    function leave() {
+        if (fromReview && articleId !== null) go("inventory", inventoryId, "review");
+        else up();
+    }
+
     /** "Back" from the review list of a locked inventory: there is nothing behind it. */
     function backFromHere() {
         if (locked && reviewing) go();
-        else void back();
+        else void back(leave);
     }
 
     //: The form that stayed open when the inventory left the count. Only that
@@ -308,10 +343,12 @@
             if (document.visibilityState === "visible") void refresh({ background: true });
         };
         window.addEventListener("online", again);
+        window.addEventListener("offline", connectionLost);
         document.addEventListener("visibilitychange", broughtBack);
         return () => {
             clearInterval(timer);
             window.removeEventListener("online", again);
+            window.removeEventListener("offline", connectionLost);
             document.removeEventListener("visibilitychange", broughtBack);
         };
     });
@@ -378,7 +415,7 @@
 
     <DemoBanner visible={me?.demo === true} />
 
-    <NavBar canGoBack={parts.length > 0} {cancellable} onback={backFromHere} oncancel={up} />
+    <NavBar canGoBack={parts.length > 0} {cancellable} onback={backFromHere} oncancel={leave} />
 
     {#if overlay === "menu"}
         <AccountMenu
@@ -442,14 +479,17 @@
             <!-- Per article a fresh form: draft, error message and the guard on
                  the way back belong to the article, not to the view. -->
             {#key articleId}
-                <Entry {locationId} {articleId} ondone={up} onnext={toNext} />
+                <Entry {locationId} {articleId} ondone={leave} onnext={toNext} />
             {/key}
         {:else if reviewing}
             <!-- Managers decide whether the difference is typed in by hand,
                  and whether the count is locked. -->
-            <Review manager={me?.ist_fuehrungskraft === true || me?.ist_admin === true} />
+            <Review
+                manager={me?.ist_fuehrungskraft === true || me?.ist_admin === true}
+                oncount={countFromReview}
+            />
         {:else if locationId !== null}
-            <Articles {area} {locationId} />
+            <Articles {area} {locationId} onadd={() => show("search")} />
         {:else if area}
             <Locations {area} />
         {:else}
@@ -467,23 +507,6 @@
         aria-hidden="true"
         bind:this={holder}
     />
-
-    {#if locationId !== null && articleId === null && !reviewing}
-        <!-- Bottom right, within thumb's reach: count something nobody
-             expected here. -->
-        <button class="add" onclick={() => show("search")} aria-label={t("search.add")}>
-            <!-- Drawn instead of as a character: a "+" sits above or below the
-                 centre depending on the font, because ascender and descender differ. -->
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <path
-                    d="M12 4v16M4 12h16"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                />
-            </svg>
-        </button>
-    {/if}
 
     {#if overlay === "sync"}
         <SyncDialog onclose={() => show()} />
@@ -569,23 +592,6 @@
         padding: 0.5rem 1rem;
         background: var(--notice);
         font-size: 0.85rem;
-    }
-
-    .add {
-        position: fixed;
-        right: 1rem;
-        bottom: calc(1rem + env(safe-area-inset-bottom));
-        width: 3.5rem;
-        height: 3.5rem;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        padding: 0;
-        border: 0;
-        background: var(--accent);
-        color: #fff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-        z-index: 4;
     }
 
     .hint {

@@ -5,10 +5,11 @@
 
 {% block neu %}{% translate "Neue Inventurart" %}{% endblock neu %}
 
-{% block kopf_knoepfe %}
+{% block kopf_mehr %}
 {% if object %}
-<a href="{% url 'inventurart_delete' object.pk %}" class="btn btn-outline-danger btn-sm">{% translate "Löschen" %}</a>
+<hr class="dropdown-divider">
+<a href="{% url 'inventurart_delete' object.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
 {% endif %}
-{% endblock kopf_knoepfe %}
+{% endblock kopf_mehr %}
 
 {% block abbrechen_url %}{% url 'inventurart_list' %}{% endblock abbrechen_url %}

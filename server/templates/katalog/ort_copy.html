@@ -22,7 +22,7 @@
         {% blocktranslate with name=ort.name %}{{ name }} bleibt, wie es ist. Die Kopie bekommt dieselbe Zählliste, in einem beliebigen Bereich.{% endblocktranslate %}
     </p>
 
-    <form method="post" novalidate>
+    <form method="post" novalidate data-ungespeichert>
         {% csrf_token %}
         <div class="card card-body bg-body-tertiary mb-3">
             <div class="row g-2 align-items-end">
@@ -47,7 +47,7 @@
                 {# Only without a preview: then nothing else could send the choice. #}
                 {% if not bereich %}
                 <div class="col-md-auto">
-                    <button class="btn btn-primary btn-sm" type="submit" data-vorschau-knopf>{% translate "Vorschau" %}</button>
+                    <button class="btn btn-success btn-sm" type="submit" data-vorschau-knopf>{% translate "Vorschau" %}</button>
                 </div>
                 {% endif %}
             </div>
@@ -75,15 +75,16 @@
                 {% for zeile in vorschau %}
                 <li class="list-group-item small d-flex justify-content-between gap-2">
                     <span{% if not zeile.wird_kopiert %} class="text-body-secondary"{% endif %}>
+                        {% if zeile.wird_kopiert %}{% include "components/tick_icon.html" %}<span class="visually-hidden">{% translate "kommt mit:" %}</span>{% else %}{% include "components/cross_icon.html" %}{% endif %}
                         {{ zeile.erwartung.artikel.warenname }}
                         {% if zeile.wird_kopiert %}
                         {% for vorgabe in zeile.erwartung.gebinde_vorgaben.all %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border ms-1">{{ vorgabe.gebinde.anzeigename }}</span>
+                        <span class="text-body-secondary ms-1">{{ vorgabe.gebinde.anzeigename }}{% if not forloop.last %},{% endif %}</span>
                         {% endfor %}
                         {% endif %}
                     </span>
                     {% if not zeile.wird_kopiert %}
-                    <span class="badge rounded-pill text-bg-warning">{% translate "wird dort nicht geführt" %}</span>
+                    <span class="text-body-secondary">{% translate "wird dort nicht geführt" %}</span>
                     {% endif %}
                 </li>
                 {% empty %}
@@ -106,7 +107,7 @@
 
         <div class="fussleiste d-flex flex-wrap gap-2 bg-body border-top py-3">
             <button class="btn btn-success" type="submit">{% translate "Kopieren" %}</button>
-            <a href="{{ ort.get_absolute_url }}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+            <a href="{{ ort.get_absolute_url }}" class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
         </div>
         {% endif %}
         </div>

@@ -180,7 +180,7 @@
                 {% translate "Endgültig zusammenführen" %}
             </button>
             {% else %}
-            <button class="btn btn-primary" type="submit">{% translate "Vorschau" %}</button>
+            <button class="btn btn-success" type="submit">{% translate "Vorschau" %}</button>
             {% endif %}
             <a href="{% if hausartikel %}{{ hausartikel.get_absolute_url }}{% else %}{{ artikel.get_absolute_url }}{% endif %}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
         </div>

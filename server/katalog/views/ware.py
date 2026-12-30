@@ -27,6 +27,8 @@ from django_project.validation import ganzzahl
 from django_project.views import (
     GegliedertOhneSeiten,
     InlineFormsetMixin,
+    MeldetGespeichert,
+    NeuAnlegen,
     Zeilenaktion,
 )
 
@@ -141,7 +143,7 @@ class WareDetailView(PfadMixin, DetailView):
         }
 
 
-class WareCreateView(PfadMixin, InlineFormsetMixin, CreateView):
+class WareCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, InlineFormsetMixin, CreateView):
     model = Ware
     form_class = WareForm
     formset_classes = {"gebinde": GebindeFormSet}
@@ -149,7 +151,7 @@ class WareCreateView(PfadMixin, InlineFormsetMixin, CreateView):
     grundpfad = (WAREN,)
 
 
-class WareUpdateView(PfadMixin, InlineFormsetMixin, UpdateView):
+class WareUpdateView(PfadMixin, MeldetGespeichert, InlineFormsetMixin, UpdateView):
     model = Ware
     form_class = WareForm
     formset_classes = {"gebinde": GebindeFormSet}
@@ -503,10 +505,14 @@ class WareAufteilenView(PfadMixin, AufteilenView):
     def melden(self, bericht):
         messages.success(
             self.request,
-            _(
+            ngettext(
+                "„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Hausartikel gehört jetzt zu "
+                "„%(neu)s“. Die neue Ware führt dieselben %(gebinde)s Gebinde. Was sie nicht "
+                "braucht, lässt sich dort inaktiv setzen.",
                 "„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Hausartikel gehören jetzt zu "
                 "„%(neu)s“. Die neue Ware führt dieselben %(gebinde)s Gebinde. Was sie nicht "
-                "braucht, lässt sich dort inaktiv setzen."
+                "braucht, lässt sich dort inaktiv setzen.",
+                bericht.gewandert,
             )
             % {
                 "bleibt": bericht.bleibt.name,

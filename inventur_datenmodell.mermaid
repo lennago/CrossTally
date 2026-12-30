@@ -369,9 +369,9 @@ erDiagram
         int id PK
         int inventur_id FK
         int hausartikel_id FK "historisch stabil, auch bei Neubelegung"
-        decimal gesamtmenge_basiseinheit "Ist"
+        decimal gesamtmenge_basiseinheit "Ist, leer ohne Zählung"
         decimal sollbestand "Kopie zum Abschluss"
-        decimal differenz "Ist minus Soll"
+        decimal differenz "Ist minus Soll, leer ohne Zählung"
         text notiz "Kopie der INVENTURNOTIZ zum Abschluss"
         datetime eingefroren_am
         int einheit_id FK "Einheit des Hauses beim Abschluss, darin die Zahlen"

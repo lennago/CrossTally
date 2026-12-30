@@ -272,7 +272,7 @@ class AmFormularVorbei(Grundlage):
         bericht = ausfuehren([als_daten(satz) | {"vorgehen": IGNORIEREN, "ware": sirup}], self.haus)
 
         self.assertEqual(len(bericht.fehler), 1)
-        self.assertTrue(bericht.fehler[0].startswith("101001: „Sirup“ steckt in der Rezeptur"))
+        self.assertTrue(bericht.fehler[0].startswith("101001: „Sirup“: Die Ware steckt in der"))
         self.assertIn("„Mischung“", bericht.fehler[0])
         self.assertFalse(Hausartikel.objects.filter(artikelnummer="101001").exists())
         sirup.refresh_from_db()

@@ -1,7 +1,7 @@
 <h3>The three steps</h3>
 <ul>
     <li><strong>Preparation</strong>: the count lines exist. Now is the time for the target
-        stock, from the file or by hand. A missing inventory type is added through “Change
+        stock, from the file or by hand. A missing inventory type is added through “More” and “Change
         types”. “Start counting” releases the inventory to the counting app.</li>
     <li><strong>Counting</strong>: the counters fill the lines in the counting app. Here you
         can follow what has arrived. Nothing is entered on this page on purpose.
@@ -22,8 +22,9 @@
 {% if lauf %}
 <h3>The sites of the day</h3>
 <p>
-    On the same day other sites are counting too. The tabs above switch between them. “Total” shows them all side by side and closes them together on request.
-    This page only applies to {{ inventur.haus.name }}.
+    On the same day other sites are counting too. The tabs above switch between them. “Total”
+    shows them all side by side and closes them together on request. This page only applies to
+    {{ inventur.haus.name }}.
 </p>
 {% endif %}
 <h3>The count lines</h3>
@@ -87,8 +88,8 @@
 </p>
 <h3>Taking back and deleting</h3>
 <p>
-    “Back to preparation” only turns the status around. Counted quantities stay. Deleting
-    takes count lines, target stocks and notes with it. A closed inventory cannot be deleted here,
-    because the only record of the day hangs on it. That is only possible in the
-    administration.
+    Both are under “More”. “Back to preparation” only turns the status around. Counted
+    quantities stay. Deleting takes count lines, target stocks and notes with it. A closed
+    inventory cannot be deleted here, because the only record of the day hangs on it. That is
+    only possible in the administration.
 </p>

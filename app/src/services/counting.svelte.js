@@ -374,6 +374,11 @@ async function fetchReviewPart(id, withReview, taken) {
     return true;
 }
 
+/** The device lost its network and says so itself: the icon need not wait for a failed sync. */
+export function connectionLost() {
+    counting.online = false;
+}
+
 /** What a failed run says: nothing for a sign-out here, the login for an expired one. */
 function noteFailure(error) {
     // Signed out during the run: nothing of it is this window's business

@@ -6,6 +6,8 @@
  * they can be checked.
  */
 
+import { sum } from "./numbers.js";
+
 /**
  * A position counts as counted as soon as someone has entered something.
  *
@@ -26,7 +28,6 @@ export function progressFrom(total, counted) {
     return {
         total,
         counted,
-        open: total - counted,
         // Three states because they differ in urgency: nothing started, in the
         // middle, done.
         state: counted === 0 ? "empty" : counted === total ? "done" : "partial",
@@ -136,6 +137,33 @@ export function articles(positions, locationId) {
 }
 
 /**
+ * The locations an article is counted at, with what was entered at each.
+ *
+ * For the review list: from a deviation back to the shelf. 'quantity' is in
+ * the house's unit, null where nobody entered anything yet. A weighing that
+ * has not reached the server yet has no quantity either ('counted' says
+ * that there is one). By area and location, as the round goes.
+ */
+export function places(positions, articleId) {
+    return groupBy(
+        positions.filter((position) => position.artikel_id === articleId),
+        (position) => position.location_id,
+        (id, group) => {
+            const known = group.filter((position) => position.menge_basiseinheit != null);
+            return {
+                id,
+                name: group[0].ort.name,
+                area: group[0].ort.bereich,
+                quantity: known.length
+                    ? sum(known.map((position) => position.menge_basiseinheit))
+                    : null,
+            };
+        },
+        (a, b) => a.area.localeCompare(b.area, "de") || a.name.localeCompare(b.name, "de"),
+    );
+}
+
+/**
  * The articles with the tab each stands in ('tab'), the number of a type.
  *
  * 'types' are those of the inventory in their order, as '{id, name}'. An
@@ -172,6 +200,22 @@ export function tabs(entries, types) {
             };
         })
         .filter((tab) => tab.entries.length > 0);
+}
+
+/**
+ * The next location of the round where something is still open, or nothing.
+ *
+ * In the order of the lists, area by area, starting behind this one. After
+ * the last location it goes on at the first: whoever began in the middle
+ * of the house has the front still ahead.
+ */
+export function nextPlace(positions, locationId) {
+    const round = areas(positions).flatMap((area) =>
+        locations(positions, area.name).map((place) => ({ ...place, area: area.name })),
+    );
+    const here = round.findIndex((place) => place.id === locationId);
+    const ahead = [...round.slice(here + 1), ...round.slice(0, Math.max(here, 0))];
+    return ahead.find((place) => place.counted < place.total) ?? null;
 }
 
 /**

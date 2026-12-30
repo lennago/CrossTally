@@ -3,7 +3,7 @@
 {% load kopfleiste %}
 {% load crispy_forms_tags %}
 
-{% block title %}{{ inventur }}{% endblock title %}
+{% block title %}{{ inventur.kurzname }}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4">
@@ -11,7 +11,7 @@
     {% if lauf %}
     {% include "components/breadcrumbs.html" with aktuell=inventur.haus.name %}
     {% else %}
-    {% include "components/breadcrumbs.html" with aktuell=inventur %}
+    {% include "components/breadcrumbs.html" with aktuell=inventur.kurzname %}
     {% endif %}
 
     {# If other houses count the same inventory on the same day, this page     #}
@@ -21,23 +21,35 @@
     {% endif %}
 
     {% kopfleiste "satz" %}
-        <div class="d-flex align-items-center gap-2">
-            <h1 class="h3 mb-0">{{ inventur }}</h1>
-            {% include "inventur/components/status_badge.html" %}
+        {# House and day are the name, the types a line of their own: in one   #}
+        {# heading they filled five lines on the phone (until 12/2026).        #}
+        <h1 class="h3 mb-1">{{ inventur.kurzname }}</h1>
+        {# The types are the tabs of the counting app. They change in preparation  #}
+        {# only: during the count the apps already hold their rows.                #}
+        <div class="text-body-secondary small">
+            {{ inventur.arten_anzeige }}{% if inventur.abgeschlossen_am %} &middot;
+            {% blocktranslate with zeitpunkt=inventur.abgeschlossen_am|date:"SHORT_DATETIME_FORMAT" %}abgeschlossen am {{ zeitpunkt }}{% endblocktranslate %}{% endif %}
         </div>
-        <div class="mt-2 max-breite-22">
-            {% include "inventur/components/progress.html" %}
+        <div class="kopf-werte">
+            {% include "inventur/components/status_mark.html" %}
+            <div class="breite-14">{% include "inventur/components/progress.html" %}</div>
         </div>
     {% knoepfe %}
         {# Exactly one button leading on per status. What else is possible     #}
-        {# stands next to it and asks first.                                   #}
+        {# stands next to it or under "More" and asks first.                   #}
+        {# Green is the next step, not merely what is possible: open questions   #}
+        {# before the start, the count before the review.                        #}
         {% if inventur.status == "VORBEREITUNG" %}
+        {% if offene_sollfragen %}
+        <a href="{% url 'inventur_sollbestand' inventur.pk %}" class="btn btn-sm btn-success">{% translate "Fragen klären" %}</a>
+        {% endif %}
         <form method="post" action="{% url 'inventur_zaehlung_starten' inventur.pk %}" data-sofort>
             {% csrf_token %}
-            <button class="btn btn-primary" type="submit">{% translate "Zählen starten" %}</button>
+            <button class="btn btn-sm {% if offene_sollfragen %}btn-outline-secondary{% else %}btn-success{% endif %}" type="submit">{% translate "Zählen starten" %}</button>
         </form>
         {% elif inventur.status == "ZAEHLUNG" %}
-        <a href="{% url 'inventur_pruefen' inventur.pk %}" class="btn btn-success">
+        <a href="{% url 'inventur_pruefen' inventur.pk %}"
+            class="btn btn-sm {% if inventur.gesperrt or inventur.anzahl_positionen and inventur.anzahl_gezaehlt == inventur.anzahl_positionen %}btn-success{% else %}btn-outline-secondary{% endif %}">
             {% translate "Prüfen" %}
         </a>
         {# The icon shows the state, the word what the button does. Closing  #}
@@ -46,43 +58,48 @@
             {% csrf_token %}
             {% if inventur.gesperrt %}
             <input type="hidden" name="an" value="0">
-            <button class="btn btn-warning" type="submit">
+            <button class="btn btn-sm btn-outline-secondary" type="submit">
                 {% include "inventur/components/lock_icon.html" %} {% translate "Öffnen" %}
             </button>
             {% else %}
             <input type="hidden" name="an" value="1">
-            <button class="btn btn-outline-secondary" type="submit">
+            <button class="btn btn-sm btn-outline-secondary" type="submit">
                 {% include "inventur/components/lock_icon.html" with offen=True %} {% translate "Sperren" %}
             </button>
             {% endif %}
         </form>
+        {% elif inventur.status == "ABGESCHLOSSEN" %}
+        {# The sheet for working through in the ERP, frozen state,       #}
+        {# grouped by product family.                                    #}
+        <a href="{% url 'inventur_pdf' inventur.pk %}" class="btn btn-sm btn-success" target="_blank">
+            {% translate "PDF" %}
+        </a>
+        {% endif %}
+    {% mehr %}
+        {% if inventur.status == "VORBEREITUNG" %}
+        <a href="{% url 'inventur_arten' inventur.pk %}" class="dropdown-item">{% translate "Arten ändern" %}</a>
+        {% endif %}
+        {% if inventur.status == "ZAEHLUNG" %}
         <form method="post" action="{% url 'inventur_zurueck' inventur.pk %}" data-sofort>
             {% csrf_token %}
-            <button class="btn btn-outline-secondary" type="submit"
+            <button class="dropdown-item" type="submit"
                 data-rueckfrage="{% translate 'Zurück in die Vorbereitung? Die bereits gezählten Mengen bleiben erhalten, gezählt werden kann so lange nicht.' %}">
                 {% translate "Zurück in die Vorbereitung" %}
             </button>
         </form>
-        {% elif inventur.status == "ABGESCHLOSSEN" %}
-        {# The sheet for working through in the ERP, frozen state,       #}
-        {# grouped by product family.                                    #}
-        <a href="{% url 'inventur_pdf' inventur.pk %}" class="btn btn-success" target="_blank">
-            {% translate "PDF" %}
-        </a>
         {% endif %}
-
         {# A closed inventory is only deleted in the administration, because the  #}
         {# frozen results hang on it.                                             #}
         {% if inventur.laeuft %}
-        <a href="{% url 'inventur_delete' inventur.pk %}" class="btn btn-outline-danger">
-            {% translate "Löschen" %}
-        </a>
+        <hr class="dropdown-divider">
+        <a href="{% url 'inventur_delete' inventur.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
         {% endif %}
     {% endkopfleiste %}
 
     <div class="row g-4">
+        {# Closed, nothing is left to do here, and the result takes the whole width. #}
+        {% if inventur.laeuft %}
         <div class="col-12 col-xl-4">
-            {% if inventur.laeuft %}
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
                     <span>{% translate "Sollbestand" %}</span>
@@ -121,7 +138,8 @@
                     <form method="post" enctype="multipart/form-data" novalidate>
                         {% csrf_token %}
                         {{ form|crispy }}
-                        <button class="btn btn-outline-primary btn-sm" type="submit">
+                        <button class="btn btn-outline-secondary btn-sm" type="submit"{% if soll_von_hand %}
+                            data-rueckfrage="{% blocktranslate count anzahl=soll_von_hand %}Einen von Hand eingetragenen Sollbestand ersetzt die Datei. Trotzdem einlesen?{% plural %}{{ anzahl }} von Hand eingetragene Sollbestände ersetzt die Datei. Trotzdem einlesen?{% endblocktranslate %}"{% endif %}>
                             {% translate "Einlesen" %}
                         </button>
                         <a href="{% url 'inventur_soll_pflegen' inventur.pk %}" class="btn btn-outline-secondary btn-sm">
@@ -133,7 +151,7 @@
                     </p>
                     {% else %}
                     <p class="text-body-secondary small mb-0">
-                        {% translate "Eingelesen wird in der Vorbereitung. Fehlt eine Datei oder ist sie falsch: „Zurück in die Vorbereitung“, dann hochladen. Die gezählten Mengen bleiben dabei erhalten." %}
+                        {% translate "Eingelesen wird in der Vorbereitung. Fehlt eine Datei oder ist sie falsch: oben unter „Mehr“ zurück in die Vorbereitung, dann hochladen. Die gezählten Mengen bleiben dabei erhalten." %}
                     </p>
                     {% endif %}
                     {% if not hat_sollbestand %}
@@ -151,32 +169,9 @@
                     {% endif %}
                 </div>
             </div>
-            {% endif %}
-
-            {# The tabs of the counting app. Changed in preparation only: during #}
-            {# the count the apps already hold their rows.                       #}
-            <div class="card mb-4">
-                <div class="card-header bg-body-tertiary">{% translate "Inventurarten" %}</div>
-                <div class="card-body">
-                    <ul class="list-unstyled small mb-2">
-                        {% for art in inventur.inventurarten.all %}
-                        <li>{{ art.name }}</li>
-                        {% endfor %}
-                    </ul>
-                    {% if inventur.status == "VORBEREITUNG" %}
-                    <a href="{% url 'inventur_arten' inventur.pk %}"
-                        class="btn btn-outline-secondary btn-sm">{% translate "Arten ändern" %}</a>
-                    {% elif inventur.laeuft %}
-                    <p class="text-body-secondary small mb-0">
-                        {% translate "Geändert werden die Arten in der Vorbereitung." %}
-                    </p>
-                    {% endif %}
-                </div>
-            </div>
 
             {# Only while it runs: closing clears the assignment, who counted is not  #}
             {# kept ('Inventur.abschliessen').                                         #}
-            {% if inventur.laeuft %}
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
                     <span>{% translate "Zählende" %}</span>
@@ -190,7 +185,7 @@
                         {% for person in inventur.alle_zaehlenden %}
                         <li>
                             <a href="{{ person.get_absolute_url }}"
-                                class="link-body-emphasis text-decoration-none">{{ person }}</a>
+                                class="ziel">{{ person }}</a>
                             {% if person.is_superuser %}
                             <span class="badge bg-body-secondary text-body border">{% translate "Admin, immer dabei" %}</span>
                             {% elif person.is_staff %}
@@ -210,24 +205,10 @@
                     </p>
                 </div>
             </div>
-            {% endif %}
-
-            <div class="card">
-                <div class="card-header bg-body-tertiary">{% translate "Was hier gilt" %}</div>
-                <div class="card-body small text-body-secondary">
-                    {% if inventur.status == "VORBEREITUNG" %}
-                    {% translate "Zeit für den Sollbestand, aus der Datei oder von Hand. „Zählen starten“ gibt die Inventur für die Zähl-App frei." %}
-                    {% elif inventur.status == "ZAEHLUNG" %}
-                    {% translate "Gezählt wird in der Zähl-App. Hier steht, was schon da ist. Differenzen, Notizen und der Abschluss stehen unter" %}
-                    <a href="{% url 'inventur_pruefen' inventur.pk %}">{% translate "Prüfen" %}</a>.
-                    {% else %}
-                    {% blocktranslate with zeitpunkt=inventur.abgeschlossen_am|date:"SHORT_DATETIME_FORMAT" %}Abgeschlossen am {{ zeitpunkt }}. Die Zeilen unten sind eingefroren und ändern sich nicht mehr.{% endblocktranslate %}
-                    {% endif %}
-                </div>
-            </div>
         </div>
+        {% endif %}
 
-        <div class="col-12 col-xl-8">
+        <div class="col-12{% if inventur.laeuft %} col-xl-8{% endif %}">
             {% if inventur.laeuft %}
             <h2 class="h5 mb-2">{% translate "Zählpositionen" %}</h2>
             {% if arten_reiter %}
@@ -259,6 +240,7 @@
 </span>
             </h2>
             {% include "inventur/components/result_table.html" %}
+            {% include "components/script.html" with name="head_height" %}
             {% endif %}
         </div>
     </div>

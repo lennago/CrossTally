@@ -25,6 +25,7 @@ from django.views.generic.edit import FormMixin
 from django_project.columns import SpaltenMixin
 from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import HAEUSER, PfadMixin, bereich_pfad, haus_pfad
+from django_project.views import MeldetGespeichert, NeuAnlegen
 from katalog.models import SICHTBAR, Artikelstatus, Erwartung, Hausartikel, Inventurart
 
 from .forms import BereichForm, HausForm, OrtForm
@@ -193,14 +194,14 @@ class HausDetailView(PfadMixin, FormMixin, DetailView):
         return redirect(self.get_success_url())
 
 
-class HausCreateView(PfadMixin, CreateView):
+class HausCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, CreateView):
     model = Haus
     form_class = HausForm
     template_name = "organisation/haus_form.html"
     grundpfad = (HAEUSER,)
 
 
-class HausUpdateView(PfadMixin, UpdateView):
+class HausUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     model = Haus
     form_class = HausForm
     template_name = "organisation/haus_form.html"
@@ -262,7 +263,7 @@ class BereichDetailView(PfadMixin, FormMixin, DetailView):
         return redirect(self.get_success_url())
 
 
-class BereichUpdateView(PfadMixin, UpdateView):
+class BereichUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     model = Bereich
     form_class = BereichForm
     template_name = "organisation/bereich_form.html"
@@ -357,7 +358,7 @@ class OrtDetailView(PfadMixin, DetailView):
         return f"ort:{self.object.pk}"
 
 
-class OrtUpdateView(PfadMixin, UpdateView):
+class OrtUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     """Only the location itself: name and area.
 
     **Which** articles occur here and in which order they are counted is in

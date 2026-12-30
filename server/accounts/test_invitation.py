@@ -1,5 +1,6 @@
 """A new account invited by mail: the tick, the mail, the link and the state in between."""
 
+import re
 from http import HTTPStatus
 from smtplib import SMTPException
 from unittest import mock
@@ -157,7 +158,7 @@ class EinladungBeimAnlegen(TestCase):
         antwort = self.client.get(reverse("user_add"))
         self.assertNotContains(antwort, "passwort_setzen")
         self.assertNotContains(antwort, "Einladung")
-        self.assertContains(antwort, "Die Sprache der Oberfläche.")
+        self.assertContains(antwort, "Die Person kann sie später selbst umstellen.")
         self.assertContains(antwort, 'name="password1"')
 
     @override_settings(MAILERS=NUR_LOG, DEBUG=True)
@@ -168,9 +169,9 @@ class EinladungBeimAnlegen(TestCase):
         antwort = self.client.get(reverse("user_add"))
         self.assertContains(antwort, "Passwort selbst vergeben")
         self.assertContains(antwort, "Sonst bekommt die Person eine E-Mail")
-        self.assertContains(antwort, "Der Link gilt 3 Tage.")
+        self.assertContains(antwort, "Er gilt 3 Tage.")
         self.assertContains(antwort, "js/password_choice.js")
-        self.assertContains(antwort, "Die Sprache der Einladung und der Oberfläche.")
+        self.assertContains(antwort, "Die Sprache gilt für die Oberfläche der Person und für ihre")
 
     def test_der_haken_steht_vor_den_passwortfeldern(self):
         inhalt = self.client.get(reverse("user_add")).content.decode()
@@ -388,9 +389,9 @@ class WerSichAngemeldetHatIstNichtEingeladen(TestCase):
     and switched a deactivated account back on, administrators included.
     """
 
-    #: The badges as the list shows them. The help beside it names both words too.
-    EINGELADEN = 'ms-1">eingeladen</span>'
-    DEAKTIVIERT = 'ms-1">deaktiviert</span>'
+    #: The states as list and page show them. The help beside them names both words too.
+    EINGELADEN = r'<span class="stand stand-inaktiv [^>]*>\s*eingeladen\s*</span>'
+    DEAKTIVIERT = r'<span class="stand stand-eingestellt [^>]*>\s*deaktiviert\s*</span>'
 
     def setUp(self):
         self.leitung = fuehrungskraft(email="leitung@example.com", first_name="L", last_name="L")
@@ -399,11 +400,10 @@ class WerSichAngemeldetHatIstNichtEingeladen(TestCase):
     def pruefe_seiten(self, konto: CustomUser, *, deaktiviert: bool) -> None:
         seite = self.client.get(konto.get_absolute_url())
         self.assertNotContains(seite, reverse("user_einladen", args=[konto.pk]))
-        self.assertNotContains(seite, "text-bg-info-subtle")
-        self.assertEqual("text-bg-warning-subtle" in seite.content.decode(), deaktiviert)
-        liste = self.client.get(reverse("user_list"))
-        self.assertNotContains(liste, self.EINGELADEN)
-        self.assertEqual(self.DEAKTIVIERT in liste.content.decode(), deaktiviert)
+        for antwort in (seite, self.client.get(reverse("user_list"))):
+            html = antwort.content.decode()
+            self.assertNotRegex(html, self.EINGELADEN)
+            self.assertEqual(bool(re.search(self.DEAKTIVIERT, html)), deaktiviert)
 
     def test_ein_konto_mit_passkey_ist_nicht_eingeladen(self):
         zoe = nur_mit_passkey("zoe")
@@ -422,8 +422,8 @@ class WerSichAngemeldetHatIstNichtEingeladen(TestCase):
             password=None,
             is_active=False,
         )
-        self.assertContains(self.client.get(nele.get_absolute_url()), "text-bg-info-subtle")
-        self.assertContains(self.client.get(reverse("user_list")), self.EINGELADEN)
+        for adresse in (nele.get_absolute_url(), reverse("user_list")):
+            self.assertRegex(self.client.get(adresse).content.decode(), self.EINGELADEN)
 
     def test_der_knopf_schickt_ihm_keine_einladung(self):
         """Not even to an address a stranger set without being asked for a password."""

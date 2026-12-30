@@ -59,6 +59,14 @@ it("distinguishes empty from wrong", () => {
     expect(asNumberText("drei")).toBeUndefined();
 });
 
+it("takes thousands separators where they cannot be mistaken", () => {
+    expect(asNumberText("1.500,5")).toBe("1500.5");
+    expect(asNumberText("1,500.5")).toBe("1500.5");
+    expect(asNumberText("-1.234.567,25")).toBe("-1234567.25");
+    // Alone the point separates the decimal places, as on the website.
+    expect(asNumberText("1.500")).toBe("1.500");
+});
+
 /**
  * JavaScript reads more as a number than the server takes. Until 10/2026
  * such a count passed every check here and was refused once it went out.
@@ -71,7 +79,9 @@ it("takes only the plain decimals the server takes", () => {
         "0b11",
         "Infinity",
         "-Infinity",
-        "1.000,5",
+        "1.00,5",
+        "1.000.000",
+        "1,000,5",
         "--3",
     ]) {
         expect(asNumberText(typed), typed).toBeUndefined();

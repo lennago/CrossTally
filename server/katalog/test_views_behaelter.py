@@ -42,17 +42,21 @@ class BehaelterPflege(AngemeldeteSeiten):
         self.assertContains(antwort, "No container (scale tared)")
         self.assertNotContains(antwort, "Ohne Behälter")
 
-    def test_die_zeile_ohne_loeschknopf_haelt_den_platz_frei(self):
-        """Otherwise "Edit" for "Without container" would slip out of the others' column.
+    def test_die_liste_fuehrt_ueber_den_namen_zum_bearbeiten(self):
+        """No buttons per row: they were louder than the names. Deleting stands on the page."""
+        eimer = Behaelter.objects.create(name="Eimer", tara=Decimal("300"))
+        bearbeiten = reverse("behaelter_edit", args=[eimer.pk])
+        loeschen = reverse("behaelter_delete", args=[eimer.pk])
 
-        The button would sit further right as the only one.
-        """
-        antwort = self.client.get(reverse("behaelter_list"))
+        liste = self.client.get(reverse("behaelter_list"))
+        self.assertContains(liste, f'href="{bearbeiten}"', count=1)
+        self.assertNotContains(liste, loeschen)
+        self.assertContains(self.client.get(bearbeiten), f'href="{loeschen}"')
 
-        seite = antwort.content.decode()
-        self.assertIn("btn-outline-danger invisible", seite)
-        # And exactly once: "Without container" is the only one that stays.
-        self.assertEqual(seite.count("btn-outline-danger invisible"), 1)
+    def test_ohne_behaelter_laesst_sich_nicht_loeschen(self):
+        ohne = Behaelter.objects.get(immer_erlaubt=True)
+        seite = self.client.get(reverse("behaelter_edit", args=[ohne.pk]))
+        self.assertNotContains(seite, reverse("behaelter_delete", args=[ohne.pk]))
 
     def test_anlegen_setzt_beide_zuordnungen(self):
         antwort = self.client.post(

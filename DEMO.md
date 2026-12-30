@@ -244,6 +244,11 @@ die Differenz je Ware über beide Häuser zeigt.
   mit Suche, Warengruppen zum Einklappen, Differenz je Artikel und einem
   Notizfeld je Zeile. „Werte aktualisieren“ holt den Stand nach, ohne die Seite
   neu zu bauen. Solange etwas nachgekommen ist, bleibt der Abschluss gesperrt.
+  Eine Zeile mit gelbem Rand weicht ab, eine gelb hinterlegte um mindestens ein
+  ganzes Gebinde. Zwei Eissorten sind verwechselt: Was der einen fehlt, hat die
+  andere zu viel, und ihre Zeilen sagen, dass es sich in der Familie ausgleicht.
+  „Ansicht“ sortiert auf Wunsch die größte Abweichung nach oben. Grau ist, was
+  noch niemand gezählt hat. Bei **Kino Ost** ist das der größere Teil.
   Beim Colasirup ist „Soll zählt“ angehakt, mit der Notiz, warum: Er steckt in
   der Anlage. Beim Abschluss gilt dort das Soll als Ergebnis.
 
@@ -256,9 +261,10 @@ weicht davon vielerorts ab. Dort sagt die Zahl „gegenläufig“ noch wenig.
 
 ### Abschließen und die Klärung
 
-Der Abschluss von Kino Nord ist der interessanteste Teil der Demo. Nach der
-Rückfrage „wirklich abschließen?“ kommt die Klärung, und **jeder** ihrer sieben
-Blöcke hat hier etwas zu fragen:
+Der Abschluss von Kino Nord ist der interessanteste Teil der Demo. Der Knopf
+„Inventur abschließen“ führt auf die Seite „Vor dem Abschluss“. Oben steht, wie
+viele Artikel gezählt sind und wie viele ohne Menge im Ergebnis stehen. Darunter
+kommt die Klärung, und **jeder** ihrer sieben Blöcke hat hier etwas zu fragen:
 
 1. **Nicht mehr aktiv, aber gezählt.** Vier Artikel, darunter zwei eingestellte.
    Drei davon waren beim Zählen noch aktiv und schieden erst danach aus, so wie
@@ -425,10 +431,15 @@ sehen will, schaltet im Browser auf „offline“, zählt weiter und schaltet zu
 Die vier abgeschlossenen Läufe liegen als eingefrorene Ergebnisse vor. Damit
 lässt sich anschauen:
 
-- die Ergebnisliste je Inventur, mit Ist, Soll und Differenz,
+- die Ergebnisliste je Inventur, mit Ist, Soll und Differenz. Im jüngsten Lauf
+  hat Kino Ost das Kakaopulver übersehen: Dort steht „nicht gezählt“, ohne
+  Differenz, und in keiner Summe rechnet es mit,
 - das PDF je Haus und über den ganzen Lauf. Das über den Lauf beginnt mit den
   Warenfamilien allein, gegliedert wie die Blöcke dahinter, „Knabbereien“ darin
-  in Portionen (auf Papier „Port.“), und nennt die Seite mit ihren Waren,
+  in Portionen (auf Papier „Port.“), und nennt die Seite mit ihren Waren.
+  Oben steht auf jedem Blatt, wie viele Waren abweichen. Hinterlegt ist, was
+  mindestens ein ganzes Gebinde danebenliegt,
+- den Ausdruck der Prüfliste aus dem Browser, zum Nachzählen auf Papier,
 - die Auswertung über mehrere Zeiträume und Häuser hinweg,
 - wie sich dieselbe Ware über die Monate entwickelt, denn die Differenzen
   wandern von Lauf zu Lauf.

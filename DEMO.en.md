@@ -245,6 +245,11 @@ difference per product across both sites.
   list, with a search, article groups to collapse, the difference per article
   and a note field per row. “Update values” fetches the current state without
   rebuilding the page. As long as something has arrived, closing stays blocked.
+  A row with a yellow edge deviates, one on a yellow ground by at least a whole
+  pack. Two ice creams were taken for each other: what one lacks, the other has
+  too much of, and their rows say that it evens out within the family. “View”
+  puts the largest deviation on top if you like.
+  Grey is what nobody has counted yet. At **Cinema East** that is the larger part.
   At the cola syrup “Target counts” is ticked, with a note saying why: it is
   still in the dispenser. At closing its target stands as the result.
 
@@ -257,9 +262,10 @@ deviates from it in many places. There the number “opposing” says little yet
 
 ### Closing and the clarification
 
-Closing Cinema North is the most interesting part of the demo. After the question
-“really close?” comes the clarification, and **every one** of its seven blocks
-has something to ask here:
+Closing Cinema North is the most interesting part of the demo. The button “Close
+inventory” leads to the page “Before closing”. At the top it says how many
+articles are counted and how many stand in the result without a quantity. Below
+comes the clarification, and **every one** of its seven blocks has something to ask here:
 
 1. **No longer active, but counted.** Four articles, two of them discontinued.
    Three were still active when counted and left the range only afterwards, the
@@ -431,11 +437,15 @@ to see that switches the browser to “offline”, keeps counting and switches b
 
 The four closed runs are available as frozen results. With them you can look at:
 
-- the result list per inventory, with actual, target stock and difference,
+- the result list per inventory, with actual, target stock and difference. In the
+  latest run Cinema East overlooked the cocoa powder: it says “not counted”
+  there, without a difference, and is part of no sum,
 - the PDF per site and across the whole run. The one across the run starts with
   the product families alone, laid out like the blocks behind them, “Nibbles”
   among them in portions (“port.” on paper), and names the page with their
-  products,
+  products. Every sheet says at the top how many products deviate. Shaded is
+  what is off by at least one whole pack,
+- the printout of the review list from the browser, for recounting on paper,
 - the report across several periods and sites,
 - how the same product develops over the months, because the differences travel
   from run to run.

@@ -18,6 +18,7 @@ from katalog.formats import Lesefehler
 from katalog.models import arten_je_artikel, menge_kurz
 
 from ..evaluation import (
+    blattzahlen,
     warengruppen_einer_inventur,
 )
 from ..forms import (
@@ -28,6 +29,7 @@ from ..forms import (
 from ..models import (
     Inventur,
     Inventurstatus,
+    Sollherkunft,
     Zaehlposition,
 )
 from ..pdf import als_pdf
@@ -38,21 +40,11 @@ from ..services import (
     ergebniszeilen,
     sollbestand_einlesen,
     sollklaerung,
+    worin,
 )
 from .base import mit_fortschritt
 from .run import lauf_reiter
 from .sollbestand import melde_sollbestand
-
-
-def _worin(position, einheit) -> Beschriftung:
-    """What is counted in on this row: pack, scale or bare unit.
-
-    A counted recipe article has neither pack nor scale. A missing pack alone
-    therefore does not yet mean "weighed".
-    """
-    if position.gebinde_id:
-        return str(position.gebinde.anzeigename)
-    return _("abgewogen") if position.wird_gewogen else einheit.kurz
 
 
 def reihenfolge_der_app(zeilen: list[dict]):
@@ -122,7 +114,7 @@ def positionszeilen(inventur: Inventur) -> list[dict]:
             {
                 "position": position,
                 "artikel": artikel,
-                "worin": _worin(position, einheit),
+                "worin": worin(position, einheit),
                 "einheit": einheit,
                 "menge": (menge := position.menge_in_basiseinheit()),
                 # As the sheet shows it: the unit's places, no superfluous zeros.
@@ -209,6 +201,8 @@ class InventurDetailView(FormMixin, DetailView):
             "anzahl_soll": inventur.sollbestaende_im_umfang().count(),
             # Only without one the difference may be typed in by hand.
             "hat_sollbestand": inventur.laeuft and inventur.hat_sollbestand,
+            # Asked before a file replaces them: nothing brings them back.
+            "soll_von_hand": inventur.sollbestaende.filter(herkunft=Sollherkunft.HAND).count(),
         }
         if inventur.laeuft:
             zeilen = positionszeilen(inventur)
@@ -299,10 +293,25 @@ class StatuswechselView(Zeilenaktion):
 
 
 class ZaehlungStartenView(StatuswechselView):
+    def ausfuehren(self, satz: Inventur) -> None:
+        """Without anyone entered the start is no success yet, so it says what is missing."""
+        if satz.zaehlende.exists():
+            return super().ausfuehren(satz)
+        satz.zaehlung_starten()
+        messages.warning(
+            self.request,
+            _(
+                "„%(inventur)s“ läuft. Zum Zählen ist noch niemand zugeordnet, das geht hier "
+                "unter „Zählende“."
+            )
+            % {"inventur": satz.kurzname},
+        )
+        return None
+
     def wechseln(self, inventur: Inventur) -> Beschriftung:
         inventur.zaehlung_starten()
-        return _("%(inventur)s läuft. Die Zählenden können in der Zähl-App loslegen.") % {
-            "inventur": inventur
+        return _("„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen.") % {
+            "inventur": inventur.kurzname
         }
 
 
@@ -312,9 +321,9 @@ class ZurueckInVorbereitungView(StatuswechselView):
     def wechseln(self, inventur: Inventur) -> Beschriftung:
         inventur.zurueck_in_vorbereitung()
         return _(
-            "%(inventur)s steht wieder in der Vorbereitung. Die bereits gezählten Mengen "
+            "„%(inventur)s“ steht wieder in der Vorbereitung. Die bereits gezählten Mengen "
             "bleiben erhalten."
-        ) % {"inventur": inventur}
+        ) % {"inventur": inventur.kurzname}
 
 
 class DifferenzVonHandView(StatuswechselView):
@@ -327,11 +336,11 @@ class DifferenzVonHandView(StatuswechselView):
             return _(
                 "%(inventur)s: Die Differenz wird jetzt je Artikel von Hand eingetragen, in der "
                 "Prüfliste oder in der Zähl-App."
-            ) % {"inventur": inventur}
+            ) % {"inventur": inventur.kurzname}
         return _(
             "%(inventur)s: Die Differenz wird nicht mehr von Hand eingetragen. Was schon "
             "eingetragen ist, bleibt gespeichert und gilt wieder, wenn es wieder an ist."
-        ) % {"inventur": inventur}
+        ) % {"inventur": inventur.kurzname}
 
 
 class SperreView(StatuswechselView):
@@ -342,11 +351,11 @@ class SperreView(StatuswechselView):
         inventur.sperre_setzen(an)
         if an:
             return _(
-                "%(inventur)s ist gesperrt. In der Zähl-App ist nur noch die Prüfliste offen, "
+                "„%(inventur)s“ ist gesperrt. In der Zähl-App ist nur noch die Prüfliste offen, "
                 "gezählt wird erst wieder nach dem Öffnen."
-            ) % {"inventur": inventur}
-        return _("%(inventur)s ist wieder offen. Es kann weiter gezählt werden.") % {
-            "inventur": inventur
+            ) % {"inventur": inventur.kurzname}
+        return _("„%(inventur)s“ ist wieder offen. Es kann weiter gezählt werden.") % {
+            "inventur": inventur.kurzname
         }
 
 
@@ -366,10 +375,10 @@ class InventurPdfView(DetailView):
             messages.error(
                 request,
                 _(
-                    "%(inventur)s ist noch nicht abgeschlossen. Gedruckt wird der eingefrorene "
+                    "„%(inventur)s“ ist noch nicht abgeschlossen. Gedruckt wird der eingefrorene "
                     "Stand."
                 )
-                % {"inventur": inventur},
+                % {"inventur": inventur.kurzname},
             )
             return redirect(inventur.get_absolute_url())
 
@@ -382,7 +391,7 @@ class InventurPdfView(DetailView):
             {
                 "inventur": inventur,
                 "bloecke": bloecke,
-                "anzahl_waren": sum(len(block.zeilen) for block in bloecke),
+                "zahlen": blattzahlen(bloecke),
             },
             f"inventur-{inventur.haus.name}-{inventur.stichtag}",
         )
@@ -434,15 +443,15 @@ class ZaehlendeView(SingleObjectMixin, View):
         # ('Inventur.zaehlbare_fuer'). Until 10/2026 the page said "from now on".
         if inventur.status == Inventurstatus.VORBEREITUNG:
             text = _(
-                "%(anzahl)s Zählende für %(inventur)s eingetragen. Sie sehen die Inventur in "
+                "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur in "
                 "der Zähl-App, sobald die Zählung beginnt."
             )
         else:
             text = _(
-                "%(anzahl)s Zählende für %(inventur)s eingetragen. Sie sehen die Inventur ab "
+                "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur ab "
                 "sofort in der Zähl-App."
             )
-        messages.success(request, text % {"anzahl": anzahl, "inventur": inventur})
+        messages.success(request, text % {"anzahl": anzahl, "inventur": inventur.kurzname})
         return redirect(inventur.get_absolute_url())
 
     @staticmethod
@@ -494,11 +503,11 @@ class InventurArtenView(SingleObjectMixin, View):
         messages.success(
             request,
             _(
-                "%(inventur)s zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
+                "„%(inventur)s“ zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
                 "%(entfernt)s entfernt."
             )
             % {
-                "inventur": inventur,
+                "inventur": inventur.kurzname,
                 "arten": inventur.arten_anzeige,
                 "dazu": dazu,
                 "entfernt": entfernt,

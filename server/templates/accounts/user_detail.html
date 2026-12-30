@@ -13,21 +13,20 @@
     <h1 class="h3 mb-1">{{ object }}</h1>
     <div>
         {% if object.is_superuser %}
-        <span class="badge rounded-pill text-bg-primary">{% translate "Administrator" %}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Administrator" %}</span>
         {% elif object.is_staff %}
-        <span class="badge rounded-pill text-bg-secondary">{% translate "Führungskraft" %}</span>
+        <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Führungskraft" %}</span>
         {% else %}
         <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "Zähler" context "Rolle" %}</span>
         {% endif %}
         {# Invited: no password and never signed in, waiting for the link from the mail. #}
         {% if object.ist_eingeladen %}
-        <span class="badge rounded-pill text-bg-info-subtle text-info-emphasis border border-info-subtle"
+        <span class="stand stand-inaktiv small text-body-secondary ms-1"
             title="{% translate 'Angelegt ohne Passwort. Die Person setzt es über den Link aus der E-Mail und ist damit freigeschaltet.' %}">
             {% translate "eingeladen" %}
         </span>
         {% elif not object.is_active %}
-        <span
-            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+        <span class="stand stand-eingestellt small text-body-secondary ms-1">
             {% translate "deaktiviert" %}
         </span>
         {% endif %}
@@ -46,11 +45,15 @@
     </form>
     {% endif %}
     <a href="{% url 'user_edit' object.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-    <a href="{% url 'user_delete' object.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
     {% else %}
     <span class="text-body-secondary small">
         {% translate "Administratoren ändert nur ein Administrator." %}
     </span>
+    {% endif %}
+    {% mehr %}
+    {% if not object.is_superuser or user.is_superuser %}
+    <hr class="dropdown-divider">
+    <a href="{% url 'user_delete' object.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endif %}
     {% endkopfleiste %}
 
@@ -67,7 +70,7 @@
                 <dd class="col-sm-9">{{ object.last_name }}</dd>
 
                 <dt class="col-sm-3 text-body-secondary fw-normal">{% translate "E-Mail" %}</dt>
-                <dd class="col-sm-9"><a href="mailto:{{ object.email }}">{{ object.email }}</a></dd>
+                <dd class="col-sm-9"><a class="ziel" href="mailto:{{ object.email }}">{{ object.email }}</a></dd>
 
                 <dt class="col-sm-3 text-body-secondary fw-normal">{% translate "Häuser" %}</dt>
                 <dd class="col-sm-9">

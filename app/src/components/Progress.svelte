@@ -15,6 +15,12 @@
         <div style:width="{total ? (counted / total) * 100 : 0}%"></div>
     </div>
     <span class="count">{counted}/{total}</span>
+    {#if total && counted === total}
+        <!-- Drawn, so it sits the same in every font. The numbers say it as well. -->
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 8.5l3.4 3.4L13 4.5" />
+        </svg>
+    {/if}
 </div>
 
 <style>
@@ -42,6 +48,17 @@
         font-variant-numeric: tabular-nums;
         font-size: 0.8rem;
         color: var(--muted);
+    }
+
+    svg {
+        flex: none;
+        width: 0.9rem;
+        height: 0.9rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
 
     .empty {

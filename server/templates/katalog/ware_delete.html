@@ -3,26 +3,16 @@
 
 {% block art %}{% translate "Ware löschen" %}{% endblock art %}
 
-{% block folgen %}
-
-{% if object.hausartikel.all or object.verwendet_in.all %}
-<p class="mb-2">{% translate "Das wird abgelehnt, denn daran hängen noch:" %}</p>
-<ul class="mb-3">
-    <li>
-    {% blocktranslate with hausartikel=object.hausartikel.all|length %}{{ hausartikel }} Hausartikel in den Häusern{% endblocktranslate %}
-</li>
-    <li>
-    {% blocktranslate count anzahl=object.verwendet_in.all|length %}{{ anzahl }} Rezepturkomponente{% plural %}{{ anzahl }} Rezepturkomponenten{% endblocktranslate %}
-</li>
-</ul>
-<p class="text-body-secondary small mb-0">
+{% block ausweg %}
+<p class="text-body-secondary small mt-3 mb-0">
     {% translate "Geht es um eine Dublette aus dem Import, ist" %}
     <a href="{% url 'ware_merge' object.pk %}">{% translate "Zusammenführen" %}</a>
     {% translate "der richtige Weg, denn dabei bleibt alles erhalten." %}
 </p>
-{% else %}
+{% endblock ausweg %}
+
+{% block folgen %}
 <p class="mb-0">
-    {% blocktranslate count anzahl=object.gebinde.all|length %}{{ anzahl }} Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% plural %}{{ anzahl }} Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% endblocktranslate %}
+    {% if object.gebinde.all %}{% blocktranslate count anzahl=object.gebinde.all|length %}{{ anzahl }} Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% plural %}{{ anzahl }} Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% endblocktranslate %}{% else %}{% translate "Kein Haus führt diese Ware, es geht also nichts verloren." %}{% endif %}
 </p>
-{% endif %}
 {% endblock folgen %}

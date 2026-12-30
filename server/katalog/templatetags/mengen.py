@@ -48,12 +48,12 @@ _ZAHL_UND_EINHEIT = re.compile(r"(?<=\d) (?=\S)")
 def teile_zusammenhalten(wert) -> str:
     """A sum of several parts breaks between its parts, not between a number and its unit.
 
-    "0 Stk. · 0 g = 0 kg" in a narrow column of the run sheet broke as
-    "0 g = 0" above a lone "kg" (until 10/2026). A sum of one part may still
-    put its unit below its number ('umbrechbar' in 'pdf/base.html'): a large
+    "0 Stk. · 2,5 g" in a narrow column of the run sheet broke before a lone
+    "g" (until 10/2026). A sum of one part may still
+    put its unit below its number ('raster' in 'pdf/base.html'): a large
     number has no other place to break.
     """
     text = "" if wert is None else str(wert)
-    if " · " not in text and " = " not in text:
+    if " · " not in text:
         return text
     return _ZAHL_UND_EINHEIT.sub("\u00a0", text)

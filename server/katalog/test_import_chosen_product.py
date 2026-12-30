@@ -329,7 +329,7 @@ class UeberDieSeite(Grundlage, AngemeldeteSeiten):
 
         self.assertRedirects(weiter, self.nord.get_absolute_url())
         self.assertIn(("Palette", Decimal("120.000"), True), gebinde_von(self.cola))
-        self.assertContains(weiter, "stehen auf inaktiv und 1 wieder auf aktiv.")
+        self.assertContains(weiter, "1 Gebinde wieder aktiv.")
 
     def test_stimmt_das_feld_schon_geht_es_ohne_umweg(self):
         """The chosen product carries exactly what the file brings. There is nothing to check."""

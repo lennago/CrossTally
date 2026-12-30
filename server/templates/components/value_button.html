@@ -1,0 +1,16 @@
+{# The button of a value menu: the current value, a small arrow, nothing else.             #}
+{#                                                                                          #}
+{# One look for every value that can be changed on the spot: status, inventory type,        #}
+{# weighing. Quiet until the mouse is over it, because a list shows hundreds of them and    #}
+{# the names should stand out, not the values. Until 12/2026 the status was a row of        #}
+{# coloured buttons, and those were louder than the name beside them.                       #}
+{#                                                                                          #}
+{# Call, inside a '.dropdown' and before its '.dropdown-menu':                              #}
+{#   {% include "components/value_button.html" with kennung=... wert=... titel=... klasse=... %} #}
+{# 'kennung' is unique on the page: the menu is labelled by it, and the focus comes back    #}
+{# to it after a change ('instant_actions.js'). 'klasse' says how the value looks, for a    #}
+{# state 'stand stand-aktiv' and the like ('site.css'). 'symbol' is the template of a drawn #}
+{# sign before the value. Where it stands alone, 'ansage' says it in words.                 #}
+<button type="button" class="btn btn-sm wertmenue dropdown-toggle text-truncate mw-100{% if klasse %} {{ klasse }}{% endif %}"
+    data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+    id="{{ kennung }}" title="{{ titel }}"{% if ansage %} aria-label="{{ ansage }}"{% endif %}>{% if symbol %}{% include symbol %}{% endif %}{{ wert }}</button>

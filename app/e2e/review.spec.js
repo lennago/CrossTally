@@ -234,7 +234,6 @@ test("closing right after a note waits for its save and sends the state it broug
         },
     );
     await field.fill("Regal hinten");
-    page.once("dialog", (dialog) => dialog.accept());
     // Leaving the field for the button starts its save. Until 10/2026 the
     // closing went out at once with the state of the page's loading, and
     // the page's own note looked like someone else's: closing stopped.
@@ -251,6 +250,30 @@ test("closing right after a note waits for its save and sends the state it broug
     await page.getByRole("button", { name: "Notizen speichern" }).click();
     await expect(state).toHaveText("Notizen gesichert");
     expect(errors).toEqual([]);
+});
+
+test("the state of the notes does not move the buttons on the phone", async ({ page, request }) => {
+    // Leaving the field saves, and the state appears while the finger is still
+    // on "Inventur abschließen". Until 12/2026 it wrapped in the bar, the
+    // button moved by more than its height, and the tap was lost.
+    const { inventory, row } = await inventoryAndRow(request);
+    await signInWebsite(page, MANAGER);
+    await page.goto(`/inventuren/${inventory.id}/pruefen/?zuruecksetzen=1`);
+    const field = page.locator(`textarea[name="notiz_${row.artikel_id}"]`);
+    const state = page.locator("[data-notizstand]");
+    const button = page.getByRole("button", { name: "Inventur abschließen" });
+    const text = await field.inputValue();
+
+    await field.fill(`${text} Regal`);
+    const place = await button.boundingBox();
+    await field.blur();
+    await expect(state).toHaveText("Notizen gesichert");
+    expect(await button.boundingBox()).toEqual(place);
+
+    // Back to the demo's state, for the tests after this one.
+    await field.fill(text);
+    await page.getByRole("button", { name: "Notizen speichern" }).click();
+    await expect(state).toHaveText("Notizen gesichert");
 });
 
 /** Until the page has heard back from its next save of the check list. */

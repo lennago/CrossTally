@@ -29,7 +29,6 @@
                     {% include "components/column_header.html" with kopf=spalten.tara klasse="text-center" breite="8rem" %}
                     <th scope="col">{% translate "In den Häusern" %}</th>
                     <th scope="col">{% translate "Wird benutzt für" %}</th>
-                    <th class="breite-13" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -37,41 +36,31 @@
                 <tr>
                     <td>
                         <a href="{% url 'behaelter_edit' eintrag.pk %}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="ziel ziel-haupt">
                             {{ eintrag.anzeigename }}
                         </a>
-                        {% if eintrag.immer_erlaubt %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border ms-1"
-                            title="{% translate 'Steht bei jeder Wiegung zur Wahl' %}">{% translate "überall" %}</span>
-                        {% endif %}
                     </td>
 
                     <td class="text-center font-monospace text-body-secondary">
                         {{ eintrag.tara|menge_kurz }} g
                     </td>
 
-                    <td class="small">
+                    <td class="small aufzaehlung">
                         {% for haus in eintrag.haeuser.all %}
-                        <span class="badge rounded-pill bg-body-secondary text-body border me-1">{{ haus.name }}</span>
+                        <span>{{ haus.name }}</span>
                         {% empty %}
-                        <span class="text-body-secondary">
+                        <span class="text-body-secondary"{% if eintrag.immer_erlaubt %} title="{% translate 'Steht bei jeder Wiegung zur Wahl' %}"{% endif %}>
                             {% if eintrag.immer_erlaubt %}{% translate "überall" %}{% else %}{% translate "nur an seinen Artikeln" %}{% endif %}
                         </span>
                         {% endfor %}
                     </td>
 
-                    <td class="small">
+                    <td class="small aufzaehlung">
                         {% for ware in eintrag.waren.all %}
-                        <a href="{{ ware.get_absolute_url }}"
-                            class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                            {{ ware.name }}
-                        </a>
+                        <span><a href="{{ ware.get_absolute_url }}" class="ziel">{{ ware.name }}</a></span>
                         {% endfor %}
                         {% for artikel in eintrag.rezepturartikel.all %}
-                        <a href="{{ artikel.get_absolute_url }}"
-                            class="badge rounded-pill text-bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none me-1">
-                            {{ artikel.name }}
-                        </a>
+                        <span><a href="{{ artikel.get_absolute_url }}" class="ziel">{{ artikel.name }}</a></span>
                         {% endfor %}
                         {% if not eintrag.waren.all and not eintrag.rezepturartikel.all %}
                         <span class="text-body-secondary">
@@ -83,27 +72,10 @@
                         </span>
                         {% endif %}
                     </td>
-
-                    {# No 'btn-group': the buttons should stand apart, and "Edit"    #}
-                    {# should be in the same place in every row, even where there    #}
-                    {# is nothing to delete. An invisible twin keeps the space free. #}
-                    <td class="text-end">
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{% url 'behaelter_edit' eintrag.pk %}"
-                                class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-                            {% if eintrag.immer_erlaubt %}
-                            <span class="btn btn-sm btn-outline-danger invisible"
-                                aria-hidden="true">{% translate "Löschen" %}</span>
-                            {% else %}
-                            <a href="{% url 'behaelter_delete' eintrag.pk %}"
-                                class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-                            {% endif %}
-                        </div>
-                    </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="text-center text-body-secondary py-5">
+                    <td colspan="4" class="text-center text-body-secondary py-5">
                         {% if filterform.ist_eingeschraenkt %}{% translate "Kein Behälter passt zu dieser Suche." %}{% else %}{% translate "Noch keine Behälter angelegt." %}{% endif %}
                     </td>
                 </tr>

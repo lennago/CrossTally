@@ -15,6 +15,7 @@ from django.urls import reverse
 
 from django_project.testing import (
     DifferenzVonHand,
+    abschluss_bestaetigen,
     einheit,
     gesehen,
     haus,
@@ -189,7 +190,7 @@ class DieEingetrageneDifferenz(DifferenzVonHand):
         inventur.abschliessen()
 
         ergebnis = inventur.ergebnisse.get(hausartikel=self.anderer)
-        self.assertEqual(ergebnis.gesamtmenge_basiseinheit, Decimal("0"))
+        self.assertIsNone(ergebnis.gesamtmenge_basiseinheit)
         self.assertEqual(ergebnis.differenz, Decimal("-12"))
 
     def test_eingefroren_wie_die_pruefliste_sie_zeigt(self):
@@ -451,6 +452,7 @@ class DiePruefliste(DifferenzVonHand):
         antwort = self.absenden(
             inventur, abschliessen="1", **gesehen(inventur), **self.felder("-4")
         )
+        antwort = abschluss_bestaetigen(self.client, antwort)
 
         self.assertRedirects(antwort, inventur.get_absolute_url())
         self.assertEqual(inventur.ergebnisse.get().differenz, Decimal("-4"))

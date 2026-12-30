@@ -7,7 +7,7 @@
 
 import { ApiError, guarded } from "../api.js";
 import { currentMark, db, remember } from "../storage.js";
-import { inventoryOf, markMasterDataOutdated } from "./inventories.js";
+import { inventoryOf, markLocked, markMasterDataOutdated } from "./inventories.js";
 import { reasonText } from "../form_errors.js";
 import { fail, holdReason, recordQuantityConflict } from "./jobs.js";
 import {
@@ -83,6 +83,9 @@ export async function submit(taken = currentMark()) {
                             reason: reasonText(error),
                             countingOnly: Boolean(error.data?.gesperrt),
                         });
+                        if (error.data?.gesperrt) {
+                            await guarded(taken, () => markLocked(inventoryId));
+                        }
                     }
                     continue;
                 }

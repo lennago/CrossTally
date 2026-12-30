@@ -21,7 +21,7 @@
 </form>
 {% endpartialdef %}
 
-{% block title %}{% blocktranslate %}Sollbestand klären: {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Sollbestand klären: {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4 max-breite-80">
@@ -134,7 +134,7 @@
                                 <button class="btn btn-outline-success btn-sm" type="submit"
                                     name="aktion" value="aktivieren">{% translate "Wieder aktivieren" %}</button>
                                 {% endif %}
-                                <a class="btn btn-outline-primary btn-sm"
+                                <a class="btn btn-outline-secondary btn-sm"
                                     href="{% url 'hausartikel_add' inventur.haus.pk %}?artikelnummer={{ zeile.artikelnummer|urlencode }}&amp;name={{ zeile.name|urlencode }}&amp;weiter={{ request.get_full_path|urlencode }}">
                                     {% translate "Neu anlegen" %}
                                 </a>
@@ -177,7 +177,7 @@
                             <form method="post" class="d-inline" data-sofort>
                                 {% csrf_token %}
                                 <input type="hidden" name="zeile" value="{{ zeile.pk }}">
-                                <a class="btn btn-outline-primary btn-sm"
+                                <a class="btn btn-outline-secondary btn-sm"
                                     href="{% url 'hausartikel_add' inventur.haus.pk %}?artikelnummer={{ zeile.artikelnummer|urlencode }}&amp;name={{ zeile.name|urlencode }}&amp;weiter={{ request.get_full_path|urlencode }}">
                                     {% translate "Neu anlegen" %}
                                 </a>
@@ -208,7 +208,7 @@
                             {{ soll.hausartikel.artikelnummer|default:"–" }}
                         </td>
                         <td>
-                            <a href="{{ soll.hausartikel.get_absolute_url }}" class="link-body-emphasis">
+                            <a href="{{ soll.hausartikel.get_absolute_url }}" class="ziel">
                                 {{ soll.hausartikel.name }}
                             </a>
                         </td>
@@ -273,7 +273,7 @@
         {# Until 10/2026 the button stood only in the block "Number unknown".     #}
         <form method="post" class="mb-0" data-sofort>
             {% csrf_token %}
-            <button class="btn btn-outline-primary" type="submit" name="aktion" value="erneut">
+            <button class="btn btn-outline-secondary" type="submit" name="aktion" value="erneut">
                 {% translate "Erneut zuordnen" %}
             </button>
         </form>

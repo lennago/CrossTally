@@ -18,19 +18,13 @@
             · {% blocktranslate with inaktiv=anzahl_inaktiv eingestellt=anzahl_eingestellt bereiche=haus.bereiche.all|length orte=haus.alle_orte.count %}{{ inaktiv }} inaktiv · {{ eingestellt }} eingestellt · {{ bereiche }} Bereiche · {{ orte }} Orte{% endblocktranslate %}
         </div>
     {% knoepfe %}
-        <a href="{% url 'hausartikel_list' haus.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Hausartikel" %}
-        </a>
-        <a href="{% url 'hausartikel_add' haus.pk %}" class="btn btn-success btn-sm">
-            {% translate "Neuer Hausartikel" %}
-        </a>
-        <a href="{% url 'hausartikel_import' haus.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Importieren" %}
-        </a>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'haus_edit' haus.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Bearbeiten" %}</a>
-            <a href="{% url 'haus_delete' haus.pk %}" class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
-        </div>
+        <a href="{% url 'hausartikel_list' haus.pk %}" class="btn btn-sm btn-success">{% translate "Hausartikel" %}</a>
+        <a href="{% url 'hausartikel_import' haus.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Importieren" %}</a>
+    {% mehr %}
+        <a href="{% url 'haus_edit' haus.pk %}" class="dropdown-item">{% translate "Bearbeiten" %}</a>
+        <a href="{% url 'hausartikel_add' haus.pk %}" class="dropdown-item">{% translate "Neuer Hausartikel" %}</a>
+        <hr class="dropdown-divider">
+        <a href="{% url 'haus_delete' haus.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endkopfleiste %}
 
     <div class="row g-4 mb-4">
@@ -54,7 +48,7 @@
                             <tr class="tabellenzeile-ruhig">
                                 <th scope="rowgroup" colspan="2">
                                     <a href="{{ bereich.get_absolute_url }}"
-                                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                                        class="ziel">
                                         {{ bereich.name }}
                                     </a>
                                 </th>
@@ -67,7 +61,7 @@
                             <tr>
                                 <td class="ps-4">
                                     <a href="{{ ort.get_absolute_url }}"
-                                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                                        class="ziel">
                                         {{ ort.name }}
                                     </a>
                                 </td>
@@ -106,19 +100,18 @@
             <div class="card mb-4">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                     <span>{% translate "Zähler dieses Hauses" %}</span>
-                    <a href="{% url 'haus_edit' haus.pk %}" class="small link-secondary">{% translate "Bearbeiten" %}</a>
+                    <a href="{% url 'haus_edit' haus.pk %}" class="small ziel">{% translate "Bearbeiten" %}</a>
                 </div>
                 <div class="card-body">
+                    <div class="aufzaehlung">
                     {% for person in haus.zugehoerige_benutzer %}
-                    <a href="{{ person.get_absolute_url }}"
-                        class="badge rounded-pill bg-body-secondary text-body border text-body text-decoration-none me-1">
-                        {{ person }}{% if person.gilt_fuer_alle_haeuser %} *{% endif %}
-                    </a>
+                    <span><a href="{{ person.get_absolute_url }}" class="ziel">{{ person }}</a>{% if person.gilt_fuer_alle_haeuser %} *{% endif %}</span>
                     {% empty %}
                     <span class="text-body-secondary">
                         {% translate "Diesem Haus ist noch niemand zugeordnet." %}
                     </span>
                     {% endfor %}
+                    </div>
                     <p class="text-body-secondary small mt-3 mb-0">
                         {% translate "Mit * sind Führungskräfte und Admins gekennzeichnet. Sie sind keinem einzelnen Haus zugeordnet. Gezählt wird, wer an der Inventur selbst eingetragen ist. Die Liste hier schlägt dort vor." %}
                     </p>
@@ -131,7 +124,7 @@
                     <form method="post" novalidate data-sofort>
                         {% csrf_token %}
                         {{ form|crispy }}
-                        <button class="btn btn-success" type="submit">{% translate "Bereich anlegen" %}</button>
+                        <button class="btn btn-outline-secondary" type="submit">{% translate "Bereich anlegen" %}</button>
                     </form>
                 </div>
             </div>
@@ -141,7 +134,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-2">
         <h2 class="h5 mb-0">{% translate "Zuletzt geänderte Hausartikel" %}</h2>
-        <a href="{% url 'hausartikel_list' haus.pk %}" class="small link-secondary">
+        <a href="{% url 'hausartikel_list' haus.pk %}" class="small ziel">
             {% blocktranslate with anzahl=anzahl_artikel %}alle {{ anzahl }} durchsuchen{% endblocktranslate %}
         </a>
     </div>
@@ -164,24 +157,24 @@
 
                     <td>
                         <a href="{{ artikel.get_absolute_url }}?von=haus:{{ haus.pk }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="ziel">
                             {% include "katalog/components/artikel_name.html" %}
                         </a>
                         {% if not artikel.aktiv %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{{ artikel.get_status_display|lower }}</span>
+                        <span class="stand stand-{{ artikel.status|lower }} small fw-normal text-body-secondary ms-2">{{ artikel.get_status_display|lower }}</span>
                         {% endif %}
                     </td>
 
                     <td>
                         <a href="{{ artikel.warengruppe.get_absolute_url }}"
-                            class="link-secondary link-offset-2 text-decoration-none">
+                            class="ziel">
                             {{ artikel.warengruppe.anzeigename }}
                         </a>
                     </td>
 
                     <td>
                         <a href="{{ artikel.ware.get_absolute_url }}"
-                            class="link-secondary link-offset-2 text-decoration-none">
+                            class="ziel">
                             {{ artikel.ware.name }}
                         </a>
                     </td>

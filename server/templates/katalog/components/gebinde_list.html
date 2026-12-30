@@ -7,7 +7,7 @@
 {# Stands on the product's page and on that of every house article: whoever   #}
 {# maintains a house sees there in which order its packs come when counting.  #}
 {# The order belongs to the product nonetheless. 'vom_hausartikel' makes the  #}
-{# note say that it applies in every house.                                   #}
+{# empty list say so. What an inactive pack means says the help.              #}
 {#                                                                            #}
 {# Arrows and the inactive button send in the background and get the list     #}
 {# back ('instant_actions.js'). 'weiter' leads back to the page the list      #}
@@ -28,9 +28,6 @@
 
             <span class="flex-grow-1">
                 {{ gebinde.anzeigename }}
-                {% if not gebinde.aktiv %}
-                <span class="badge bg-body-secondary text-body border ms-1">{% translate "inaktiv" %}</span>
-                {% endif %}
             </span>
 
             <span class="text-body-secondary small text-nowrap">
@@ -38,17 +35,30 @@
                 {{ ware.basiseinheit.kurz }}
             </span>
 
-            {# Arrows together, inactive button set apart, as in the counting list. #}
+            {# Arrows together, the state set apart, as in the counting list. #}
             <div class="d-flex flex-wrap gap-2">
                 {% include "components/move_buttons.html" with wert=gebinde.pk bezeichnung=gebinde.anzeigename erste=forloop.first letzte=forloop.last %}
-                {# The button names the state it wants: a stale tab switches nothing back. #}
-                <button class="btn btn-sm {% if gebinde.aktiv %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
-                    type="submit"
-                    formaction="{% url 'gebinde_umschalten' gebinde.pk %}"
-                    name="aktiv" value="{% if gebinde.aktiv %}0{% else %}1{% endif %}"
-                    title="{% if gebinde.aktiv %}{% translate "Inaktiv setzen" %}{% else %}{% translate "Aktivieren" %}{% endif %}">
-                    {% if gebinde.aktiv %}{% translate "&times;" %}{% else %}{% translate "&plus;" %}{% endif %}
-                </button>
+                {# A state like every other one: dot, word and a menu. An entry names the  #}
+                {# state it wants: a stale tab switches nothing back. Until 12/2026 this   #}
+                {# was a "×", which looked like deleting.                                  #}
+                {% blocktranslate asvar titel with name=gebinde.anzeigename %}Status von {{ name }}{% endblocktranslate %}
+                {% if gebinde.aktiv %}{% translate "Aktiv" as wert %}{% else %}{% translate "Inaktiv" as wert %}{% endif %}
+                {% url 'gebinde_umschalten' gebinde.pk as ziel %}
+                {% with kennung=ziel|slugify %}
+                <div class="dropdown breite-6">
+                    {% if gebinde.aktiv %}
+                    {% include "components/value_button.html" with klasse="stand stand-aktiv" %}
+                    {% else %}
+                    {% include "components/value_button.html" with klasse="stand stand-inaktiv" %}
+                    {% endif %}
+                    <div class="dropdown-menu shadow" aria-labelledby="{{ kennung }}">
+                        <button type="submit" name="aktiv" value="1" class="dropdown-item" formaction="{{ ziel }}"
+                            {% if gebinde.aktiv %}disabled aria-current="true"{% endif %}><span class="stand stand-aktiv">{% translate "Aktiv" %}</span></button>
+                        <button type="submit" name="aktiv" value="0" class="dropdown-item" formaction="{{ ziel }}"
+                            {% if not gebinde.aktiv %}disabled aria-current="true"{% endif %}><span class="stand stand-inaktiv">{% translate "Inaktiv" %}</span></button>
+                    </div>
+                </div>
+                {% endwith %}
             </div>
         </li>
         {% empty %}
@@ -63,18 +73,14 @@
     </ul>
 
     {% if ware.gebinde.all %}
-    <div class="card-body border-top d-flex align-items-center gap-3">
-        {# With script the order goes out in the background, and the  #}
-        {# button says afterwards that it is saved.                   #}
+    <div class="card-body border-top d-flex align-items-center justify-content-between gap-3 py-2">
+        <span class="text-body-secondary small">
+            {% translate "Gilt an jedem Ort und in jedem Haus." %}
+        </span>
+        {# With script it only shows once the order was changed, and says  #}
+        {# for a moment that it is saved ('sortable.js').                  #}
         <button class="btn btn-success btn-sm text-nowrap" type="submit"
             data-reihenfolge-speichern>{% translate "Reihenfolge speichern" %}</button>
-        <span class="text-body-secondary small">
-            {% if vom_hausartikel %}
-            {% translate "Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus und beim Zählen an jedem Ort. Ein inaktives Gebinde steht nicht mehr zur Auswahl, bleibt aber an bestehenden Vorgaben erhalten." %}
-            {% else %}
-            {% translate "Diese Reihenfolge gilt beim Zählen an jedem Ort. Ein inaktives Gebinde steht nicht mehr zur Auswahl, bleibt aber an bestehenden Vorgaben erhalten." %}
-            {% endif %}
-        </span>
     </div>
     {% endif %}
 </form>

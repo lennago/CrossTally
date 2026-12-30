@@ -2,7 +2,7 @@
 <ul>
     <li><strong>Vorbereitung</strong>: die Zählpositionen stehen. Jetzt ist Zeit für den
         Sollbestand, aus der Datei oder von Hand. Fehlt eine Inventurart, kommt sie über
-        „Arten ändern“ dazu. „Zählen starten“ gibt die Inventur für die Zähl-App frei.</li>
+        „Mehr“ und „Arten ändern“ dazu. „Zählen starten“ gibt die Inventur für die Zähl-App frei.</li>
     <li><strong>Zählung</strong>: die Zählenden füllen die Positionen in der Zähl-App. Hier
         lässt sich verfolgen, was schon da ist. Eingetragen wird auf dieser Seite bewusst
         nichts. Differenzen, Notizen und der Abschluss stehen unter „Prüfen“. Ist alles
@@ -24,8 +24,9 @@
 {% if lauf %}
 <h3>Die Häuser des Tages</h3>
 <p>
-    Am selben Tag zählen noch andere Häuser. Die Reiter oben wechseln zwischen ihnen. „Gesamt“ zeigt alle nebeneinander und schließt sie auf Wunsch gemeinsam
-    ab. Diese Seite gilt nur für {{ inventur.haus.name }}.
+    Am selben Tag zählen noch andere Häuser. Die Reiter oben wechseln zwischen ihnen. „Gesamt“
+    zeigt alle nebeneinander und schließt sie auf Wunsch gemeinsam ab. Diese Seite gilt nur für
+    {{ inventur.haus.name }}.
 </p>
 {% endif %}
 <h3>Die Zählpositionen</h3>
@@ -89,7 +90,8 @@
 </p>
 <h3>Zurücknehmen und Löschen</h3>
 <p>
-    „Zurück in die Vorbereitung“ dreht nur den Status, gezählte Mengen bleiben. Löschen nimmt
-    Zählpositionen, Sollbestände und Notizen mit. Eine abgeschlossene Inventur lässt sich hier nicht
-    löschen, denn an ihr hängt der einzige Beleg des Tages. Das geht nur in der Verwaltung.
+    Beides steht unter „Mehr“. „Zurück in die Vorbereitung“ dreht nur den Status, gezählte
+    Mengen bleiben. Löschen nimmt Zählpositionen, Sollbestände und Notizen mit. Eine
+    abgeschlossene Inventur lässt sich hier nicht löschen, denn an ihr hängt der einzige Beleg
+    des Tages. Das geht nur in der Verwaltung.
 </p>

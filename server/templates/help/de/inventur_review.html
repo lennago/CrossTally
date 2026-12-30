@@ -3,7 +3,8 @@
     Hier steht, was der Abschluss einfriert: je Artikel das gezählte Ist über alle Orte, das
     Soll und die Differenz. Gelistet ist der ganze Umfang, auch was ein Soll
     hat, aber noch nicht gezählt wurde. Rezepturartikel sind dafür schon über ihre Rezeptur auf
-    ihre Waren verteilt.
+    ihre Waren verteilt. Die Mengen kommen aus der Zähl-App. Eingetragen werden hier die Notiz
+    und „Soll zählt“ oder, ohne Sollbestand, die Differenz von Hand.
 </p>
 <p>
     Jede Differenz trägt ihr Vorzeichen. <strong>+12</strong> heißt: es ist mehr da, als erwartet
@@ -11,6 +12,32 @@
     Gelb heißt, es ist mehr da. Rot heißt, es fehlt. Für die Summen gilt beides ebenso, nur steht
     die Farbe dort leiser. Eine Summe ist ein Überblick und kein Befund. Wie viel Farbe du siehst,
     steht in deinem Kontomenü unter „Farben der Differenz“.
+</p>
+<p>
+    Ein <strong>gelber Rand</strong> links heißt: Der Artikel weicht ab.
+    <strong>Gelb hinterlegt</strong> ist die Zeile, wenn mindestens ein ganzes Gebinde fehlt
+    oder zu viel ist. Gemessen wird am kleinsten Gebinde der Ware. Stehen die Farben der
+    Differenz auf „Aus“, ist beides grau. Unter „Zeigen“ lassen sich alle Abweichungen oder nur
+    die starken filtern, und unter „Ansicht“ steht mit „Größte Abweichung zuerst“ das Wichtigste
+    oben, gemessen in Gebinden.
+</p>
+<p>
+    Fehlt bei einem Artikel, was ein anderer derselben Warenfamilie zu viel hat, wurden die beiden
+    meist verwechselt. Geht die Familie damit genau auf, steht unter der Differenz „gleicht sich
+    in der Familie aus“.
+</p>
+<p>
+    Grau hinterlegt ist, was noch niemand gezählt hat. Als Abweichung gilt es noch
+    nicht. Nach dem Abschluss gelten dieselben Regeln: Im Ergebnis steht dann „nicht
+    gezählt“, ohne Menge und ohne Differenz. In keiner Summe rechnet es mit. Eine
+    eingetragene 0 ist dagegen gezählt.
+</p>
+<h3>Wo gezählt wurde</h3>
+<p>
+    Ein Klick auf das Ist öffnet die Orte, aus denen die Zahl kommt, mit Menge und Gebinden.
+    Auch Orte, an denen noch nichts eingetragen ist, stehen dort. Zählst du in dieser Inventur
+    mit, führt „In der App zählen“ gleich zum Artikel am richtigen Ort. In der Zähl-App öffnet
+    ein Tipp auf den Artikel dieselben Orte.
 </p>
 <h3>Nach Warenfamilie</h3>
 <p>
@@ -69,7 +96,9 @@
 <h3>Notiz und „Soll zählt“</h3>
 <p>
     Notizen sichern sich beim Verlassen des Feldes von selbst. <strong>Enter</strong> springt
-    in die Notiz der nächsten Zeile, Umschalt+Enter beginnt eine neue Zeile. Was andere
+    in die Notiz der nächsten Zeile, Umschalt+Enter beginnt eine neue Zeile. Mit Alt und
+    den Pfeiltasten geht es auch zurück, und Esc holt zurück, was vorher im Feld stand.
+    Enter in der Suche führt in die erste gefundene Zeile. Was andere
     inzwischen eintragen, in der Zähl-App oder in einem anderen Tab, kommt nach spätestens
     einer halben Minute von selbst herein und ist markiert, außer in der Zeile, in der du
     gerade schreibst. Die Zahlen bleiben dabei stehen. Ist die Anmeldung inzwischen
@@ -98,12 +127,22 @@
 <h3>Abschließen</h3>
 <p>
     Abgeschlossen wird von hier aus oder im Lauf über „Alle abschließen“. Wer einfriert,
-    soll gesehen haben, was eingefroren wird. Im Lauf zeigt es der Reiter „Gesamt“. Vor dem
-    Einfrieren fragt die Anwendung nach, was die Zählung über die Stammdaten verrät. Danach sind Zählpositionen, Sollbestände und die Zuordnung der Zählenden weg.
-    Was bleibt, sind die Ergebniszeilen, mit den Notizen darin.
+    soll gesehen haben, was eingefroren wird. Im Lauf zeigt es der Reiter „Gesamt“. Vorher
+    kommt die Seite „Vor dem Abschluss“. Dort steht, wie viele Artikel gezählt sind und wie
+    viele ohne Menge im Ergebnis stehen, weil niemand sie gezählt hat. Ein Artikel ohne
+    Zählung, Soll und Notiz kommt gar nicht ins Ergebnis. Darunter fragt die Anwendung nach,
+    was die Zählung über die Stammdaten verrät. Erst der Knopf dort friert ein. Danach sind
+    Zählpositionen, Sollbestände und die Zuordnung der Zählenden weg. Was bleibt, sind die
+    Ergebniszeilen, mit den Notizen darin.
 </p>
 <p>
     Wurde inzwischen anderswo eine Notiz, „Soll zählt“ oder eine Differenz von Hand
     geändert, etwa in der Zähl-App, wird nicht abgeschlossen. Die Seite lädt neu und zeigt,
     was jetzt dort steht. Was du hier selbst einträgst, hält den Abschluss nicht an.
+</p>
+<h3>Drucken</h3>
+<p>
+    Wer die Liste zum Nachzählen auf Papier braucht, druckt die Seite im Browser. Gedruckt wird,
+    was gerade zu sehen ist: mit dem gesetzten Filter und den aufgeklappten Gruppen, ohne Menüs
+    und Knöpfe.
 </p>

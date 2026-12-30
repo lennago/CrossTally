@@ -15,15 +15,12 @@
 {# 'weitere' (only for a house article) is how many further articles the product has.   #}
 {# Then the menu asks, as the form does, whether the type is for this article or for    #}
 {# the whole product: two blocks of the same types, each its own form.                  #}
-{% with knopf_id=ziel|slugify %}
+{% if titel %}{% blocktranslate asvar knopftitel %}Inventurart für {{ titel }}{% endblocktranslate %}{% else %}{% translate "Inventurart" as knopftitel %}{% endif %}
+{% if aktuell %}{% firstof aktuell.name as wert %}{% elif gemischt %}{% translate "gemischt" as wert %}{% else %}{% firstof "–" as wert %}{% endif %}
+{% with kennung=ziel|slugify %}
 <div class="dropdown d-inline-block mw-100">
-    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle text-truncate mw-100"
-        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
-        id="art-{{ knopf_id }}"
-        title="{% if titel %}{% blocktranslate %}Inventurart für {{ titel }}{% endblocktranslate %}{% else %}{% translate 'Inventurart' %}{% endif %}">
-        {% if aktuell %}{{ aktuell.name }}{% elif gemischt %}{% translate "gemischt" %}{% else %}–{% endif %}
-    </button>
-    <div class="dropdown-menu shadow" aria-labelledby="art-{{ knopf_id }}">
+    {% include "components/value_button.html" with titel=knopftitel %}
+    <div class="dropdown-menu shadow" aria-labelledby="{{ kennung }}">
         {% if weitere %}
         <h6 class="dropdown-header">{% translate "Nur dieser Artikel" %}</h6>
         {% endif %}

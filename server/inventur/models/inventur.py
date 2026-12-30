@@ -206,6 +206,11 @@ class Inventur(models.Model):
     def get_absolute_url(self) -> str:
         return reverse("inventur_detail", kwargs={"pk": self.pk})
 
+    @property
+    def kurzname(self) -> str:
+        """House and day, for headings and breadcrumbs. The types stand below as a line."""
+        return f"{self.haus.name}, {stichtag_kurz(self.stichtag)}"
+
     def arten(self) -> models.QuerySet[Inventurart]:
         """The types in their order, read once per object.
 
@@ -713,8 +718,8 @@ class Inventur(models.Model):
             raise ValidationError(_("Diese Inventur ist bereits abgeschlossen."))
         if self.status != Inventurstatus.ZAEHLUNG:
             raise ValidationError(
-                _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
-                % {"inventur": self}
+                _("„%(inventur)s“ steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
+                % {"inventur": self.kurzname}
             )
 
     def ergebnisse_einfrieren(
@@ -813,6 +818,12 @@ class Inventur(models.Model):
         the difference zero. Without a target there is nothing to adopt: the
         mark then runs into nothing instead of freezing a zero.
 
+        **What nobody counted freezes empty**, without an actual and without
+        a difference to the target. Missing is the count, not the goods, and
+        a 0 with the whole target as difference went into every sum of the
+        run and the report (until 12/2026). A target that counts and a
+        difference typed by hand are statements of their own and stay.
+
         **With the difference by hand** the typed one is frozen and the target
         stays empty: there is none, and one computed back from the difference
         would be a number nobody counted or booked.
@@ -840,7 +851,7 @@ class Inventur(models.Model):
             # ('services.results'). Until 10/2026 each was rounded on its own,
             # and the sheet read "actual 3, target 3, difference -1".
             einheit = artikel.basiseinheit
-            menge = einheit.runden(ist.get(hausartikel_id, Decimal("0")))
+            menge = einheit.runden(ist[hausartikel_id]) if hausartikel_id in ist else None
             text, uebernehmen, von_hand = vermerke.get(hausartikel_id, ("", False, None))
             if self.differenz_von_hand:
                 sollmenge, differenz = None, None if von_hand is None else einheit.runden(von_hand)
@@ -850,7 +861,7 @@ class Inventur(models.Model):
                     sollmenge = einheit.runden(sollmenge)
                 if uebernehmen and sollmenge is not None:
                     menge = sollmenge
-                differenz = None if sollmenge is None else menge - sollmenge
+                differenz = None if menge is None or sollmenge is None else menge - sollmenge
             if (wert := _zu_gross(menge, sollmenge, differenz)) is not None:
                 zu_gross.append(
                     _(
@@ -973,6 +984,20 @@ class Inventur(models.Model):
         With 'nur' only this article's positions are read, and those of every
         recipe article: a portion counted somewhere may land on it.
         """
+        selbst, aus_rezepturen = self.mengen_nach_herkunft(nur=nur)
+        return {
+            pk: selbst.get(pk, Decimal("0")) + aus_rezepturen.get(pk, Decimal("0"))
+            for pk in selbst | aus_rezepturen
+        }
+
+    def mengen_nach_herkunft(
+        self, nur: int | None = None
+    ) -> tuple[dict[int, Decimal], dict[int, Decimal]]:
+        """'mengen_je_hausartikel' in two parts: counted themselves, and from recipe articles.
+
+        The check list of the app says where an article was counted, and a
+        share from a recipe was counted at none of its own locations.
+        """
         gezaehlt: dict[int, Decimal] = {}
         je_rezepturartikel: dict[int, Decimal] = {}
 
@@ -1003,6 +1028,7 @@ class Inventur(models.Model):
                 continue
             gezaehlt[artikel.pk] = gezaehlt.get(artikel.pk, Decimal("0")) + menge
 
+        aus_rezepturen: dict[int, Decimal] = {}
         nach_ware = verteilt_ueber_rezepturen(je_rezepturartikel)
         if nach_ware:
             # The shares are in the product's unit. The house article brings
@@ -1013,10 +1039,8 @@ class Inventur(models.Model):
             if nur is not None:
                 aufloesung = aufloesung.filter(pk=nur)
             for artikel in aufloesung:
-                gezaehlt[artikel.pk] = gezaehlt.get(artikel.pk, Decimal("0")) + (
-                    artikel.in_hauseinheit(nach_ware[artikel.ware_id])
-                )
-        return gezaehlt
+                aus_rezepturen[artikel.pk] = artikel.in_hauseinheit(nach_ware[artikel.ware_id])
+        return gezaehlt, aus_rezepturen
 
 
 def arten_des_laufs(inventuren) -> str:

@@ -13,6 +13,7 @@ results, and the bundled files can be read in.
 import io
 import re
 import tempfile
+from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 from io import StringIO
@@ -42,7 +43,11 @@ from django_project.testing import (
     skript,
 )
 from inventur import closing, services
-from inventur.evaluation import familien_eines_laufs, warengruppen_einer_inventur
+from inventur.evaluation import (
+    blattzahlen,
+    familien_eines_laufs,
+    warengruppen_einer_inventur,
+)
 from inventur.forms import ohne_artikel_der_arten
 from inventur.models import (
     Inventur,
@@ -448,7 +453,7 @@ class DemoBestand(TestCase):
         ergebnis = Inventurergebnis.objects.filter(hausartikel=chips).first()
         self.assertIsNotNone(ergebnis)
         assert ergebnis is not None
-        self.assertGreater(ergebnis.gesamtmenge_basiseinheit, 1000)
+        self.assertGreater(ergebnis.gesamtmenge_basiseinheit or 0, 1000)
 
     def test_ein_abgeschlossenes_ergebnis_behaelt_seine_einheit(self):
         """Kino Ost counts the beans in bags since the running run. Closed results stay in kg."""
@@ -652,6 +657,21 @@ class DemoBestand(TestCase):
             nord.sollbestaende.filter(name_in_datei__gt="").exists(),
             "Der Upload hält die Bezeichnung aus der Datei fest.",
         )
+
+    def test_die_pruefliste_zeigt_jede_stufe_der_abweichung(self):
+        """Strong, light, and made up for within the family."""
+        zeilen = services.ergebniszeilen(self.laufende(NORD))
+        stufen = Counter(zeile.stufe for zeile in zeilen if zeile.auffaellig)
+        self.assertGreater(stufen[services.STARK], 0)
+        self.assertGreater(stufen[services.LEICHT], 0)
+        self.assertLess(stufen[services.STARK], len(zeilen) / 2)
+        self.assertTrue(any(zeile.ausgeglichen for zeile in zeilen))
+
+    def test_eine_halbe_zaehlung_ist_grau_und_nicht_gelb(self):
+        """Uncounted is no deviation yet, and one house of the demo shows it."""
+        klassen = [zeile.zeilenklasse for zeile in services.ergebniszeilen(self.laufende(OST))]
+        self.assertGreater(klassen.count("tabellenzeile-ruhig"), len(klassen) / 2)
+        self.assertGreater(klassen.count("tabellenzeile-abweichend"), 0)
 
     def test_sollklaerung_hat_ihre_faelle(self):
         klaerung = services.sollklaerung(self.laufende(NORD))
@@ -958,7 +978,7 @@ class DemoBestand(TestCase):
             {
                 "lauf": Lauf(stichtag=stichtag, inventuren=lauf),
                 "bloecke": bloecke,
-                "anzahl_waren": sum(block.anzahl for block in bloecke),
+                "zahlen": blattzahlen(bloecke),
             },
         )
         uebersicht, je_ware = html.split('class="abschnitt neue-seite"')
@@ -974,6 +994,24 @@ class DemoBestand(TestCase):
             auf_papier = knabbereien.differenz_gesamt
         self.assertRegex(auf_papier, r"^[+-]?[\d,]+ Port\.$")
         self.assertIn(f">{auf_papier}</td>", je_ware)
+        # The head has something of everything to name, and strong is not all of it.
+        zahlen = blattzahlen(bloecke)
+        self.assertGreater(zahlen.abweichend, zahlen.stark)
+        self.assertTrue(zahlen.stark and zahlen.ungezaehlt)
+
+    def test_im_letzten_abgeschlossenen_lauf_blieb_ein_artikel_ungezaehlt(self):
+        """The result says "not counted", and the article is in no sum."""
+        ((haus, (nummer, soll)),) = inventories.UEBERSEHEN.items()
+        (ergebnis,) = Inventurergebnis.objects.filter(gesamtmenge_basiseinheit=None)
+
+        self.assertEqual(ergebnis.inventur.haus.name, haus)
+        self.assertEqual(ergebnis.hausartikel.artikelnummer, nummer)
+        self.assertEqual((ergebnis.sollbestand, ergebnis.differenz), (Decimal(soll), None))
+        self.assertFalse(
+            Inventur.objects.filter(
+                status=Inventurstatus.ABGESCHLOSSEN, stichtag__gt=ergebnis.inventur.stichtag
+            ).exists()
+        )
 
     def test_die_pruefliste_der_becher_schaltet_die_differenz_von_hand(self):
         """Without a target stock it is switched above the list too, as in the app."""

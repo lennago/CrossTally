@@ -19,7 +19,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from uuid import uuid4
 
 from django.utils import timezone
@@ -133,6 +133,15 @@ BECHER_DIFFERENZEN = (
 #: At closing its target stands as the result. Number and note.
 SOLL_ZAEHLT = (("101006", "Sirup steckt in der Anlage"),)
 
+#: Two ice creams taken for each other in the check of Kino Nord: what one
+#: lacks the other has too much of, and the rest of the family fits. It comes
+#: out even, and both rows say so. Number and pieces beside the target.
+VERWECHSELT = {"101401": 0, "101402": -3, "101403": 3, "101405": 0, "101410": 0}
+
+#: Overlooked in the latest closed run, per house the number and its target. The
+#: result says "not counted", without a quantity and without a difference.
+UEBERSEHEN = {OST: ("102502", "12")}
+
 #: A weighing in a vessel assigned only to the other house. In the app that
 #: is possible when someone brings the bowl along. At closing the block
 #: "Weighed in a foreign container" asks about it.
@@ -165,6 +174,12 @@ SOLL_VON_HAND_EIGEN = {
 #: How much the target stock deviates from the count when nothing else applies.
 #: Most articles match, otherwise the result list would be unreadable.
 ABWEICHUNGSANTEIL = 0.35
+
+#: The share of articles in the running check of Kino Nord whose count has
+#: nothing to do with the target. The others lie within a few percent of it, as
+#: a real count does: only the large differences colour their row
+#: ('inventur/services/display.py').
+GROBER_ANTEIL = 0.15
 
 
 # --------------------------------------------------------------------------- #
@@ -320,6 +335,54 @@ class Zaehler:
             self._eintragen(position)
             gezaehlt += 1
         return gezaehlt
+
+    def dem_soll_annaehern(self) -> None:
+        """Brings most counts close to the target, so the check list reads like a real one.
+
+        The files are fixed and the counts drawn, so nearly every article was
+        off by half (until 12/2026). Only packs are adjusted, from the largest
+        to the smallest. What was weighed or came over a recipe stays, and so
+        does an article already over its target through that.
+        """
+        ist = self.inventur.mengen_je_hausartikel()
+        je_artikel: dict[int, list[Zaehlposition]] = {}
+        for position in self.inventur.zaehlpositionen.filter(
+            aktiv=True, eingabemenge__isnull=False, gebinde__isnull=False
+        ).select_related("artikel", "gebinde", "ort"):
+            je_artikel.setdefault(position.artikel_id, []).append(position)
+        for soll in self.inventur.sollbestaende.select_related("hausartikel__ware"):
+            artikel = soll.hausartikel
+            positionen = je_artikel.get(artikel.pk, [])
+            zufall = random.Random(f"{self.inventur.stichtag}|soll|{artikel.artikelnummer}")
+            # A house that counts in a unit of its own would need its factor here.
+            eigene_einheit = artikel.basiseinheit_id != artikel.ware.basiseinheit_id
+            daneben = VERWECHSELT.get(artikel.artikelnummer)
+            grob = zufall.random() < GROBER_ANTEIL and daneben is None
+            if not positionen or eigene_einheit or grob:
+                continue
+            if daneben is None:
+                ziel = soll.menge_basiseinheit * (1 + Decimal(zufall.randint(-6, 6)) / 100)
+            else:
+                ziel = soll.menge_basiseinheit + daneben
+            fest = ist.get(artikel.pk, Decimal("0")) - sum(
+                position.eingabemenge * position.gebinde.faktor_in_basiseinheit
+                for position in positionen
+            )
+            if (rest := ziel - fest) < 0:
+                continue
+            positionen.sort(
+                key=lambda satz: (-satz.gebinde.faktor_in_basiseinheit, satz.ort.name, satz.pk)
+            )
+            for position in positionen:
+                faktor = position.gebinde.faktor_in_basiseinheit
+                anzahl = (rest / faktor).to_integral_value(
+                    ROUND_HALF_UP if position is positionen[-1] else ROUND_DOWN
+                )
+                if position is not positionen[-1]:
+                    anzahl = min(anzahl, position.eingabemenge or Decimal("1"))
+                position.eingabemenge = anzahl
+                rest -= anzahl * faktor
+                self._gezaehlt(position)
 
     def _ausgespart(self, position: Zaehlposition) -> bool:
         artikel = position.artikel.konkret()
@@ -531,13 +594,16 @@ def einheiten_umstellen(namen: Namen) -> None:
         satz.save()
 
 
-def sollbestaende_aus_zaehlung(inventur: Inventur, namen: Namen) -> int:
+def sollbestaende_aus_zaehlung(
+    inventur: Inventur, namen: Namen, uebersehen: tuple[str, str] | None = None
+) -> int:
     """The target stock of a closed inventory, derived from the actual stock.
 
     For the old runs there is no file. A target that arises from the actual
     stock is still what the case yields: mostly it matches, sometimes not, and
     for two products the houses run against each other. It is entered by hand,
-    through the same service as the maintenance page.
+    through the same service as the maintenance page. 'uebersehen' names an
+    article nobody counted: it has no actual to derive a target from.
     """
     gegenlaeufig = {
         ware.pk: Decimal(menge)
@@ -565,6 +631,10 @@ def sollbestaende_aus_zaehlung(inventur: Inventur, namen: Namen) -> int:
         elif zufall.random() < ABWEICHUNGSANTEIL:
             soll = menge + Decimal(zufall.randint(-6, 6))
         mengen[hausartikel_id] = max(soll, Decimal("0"))
+    if uebersehen is not None:
+        nummer, soll_dazu = uebersehen
+        artikel = Hausartikel.objects.get(haus=inventur.haus, artikelnummer=nummer)
+        mengen[artikel.pk] = Decimal(soll_dazu)
     # Through the service of the maintenance page: there was no file for these
     # runs, so the target is "by hand", as it would be. Until 10/2026 the rows
     # claimed a file that never existed.
@@ -673,7 +743,10 @@ def laeufe_anlegen(
         berichte.append(_abgeschlossener_lauf(beteiligt, konten, tage.jahr, alle, namen, heute))
     for stichtag in reversed(tage.abgeschlossen):
         arten = alle if stichtag == tage.jahr else monat
-        berichte.append(_abgeschlossener_lauf(beteiligt, konten, stichtag, arten, namen, heute))
+        letzter = stichtag == tage.abgeschlossen[0]
+        berichte.append(
+            _abgeschlossener_lauf(beteiligt, konten, stichtag, arten, namen, heute, letzter=letzter)
+        )
     einheiten_umstellen(namen)
     laufende_arten = alle if tage.laufend == tage.jahr else [*monat, becher]
     berichte.append(
@@ -759,7 +832,10 @@ def _abgeschlossener_lauf(
     arten: list[Inventurart],
     namen: Namen,
     heute: date,
+    *,
+    letzter: bool = False,
 ) -> Laufbericht:
+    """A run closed in every house. The latest one overlooked an article ('UEBERSEHEN')."""
     positionen = 0
     angelegt = inventuren_anlegen(
         haeuser, arten, stichtag, angelegt_von=konten["leitung"], zaehlende=_zaehlende(konten)
@@ -767,11 +843,17 @@ def _abgeschlossener_lauf(
     _angelegt_am(angelegt, stichtag, heute)
     for inventur in angelegt:
         inventur.zaehlung_starten()
-        positionen += Zaehler(inventur, namen, _zaehlzeitpunkt(stichtag)).zaehlen()
+        uebersehen = next(
+            (wert for haus, wert in UEBERSEHEN.items() if inventur.haus.name == namen(haus)), None
+        )
+        uebersehen = uebersehen if letzter else None
+        positionen += Zaehler(inventur, namen, _zaehlzeitpunkt(stichtag)).zaehlen(
+            ohne=uebersehen[:1] if uebersehen else ()
+        )
         # A target comes in only in preparation ('soll_darf_herein'). Back
         # there, as the page has it: the counted quantities stay.
         inventur.zurueck_in_vorbereitung()
-        sollbestaende_aus_zaehlung(inventur, namen)
+        sollbestaende_aus_zaehlung(inventur, namen, uebersehen)
         inventur.zaehlung_starten()
         inventur.abschliessen(zeitpunkt=_abschlusszeitpunkt(stichtag))
     return Laufbericht(
@@ -872,7 +954,9 @@ def _laufender_lauf(
         sollbestand_hochladen(inventur, dateiname, namen)
         inventur.zaehlung_starten()
         if inventur.haus.name == namen(NORD):
-            positionen += Zaehler(inventur, namen, zeitpunkt).zaehlen(aussparen=True)
+            zaehler = Zaehler(inventur, namen, zeitpunkt)
+            positionen += zaehler.zaehlen(aussparen=True)
+            zaehler.dem_soll_annaehern()
             waage_entfernen(inventur, namen)
             nachtraege_eintragen(inventur, namen, zeitpunkt)
             spaeter_ausscheiden(inventur, namen, inventurarten)

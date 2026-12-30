@@ -30,6 +30,7 @@ from ..closing import (
     ungesehen,
 )
 from ..evaluation import (
+    blattzahlen,
     familien_eines_laufs,
 )
 from ..models import (
@@ -81,6 +82,11 @@ class Lauf:
     @property
     def name(self) -> str:
         return f"{stichtag_kurz(self.stichtag)} {self.arten_anzeige}"
+
+    @property
+    def kurzname(self) -> str:
+        """Only the day, for the breadcrumbs. It belongs to one run alone."""
+        return stichtag_kurz(self.stichtag)
 
     def __str__(self) -> str:
         return self.name
@@ -196,11 +202,7 @@ class LaufPdfView(LaufMixin, View):
         return als_pdf(
             request,
             "pdf/run.html",
-            {
-                "lauf": lauf,
-                "bloecke": bloecke,
-                "anzahl_waren": sum(block.anzahl for block in bloecke),
-            },
+            {"lauf": lauf, "bloecke": bloecke, "zahlen": blattzahlen(bloecke)},
             f"lauf-{lauf.stichtag}",
         )
 
@@ -208,9 +210,10 @@ class LaufPdfView(LaufMixin, View):
 def lauf_fortsetzen(request, lauf: Lauf):
     """The joint closing, step by step.
 
-    First what closes without questions is closed. That changes nothing about
-    the master data and can ask the other houses no question. Then it goes to
-    the first house with questions. After its answers the view comes back
+    First what closes without questions is closed, if everything there is
+    counted. That changes nothing about the master data and can ask the other
+    houses no question. Then it goes to the first house with questions or with
+    articles that would freeze uncounted. After its answers the view comes back
     here and recomputes: an answer about the scope of a product can settle or
     lock questions of other houses. Hence the houses one after another and
     not all questions at once.
@@ -253,7 +256,8 @@ def lauf_fortsetzen(request, lauf: Lauf):
     mit_fragen = []
     for inventur in offen:
         stand, bemerkungen = gesehen[inventur.pk]
-        if not klaeren(inventur).leer:
+        klaerung = klaeren(inventur)
+        if not klaerung.leer or klaerung.ueberblick.ungezaehlt:
             mit_fragen.append((inventur, stand, bemerkungen))
             continue
         try:
@@ -268,7 +272,7 @@ def lauf_fortsetzen(request, lauf: Lauf):
             messages.error(
                 request,
                 _("%(inventur)s: %(messages)s")
-                % {"inventur": inventur, "messages": " ".join(fehler.messages)},
+                % {"inventur": inventur.kurzname, "messages": " ".join(fehler.messages)},
             )
         else:
             melde_abschluss(request, inventur, bericht)

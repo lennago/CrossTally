@@ -12,7 +12,7 @@
     <a class="leiste-marke" href="{% url 'inventur_list' %}">
         <img src="{% if eigenes_logo %}{% url 'icon' name='logo' %}?stand={{ logo_stand }}{% else %}{% static 'logo.svg' %}{% endif %}"
             alt="" width="28" height="28">
-        {{ app_name }}
+        <span class="marke-name" title="{{ app_name }}">{{ app_name }}</span>
         {% include "components/demo_marke.html" %}
     </a>
 

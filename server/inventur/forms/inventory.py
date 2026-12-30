@@ -1,5 +1,7 @@
 """Creating a run of inventories, and the types of one in preparation."""
 
+from datetime import date, timedelta
+
 from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -13,6 +15,9 @@ from ..models import (
     Inventur,
     stichtag_kurz,
 )
+
+#: Further away than this, the form asks whether the cut-off date is right.
+STICHTAG_UEBLICH = timedelta(days=366)
 
 
 class HausWahl(forms.CheckboxSelectMultiple):
@@ -71,10 +76,7 @@ class InventurAnlegenForm(forms.Form):
         queryset=Inventurart.objects.all(),
         widget=forms.CheckboxSelectMultiple,
         label=_("Inventurarten"),
-        help_text=_(
-            "Jede gewählte Art wird ein Reiter in der Zähl-App. "
-            "Für eine Jahresinventur alle wählen."
-        ),
+        help_text=_("Jede gewählte Art wird ein Reiter in der Zähl-App."),
     )
     stichtag = forms.DateField(
         initial=timezone.localdate,
@@ -82,14 +84,12 @@ class InventurAnlegenForm(forms.Form):
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         help_text=_("Der Tag, für den gezählt wird, nicht zwingend der Tag der Eingabe."),
     )
+    stichtag_stimmt = forms.BooleanField(required=False, label=_("Ja, der Stichtag stimmt"))
     haeuser = forms.ModelMultipleChoiceField(
         queryset=Haus.objects.all(),
         widget=HausWahl,
         label=_("Häuser"),
-        help_text=_(
-            "Je Haus entsteht eine Inventur mit ihren eigenen Zählpositionen. Wählbar ist ein "
-            "Haus, das einen aktiven Artikel einer gewählten Art führt."
-        ),
+        help_text=_("Wählbar ist, wer einen aktiven Artikel einer gewählten Art führt."),
     )
     zaehlende_fuer_alle = forms.BooleanField(
         required=False,
@@ -102,10 +102,12 @@ class InventurAnlegenForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         label=_("Zählende"),
         help_text=_(
-            "Du zählst ohnehin mit. Die Gewählten sehen die Inventur in der Zähl-App, sobald "
-            "die Zählung beginnt."
+            "Die Gewählten sehen die Inventur in der Zähl-App, sobald die Zählung beginnt."
         ),
     )
+
+    #: Whether the page shows the box that confirms a day far away.
+    stichtag_fraglich = False
 
     def __init__(self, *args, benutzer=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -143,6 +145,22 @@ class InventurAnlegenForm(forms.Form):
             (_("Weitere Benutzer"), weitere, _("Sonst gibt es niemanden.")),
         ]
 
+    def _stichtag_pruefen(self, stichtag: date | None) -> None:
+        """A day far away is asked about once, because a slip of the year is easy.
+
+        It stays possible: an old count may be entered afterwards.
+        """
+        if stichtag is None or self.cleaned_data.get("stichtag_stimmt"):
+            return
+        if abs(stichtag - timezone.localdate()) <= STICHTAG_UEBLICH:
+            return
+        self.stichtag_fraglich = True
+        self.add_error(
+            "stichtag",
+            _("Der %(stichtag)s liegt mehr als ein Jahr entfernt. Stimmt das?")
+            % {"stichtag": stichtag_kurz(stichtag)},
+        )
+
     def clean(self) -> dict:
         super().clean()
         daten = self.cleaned_data
@@ -150,6 +168,7 @@ class InventurAnlegenForm(forms.Form):
         # are assigned per inventory, and that should not start with a guess.
         if not daten.get("zaehlende_fuer_alle"):
             daten["zaehlende"] = []
+        self._stichtag_pruefen(daten.get("stichtag"))
         haeuser, stichtag, arten = (
             daten.get("haeuser"),
             daten.get("stichtag"),
@@ -193,8 +212,7 @@ class InventurArtenForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         label=_("Inventurarten"),
         help_text=_(
-            "Eine neue Art bekommt ihre Zählpositionen. Bei einer abgewählten fallen die "
-            "ungezählten weg, gezählte bleiben."
+            "Von einer abgewählten Art fallen die ungezählten Positionen weg, gezählte bleiben."
         ),
     )
 

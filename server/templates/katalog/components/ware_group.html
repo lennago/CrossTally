@@ -5,7 +5,7 @@
     <summary class="px-3 py-2 bg-body-tertiary d-flex justify-content-between gap-3">
         <strong>{{ gruppe.name }}</strong>
         <span class="small text-body-secondary">
-    {% blocktranslate with eintraege=gruppe.anzahl %}{{ eintraege }} Waren{% endblocktranslate %}
+    {% blocktranslate count anzahl=gruppe.anzahl %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}
 </span>
     </summary>
     {% if gruppe.unterbloecke %}

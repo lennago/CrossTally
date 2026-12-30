@@ -4,12 +4,13 @@
      *
      * Both adopt the draft, the form decides how ('onprevious', 'onnext').
      * 'before' and 'after' are the neighbours in the list, 'working' says
-     * that saving runs. The focused field of the form ('content') moves to
+     * that saving runs, 'error' why it did not. It stands above the buttons,
+     * because nobody sees the end of a long form behind them. The focused field of the form ('content') moves to
      * the centre when the keyboard opens.
      */
     import { t } from "../services/language.svelte.js";
 
-    let { content, working, before, after, onprevious, onnext } = $props();
+    let { content, working, error, before, after, onprevious, onnext } = $props();
 
     // Where the footer bar stands with the keyboard open, 'null' as long as
     // there is none. The devices only shrink the visible viewport
@@ -25,6 +26,8 @@
     let bar = $state(null);
     $effect(() => {
         const viewport = window.visualViewport;
+        // With a sentence the bar is higher, and its place is measured anew.
+        void error;
         if (!viewport) return;
         const measure = () => {
             const before = top;
@@ -76,6 +79,7 @@
     style:top={top !== null ? `${top}px` : null}
     bind:this={bar}
 >
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
     <!-- Before the first article disabled instead of vanished: otherwise the
          right button would shift, and the thumb would no longer hit it blind. -->
     <button class="previous" disabled={working || !before} onclick={onprevious}>
@@ -88,9 +92,10 @@
 
 <style>
     /* The buttons stick at the bottom, where the thumb is, on the keyboard
-       when it is open. Both equal: forward and back are a pair. */
+       when it is open. */
     .footer-bar {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.5rem;
         position: fixed;
         left: 0;
@@ -113,10 +118,34 @@
         padding-bottom: 0.5rem;
     }
 
+    .error {
+        flex: 1 0 100%;
+        margin: 0;
+        color: var(--open);
+    }
+
     .footer-bar button {
         flex: 1;
         min-height: 3.25rem;
         font-size: 1.05rem;
         font-weight: 600;
+    }
+
+    /* The one tapped at every article. Green like every main action. */
+    .footer-bar .next {
+        flex: 1.6;
+        color: var(--on-done);
+        background: var(--done);
+        border-color: var(--done);
+    }
+
+    @media (max-height: 30rem) {
+        .footer-bar {
+            padding-block: 0.4rem;
+        }
+
+        .footer-bar button {
+            min-height: 2.75rem;
+        }
     }
 </style>

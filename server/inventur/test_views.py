@@ -21,6 +21,7 @@ from accounts.models import CustomUser
 from django_project.testing import (
     STICHTAG,
     InventurSeiten,
+    abschluss_bestaetigen,
     bestand,
     datei,
     gebinde_anlegen,
@@ -46,7 +47,8 @@ from katalog.models import (
 from organisation.models import Erscheinungsbild, Ort
 
 from .closing import NEUE_WERTE
-from .closing import klaeren as klaeren_echt
+from .closing import abschliessen as abschliessen_echt
+from .evaluation import warengruppen_einer_inventur
 from .models import (
     Inventur,
     Inventurergebnis,
@@ -116,7 +118,7 @@ class SeitenRendern(InventurSeiten):
         """Not only the house name: the link covers the whole row."""
         inventur = self.inventur()
         antwort = self.client.get(reverse("inventur_list"))
-        self.assertContains(antwort, '<tr class="position-relative">')
+        self.assertContains(antwort, '<tr class="zeile-ziel">')
         seite = antwort.content.decode()
         link = seite[seite.index(f'href="{inventur.get_absolute_url()}"') :]
         self.assertIn("stretched-link", link[: link.index(">")])
@@ -215,6 +217,25 @@ class Statuswechsel(InventurSeiten):
         self.client.post(reverse("inventur_zaehlung_starten", args=[inventur.pk]))
         inventur.refresh_from_db()
         self.assertEqual(inventur.status, Inventurstatus.ZAEHLUNG)
+
+    def test_ohne_zaehlende_sagt_der_start_was_fehlt(self):
+        """Until 12/2026 it said that the counters could start, with nobody entered."""
+        for fall, zaehlende, satz in (
+            ("niemand", [], "Zum Zählen ist noch niemand zugeordnet"),
+            (
+                "jemand",
+                [CustomUser.objects.create_user("zaehlt", "zaehlt@example.org")],
+                "können in der Zähl-App",
+            ),
+        ):
+            with self.subTest(fall):
+                Inventur.objects.all().delete()
+                inventur = self.inventur()
+                inventur.zaehlende.set(zaehlende)
+                antwort = self.client.post(
+                    reverse("inventur_zaehlung_starten", args=[inventur.pk]), follow=True
+                )
+                self.assertContains(antwort, satz)
 
     def test_zweites_starten_meldet_statt_zu_scheitern(self):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
@@ -509,7 +530,7 @@ class ZaehlendeZuordnen(InventurSeiten):
         self.assertEqual(
             [str(meldung) for meldung in get_messages(antwort.wsgi_request)],
             [
-                f"2 Zählende für {inventur} eingetragen. Sie sehen die Inventur in der "
+                f"2 Zählende für „{inventur.kurzname}“ eingetragen. Sie sehen die Inventur in der "
                 "Zähl-App, sobald die Zählung beginnt."
             ],
         )
@@ -526,8 +547,8 @@ class ZaehlendeZuordnen(InventurSeiten):
         self.assertEqual(
             [str(meldung) for meldung in get_messages(antwort.wsgi_request)],
             [
-                f"1 Zählende für {inventur} eingetragen. Sie sehen die Inventur ab sofort in "
-                "der Zähl-App."
+                f"1 Zählende für „{inventur.kurzname}“ eingetragen. Sie sehen die Inventur ab "
+                "sofort in der Zähl-App."
             ],
         )
         self.assertEqual(list(Inventur.zaehlbare_fuer(self.zaehler)), [inventur])
@@ -808,6 +829,7 @@ class NotizenAusEinerAelterenSeite(InventurSeiten):
             inventur,
             **self.felder(abschliessen="1", **gesehen(inventur)),
         )
+        antwort = abschluss_bestaetigen(self.client, antwort)
 
         self.assertRedirects(antwort, inventur.get_absolute_url())
         self.assertEqual(inventur.ergebnisse.get().notiz, "-3")
@@ -1356,19 +1378,25 @@ class Pruefansicht(InventurSeiten):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         gruppe = self.artikel.warengruppe
         for nummer, (name, einheit, soll) in enumerate(
-            [("Ware N lose", kg, "2"), ("Ware N Beutel", gramm, "500")], start=101010
+            [
+                ("Ware N lose", kg, "2"),
+                ("Ware N Beutel", gramm, "500"),
+                ("Ware N Dose", kg, "7"),
+            ],
+            start=101010,
         ):
+            ware = bestand.ware(name, einheit, warenfamilie=familie)
+            artikel = hausartikel(self.haus, ware, str(nummer), warengruppe=gruppe, name=name)
             Sollbestand.objects.create(
-                inventur=inventur,
-                hausartikel=hausartikel(
-                    self.haus,
-                    bestand.ware(name, einheit, warenfamilie=familie),
-                    str(nummer),
-                    warengruppe=gruppe,
-                    name=name,
-                ),
-                menge_basiseinheit=Decimal(soll),
+                inventur=inventur, hausartikel=artikel, menge_basiseinheit=Decimal(soll)
             )
+            if name != "Ware N Dose":
+                inventur.zaehlpositionen.create(
+                    ort=self.ort,
+                    artikel=artikel,
+                    gebinde=gebinde_anlegen(ware, "Beutel"),
+                    eingabemenge=Decimal("0"),
+                )
 
         antwort = self.client.get(
             reverse("inventur_pruefen", args=[inventur.pk]), {"gliederung": "familie"}
@@ -1377,7 +1405,8 @@ class Pruefansicht(InventurSeiten):
         self.assertEqual(
             [gruppe.name for gruppe in gruppen], ["Warenfamilie R", "Ohne Warenfamilie"]
         )
-        # Nothing counted: 2 kg and 500 g are missing, together 2.5 kg.
+        # Counted and nothing found: 2 kg and 500 g are missing, together
+        # 2.5 kg. The third nobody counted, so its 7 kg are no difference.
         self.assertEqual(gruppen[0].differenz, "-2,5 kg")
         self.assertEqual(gruppen[0].differenz_klasse, "differenz-fehlt")
         self.assertContains(antwort, f'data-pruefwert="familiensumme-{familie.pk}"')
@@ -1405,7 +1434,9 @@ class Pruefansicht(InventurSeiten):
         self.assertEqual(gruppe.differenz_klasse, "differenz-mehr")
         self.assertEqual(gruppe.eintraege[0].differenz_text, "+10")
         # The colour stands inside the cell: "Refresh values" only swaps the content.
-        self.assertContains(antwort, '<span class="differenz-mehr">+10</span>')
+        self.assertContains(
+            antwort, '<span class="differenz-mehr" title="Leichte Abweichung">+10</span>'
+        )
 
     def test_nach_warengruppe_ohne_summe(self):
         """A product group mixes units. A sum over it would mean nothing."""
@@ -1459,6 +1490,26 @@ class Pruefansicht(InventurSeiten):
             with self.subTest(auswahl=auswahl):
                 zeilen = self.client.get(adresse, {"abweichung": auswahl}).context["zeilen"]
                 self.assertEqual([zeile.hausartikel for zeile in zeilen], erwartet)
+
+    def test_ungezaehltes_steht_nach_dem_abschluss_ohne_menge_da(self):
+        """It says "not counted" instead of 0, on the page and on the sheet."""
+        inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
+        Sollbestand.objects.create(
+            inventur=inventur, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        inventur.abschliessen()
+
+        antwort = self.client.get(inventur.get_absolute_url())
+        self.assertContains(antwort, "nicht gezählt")
+        self.assertContains(antwort, "Ohne Zählung gibt es keine Differenz")
+        self.assertNotContains(antwort, "Für diesen Artikel kam kein Soll herein")
+
+        (block,) = warengruppen_einer_inventur(inventur)
+        (zeile,) = block.zeilen
+        self.assertEqual(
+            (zeile.ist_text, zeile.soll_text, zeile.differenz_text),
+            ("nicht gezählt", "30 Stk.", "-"),
+        )
 
     def test_eine_abgeschlossene_nimmt_keine_notiz_mehr(self):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
@@ -1625,6 +1676,7 @@ class Pruefansicht(InventurSeiten):
                 **gesehen(inventur),
             },
         )
+        antwort = abschluss_bestaetigen(self.client, antwort)
         self.assertRedirects(antwort, inventur.get_absolute_url())
 
         ergebnis = inventur.ergebnisse.get()
@@ -1633,18 +1685,19 @@ class Pruefansicht(InventurSeiten):
         self.assertEqual(Inventurnotiz.objects.count(), 0)
 
     def test_zweiter_fast_gleichzeitiger_abschluss_wird_zur_meldung(self):
-        """The second click finds the inventory already closed: no error page."""
+        """The second window finds the inventory already closed: no error page."""
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
         # The view has already loaded the open state, then the first click closes.
-        with patch("inventur.views.review.klaeren") as klaeren:
-            klaeren.side_effect = lambda inv: (inventur.abschliessen(), klaeren_echt(inv))[1]
-            antwort = self.client.post(
-                reverse("inventur_pruefen", args=[inventur.pk]),
-                {"abschliessen": "1", **gesehen(inventur)},
-                follow=True,
-            )
-        self.assertEqual(antwort.status_code, 200)
+        staende = gesehen(inventur)
+        with patch("inventur.views.review.abschliessen") as abschliessen:
+
+            def zuvorgekommen(satz, *args, **kwargs):
+                inventur.abschliessen()
+                return abschliessen_echt(satz, *args, **kwargs)
+
+            abschliessen.side_effect = zuvorgekommen
+            antwort = self.client.post(reverse("inventur_abschluss", args=[inventur.pk]), staende)
         self.assertContains(antwort, "bereits abgeschlossen")
         self.assertEqual(inventur.ergebnisse.count(), 1)
 
@@ -1849,7 +1902,7 @@ class VeralteteZahlen(InventurSeiten):
     def test_mit_dem_gesehenen_stand_wird_abgeschlossen(self):
         self.position.eingabemenge = Decimal("2")
         self.position.save()
-        self.abschliessen(zaehlstand(self.inv))
+        abschluss_bestaetigen(self.client, self.abschliessen(zaehlstand(self.inv)))
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.ABGESCHLOSSEN)
 

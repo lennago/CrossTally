@@ -43,6 +43,7 @@ from organisation.models import Bereich, Haus, Ort
 
 from .evaluation import (
     _zeilen_einer_inventur,
+    blattzahlen,
     familien_eines_laufs,
     familien_ueber_inventuren,
     warengruppen_einer_inventur,
@@ -139,7 +140,7 @@ class Einfrieren(Grundlage, TestCase):
         bloecke = warengruppen_einer_inventur(self.abgeschlossen)
         html = pdf_html(
             "pdf/inventur.html",
-            {"inventur": self.abgeschlossen, "bloecke": bloecke, "anzahl_waren": 1},
+            {"inventur": self.abgeschlossen, "bloecke": bloecke, "zahlen": blattzahlen(bloecke)},
         )
         self.assertIn(">10 Stk.<", html)
         self.assertNotIn("10 kg", html)

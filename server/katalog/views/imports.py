@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.generic import (
     FormView,
 )
@@ -23,6 +24,52 @@ from ..forms import (
     plan_zu_gross,
 )
 from ..services import KONFLIKT, ausfuehren, planen
+
+
+def importmeldung(bericht) -> str:
+    """What the import did, without what it did not do.
+
+    The sentence once named every count. After a small file it was a row of
+    zeros with two numbers in it.
+    """
+    neu = len(bericht.artikel_neu)
+    davon = [
+        text % {"anzahl": anzahl}
+        for anzahl, text in (
+            (len(bericht.artikel_inaktiv), _("%(anzahl)s inaktiv")),
+            (len(bericht.artikel_eingestellt), _("%(anzahl)s eingestellt")),
+            (len(bericht.artikel_ignoriert), _("%(anzahl)s nicht zählbar")),
+        )
+        if anzahl
+    ]
+    waren, gruppen = len(bericht.ware_neu), len(bericht.warengruppen_neu)
+    teile = [
+        (
+            neu,
+            _("%(anzahl)s Artikel neu (davon %(davon)s)") if davon else _("%(anzahl)s Artikel neu"),
+        ),
+        (len(bericht.artikel_geaendert), _("%(anzahl)s geändert")),
+        (len(bericht.artikel_ersetzt), _("%(anzahl)s ersetzt")),
+        (len(bericht.artikel_zurueckgeholt), _("%(anzahl)s zurückgeholt")),
+        (bericht.uebergangen, _("%(anzahl)s gelassen")),
+        (len(bericht.artikel_fehlend_inaktiv), _("%(anzahl)s fehlende auf inaktiv")),
+        (len(bericht.artikel_fehlend_eingestellt), _("%(anzahl)s fehlende auf eingestellt")),
+        (waren, ngettext("%(anzahl)s Ware neu", "%(anzahl)s Waren neu", waren)),
+        (
+            gruppen,
+            ngettext("%(anzahl)s Warengruppe neu", "%(anzahl)s Warengruppen neu", gruppen),
+        ),
+        (bericht.gebinde_neu, _("%(anzahl)s Gebinde neu")),
+        (bericht.gebinde_umbenannt, _("%(anzahl)s Gebinde umbenannt")),
+        (bericht.gebinde_stillgelegt, _("%(anzahl)s Gebinde auf inaktiv")),
+        (bericht.gebinde_reaktiviert, _("%(anzahl)s Gebinde wieder aktiv")),
+    ]
+    getan = [
+        text % {"anzahl": anzahl, "davon": ", ".join(davon)} for anzahl, text in teile if anzahl
+    ]
+    if not getan:
+        return _("Der Import hat nichts geändert.")
+    return _("Import übernommen: %(getan)s.") % {"getan": ", ".join(getan)}
 
 
 class HausartikelImportView(PfadMixin, FormView):
@@ -166,37 +213,5 @@ class HausartikelImportView(PfadMixin, FormView):
         return redirect(self.haus.get_absolute_url())
 
     def _melden(self, bericht) -> None:
-        messages.success(
-            self.request,
-            _(
-                "%(artikel_neu)s Artikel neu angelegt (davon %(artikel_inaktiv)s inaktiv, "
-                "%(artikel_eingestellt)s eingestellt, %(artikel_ignoriert)s nicht zählbar), "
-                "%(artikel_geaendert)s geändert, %(artikel_ersetzt)s ersetzt, "
-                "%(artikel_zurueckgeholt)s zurückgeholt, %(uebergangen)s gelassen. Von den "
-                "in der Datei fehlenden stehen %(artikel_fehlend_inaktiv)s jetzt auf inaktiv "
-                "und %(artikel_fehlend_eingestellt)s auf eingestellt. Dazu "
-                "%(ware_neu)s Waren, %(warengruppen_neu)s Warengruppen und "
-                "%(gebinde_neu)s Gebinde. Von den Gebinden heißen %(gebinde_umbenannt)s "
-                "jetzt anders, %(gebinde_stillgelegt)s stehen auf inaktiv und "
-                "%(gebinde_reaktiviert)s wieder auf aktiv."
-            )
-            % {
-                "artikel_neu": len(bericht.artikel_neu),
-                "artikel_inaktiv": len(bericht.artikel_inaktiv),
-                "artikel_eingestellt": len(bericht.artikel_eingestellt),
-                "artikel_ignoriert": len(bericht.artikel_ignoriert),
-                "artikel_geaendert": len(bericht.artikel_geaendert),
-                "artikel_ersetzt": len(bericht.artikel_ersetzt),
-                "artikel_zurueckgeholt": len(bericht.artikel_zurueckgeholt),
-                "uebergangen": bericht.uebergangen,
-                "artikel_fehlend_inaktiv": len(bericht.artikel_fehlend_inaktiv),
-                "artikel_fehlend_eingestellt": len(bericht.artikel_fehlend_eingestellt),
-                "ware_neu": len(bericht.ware_neu),
-                "warengruppen_neu": len(bericht.warengruppen_neu),
-                "gebinde_neu": bericht.gebinde_neu,
-                "gebinde_umbenannt": bericht.gebinde_umbenannt,
-                "gebinde_stillgelegt": bericht.gebinde_stillgelegt,
-                "gebinde_reaktiviert": bericht.gebinde_reaktiviert,
-            },
-        )
+        messages.success(self.request, importmeldung(bericht))
         meldungen_gekuerzt(self.request, bericht.fehler, _("… und %(anzahl)s weitere Hinweise."))

@@ -15,6 +15,8 @@ from django_project.navigation import REZEPTURARTIKEL, PfadMixin
 from django_project.views import (
     GefilterteListe,
     InlineFormsetMixin,
+    MeldetGespeichert,
+    NeuAnlegen,
 )
 from organisation.models import Bereich, Haus
 
@@ -121,7 +123,9 @@ class RezepturartikelDetailView(PfadMixin, DetailView):
         return [(haus, stufe, nach_haus.get(haus.pk, [])) for haus, stufe in haeuser]
 
 
-class RezepturartikelCreateView(PfadMixin, InlineFormsetMixin, CreateView):
+class RezepturartikelCreateView(
+    PfadMixin, NeuAnlegen, MeldetGespeichert, InlineFormsetMixin, CreateView
+):
     model = Rezepturartikel
     form_class = RezepturartikelForm
     formset_classes = {"komponenten": RezepturkomponenteFormSet}
@@ -129,7 +133,7 @@ class RezepturartikelCreateView(PfadMixin, InlineFormsetMixin, CreateView):
     grundpfad = (REZEPTURARTIKEL,)
 
 
-class RezepturartikelUpdateView(PfadMixin, InlineFormsetMixin, UpdateView):
+class RezepturartikelUpdateView(PfadMixin, MeldetGespeichert, InlineFormsetMixin, UpdateView):
     model = Rezepturartikel
     form_class = RezepturartikelForm
     formset_classes = {"komponenten": RezepturkomponenteFormSet}

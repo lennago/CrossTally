@@ -29,7 +29,7 @@
                     {% include "components/column_header.html" with kopf=spalten.aktiv klasse="text-center" %}
                     <th scope="col">{% translate "Häuser" %}</th>
                     <th class="breite-10" scope="col">{% translate "Inventurart" %}</th>
-                    <th class="breite-23" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+                    <th class="breite-9" scope="col">{% translate "Status" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -37,12 +37,9 @@
                 <tr>
                     <td>
                         <a href="{{ warengruppe.get_absolute_url }}"
-                            class="link-body-emphasis link-offset-2 text-decoration-none">
+                            class="ziel ziel-haupt">
                             {{ warengruppe.anzeigename }}
                         </a>
-                        {% if warengruppe.sammelstatus != "AKTIV" %}
-                        <span class="badge bg-body-secondary text-body border ms-1">{{ warengruppe.sammelstatus_anzeige|lower }}</span>
-                        {% endif %}
                     </td>
 
                     <td class="text-center text-body-secondary font-monospace">
@@ -53,17 +50,11 @@
                         {{ warengruppe.anzahl_aktiv }}
                     </td>
 
-                    <td>
+                    <td class="small aufzaehlung">
                         {% for haus in warengruppe.haeuser %}
-                        <a href="{{ haus.get_absolute_url }}"
-                            class="badge rounded-pill text-bg-secondary text-decoration-none me-1">
-                            {{ haus.name }}
-                        </a>
+                        <span><a href="{{ haus.get_absolute_url }}" class="ziel">{{ haus.name }}</a></span>
                         {% empty %}
-                        <span
-                            class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                            {% translate "von keinem Haus benutzt" %}
-                        </span>
+                        <span class="text-body-secondary">{% translate "von keinem Haus benutzt" %}</span>
                         {% endfor %}
                     </td>
 
@@ -75,8 +66,8 @@
                         {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=warengruppe.art_der_gruppe gemischt=warengruppe.arten_gemischt titel=warengruppe.anzeigename rueckfrage=frage %}
                     </td>
 
-                    <td class="text-end text-nowrap">
-                        {% include "katalog/components/sammelstatus_buttons.html" with satz=warengruppe art="gruppe" %}
+                    <td>
+                        {% include "katalog/components/sammelstatus_menu.html" with satz=warengruppe art="gruppe" %}
                     </td>
                 </tr>
                 {% empty %}

@@ -181,18 +181,13 @@ class InventurDeleteView(PfadMixin, NurMitRueckfrage, DeleteView):
                 messages.error(
                     self.request,
                     _(
-                        "%(object)s ist abgeschlossen. An ihr hängen die eingefrorenen "
+                        "„%(object)s“ ist abgeschlossen. An ihr hängen die eingefrorenen "
                         "Ergebnisse. Gelöscht wird sie nur in der Verwaltung."
                     )
-                    % {"object": self.object},
+                    % {"object": self.object.kurzname},
                 )
                 return redirect(self.object.get_absolute_url())
             # Then its rows: a quantity or a weighing of the app locks only its
             # row ('zeilen_der_inventuren_sperren').
             zeilen_der_inventuren_sperren([frisch.pk])
-            bezeichnung = str(self.object)
-            antwort = super().form_valid(form)
-        messages.success(
-            self.request, _("%(bezeichnung)s wurde gelöscht.") % {"bezeichnung": bezeichnung}
-        )
-        return antwort
+            return super().form_valid(form)

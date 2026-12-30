@@ -62,17 +62,14 @@ class HausartikelForm(forms.ModelForm):
         required=False,
         empty_label=_("-- neue Ware anlegen --"),
         label=_("Vorhandene Ware"),
-        help_text=_("Dieselbe Ware über alle Häuser hinweg. An ihr hängen Einheit und Gebinde."),
+        help_text=_("Führt ein anderes Haus sie schon, hier auswählen."),
         widget=WarenAuswahl,
     )
     neuer_ware = forms.CharField(
         max_length=ARTIKELNAME_LAENGE,
         required=False,
         label=_("Bezeichnung"),
-        help_text=_(
-            "Bleibt das Feld leer, gilt die Bezeichnung des Hausartikels. Die neue Ware wird in "
-            "der Einheit dieses Hauses geführt."
-        ),
+        help_text=_("Leer gilt die Bezeichnung des Hausartikels."),
     )
     warengruppe = forms.ModelChoiceField(
         queryset=Warengruppe.objects.all(),
@@ -113,6 +110,15 @@ class HausartikelForm(forms.ModelForm):
             # value written with a comma, and a German account would find the
             # stored factor missing when editing.
             "faktor_zur_ware": forms.TextInput(attrs={"inputmode": "decimal"}),
+        }
+        help_texts = {
+            "quelle": _("„Eigen“ heißt: nur in dieser Anwendung, ohne Nummer."),
+            "artikelnummer": _("Leer bei einem eigenen Artikel."),
+            "ean": _("Auch darüber findet die Suche den Artikel."),
+            "basiseinheit": _("Leer heißt: wie die Ware."),
+            "faktor_zur_ware": _(
+                "Zum Beispiel 1000, wenn ein Stück 1 kg wiegt und die Ware in g geführt wird."
+            ),
         }
 
     #: The answer to the question whether a new type applies to the product.
@@ -156,10 +162,7 @@ class HausartikelForm(forms.ModelForm):
             feld.required = False
             feld.empty_label = _("wie die übrigen Artikel der Ware")
             feld.help_text = hilfetext(
-                _(
-                    "Ohne Wahl gilt die Art, in der die Ware schon gezählt wird. Eine neue Ware "
-                    "kommt in „%(erste)s“. Eine Wahl gilt nur für diesen Artikel."
-                ),
+                _("Ohne Wahl gilt die Art der Ware, für eine neue „%(erste)s“."),
                 erste=Inventurart.erste().name,
             )
             del self.fields["geltung"]
@@ -207,6 +210,25 @@ class HausartikelForm(forms.ModelForm):
         self._eindeutigkeit_pruefen(daten)
         self._geltung_pruefen(daten)
         return daten
+
+    def add_error(self, field, error) -> None:
+        """What the model says about a field this form already refused is left out.
+
+        Its errors come together, without a field of their own. A refused
+        field is gone from 'cleaned_data', and the model checks an empty value:
+        a number taken elsewhere then heard in addition that a number begins
+        with a digit.
+        """
+        if field is None and hasattr(error, "error_dict"):
+            uebrig = {
+                name: meldungen
+                for name, meldungen in error.error_dict.items()
+                if name not in self.errors
+            }
+            if not uebrig:
+                return
+            error = ValidationError(uebrig)
+        super().add_error(field, error)
 
     def _geltung_pruefen(self, daten: dict) -> None:
         """A new type needs the answer for whom it applies, once the product has more articles.

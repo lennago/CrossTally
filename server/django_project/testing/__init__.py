@@ -69,6 +69,7 @@ from .inventur import (
     MitZaehlung,
     Nebeneinander,
     Sollgrundlagen,
+    abschluss_bestaetigen,
     datei,
     gesehen,
 )
@@ -179,6 +180,7 @@ __all__ = [
     "Nebeneinander",
     "ZUSAMMENFUEHREN_HAELT",
     "gesehen",
+    "abschluss_bestaetigen",
     "datei",
     "InventurSeiten",
     "LaufSeiten",

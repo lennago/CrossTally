@@ -17,6 +17,7 @@ from collections.abc import Iterable
 from django.contrib import messages
 from django.db import models, router, transaction
 from django.db.models import ProtectedError
+from django.db.models.deletion import Collector
 from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
 
@@ -60,6 +61,14 @@ def zum_loeschen_sperren(modell: type[models.Model], nummern: Iterable[int]) -> 
     )
 
 
+def bezeichnung(satz: models.Model) -> str:
+    """What the row is called in a sentence: the short name where it has one."""
+    for feld in ("kurzname", "anzeigename", "name"):
+        if name := getattr(satz, feld, ""):
+            return str(name)
+    return str(satz)
+
+
 class NurMitRueckfrage(LoeschansichtBasis):
     """For every 'DeleteView': deletion goes through the confirmation, i.e. via POST.
 
@@ -70,13 +79,28 @@ class NurMitRueckfrage(LoeschansichtBasis):
     becomes a message. With DELETE a manager therefore deleted a closed
     inventory including its results (shown on 2026-09-18). Nobody needs the
     verb here: the pages send forms.
+
+    What is gone says so on the page one lands on. Until 12/2026 only some
+    did, and after the others one looked for the row in the list.
     """
 
     http_method_names = ["get", "post", "head", "options"]
 
+    def form_valid(self, form):
+        # Named before, for the row forgets its number with the deleting.
+        name = bezeichnung(self.object)
+        antwort = super().form_valid(form)
+        messages.success(self.request, _("„%(name)s“ wurde gelöscht.") % {"name": name})
+        return antwort
+
 
 class GeschuetztesLoeschen(NurMitRueckfrage):
-    """For 'DeleteView': 'ProtectedError' becomes a message and a return.
+    """For 'DeleteView': 'ProtectedError' becomes a sentence instead of a server error.
+
+    The page says it beforehand ('hindernis') and disables its button. Until
+    12/2026 most of these pages offered the red button and refused only after
+    the click. What comes in between is seen when deleting, as a message
+    and a return.
 
     'schutz_meldung' may name '{name}' and '{woran}'. '{woran}' is the counted
     list of what holds the row. The return goes to the row's page unless
@@ -92,6 +116,23 @@ class GeschuetztesLoeschen(NurMitRueckfrage):
     def schutz_ziel(self) -> str:
         return self.object.get_absolute_url()
 
+    def hindernis(self) -> str:
+        """Why the row cannot go, empty if it can. Asked of Django as deleting itself does."""
+        sammler = Collector(using=router.db_for_write(type(self.object)), origin=self.object)
+        try:
+            sammler.collect([self.object])
+        except ProtectedError as fehler:
+            return self.schutz_text(fehler)
+        return ""
+
+    def schutz_text(self, fehler: ProtectedError) -> str:
+        return self.schutz_meldung.format(
+            name=bezeichnung(self.object), woran=woran_es_haengt(fehler)
+        )
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {"hindernis": self.hindernis()}
+
     def form_valid(self, form):
         """Looked at and deleted in one transaction, the row locked first where it says so."""
         try:
@@ -100,11 +141,7 @@ class GeschuetztesLoeschen(NurMitRueckfrage):
                     zum_loeschen_sperren(type(self.object), [self.object.pk])
                 return super().form_valid(form)
         except ProtectedError as fehler:
-            name = getattr(self.object, "name", str(self.object))
-            messages.error(
-                self.request,
-                self.schutz_meldung.format(name=name, woran=woran_es_haengt(fehler)),
-            )
+            messages.error(self.request, self.schutz_text(fehler))
             return redirect(self.schutz_ziel())
 
 

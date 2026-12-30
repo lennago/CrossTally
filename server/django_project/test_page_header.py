@@ -43,6 +43,27 @@ class Kopfleiste(SimpleTestCase):
         html = kopf('{% kopfleiste "satz" %}<h1>T</h1>{% knoepfe %} {% endkopfleiste %}')
         self.assertNotIn("kopf-knoepfe", html)
 
+    def test_mehr_traegt_was_selten_gebraucht_wird(self):
+        html = kopf(
+            '{% kopfleiste "satz" %}<h1>T</h1>{% knoepfe %}<a>K</a>{% mehr %}'
+            '<a class="dropdown-item">L</a>{% endkopfleiste %}'
+        )
+        menue = html.split('id="kopf-mehr"')[1]
+        self.assertIn('<a class="dropdown-item">L</a>', menue)
+        self.assertNotIn("<a>K</a>", menue)
+
+    def test_mehr_geht_auch_ohne_knoepfe(self):
+        html = kopf('{% kopfleiste "satz" %}<h1>T</h1>{% mehr %}<a>L</a>{% endkopfleiste %}')
+        self.assertIn('id="kopf-mehr"', html)
+
+    def test_ohne_eintraege_kein_mehr(self):
+        """A role without a rare action would otherwise open an empty menu."""
+        html = kopf(
+            '{% kopfleiste "satz" %}<h1>T</h1>{% knoepfe %}<a>K</a>{% mehr %} {% endkopfleiste %}'
+        )
+        self.assertNotIn("kopf-mehr", html)
+        self.assertIn("<a>K</a>", html)
+
     def test_liste_mit_abstand(self):
         html = kopf('{% kopfleiste "liste" abstand=3 %}<h1>T</h1>{% endkopfleiste %}')
         self.assertIn("align-items-center mb-3 py-2", html)

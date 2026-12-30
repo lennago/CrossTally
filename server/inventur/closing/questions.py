@@ -199,7 +199,50 @@ class FremderBehaelter:
 
 
 @dataclass
+class Ueberblick:
+    """How far the count is, in numbers, for the last look before freezing.
+
+    Until 12/2026 the page only asked about the master data. That 35 of 50
+    articles were not counted stood small and grey in the check list, and
+    they froze with 0. Since then they freeze without a number, or not at
+    all where nothing else is known about them either.
+    """
+
+    gesamt: int = 0
+    gezaehlt: int = 0
+    #: Not counted, and no target that would count instead.
+    ungezaehlt: int = 0
+    #: Those of them that do not come into the result at all ('friert_ein').
+    ohne_ergebnis: int = 0
+    #: Not counted, but the target counts ('soll_statt_ist').
+    mit_soll: int = 0
+    #: With a difference, counted or typed by hand ('Ergebniszeile.auffaellig').
+    abweichend: int = 0
+
+    @classmethod
+    def aus_zeilen(cls, zeilen: list[Ergebniszeile]) -> Ueberblick:
+        offen = [zeile for zeile in zeilen if not zeile.gezaehlt]
+        mit_soll = sum(
+            1 for zeile in offen if zeile.soll_statt_ist and zeile.sollbestand is not None
+        )
+        return cls(
+            gesamt=len(zeilen),
+            gezaehlt=len(zeilen) - len(offen),
+            ungezaehlt=len(offen) - mit_soll,
+            ohne_ergebnis=sum(1 for zeile in offen if not zeile.friert_ein),
+            mit_soll=mit_soll,
+            abweichend=sum(1 for zeile in zeilen if zeile.auffaellig),
+        )
+
+    @property
+    def ohne_menge(self) -> int:
+        """Not counted, and in the result without a number."""
+        return self.ungezaehlt - self.ohne_ergebnis
+
+
+@dataclass
 class Klaerung:
+    ueberblick: Ueberblick = field(default_factory=Ueberblick)
     wiederaufnahmen: list[Wiederaufnahme] = field(default_factory=list)
     neue_erwartungen: list[NeueErwartung] = field(default_factory=list)
     ungezaehlte_gebinde: list[UngezaehltesGebinde] = field(default_factory=list)
@@ -255,6 +298,7 @@ def klaeren(inventur: Inventur) -> Klaerung:
     zeilen = ergebniszeilen(inventur)
     festgelegt = festgelegte_arten(inventur)
     return Klaerung(
+        ueberblick=Ueberblick.aus_zeilen(zeilen),
         wiederaufnahmen=_wiederaufnahmen(zeilen),
         neue_erwartungen=_neue_erwartungen(inventur, positionen, erwartungen),
         ungezaehlte_gebinde=_ungezaehlte_gebinde(positionen, erwartungen),

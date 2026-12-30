@@ -70,6 +70,10 @@ class RezepturartikelForm(RezepturartikelRegeln, forms.ModelForm):
             "basiseinheit": EinheitenAuswahl,
             "behaelter": forms.CheckboxSelectMultiple,
         }
+        help_texts = {
+            "behaelter": _("Stehen beim Wiegen zur Wahl, ihre Tara geht ab."),
+            "anteilig": _("Je Ware ihr Anteil am Gewicht, zusammen 100, nur beim Wiegen."),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -151,6 +155,15 @@ RezepturkomponenteFormSet = cast(
         Rezepturkomponente,
         formset=BaseRezepturkomponenteFormSet,
         fields=("ware", "menge_in_basiseinheit"),
+        # The stubs want 'str' here, Django takes a lazy text all the same.
+        help_texts=cast(
+            "dict[str, str]",
+            {
+                "menge_in_basiseinheit": _(
+                    "Je Einheit des Rezepturartikels, z. B. 0,14 kg, oder der Anteil in Prozent."
+                ),
+            },
+        ),
         field_classes={"menge_in_basiseinheit": Dezimalfeld},
         # Shares per gram are written with a comma in this country: "0,6". Django
         # accepts that only with localised fields. And for that swaps the <input

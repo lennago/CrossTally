@@ -18,6 +18,7 @@ from django_project.testing import (
     bestand,
     datei,
     jahresinventur,
+    meldungen,
     skript,
 )
 from katalog.models import Artikelstatus, Hausartikel, Warengruppe
@@ -222,6 +223,31 @@ class DateiUndAbschluss(Sollpflege):
         self.assertEqual(bericht.von_hand_ersetzt, 1)
         soll = Sollbestand.objects.get()
         self.assertEqual((soll.menge_basiseinheit, soll.herkunft), (Decimal("7"), "DATEI"))
+
+    def test_eine_datei_ohne_passende_zeile_laesst_das_soll_stehen(self):
+        """The wrong file is no empty stock: what was typed by hand stays, and it says so."""
+        self.soll(self.artikel, menge="30", herkunft=Sollherkunft.HAND)
+
+        for inhalt in ("990001;7\n990002;8\n", "foo;bar\n"):
+            with self.subTest(inhalt=inhalt):
+                antwort = self.client.post(
+                    self.inv.get_absolute_url(), {"datei": datei(inhalt), "format": "winticket"}
+                )
+
+                self.assertIn(
+                    "Keine Zeile der Datei passt zu einem Artikel dieses Hauses. Der bisherige "
+                    "Sollbestand ist geblieben.",
+                    meldungen(antwort),
+                )
+                soll = Sollbestand.objects.get()
+                self.assertEqual((soll.menge_basiseinheit, soll.herkunft), (Decimal("30"), "HAND"))
+                self.assertFalse(self.inv.sollzeilen.exists())
+
+    def test_vor_dem_einlesen_fragt_die_seite_nach_dem_soll_von_hand(self):
+        frage = "ersetzt die Datei"
+        self.assertNotContains(self.client.get(self.inv.get_absolute_url()), frage)
+        self.soll(self.artikel, herkunft=Sollherkunft.HAND)
+        self.assertContains(self.client.get(self.inv.get_absolute_url()), frage)
 
     def test_der_upload_meldet_die_ersetzten_werte(self):
         self.soll(self.artikel, herkunft=Sollherkunft.HAND)

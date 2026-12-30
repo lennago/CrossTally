@@ -40,6 +40,8 @@ from .models import (
 )
 
 ENTSCHEIDUNG = f"gebinde-0-{NeuesGebindeForm.ENTSCHEIDUNG}"
+#: Behind everything else the page has to say.
+GESPEICHERT = "„Artikel N, neu benannt“ ist gespeichert."
 OFFEN = "Noch nicht gespeichert: Unter „Gebinde“ wartet eine Frage zu einem inaktiven Gebinde."
 ZEILENLOS = (
     "Ohne aktives Gebinde bekäme der Artikel hier keine Zeile. Ein Gebinde, das inaktiv "
@@ -164,7 +166,7 @@ class BeimAnlegen(Anlegen):
         self.assertEqual(orte.forms[0]["gebinde"].value(), ["Kiste"])
         self.assertRegex(
             antwort.content.decode(),
-            r'value="Kiste"[^>]*checked[^>]*>\s*<label[^>]*>\s*Kiste\s*<span class="badge[^"]*">'
+            r'value="Kiste"[^>]*checked[^>]*>\s*<label[^>]*>\s*Kiste\s*<span class="stand [^"]*">'
             r"inaktiv</span>",
         )
 
@@ -463,7 +465,10 @@ class BeimBearbeiten(MitInaktivemGebinde):
         self.assertEqual(self.artikelname(), "Artikel N, neu benannt")
         self.assertTrue(self.kiste_ist_aktiv())
         self.assertEqual(self.gebindenamen(), ["Karton", "Kiste"])
-        self.assertEqual(self.meldungen(antwort), ["Gebinde „Kiste“ ist jetzt aktiv."])
+        self.assertEqual(
+            self.meldungen(antwort),
+            ["Gebinde „Kiste“ ist jetzt aktiv.", GESPEICHERT],
+        )
 
     def test_inaktiv_lassen(self):
         """Until 10/2026 the same happened without a word."""
@@ -475,7 +480,10 @@ class BeimBearbeiten(MitInaktivemGebinde):
         self.assertEqual(self.gebindenamen(), ["Karton", "Kiste"])
         self.assertEqual(
             self.meldungen(antwort),
-            ["„Kiste“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es wieder aktiv ist."],
+            [
+                "„Kiste“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es wieder aktiv ist.",
+                GESPEICHERT,
+            ],
         )
 
     def test_ein_treffer_ueber_die_menge(self):
@@ -502,6 +510,7 @@ class BeimBearbeiten(MitInaktivemGebinde):
                 f"„Kiste“ steht bei „Ware N“ schon für 24 {self.stueck.kurz}. "
                 "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt.",
                 "Gebinde „Kiste“ ist jetzt aktiv.",
+                GESPEICHERT,
             ],
         )
 
@@ -525,6 +534,7 @@ class BeimBearbeiten(MitInaktivemGebinde):
                 "Ein zweites Gebinde mit diesem Namen wurde nicht angelegt.",
                 "„Kiste“ bleibt inaktiv. Seine Vorgaben gelten erst, wenn es wieder aktiv ist.",
                 "„Kiste“ steht bei „Ware N“ schon für diese Menge. „Kasten“ wurde nicht angelegt.",
+                GESPEICHERT,
             ],
         )
 
@@ -542,7 +552,7 @@ class BeimBearbeiten(MitInaktivemGebinde):
     def test_ein_aktives_gebinde_fragt_nichts(self):
         antwort = self.bearbeiten(name="Karton", menge="12")
         self.assertEqual(antwort.redirect_chain[0][1], 302)
-        self.assertEqual(self.meldungen(antwort), [])
+        self.assertEqual(self.meldungen(antwort), [GESPEICHERT])
 
     def test_eine_andere_ware_fragt_nach_ihren_gebinden(self):
         """The packs land on the product the article has afterwards. Its packs decide."""
@@ -569,7 +579,10 @@ class BeimBearbeiten(MitInaktivemGebinde):
         antwort = self.bearbeiten(**self.antwort(INAKTIV_LASSEN, self.kiste))
         self.assertEqual(
             self.meldungen(antwort),
-            ["“Kiste” stays inactive. Its defaults only apply once it is active again."],
+            [
+                "“Kiste” stays inactive. Its defaults only apply once it is active again.",
+                "“Artikel N, neu benannt” is saved.",
+            ],
         )
 
 

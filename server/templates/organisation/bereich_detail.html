@@ -16,10 +16,10 @@
             {{ bereich.haus.name }} · {% blocktranslate with anzahl=bereich.orte.all|length %}{{ anzahl }} Orte{% endblocktranslate %}
         </div>
     {% knoepfe %}
-        <a href="{% url 'bereich_edit' bereich.pk %}"
-            class="btn btn-sm btn-outline-secondary">{% translate "Umbenennen" %}</a>
-        <a href="{% url 'bereich_delete' bereich.pk %}"
-            class="btn btn-sm btn-outline-danger">{% translate "Löschen" %}</a>
+        <a href="{% url 'bereich_edit' bereich.pk %}" class="btn btn-sm btn-outline-secondary">{% translate "Umbenennen" %}</a>
+    {% mehr %}
+        <hr class="dropdown-divider">
+        <a href="{% url 'bereich_delete' bereich.pk %}" class="dropdown-item text-danger">{% translate "Löschen" %}</a>
     {% endkopfleiste %}
 
     <div class="row g-4">
@@ -41,7 +41,7 @@
                             <tr>
                                 <td>
                                     <a href="{{ ort.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                        class="link-body-emphasis link-offset-2 text-decoration-none">
+                                        class="ziel">
                                         {{ ort.name }}
                                     </a>
                                 </td>

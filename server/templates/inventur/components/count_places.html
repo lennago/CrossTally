@@ -1,0 +1,38 @@
+{% load i18n %}
+{# Where an article was counted, below its row in the check list.               #}
+{#                                                                               #}
+{# Expects 'inventur', 'hausartikel', 'fundorte' and 'zaehlbar', whether this     #}
+{# person can count here now. The link leads into the entry form of the          #}
+{# counting app, at what was counted there: the article itself, and every        #}
+{# recipe article its share comes from. Until 12/2026 it was always the article. #}
+{# What was entered there came on top of the counted portions.                   #}
+<ul class="fundorte list-unstyled mb-0">
+    {% for fundort in fundorte %}
+    <li>
+        <span class="fundort-ort">
+            <span class="text-body-secondary">{{ fundort.ort.bereich.name }} &middot;</span>
+            {{ fundort.ort.name }}
+        </span>
+        <span class="font-monospace fw-semibold">
+            {% if fundort.menge is None %}
+            <span class="text-body-secondary fw-normal">{% translate "nicht gezählt" %}</span>
+            {% else %}
+            {{ fundort.menge_text }} <span class="text-body-secondary small fw-normal">{{ hausartikel.basiseinheit.kurz }}</span>
+            {% endif %}
+        </span>
+        <span class="text-body-secondary small">{{ fundort.teile|join:", " }}</span>
+        {% if zaehlbar %}
+        {% if fundort.eigene_zeile %}
+        <a class="small" target="_blank"
+            href="{% url 'pwa' %}#/inventory/{{ inventur.pk }}/area/{{ fundort.ort.bereich.name|urlencode:'' }}/location/{{ fundort.ort.pk }}/article/{{ hausartikel.pk }}">{% translate "In der App zählen" %}</a>
+        {% endif %}
+        {% for rezeptur in fundort.rezepturen %}
+        <a class="small" target="_blank"
+            href="{% url 'pwa' %}#/inventory/{{ inventur.pk }}/area/{{ fundort.ort.bereich.name|urlencode:'' }}/location/{{ fundort.ort.pk }}/article/{{ rezeptur.pk }}">{% blocktranslate with name=rezeptur.name %}„{{ name }}“ in der App zählen{% endblocktranslate %}</a>
+        {% endfor %}
+        {% endif %}
+    </li>
+    {% empty %}
+    <li class="text-body-secondary">{% translate "Dieser Artikel steht auf keiner Zählliste dieser Inventur." %}</li>
+    {% endfor %}
+</ul>

@@ -94,7 +94,7 @@ def nicht_zaehlbar_verwehrt(ware: Ware, nicht_zaehlbar: Warenfamilie | None = No
         ware.pruefe_familienwechsel(nicht_zaehlbar or Warenfamilie.nicht_zaehlbar())
     except ValidationError as fehler:
         return [
-            _("„%(name)s“ %(grund)s") % {"name": ware.name, "grund": grund}
-            for grund in fehler.messages
+            _("„%(name)s“: %(text)s") % {"name": ware.name, "text": text}
+            for text in fehler.messages
         ]
     return []

@@ -70,6 +70,19 @@ IN_ORDNUNG = {200, 302, 405}
 #: no sticky bar, because they are short.
 TITEL = re.compile(r'<h[12] class="h3[ "]')
 
+#: A green button and an outlined one, as the header and the page render them.
+GRUENER_KNOPF = re.compile(r'class="[^"]*\bbtn-success\b')
+UMRANDETER_KNOPF = re.compile(r'class="[^"]*\bbtn-outline-(?:secondary|danger)\b')
+
+#: The buttons of a header, up to the menu "More" or the end of the bar.
+KOPFKNOEPFE = re.compile(
+    r'<div class="kopf-knoepfe[^>]*>(.*?)(?:id="kopf-mehr"|</div>\s*</div>\s*<)', re.DOTALL
+)
+
+#: The hint below a field, and the end of a sentence inside it.
+HINWEIS = re.compile(r'<div id="[^"]*" class="form-text">(.*?)</div>', re.DOTALL)
+SATZENDE = re.compile(r"[.?!]\s+(?=[A-ZÄÖÜ„])")
+
 #: The button by which one recognises a form that can also be left.
 ABBRECHEN = re.compile(r">\s*Abbrechen\s*</a>")
 
@@ -250,9 +263,10 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             elif parameter_name == "name":
                 # The icons: without an own logo they point to the placeholder.
                 angaben["name"] = "logo"
-            elif parameter_name == "hausartikel":
-                # A row of the app's check list: the article within the inventory.
-                angaben["hausartikel"] = self.hausartikel.pk
+            elif parameter_name in ("hausartikel", "artikel"):
+                # A row of the check list, in the app and on the website: the
+                # article within the inventory.
+                angaben[parameter_name] = self.hausartikel.pk
             elif parameter_name == "stichtag":
                 # The run: the cut-off date of the one inventory, without a number.
                 angaben["stichtag"] = self.inventur.stichtag.isoformat()
@@ -314,6 +328,28 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
             mehrfach, live = seite.find("js/multi_select.js"), seite.find("js/live_filter.js")
             self.assertTrue(0 <= mehrfach < live, f"{adresse}: Skripte des Filters fehlen")
 
+    def schema_pruefen(self, adresse: str):
+        """The scheme of the pages ('site.css'), where it can be counted.
+
+        One green button per page, at most two outlined ones beside it in the
+        header, the rest under "More", and one sentence below a field. The
+        help carries what needs more ('templates/help/').
+        """
+        antwort = self.client.get(adresse)
+        if antwort.status_code != HTTPStatus.OK or "html" not in antwort.headers.get(
+            "Content-Type", ""
+        ):
+            return
+        seite = antwort.content.decode()
+        self.assertLessEqual(len(GRUENER_KNOPF.findall(seite)), 1, f"{adresse}: grüne Knöpfe")
+        for knoepfe in KOPFKNOEPFE.findall(seite):
+            # The button "More" itself closes the match and is outlined as well.
+            umrandet = len(UMRANDETER_KNOPF.findall(knoepfe)) - ("dropdown-toggle" in knoepfe)
+            self.assertLessEqual(umrandet, 2, f"{adresse}: Knöpfe im Kopf")
+        hinweise = [text.replace("z. B. ", "") for text in HINWEIS.findall(seite)]
+        lang = [text for text in hinweise if SATZENDE.search(text)]
+        self.assertEqual(lang, [], f"{adresse}: Hinweise mit mehr als einem Satz")
+
     def eigene_adressen(self):
         """Every own page as (name, address), with None as address where data is missing."""
         for name, pfad in muster():
@@ -334,6 +370,7 @@ class JedeSeiteLaedt(AngemeldeteSeiten):
                 self.assertIn(status, IN_ORDNUNG, adresse)
                 self.assertLessEqual(abfragen, HOECHSTENS, adresse)
                 self.leisten_pruefen(adresse)
+                self.schema_pruefen(adresse)
         # If the resolver suddenly found nothing, the test would be green and worthless.
         self.assertGreaterEqual(geladen, 90, "Der Resolver liefert kaum noch Seiten.")
         self.assertEqual(

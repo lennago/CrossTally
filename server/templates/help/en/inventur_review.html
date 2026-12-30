@@ -3,7 +3,9 @@
     Here you see what closing freezes: per article the counted actual across all locations,
     the target stock and the difference. The whole scope is listed, including
     what has a target stock but has not been counted yet. Prepared items are already spread
-    over their products through their recipe.
+    over their products through their recipe. The quantities come from the counting app.
+    What is entered here is the note and “Target counts” or, without a target stock, the
+    difference by hand.
 </p>
 <p>
     Every difference carries its sign. <strong>+12</strong> means there is more than expected.
@@ -11,6 +13,30 @@
     matches. Yellow means there is more. Red means something is missing. Both go for the sums as
     well, only there the colour is quieter. A sum is an overview and not a finding. How much colour
     you see is in your account menu under “Colours of the difference”.
+</p>
+<p>
+    A <strong>yellow edge</strong> on the left means the article deviates. The row stands
+    on a <strong>yellow ground</strong> when at least a whole pack is missing or too much. The
+    measure is the smallest pack of the product. With the colours of the difference on “Off”
+    both are grey. “Show” filters for all deviations or only the strong ones, and under “View”
+    the entry “Largest deviation first” puts what matters on top, measured in packs.
+</p>
+<p>
+    If one article lacks what another of the same product family has too much of, the two were
+    usually taken for each other. Where the family comes out exactly even, it says
+    “evens out within the family” below the difference.
+</p>
+<p>
+    Grey is what nobody has counted yet. It does not pass as a deviation. After
+    closing the same rules apply: the result then says “not counted”, without a quantity and
+    without a difference. It is part of no sum. An entered 0, however, is counted.
+</p>
+<h3>Where it was counted</h3>
+<p>
+    A click on the actual opens the locations the number comes from, with quantity and packs.
+    Locations where nothing has been entered yet stand there too. If you count in this
+    inventory, “Count in the app” leads straight to the article at the right location. In the
+    counting app a tap on the article opens the same locations.
 </p>
 <h3>By product family</h3>
 <p>
@@ -69,7 +95,9 @@
 <h3>Note and “Target counts”</h3>
 <p>
     Notes save themselves when you leave the field. <strong>Enter</strong> moves to the note
-    of the next row, Shift+Enter starts a new line. What others enter meanwhile, in the
+    of the next row, Shift+Enter starts a new line. Alt and the arrow keys also go back, and
+    Esc brings back what was in the field before. Enter in the search leads into the first
+    row found. What others enter meanwhile, in the
     counting app or in another tab, comes in by itself within half a minute and is marked,
     except in the row you are writing in. The numbers stay as they are. If the sign-in has
     expired meanwhile,
@@ -97,12 +125,22 @@
 <h3>Closing</h3>
 <p>
     Closing happens from here or in the run through “Close all”. Whoever freezes should have
-    seen what is being frozen. In the run the tab “Total” shows it. Before freezing, the
-    application asks about what the count reveals about the master data. After that, count lines, target stocks and the assignment of the counters are
-    gone. What remains are the result lines, with the notes in them.
+    seen what is being frozen. In the run the tab “Total” shows it. First the page “Before
+    closing” comes up. It says how many articles are counted and how many stand in the
+    result without a quantity because nobody counted them. An article without a count, target
+    or note is left out of the result. Below that the application asks about what the count
+    reveals about the master data. Only the button there freezes. After that, count lines,
+    target stocks and the assignment of the counters are gone. What remains are the result
+    lines, with the notes in them.
 </p>
 <p>
     If a note, “Target counts” or a difference by hand has been changed elsewhere in the
     meantime, for example in the counting app, the inventory is not closed. The page reloads
     and shows what is there now. What you enter here yourself does not stop the closing.
+</p>
+<h3>Printing</h3>
+<p>
+    Whoever needs the list on paper for recounting prints the page in the browser. It prints
+    what is on screen: with the filter that is set and the groups that are open, without menus
+    and buttons.
 </p>

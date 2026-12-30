@@ -26,7 +26,7 @@
             {% translate "Aktualisieren" %}
         </button>
         <a href="{% url 'ort_edit' ort.pk %}" class="btn btn-outline-secondary btn-sm">
-            {% translate "Ort bearbeiten" %}
+            {% translate "Bearbeiten" %}
         </a>
     {% endkopfleiste %}
 
@@ -54,10 +54,10 @@
     {% if reiter == "auswahl" %}
     {% include "katalog/zaehlliste_selection.html" %}
     {% else %}
-    {# The row buttons (arrows, ✕) send in the background and get the list back  #}
+    {# The row buttons (arrows, menu) send  in the background and get the list back  #}
     {# ('instant_actions.js'). "Save" leaves the page and says so.               #}
     <div data-liste>
-    <form method="post" novalidate data-sofort>
+    <form method="post" novalidate data-sofort data-ungespeichert>
         {% csrf_token %}
         {{ formset.management_form }}
         {# Where "Save" leads. Empty: to the location. The script fills in the #}
@@ -69,10 +69,12 @@
         {% endfor %}
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle min-breite-40">
                 <thead>
                     <tr>
-                        <th class="breite-3" scope="col">
+                        {# Head and cells of the handle leave the print together, or every #}
+                        {# value would stand below the wrong head.                          #}
+                        <th class="breite-3 d-print-none" scope="col">
                             <span class="visually-hidden">{% translate "Ziehen" %}</span>
                         </th>
                         <th scope="col">{% translate "Artikel" %}</th>
@@ -104,7 +106,7 @@
                                 </div>
                             </div>
                         </th>
-                        <th class="breite-13" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+                        <th class="breite-8" scope="col"><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
                     </tr>
                 </thead>
                 {# One section per inventory type, each sortable on its own: a row   #}
@@ -130,7 +132,7 @@
                     {# 'data-kennung': "Refresh" keeps a tick with its article, #}
                     {# even if the rows were re-sorted elsewhere meanwhile.      #}
                     <tr data-kennung="{{ erwartung.pk }}">
-                        <td class="text-body-secondary greifbar" data-griff aria-hidden="true">
+                        <td class="text-body-secondary greifbar d-print-none" data-griff aria-hidden="true">
                             &#8942;&#8942;
                             <input type="hidden" name="reihenfolge" value="{{ erwartung.pk }}">
                             {{ zeile.erwartung }}
@@ -138,7 +140,7 @@
 
                         <td>
                             <a href="{{ artikel.get_absolute_url }}?von={{ herkunft|urlencode }}"
-                                class="link-body-emphasis link-offset-2 text-decoration-none">
+                                class="ziel">
                                 {% if artikel.artikelnummer %}
                                 <span class="font-monospace text-body-secondary">
                                     {{ artikel.artikelnummer }}
@@ -191,7 +193,7 @@
                             {% for vorgabe in zeile.inaktive_vorgaben %}
                             <div class="small text-body-secondary mb-1">
                                 {{ vorgabe.gebinde.anzeigename }}{% if vorgabe.standard_menge is not None %} · {{ vorgabe.standard_menge|menge_kurz }}{% endif %}
-                                <span class="badge bg-body-secondary text-body border ms-1">{% translate "inaktiv" %}</span>
+                                <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-2">{% translate "inaktiv" %}</span>
                             </div>
                             {% endfor %}
                             {# Weighable product: whether it goes on the scale at this         #}
@@ -209,17 +211,27 @@
                             {{ zeile.non_field_errors }}
                         </td>
 
-                        {# The move buttons stand together, the ✕ set apart: whoever #}
-                        {# moves quickly one after the other should not take a row   #}
-                        {# out by accident. All in the same form so open inputs and  #}
-                        {# the dragged order go along.                               #}
+                        {# Two arrows for the next step, the rest in a menu: taking a row   #}
+                        {# out stands behind a second click, so whoever moves quickly one  #}
+                        {# after the other does not hit it by accident. All in the same    #}
+                        {# form so open inputs and the dragged order go along.             #}
                         <td class="text-end">
                             <div class="d-flex justify-content-end gap-2">
-                                {% include "components/move_buttons.html" with wert=erwartung.pk bezeichnung=artikel.warenname erste=forloop.first letzte=forloop.last rand=True %}
-                                <button class="btn btn-sm btn-outline-danger" type="submit"
-                                    name="entfernen" value="{{ erwartung.pk }}"
-                                    title="{% translate 'Aus der Zählliste nehmen' %}"
-                                    aria-label="{% translate 'Aus der Zählliste nehmen' %}">{% translate "&times;" %}</button>
+                                {% include "components/move_buttons.html" with wert=erwartung.pk bezeichnung=artikel.warenname erste=forloop.first letzte=forloop.last %}
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="zeile-{{ erwartung.pk }}-mehr"
+                                        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                                        title="{% translate 'Mehr' %}"
+                                        aria-label="{% blocktranslate with name=artikel.warenname %}Mehr zu „{{ name }}“{% endblocktranslate %}"><span aria-hidden="true">&#8943;</span></button>
+                                    <div class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="zeile-{{ erwartung.pk }}-mehr">
+                                        <button type="submit" class="dropdown-item" name="ganz_hoch" value="{{ erwartung.pk }}"
+                                            {% if forloop.first %}disabled{% endif %}>{% translate "Ganz nach oben" %}</button>
+                                        <button type="submit" class="dropdown-item" name="ganz_runter" value="{{ erwartung.pk }}"
+                                            {% if forloop.last %}disabled{% endif %}>{% translate "Ganz nach unten" %}</button>
+                                        <hr class="dropdown-divider">
+                                        <button type="submit" class="dropdown-item" name="entfernen" value="{{ erwartung.pk }}">{% translate "Aus der Zählliste nehmen" %}</button>
+                                    </div>
+                                </div>
                             </div>
                         </td>
                     </tr>
@@ -243,7 +255,7 @@
         {% if formset|length %}
         <div class="fussleiste d-flex flex-wrap gap-2 bg-body border-top py-3">
             <button class="btn btn-success" type="submit" data-seitenwechsel>{% translate "Speichern" %}</button>
-            <a href="{{ ort.get_absolute_url }}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+            <a href="{{ ort.get_absolute_url }}" class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
         </div>
         {% endif %}
     </form>

@@ -232,7 +232,7 @@ class UeberDasFormular(Grundlagen):
         # The label says in which direction the factor applies: 1000 for a
         # pack of 1 kg of a product carried in g, not 0.001.
         self.assertContains(antwort, 'data-wert="1 {haus} = wie viele {ware}?"')
-        self.assertContains(antwort, "Dann steht hier 1000.")
+        self.assertContains(antwort, "Zum Beispiel 1000, wenn ein Stück 1 kg wiegt")
 
     def test_die_detailseite_nennt_die_abweichung(self):
         artikel = self.hausartikel(basiseinheit=einheit(), faktor_zur_ware=Decimal("1"))

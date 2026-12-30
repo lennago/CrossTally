@@ -101,7 +101,7 @@
             </button>
         </div>
     {/if}
-    <button type="submit" disabled={running}>
+    <button type="submit" class="green" disabled={running}>
         {running ? t("login.running") : t("login.button")}
     </button>
     {#if passkey}
@@ -168,6 +168,15 @@
         text-align: center;
         font-size: 0.85rem;
         color: var(--muted);
+    }
+
+    /* The one thing most people do here. The passkey beside it stays quiet. */
+    .green {
+        min-height: 3rem;
+        font-weight: 600;
+        color: var(--on-done);
+        background: var(--done);
+        border-color: var(--done);
     }
 
     .passkey {

@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from django_project.admin_site import NurUeberDieSeite
 from django_project.deletion import VerwaltungSperrtZuerst
 from django_project.mail import mail_moeglich
+from django_project.validation import ganzzahl
 
 from .forms import ErscheinungsbildForm, MailtextForm
 from .mail_texts import ANLASS, PLATZHALTER, VARIABLEN, Mailart
@@ -215,6 +216,22 @@ class ErscheinungsbildAdmin(admin.ModelAdmin):
         if obj is not None and obj.ist_standard:
             return False
         return super().has_change_permission(request, obj)
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        """The standard opens without a single field to fill in, so it says how to get one."""
+        nummer = ganzzahl(object_id) if object_id else None
+        if request.method == "GET" and nummer is not None:
+            fassung = Erscheinungsbild.objects.filter(pk=nummer).first()
+            if fassung is not None and fassung.ist_standard:
+                self.message_user(
+                    request,
+                    _(
+                        "Die mitgelieferte Fassung lässt sich nur ansehen. Zum Ändern in der "
+                        "Liste ankreuzen, unter „Aktion“ „Kopie anlegen“ wählen und die Kopie "
+                        "bearbeiten."
+                    ),
+                )
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
     def has_delete_permission(self, request, obj=None) -> bool:
         if obj is not None and (obj.ist_standard or obj.aktiv):

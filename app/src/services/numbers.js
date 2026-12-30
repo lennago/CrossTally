@@ -35,6 +35,11 @@ export function sum(values) {
 //: Plain decimal notation with a point: a sign, digits, at most one point.
 const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
+//: Thousands separators in groups of three, with decimal places after the
+//: other sign: "1.500,5" and "1,500.5". Only then is it certain which of the
+//: two separates what. "1.500" alone stays one and a half, as on the website.
+const GROUPED = /^[+-]?\d{1,3}(?:(?:\.\d{3})+,\d+|(?:,\d{3})+\.\d+)$/;
+
 /**
  * What someone typed, as decimal text for the API.
  *
@@ -48,11 +53,14 @@ const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
  * JavaScript also reads "1e-5", "0x10" or "Infinity" as numbers, and the
  * checks here let them pass. The server refuses them, and until 10/2026 a
  * count typed so was refused only once it went out.
+ *
+ * Thousands separators are taken where they are certain ('GROUPED'), as the
+ * website does.
  */
 export function asNumberText(value) {
-    const text = String(value ?? "")
-        .trim()
-        .replace(",", ".");
+    const typed = String(value ?? "").trim();
+    const thousands = typed.lastIndexOf(",") > typed.lastIndexOf(".") ? "." : ",";
+    const text = (GROUPED.test(typed) ? typed.replaceAll(thousands, "") : typed).replace(",", ".");
     if (text === "") return null;
     return DECIMAL.test(text) ? text : undefined;
 }

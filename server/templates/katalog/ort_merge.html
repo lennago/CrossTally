@@ -28,14 +28,14 @@
 <li class="list-group-item small d-flex justify-content-between gap-2">
     <span>{{ zeile.erwartung.artikel.warenname }}</span>
     {% if zeile.ist_neu %}
-    <span class="badge rounded-pill text-bg-success">{% translate "kommt hinten dazu" %}</span>
+    <span class="stand stand-aktiv">{% translate "kommt hinten dazu" %}</span>
     {% elif zeile.neue_gebinde %}
-    <span class="badge rounded-pill bg-body-secondary text-body border">
+    <span class="text-body-secondary">
         {% translate "schon da, dazu:" %}
         {% for vorgabe in zeile.neue_gebinde %}{{ vorgabe.gebinde.anzeigename }}{% if not forloop.last %}, {% endif %}{% endfor %}
     </span>
     {% else %}
-    <span class="badge rounded-pill bg-body-secondary text-body border">{% translate "schon da" %}</span>
+    <span class="text-body-secondary">{% translate "schon da" %}</span>
     {% endif %}
 </li>
 {% empty %}

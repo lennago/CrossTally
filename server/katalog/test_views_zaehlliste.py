@@ -134,9 +134,9 @@ class ArtikelwahlAmOrt(AngemeldeteSeiten):
             reverse("zaehlliste", args=[self.ort.pk]),
             {"reiter": "auswahl", "status": "eingestellt"},
         )
-        abzeichen = '<span class="badge bg-body-secondary text-body border ms-1">{}</span>'
-        self.assertContains(antwort, abzeichen.format("eingestellt"), html=True)
-        self.assertNotContains(antwort, abzeichen.format("inaktiv"), html=True)
+        zeichen = r'<span class="stand stand-{0} [^>]*>{0}</span>'
+        self.assertRegex(antwort.content.decode(), zeichen.format("eingestellt"))
+        self.assertNotRegex(antwort.content.decode(), zeichen.format("inaktiv"))
 
     def test_was_schon_erwartet_wird_bleibt_sichtbar(self):
         """Otherwise the entry would silently vanish at the next save."""
@@ -396,12 +396,14 @@ class ZaehllisteInZweiReitern(AngemeldeteSeiten):
         """In a long list "Move up" alone does not say which row moves."""
         self.drei_erwartete()
         html = self.client.get(self.liste).content.decode()
-        self.assertIn('aria-label="„Artikel C 0,33“ ganz nach unten"', html)
+        self.assertIn('aria-label="„Artikel C 0,33“ nach unten"', html)
         self.assertIn('aria-label="„Ware S“ nach oben"', html)
         # The first row cannot go further up.
-        knopf = re.search(r'<button[^>]*„Artikel C 0,33“ ganz nach oben"[^>]*>', html)
+        knopf = re.search(r'<button[^>]*„Artikel C 0,33“ nach oben"[^>]*>', html)
         self.assertIsNotNone(knopf)
         self.assertIn("disabled", knopf.group(0) if knopf else "")
+        # The menu with the rare steps says for which row as well.
+        self.assertIn('aria-label="Mehr zu „Ware S“"', html)
 
     def test_ganz_nach_oben_und_unten(self):
         cola, fassbrause, schokoriegel = self.drei_erwartete()

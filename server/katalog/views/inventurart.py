@@ -12,9 +12,9 @@ from django.views.generic import (
     UpdateView,
 )
 
-from django_project.deletion import GeschuetztesLoeschen, woran_es_haengt
+from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import INVENTURARTEN, PfadMixin
-from django_project.views import Zeilenaktion
+from django_project.views import MeldetGespeichert, NeuAnlegen, Zeilenaktion
 
 from ..forms import InventurartForm, InventurartLoeschenForm
 from ..models import SICHTBAR, Hausartikel, Inventurart
@@ -56,7 +56,7 @@ class InventurartListView(ListView):
         return kontext
 
 
-class InventurartCreateView(PfadMixin, CreateView):
+class InventurartCreateView(PfadMixin, NeuAnlegen, MeldetGespeichert, CreateView):
     model = Inventurart
     form_class = InventurartForm
     template_name = "katalog/inventurart_form.html"
@@ -64,7 +64,7 @@ class InventurartCreateView(PfadMixin, CreateView):
     success_url = reverse_lazy("inventurart_list")
 
 
-class InventurartUpdateView(PfadMixin, UpdateView):
+class InventurartUpdateView(PfadMixin, MeldetGespeichert, UpdateView):
     model = Inventurart
     form_class = InventurartForm
     template_name = "katalog/inventurart_form.html"
@@ -107,7 +107,6 @@ class InventurartDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(**kwargs) | {
-            "hindernis": self.hindernis(),
             "anzahl_artikel": self.object.hausartikel.filter(status__in=SICHTBAR).count(),
         }
 
@@ -116,7 +115,7 @@ class InventurartDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
         if self.object.wird_benutzt():
             return str(
                 _(
-                    "Es gibt Inventuren dieser Art. Das Löschen wird abgelehnt, denn sie tragen "
+                    "Es gibt Inventuren dieser Art. Sie lässt sich nicht löschen, denn die tragen "
                     "ihren Namen."
                 )
             )
@@ -138,9 +137,7 @@ class InventurartDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):
         try:
             umgezogen = self.object.loeschen(nachfolger)
         except ProtectedError as fehler:
-            messages.error(
-                self.request, self.schutz_meldung.format(name=name, woran=woran_es_haengt(fehler))
-            )
+            messages.error(self.request, self.schutz_text(fehler))
             return redirect(self.schutz_ziel())
         messages.success(
             self.request,

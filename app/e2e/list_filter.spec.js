@@ -145,3 +145,33 @@ test("a filter changed twice in quick succession leaves no grey veil behind", as
     answer.letGo();
     expect(errors).toEqual([]);
 });
+
+test("the folded filters work, and the button counts them", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openList(page);
+    const more = page.getByRole("button", { name: /^Mehr Filter/ });
+    const fold = page.locator("#weitere-filter");
+    await expect(fold).toBeHidden();
+    const ground = () => more.evaluate((button) => getComputedStyle(button).backgroundColor);
+    const closed = await ground();
+    await more.click();
+    await expect(fold).toBeVisible();
+    // The button says that it is open, also once the mouse has left it.
+    await page.mouse.move(0, 0);
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(ground).not.toBe(closed);
+
+    // The first menu of the fold: which one that is does not matter here.
+    const field = fold.locator("select").first();
+    await field.selectOption({ index: 1 });
+    await expect(more).toHaveText(/^\s*Mehr Filter \(1\)\s*$/);
+    // Only the list came anew. The fold stays open under the hand.
+    await expect(fold).toBeVisible();
+    expect(await stillHere(page)).toBe(true);
+
+    // On a new page it is closed, and the number says why the list is short.
+    await page.reload();
+    await expect(more).toHaveText(/\(1\)/);
+    await expect(fold).toBeHidden();
+    expect(errors).toEqual([]);
+});

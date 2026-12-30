@@ -129,16 +129,21 @@ class WarenfamilieForm(MitFaktorfeldern, forms.ModelForm):
         required=False,
         widget=forms.CheckboxSelectMultiple,
         label=_("Unterfamilien übernehmen"),
-        help_text=_(
-            "Diese Familien stehen bisher neben der neuen. Angehakt stehen sie danach unter ihr, "
-            "mit allem, was zu ihnen gehört."
-        ),
+        help_text=_("Angehakt stehen sie danach unter der neuen, mit allem, was zu ihnen gehört."),
     )
 
     class Meta:
         model = Warenfamilie
         fields = ("name", "beschreibung", "uebergeordnet", "leiteinheit")
         widgets = {"beschreibung": forms.Textarea(attrs={"rows": 2})}
+        # One sentence each, the help says the rest. On the form and not on the
+        # model, where a changed text would need a migration. The same below
+        # in the other forms.
+        help_texts = {
+            "beschreibung": _("Hilft beim Zuordnen neuer Waren."),
+            "uebergeordnet": _("Die Waren dieser Familie zählen dort mit."),
+            "leiteinheit": _("In dieser Einheit steht die Summe der Familie."),
+        }
 
     def __init__(self, *args, oberfamilie: Warenfamilie | None = None, **kwargs):
         super().__init__(*args, **kwargs)

@@ -10,6 +10,7 @@ not reach into the catalog's views for that.
 from http import HTTPStatus
 from typing import Any
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
@@ -18,6 +19,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import TemplateView
 from django.views.generic.detail import SingleObjectMixin
@@ -123,6 +125,61 @@ class Zeilenaktion(SingleObjectMixin, View):
         except ValidationError as fehler:
             fehler_melden(request, fehler)
         return redirect(ziel)
+
+
+class MeldetGespeichert(ModellformularAnsichtBasis):
+    """A form that says so once it has saved.
+
+    Until 12/2026 only the buttons in the lists reported, and after "Save" one
+    stood on another page and had to look whether the change was there. It
+    hangs on 'post' and not on 'form_valid': several forms save in a
+    transaction of their own, and what is taken back must not be reported.
+    """
+
+    object: Any
+
+    def post(self, request, *args, **kwargs):
+        antwort = super().post(request, *args, **kwargs)
+        if antwort.status_code == HTTPStatus.FOUND:
+            gespeichert_melden(request, self.object)
+        return antwort
+
+
+class NeuAnlegen(ModellformularAnsichtBasis):
+    """For the pages that create a record: typing starts at once, and the next one is a button away.
+
+    The cursor stands in the first text field, or in the first one the server
+    refused. "Create and next" comes back to an empty page of the same kind.
+    """
+
+    #: What the second button sends ('components/form_page.html').
+    NOCH_EINS = "noch_eins"
+
+    def get_context_data(self, **kwargs):
+        kontext = super().get_context_data(**kwargs)
+        kontext["noch_eins"] = self.NOCH_EINS
+        form = kontext["form"]
+        texte = [feld for feld in form.visible_fields() if wird_getippt(feld)]
+        abgelehnt = [feld for feld in texte if form.is_bound and feld.errors]
+        for feld in (abgelehnt or texte)[:1]:
+            feld.field.widget.attrs["autofocus"] = True
+        return kontext
+
+    def get_success_url(self):
+        if self.NOCH_EINS in self.request.POST:
+            return self.request.path
+        return super().get_success_url()
+
+
+def wird_getippt(feld) -> bool:
+    """Whether a form field is one to type in: no selection, no tick."""
+    return isinstance(feld.field.widget, (forms.TextInput, forms.Textarea))
+
+
+def gespeichert_melden(request, satz) -> None:
+    """The sentence after "Save", the same for every record."""
+    name = getattr(satz, "anzeigename", None) or getattr(satz, "name", None) or satz
+    messages.success(request, _("„%(name)s“ ist gespeichert.") % {"name": name})
 
 
 class _FormsetUngueltig(Exception):

@@ -102,7 +102,18 @@
     }
   }
 
-  haken.addEventListener("change", richten);
+  // The scale delivers grams. A product in pieces or litres needs its weight
+  // per unit then, and that field stands in the fold.
+  const falte = document
+    .getElementById(`id_${PRAEFIX}faktor_MASSE`)
+    ?.closest("details[data-umrechnungen]");
+  haken.addEventListener("change", () => {
+    richten();
+    // Without the unit in the form the field only stands there if it is
+    // needed ('WareEinstellungenForm').
+    if (!haken.checked || !falte) return;
+    if (!einheit || dimension() !== "MASSE") falte.open = true;
+  });
   // Tom Select reports its choice on the original <select>.
   if (einheit) einheit.addEventListener("change", richten);
   richten();

@@ -257,6 +257,35 @@ export function belowTare(entry, containers = []) {
     return tare !== undefined && gross < Number(tare);
 }
 
+//: From here on a weight is a slip: a tonne stands on no scale in a store.
+const TOO_HEAVY = 1e6;
+
+/**
+ * What is wrong with the weight of this row, as a sentence, or nothing.
+ *
+ * It stands directly below its field ('WeighingRow.svelte'). A weight below
+ * the tare or far too high is recognised only by whoever sees the row.
+ */
+export function weighingProblem(entry, containers = []) {
+    if (belowTare(entry, containers)) {
+        const container = containers.find((item) => item.id === entry.container);
+        return t("error.below_tare", {
+            gross: entry.gross,
+            container: container.name,
+            tare: formatQuantity(container.tara),
+        });
+    }
+    // An old weighing holds nobody in the form, as with the tare.
+    if (entry.removed || (!entry.isNew && !weighingChanged(entry))) return "";
+    const gross = Number(asNumberText(entry.gross));
+    // Beyond what the server holds is its own sentence ('numberProblem').
+    if (!(gross >= TOO_HEAVY && gross < LIMIT)) return "";
+    return t("error.too_heavy", {
+        gross: entry.gross,
+        tonnes: formatQuantity(Math.round(gross / 1e5) / 10),
+    });
+}
+
 /**
  * Says what is wrong with an input, or nothing.
  *
@@ -289,16 +318,7 @@ export function validate(draft, containers = []) {
         (entry) => !entry.removed && String(entry.gross ?? "").trim() && entry.container == null,
     );
     if (withoutContainer) return t("error.no_container");
-    const tooLight = draft.weighings.find((entry) => belowTare(entry, containers));
-    if (tooLight) {
-        const container = containers.find((entry) => entry.id === tooLight.container);
-        return t("error.below_tare", {
-            gross: tooLight.gross,
-            container: container.name,
-            tare: formatQuantity(container.tara),
-        });
-    }
-    return "";
+    return draft.weighings.map((entry) => weighingProblem(entry, containers)).find(Boolean) ?? "";
 }
 
 /**

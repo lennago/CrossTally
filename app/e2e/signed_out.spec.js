@@ -476,6 +476,7 @@ test("the filter of a list leads to the sign-in", async ({ page }) => {
 test("a preview leads to the sign-in", async ({ page }) => {
     const errors = watchErrors(page, { allowNetwork: true });
     await openLocation(page);
+    await page.getByRole("button", { name: "Mehr", exact: true }).click();
     await page.getByRole("link", { name: "Zusammenführen", exact: true }).click();
     await expect(page).toHaveURL(/\/zusammenfuehren\/$/);
     const merge = pathOf(page);

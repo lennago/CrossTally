@@ -417,7 +417,7 @@ class Ware(AusHausartikeln):
             namen = ", ".join(f"„{zeile.rezepturartikel.name}“" for zeile in rezepturen)
             fehler.append(
                 _(
-                    "steckt in der Rezeptur von %(namen)s. Erst dort herausnehmen, sonst "
+                    "Die Ware steckt in der Rezeptur von %(namen)s. Erst dort herausnehmen, sonst "
                     "ließe sich der Rezepturartikel nirgends mehr auflösen."
                 )
                 % {"namen": namen}

@@ -181,6 +181,9 @@ class ListenFilterForm(forms.Form):
     #: Per grouping (key, label in the selection, fields to group by). What a
     #: block is called is said by 'gruppenname'.
     GLIEDERUNGEN: tuple[tuple[str, Beschriftung, tuple[str, ...]], ...] = ()
+    #: Views offered beside the groupings that only order the list: key and
+    #: title. What they do is up to the form ('gliederung' knows none of them).
+    WEITERE_ANSICHTEN: tuple[tuple[str, Beschriftung], ...] = ()
     #: Fields the template renders as a row of selection lists
     AUSWAHLFELDER: tuple[str, ...] = ()
     #: Fields whose value means "the list is restricted"
@@ -197,6 +200,7 @@ class ListenFilterForm(forms.Form):
             self.fields["gliederung"] = forms.ChoiceField(
                 choices=(
                     (self.NACH_SPALTEN, _("Nach Spalten")),
+                    *self.WEITERE_ANSICHTEN,
                     *((schluessel, titel) for schluessel, titel, _feld in self.GLIEDERUNGEN),
                 ),
                 required=False,
@@ -218,6 +222,37 @@ class ListenFilterForm(forms.Form):
     def auswahlfelder(self):
         """The selection lists, so the template can render them in a loop."""
         return [self[name] for name in self._auswahlnamen()]
+
+    #: What fits into one row of the card, the search included. A filter with
+    #: more fields folds.
+    EINE_REIHE = 4
+    #: So many fields stay beside the search when the rest folds.
+    VORN = 2
+
+    @property
+    def klappt(self) -> bool:
+        """Whether the card shows only its first fields and folds the rest.
+
+        Until 12/2026 the product list opened with eight fields, on the phone a
+        whole screen of them before the first product.
+        """
+        felder = len(self._auswahlnamen()) + len(self.mehrfachwahlen) + ("q" in self.fields)
+        return felder > self.EINE_REIHE
+
+    @property
+    def felder_vorn(self) -> list:
+        return self.auswahlfelder[: self.VORN] if self.klappt else self.auswahlfelder
+
+    @property
+    def felder_weitere(self) -> list:
+        return self.auswahlfelder[self.VORN :] if self.klappt else []
+
+    @property
+    def anzahl_weitere(self) -> int:
+        """How many of the folded fields are set, for the count on the button."""
+        return sum(bool(self.daten.get(feld.name)) for feld in self.felder_weitere) + sum(
+            wahl.ist_eingeschraenkt for wahl in self.mehrfachwahlen
+        )
 
     @property
     def daten(self) -> dict:

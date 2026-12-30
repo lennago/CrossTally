@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% load kopfleiste %}
-{% load crispy_forms_tags %}
 
 {% block title %}{% translate "Auswertungen" %}{% endblock title %}
 
@@ -21,22 +20,29 @@
     {% endkopfleiste %}
 
     <form method="get" class="card card-body bg-body-tertiary mb-3">
-        <div class="row g-3">
-            <div class="col-6 col-lg-2">{{ form.von|as_crispy_field }}</div>
-            <div class="col-6 col-lg-2">{{ form.bis|as_crispy_field }}</div>
-            <div class="col-12 col-lg-3">{{ form.haeuser|as_crispy_field }}</div>
-            {# The families as a menu of boxes, as in the article lists. A chosen   #}
-            {# family brings the families below it along. Applied with "Apply".    #}
-            <div class="col-12 col-lg-2">
-                {% include "components/multi_select.html" with wahl=form.familienwahl titel=form.familienwahl.titel %}
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-6 col-lg-2">{% include "components/filter_field.html" with feld=form.von %}</div>
+            <div class="col-6 col-lg-2">{% include "components/filter_field.html" with feld=form.bis %}</div>
+            {# Houses and families as menus of boxes, as in the article lists. A    #}
+            {# chosen family brings the families below it along. Applied with       #}
+            {# "Apply".                                                             #}
+            {% for wahl in form.mehrfachwahlen %}
+            <div class="col-6 col-lg-2">
+                {% include "components/multi_select.html" with wahl=wahl titel=wahl.titel %}
             </div>
-            <div class="col-12 col-lg-3">{{ form.nur_mehrere_haeuser|as_crispy_field }}</div>
+            {% endfor %}
             {# Only the sheet carries the title. The page keeps its heading, and #}
             {# "As PDF" passes the field on with the other filters.             #}
-            <div class="col-12 col-lg-4">{{ form.titel|as_crispy_field }}</div>
+            <div class="col-12 col-lg-4">{% include "components/filter_field.html" with feld=form.titel %}</div>
+            <div class="col-12">
+                <div class="form-check small">
+                    {{ form.nur_mehrere_haeuser }}
+                    <label class="form-check-label" for="{{ form.nur_mehrere_haeuser.id_for_label }}">{{ form.nur_mehrere_haeuser.label }}</label>
+                </div>
+            </div>
         </div>
         <div>
-            <button class="btn btn-primary btn-sm" type="submit">{% translate "Anwenden" %}</button>
+            <button class="btn btn-outline-secondary btn-sm" type="submit">{% translate "Anwenden" %}</button>
             <a href="{% url 'auswertung' %}" class="btn btn-link btn-sm">{% translate "Zurücksetzen" %}</a>
         </div>
     </form>
@@ -45,13 +51,13 @@
     <p class="small text-body-secondary">
         {% translate "Ausgewertet:" %}
         {% for inventur in inventuren %}
-        <a href="{{ inventur.get_absolute_url }}" class="link-body-emphasis">{{ inventur }}</a>{% if not forloop.last %} {% translate "&middot;" %} {% endif %}
+        <a href="{{ inventur.get_absolute_url }}" class="ziel">{{ inventur.kurzname }}</a>{% if not forloop.last %} {% translate "&middot;" %} {% endif %}
         {% endfor %}
     </p>
 
     {% if not bestaende_sinnvoll %}
     <div class="alert alert-light border py-2 small">
-        {% translate "Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. Ergebnis und Sollbestand stehen deshalb nicht dabei, denn über die Zeit addiert wären sie keine Aussage. Die Differenzen bleiben aussagekräftig." %}
+        {% translate "Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. Ist und Soll stehen deshalb nicht dabei, denn über die Zeit addiert wären sie keine Aussage. Die Differenzen bleiben aussagekräftig." %}
     </div>
     {% endif %}
 

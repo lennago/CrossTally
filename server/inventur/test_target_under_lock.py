@@ -57,7 +57,7 @@ from .views.sollbestand import SollbestandKlaerungView
 #: What the upload says once counting has begun, before and under the lock.
 NUR_VORBEREITUNG = (
     "Der Sollbestand kommt in der Vorbereitung herein. Läuft die Zählung schon: "
-    "„Zurück in die Vorbereitung“, dann die Datei. Die gezählten Mengen bleiben."
+    "„Zurück in die Vorbereitung“ unter „Mehr“, dann die Datei. Die gezählten Mengen bleiben."
 )
 #: And the clarification of the target.
 NUR_IN_DER_KLAERUNG = (

@@ -10,7 +10,8 @@
 {#   neu:            heading when creating ("New container")                      #}
 {#   bearbeiten:     heading when editing, if "Edit X" is not it ("Rename X")     #}
 {#   unterzeile:     small line below the heading                                 #}
-{#   kopf_knoepfe:   right of the heading, mostly "Delete"                        #}
+{#   kopf_mehr:      entries of the menu "More" beside the heading, mostly         #}
+{#                   "Delete"                                                     #}
 {#   felder:         if '{{ form|crispy }}' is not enough                         #}
 {#   abbrechen_url:  where "Cancel" leads. Default is the record's page           #}
 {# Explanations do not belong here but in 'templates/help/'.                      #}
@@ -34,19 +35,24 @@
             {% endif %}
         </h1>
         {% block unterzeile %}{% endblock unterzeile %}
-    {% knoepfe %}
-        {% block kopf_knoepfe %}{% endblock kopf_knoepfe %}
+    {% mehr %}
+        {% block kopf_mehr %}{% endblock kopf_mehr %}
     {% endkopfleiste %}
 
-    <form method="post" novalidate>
+    <form method="post" novalidate data-ungespeichert>
         {% csrf_token %}
         {% block felder %}{{ form|crispy }}{% endblock felder %}
         <div class="fussleiste d-flex flex-wrap gap-2 mt-3 bg-body border-top py-3">
             <button class="btn btn-success" type="submit">
                 {% if object %}{% translate "Speichern" %}{% else %}{% translate "Anlegen" %}{% endif %}
             </button>
+            {% if noch_eins and not object and not weiter %}
+            <button class="btn btn-outline-secondary" type="submit" name="{{ noch_eins }}" value="1">
+                {% translate "Anlegen und nächste" %}
+            </button>
+            {% endif %}
             <a href="{% block abbrechen_url %}{{ object.get_absolute_url }}{% endblock abbrechen_url %}"
-                class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+                class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
         </div>
     </form>
 

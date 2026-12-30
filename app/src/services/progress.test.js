@@ -7,7 +7,9 @@ import {
     inTabs,
     isCounted,
     next,
+    nextPlace,
     locations,
+    places,
     progress,
     search,
     previous,
@@ -51,8 +53,8 @@ describe("progress", () => {
         expect(progress([position({ eingabemenge: "1" })]).state).toBe("done");
     });
 
-    it("counts open rows", () => {
-        expect(progress([position({ eingabemenge: "1" }), position()]).open).toBe(1);
+    it("counts the counted rows", () => {
+        expect(progress([position({ eingabemenge: "1" }), position()]).counted).toBe(1);
     });
 });
 
@@ -104,7 +106,7 @@ describe("grouping", () => {
         it("counts nothing for an area without rows", () => {
             const office = areas(positions, places).find((entry) => entry.name === "Verwaltung");
             expect(office.total).toBe(0);
-            expect(office.open).toBe(0);
+            expect(office.counted).toBe(office.total);
             expect(office.rows).toEqual([]);
         });
 
@@ -223,6 +225,67 @@ describe("tabs", () => {
         expect(shown([position()], [MONTH, CUPS]).map((tab) => tab.name)).toEqual([
             "Monatsinventur",
         ]);
+    });
+});
+
+describe("nextPlace", () => {
+    const at = (id, name, area, eingabemenge = null) =>
+        position({ id, ort: { id, name, bereich: area }, location_id: id, eingabemenge });
+    // The lists sort by name: Lager before Theke, Keller before Regal.
+    const cellar = at(1, "Keller", "Lager");
+    const shelf = at(2, "Regal", "Lager");
+    const counter = at(3, "Thekenfront", "Theke");
+
+    it("follows the order of the lists, across the areas", () => {
+        const round = [counter, shelf, cellar];
+        expect(nextPlace(round, 1)).toMatchObject({ id: 2, area: "Lager" });
+        expect(nextPlace(round, 2)).toMatchObject({ id: 3, area: "Theke" });
+    });
+
+    it("starts over at the front, for whoever began in the middle", () => {
+        expect(nextPlace([cellar, shelf, counter], 3).id).toBe(1);
+    });
+
+    it("skips what is counted, and is nothing once everything is", () => {
+        const done = { eingabemenge: "0" };
+        expect(nextPlace([cellar, { ...shelf, ...done }, counter], 1).id).toBe(3);
+        expect(nextPlace([cellar, { ...shelf, ...done }], 1)).toBeNull();
+    });
+
+    it("leads on from a location nothing is expected at", () => {
+        expect(nextPlace([cellar, counter], 99).id).toBe(1);
+    });
+});
+
+describe("places", () => {
+    const store = { ort: { id: 2, name: "Regal", bereich: "Lager" }, location_id: 2 };
+
+    it("sums an article per location, in the order of the round", () => {
+        const found = places(
+            [
+                position({ id: 1, eingabemenge: "1", menge_basiseinheit: "20.000" }),
+                position({ id: 2, eingabemenge: "2", menge_basiseinheit: "2.000" }),
+                position({ id: 3, ...store, eingabemenge: "24", menge_basiseinheit: "24" }),
+                position({ id: 4, artikel_id: 8, eingabemenge: "5", menge_basiseinheit: "5" }),
+            ],
+            7,
+        );
+        expect(found.map(({ area, name, quantity }) => [area, name, quantity])).toEqual([
+            ["Lager", "Regal", 24],
+            ["Theke", "Thekenfront", 22],
+        ]);
+    });
+
+    it("tells an open location from a counted zero", () => {
+        const [shelf, counter] = places(
+            [
+                position({ id: 1, eingabemenge: "0", menge_basiseinheit: "0" }),
+                position({ id: 2, ...store }),
+            ],
+            7,
+        );
+        expect(shelf).toMatchObject({ quantity: null, counted: 0 });
+        expect(counter).toMatchObject({ quantity: 0, counted: 1 });
     });
 });
 

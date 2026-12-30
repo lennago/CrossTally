@@ -41,7 +41,7 @@ OHNE_SOLL_VON_HAND = gettext_lazy(
 #: Why no target comes in once counting has begun.
 NUR_IN_DER_VORBEREITUNG = gettext_lazy(
     "Der Sollbestand kommt in der Vorbereitung herein. Läuft die Zählung schon: "
-    "„Zurück in die Vorbereitung“, dann die Datei. Die gezählten Mengen bleiben."
+    "„Zurück in die Vorbereitung“ unter „Mehr“, dann die Datei. Die gezählten Mengen bleiben."
 )
 
 
@@ -97,6 +97,8 @@ class Sollbestandbericht:
     #: the target comes by hand here. Without the hint every row would stand
     #: mute as "unknown".
     ohne_nummern: bool = False
+    #: Target stocks that stayed, because no row of the file fits the house.
+    behalten: int = 0
     fehler: list[str] = field(default_factory=list)
 
 
@@ -358,6 +360,9 @@ def sollbestand_einlesen(
 
     What stood before drops away: target stocks as well as open rows. A
     corrected file should apply without a remainder of the old one staying.
+    **Except where no row of the file fits the house.** That is the wrong file,
+    not an empty stock, and until 12/2026 it wiped the target, what was typed
+    by hand included ('_passt_nichts').
     What the file looks like is known by the format ('katalog.formats'). Here
     begins what is the same for all: duplicate numbers and the matching.
 
@@ -391,9 +396,7 @@ def _einlesen(inventur: Inventur, gelesen: Sollbestandsdatei) -> Sollbestandberi
     """What 'sollbestand_einlesen' does with the rows read, under the inventory's lock."""
     soll_darf_herein(inventur)
     von_hand = inventur.sollbestaende.filter(herkunft=Sollherkunft.HAND).count()
-    inventur.sollbestaende.all().delete()
-    inventur.sollzeilen.all().delete()
-    bericht = Sollbestandbericht(fehler=gelesen.fehler, von_hand_ersetzt=von_hand)
+    bericht = Sollbestandbericht(fehler=gelesen.fehler)
     zuordner = Zuordner(inventur)
     bericht.ohne_nummern = not (zuordner.gefuehrt or zuordner.eingestellt or zuordner.ignoriert)
     # Number -> row in which it first stood.
@@ -423,5 +426,25 @@ def _einlesen(inventur: Inventur, gelesen: Sollbestandsdatei) -> Sollbestandberi
         # The count leads, as the reader's does: the page shows only the first ten.
         bericht.fehler.insert(0, meldungen.pop(0))
     bericht.fehler += meldungen
+    vorhanden = inventur.sollbestaende.count()
+    if vorhanden and _passt_nichts(zuordner):
+        return Sollbestandbericht(
+            zeilen=bericht.zeilen,
+            behalten=vorhanden,
+            ohne_nummern=bericht.ohne_nummern,
+            fehler=bericht.fehler,
+        )
+    bericht.von_hand_ersetzt = von_hand
+    inventur.sollbestaende.all().delete()
+    inventur.sollzeilen.all().delete()
     zuordner.schreiben(bericht)
     return bericht
+
+
+def _passt_nichts(zuordner: Zuordner) -> bool:
+    """Whether no row of the file names an article the house carries or carried."""
+    return not (
+        zuordner.sollbestaende
+        or zuordner.zugerechnet
+        or any(zeile.grund != Sollgrund.UNBEKANNT for zeile in zuordner.sollzeilen.values())
+    )

@@ -373,7 +373,16 @@ class WareFilterForm(MitFamilienbaum):
 
     @property
     def ist_eingeschraenkt(self) -> bool:
-        return super().ist_eingeschraenkt or any(zustand for _, _, zustand in self.haus_wahl)
+        return super().ist_eingeschraenkt or self._haus_eingeschraenkt
+
+    @property
+    def _haus_eingeschraenkt(self) -> bool:
+        return any(zustand for _, _, zustand in self.haus_wahl)
+
+    @property
+    def anzahl_weitere(self) -> int:
+        # The houses are one field of the card, however many of them are set.
+        return super().anzahl_weitere + self._haus_eingeschraenkt
 
     def gruppenname(self, objekt, schluessel: str) -> Beschriftung:
         return objekt.warenfamilie.anzeigename if objekt.warenfamilie else OHNE_FAMILIE_NAME
@@ -494,12 +503,10 @@ class HausartikelFilterForm(MitFamilienbaum):
         # ones among each other by their product, as decided on 2026-09-23.
         # Until 10/2026 the empty text stood in front of every number.
         "nummer": (_("Nr."), ("nummer_oder_leer", "ware__name")),
-        "name": (_("Bezeichnung"), ("name",)),
+        # What the column shows first is the product's name, the house's own
+        # one stands small beside it.
+        "name": (_("Bezeichnung"), ("ware__name", "name")),
         "warengruppe": (_("Warengruppe"), ("warengruppe__name",)),
-        # The product is called the same across houses, the house row is not:
-        # sorted by it the same products stand together, even if the houses
-        # named them differently.
-        "ware": (_("Ware"), ("ware__name",)),
         "familie": (_("Warenfamilie"), ("ware__warenfamilie__name",)),
         "einheit": (_("Einheit"), ("basiseinheit__kennung",)),
         "art": (_("Inventurart"), ("inventurart__reihenfolge", "inventurart__name")),

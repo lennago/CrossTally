@@ -101,6 +101,20 @@ def is_transformed(df: pd.DataFrame) -> bool:
     return set(KERNSPALTEN).issubset(df.columns)
 
 
+def ist_artikelbestandsliste(roh: pd.DataFrame) -> bool:
+    """Whether the rows look like the export: a product group or an info row among them.
+
+    Any table with a number and a word per row once passed as one, and the
+    plan offered its rows as new articles. One of the two suffices, for a
+    house without product groups and for a list without packs.
+    """
+    nummern = roh["artikelnummer"].fillna("").astype(str).str.strip()
+    namen = roh["name"].fillna("").astype(str).str.strip()
+    gruppe = nummern.str.match("^[0123456789]") & (namen == "")
+    info = (nummern == "") & namen.str.match("^gekauft in")
+    return bool((gruppe | info).any())
+
+
 def rename_rohspalten(df: pd.DataFrame, name: str = "") -> pd.DataFrame:
     """Renames the first two columns to 'artikelnummer' and 'name'.
 
@@ -135,8 +149,17 @@ def read_artikelbestandsliste(source: SourceType, haus: str) -> pd.DataFrame:
         # A finished file goes through the mapping too. It is repeatable, and a
         # state from before the change still carries "Stück(e)" instead of STUECK.
         return normalisieren(df.reindex(columns=SPALTEN))
+    roh = rename_rohspalten(df, name)
+    if not ist_artikelbestandsliste(roh):
+        raise Lesefehler(
+            _(
+                "%(name)s: Das ist keine Artikelbestandsliste. Es fehlen die Warengruppen und die "
+                "Zeilen „gekauft in … zu …“."
+            )
+            % {"name": name}
+        )
     try:
-        return transform_artikelbestandsliste(rename_rohspalten(df, name), haus)
+        return transform_artikelbestandsliste(roh, haus)
     except Lesefehler:
         raise
     except (KeyError, ValueError, AttributeError, IndexError) as fehler:

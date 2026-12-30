@@ -95,7 +95,15 @@ HINWEISE = (
 
 def melde_sollbestand(request, bericht) -> None:
     """The messages after reading in: what was adopted, what is open, what was skipped."""
-    if bericht.zugeordnet:
+    if bericht.behalten:
+        messages.error(
+            request,
+            _(
+                "Keine Zeile der Datei passt zu einem Artikel dieses Hauses. Der bisherige "
+                "Sollbestand ist geblieben."
+            ),
+        )
+    elif bericht.zugeordnet:
         messages.success(
             request,
             _("%(zugeordnet)s von %(zeilen)s Zeilen als Sollbestand übernommen.")

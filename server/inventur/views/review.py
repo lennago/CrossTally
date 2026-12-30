@@ -51,10 +51,12 @@ from ..models import (
 )
 from ..services import (
     NOTIZ_HOECHSTLAENGE,
+    STARK,
     InventurAbgeschlossen,
     NotizenVeraltet,
     bemerkungsstand,
     ergebniszeilen,
+    fundorte,
     ist_bemerkungsstand,
     notizen_speichern,
     zaehlstand,
@@ -157,13 +159,12 @@ def abschliessen_oder_zurueck(
     bemerkungen: str | None,
     zurueck: str,
 ) -> HttpResponse | None:
-    """The one way both the check list and the questions page freeze an inventory.
+    """Freezes an inventory with the answers of the page before the closing.
 
     New values or remarks send back to 'zurueck' with their sentence, for
     someone has to look again. None means closed and reported, the caller
-    decides where to go next. Every other refusal is the caller's, because
-    the check list answers it with a message and the questions page shows it
-    beside the answers.
+    decides where to go next. Every other refusal is the caller's, who shows
+    it beside the answers.
     """
     try:
         bericht = abschliessen(inventur, entscheidungen, gesehen=gesehen, bemerkungen=bemerkungen)
@@ -191,6 +192,38 @@ class InventurZaehlstandView(View):
         inventur = get_object_or_404(Inventur, pk=pk)
         return JsonResponse(
             {"stand": zaehlstand(inventur), "bemerkungen": bemerkungsstand(inventur)}
+        )
+
+
+class InventurFundorteView(View):
+    """Where an article of the check list was counted, for the row that opens below it.
+
+    Only this piece of the page, fetched when someone asks
+    ('static/js/count_places.js'). With the whole list it would be every count
+    position of the inventory once more, for the two or three rows someone
+    has a question about. The way into the counting app stands beside a
+    location only for those who can count there now.
+    """
+
+    def get(self, request, pk, artikel):
+        inventur = get_object_or_404(Inventur, pk=pk)
+        hausartikel = get_object_or_404(
+            Hausartikel.objects.select_related("basiseinheit", "ware__basiseinheit"),
+            pk=artikel,
+            haus_id=inventur.haus_id,
+        )
+        zaehlbar = (
+            Inventur.zaehlbare_fuer(request.user).filter(pk=inventur.pk, gesperrt=False).exists()
+        )
+        return render(
+            request,
+            "inventur/components/count_places.html",
+            {
+                "inventur": inventur,
+                "hausartikel": hausartikel,
+                "fundorte": fundorte(inventur, hausartikel),
+                "zaehlbar": zaehlbar,
+            },
         )
 
 
@@ -269,12 +302,15 @@ class InventurPruefenView(PfadMixin, DetailView):
             "filterform": filterform,
             "spalten": filterform.spalten.kopf(),
             "zeilen": gezeigt,
+            # Headers only sort where the view leaves the order to them.
+            "kopf_fest": filterform.gegliedert or filterform.nach_groesse,
             "gruppen": self.gruppen(filterform, gezeigt) if filterform.gegliedert else None,
             # All rows, not only the filtered ones: the snapshot from which the
             # script reinserts the numbers after filtering ('refresh.js').
             "alle": alle,
             "anzahl_gesamt": len(alle),
             "anzahl_auffaellig": sum(1 for zeile in alle if zeile.auffaellig),
+            "anzahl_stark": sum(1 for zeile in alle if zeile.stufe == STARK),
             "anzahl_offen": sum(1 for zeile in alle if not zeile.gezaehlt),
             "anzahl_notizen": sum(1 for zeile in alle if zeile.notiz),
             "stand": timezone.localtime(),
@@ -423,7 +459,10 @@ class InventurPruefenView(PfadMixin, DetailView):
         return redirect(self.object.get_absolute_url())
 
     def _abschliessen(self, request, bemerkungen: str | None):
-        """First the questions, then the freezing. If there are none, the step is skipped.
+        """On to the page before the closing: the numbers, the questions and the last button.
+
+        Until 12/2026 an inventory without questions closed right here, after
+        a dialog of sixty words that did not say how much was uncounted.
 
         **Closed is only what was seen.** The form carries the count state with
         which the numbers on the page were fetched. If something came in from the
@@ -447,26 +486,10 @@ class InventurPruefenView(PfadMixin, DetailView):
         if (warum := ungesehen(self.object, gesehen, bemerkungen)) is not None:
             messages.warning(request, " ".join(warum.messages))
             return redirect(request.get_full_path())
-        if not klaeren(self.object).leer:
-            # The seen states go along, they are checked once more when freezing.
-            ziel = reverse("inventur_abschluss", args=[self.object.pk])
-            abfrage = {"stand": gesehen, "bemerkungen": bemerkungen}
-            return redirect(f"{ziel}?{urlencode(abfrage)}")
-        try:
-            zurueck = abschliessen_oder_zurueck(
-                request,
-                self.object,
-                Entscheidungen(),
-                gesehen=gesehen,
-                bemerkungen=bemerkungen,
-                zurueck=request.get_full_path(),
-            )
-        except ValidationError as fehler:
-            # Two almost simultaneous clicks: the second finds the inventory
-            # already closed. A message, not an error page.
-            messages.error(request, " ".join(fehler.messages))
-            zurueck = None
-        return zurueck or redirect(self.object.get_absolute_url())
+        # The seen states go along, they are checked once more when freezing.
+        ziel = reverse("inventur_abschluss", args=[self.object.pk])
+        abfrage = {"stand": gesehen, "bemerkungen": bemerkungen}
+        return redirect(f"{ziel}?{urlencode(abfrage)}")
 
     def _keine_zahl(self, nummern: list[int]) -> str:
         """Which differences stayed unsaved, by the article's name."""
@@ -480,14 +503,13 @@ class InventurPruefenView(PfadMixin, DetailView):
 
 
 class InventurAbschlussView(SingleObjectMixin, View):
-    """The last step before freezing: what the count shows about the master data.
+    """The last step before freezing: how far the count is and what it shows about the master data.
 
-    The page is reached only via "Close inventory" in the check list, after
-    the confirmation, or via "Close all" in the run ('?lauf=1'). Nothing is
-    frozen here yet. That only happens with the button at the bottom,
-    together with the answers and in one transaction. What is listed and what
-    it causes is in 'inventur/closing/'. In the run it goes on to the next
-    house afterwards ('lauf_weiter').
+    The page is reached only via "Close inventory" in the check list or via
+    "Close all" in the run ('?lauf=1'). Nothing is frozen here yet. That only
+    happens with the button at the bottom, together with the answers and in one
+    transaction. What is listed and what it causes is in 'inventur/closing/'.
+    In the run it goes on to the next house afterwards ('lauf_weiter').
     """
 
     model = Inventur
@@ -512,16 +534,16 @@ class InventurAbschlussView(SingleObjectMixin, View):
             messages.info(
                 request,
                 _(
-                    "%(inventur)s ist schon abgeschlossen. Die übrigen Häuser schließt "
+                    "„%(inventur)s“ ist schon abgeschlossen. Die übrigen Häuser schließt "
                     "„Alle abschließen“ hier im Lauf ab."
                 )
-                % {"inventur": inventur},
+                % {"inventur": inventur.kurzname},
             )
         else:
             messages.error(
                 request,
-                _("%(inventur)s steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
-                % {"inventur": inventur},
+                _("„%(inventur)s“ steht nicht in der Zählung. Abgeschlossen wird nur von dort.")
+                % {"inventur": inventur.kurzname},
             )
         if self._im_lauf():
             return redirect(Lauf.von(inventur).get_absolute_url())

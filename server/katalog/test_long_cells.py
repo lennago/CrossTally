@@ -233,7 +233,9 @@ class Artikelstamm(TestCase):
     def test_eine_lange_nummer_in_vielen_zeilen_haelt_den_speicher_nicht(self):
         """One number of 1,000 characters in 12,000 rows of the export, each with its own name."""
         texte = ["Artikel", "Bezeichnung", "1" + AM_RAND[1:], *(f"Ware {i}" for i in range(ZEILEN))]
-        datei = geteilte_mappe(texte, [[0, 1], *([2, 3 + i] for i in range(ZEILEN))])
+        texte.append("201 Warengruppe G")
+        zeilen = [[0, 1], [len(texte) - 1], *([2, 3 + i] for i in range(ZEILEN))]
+        datei = geteilte_mappe(texte, zeilen)
 
         def lesen():
             return planen(WinTicket().artikelstamm_lesen(datei, self.haus.name), self.haus)

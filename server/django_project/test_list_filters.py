@@ -38,6 +38,40 @@ class Auswahlfelder(SimpleTestCase):
         )
 
 
+class LangesFilterform(Filterform):
+    AUSWAHLFELDER = ("status", "art", "haus")
+
+    art = forms.ChoiceField(choices=(("", "-"), ("1", "A")), required=False)
+    haus = forms.ChoiceField(choices=(("", "-"), ("1", "B")), required=False)
+
+
+class MehrFilter(SimpleTestCase):
+    """A long filter opens with the search and two fields, the rest folds."""
+
+    def test_was_in_eine_reihe_passt_bleibt_offen(self):
+        formular = Filterform()
+        self.assertFalse(formular.klappt)
+        self.assertEqual(formular.felder_vorn, formular.auswahlfelder)
+        self.assertEqual(formular.felder_weitere, [])
+
+    def test_ein_langer_filter_zeigt_zwei_felder(self):
+        formular = LangesFilterform()
+        self.assertTrue(formular.klappt)
+        self.assertEqual([feld.name for feld in formular.felder_vorn], ["status", "art"])
+        self.assertEqual([feld.name for feld in formular.felder_weitere], ["haus", "gliederung"])
+
+    def test_der_knopf_zaehlt_nur_was_dahinter_gesetzt_ist(self):
+        """A field in sight explains the short list itself."""
+        for daten, anzahl in (
+            ({}, 0),
+            ({"status": "aktiv", "art": "1"}, 0),
+            ({"haus": "1"}, 1),
+            ({"haus": "1", "gliederung": "familie"}, 2),
+        ):
+            with self.subTest(daten=daten):
+                self.assertEqual(LangesFilterform(daten).anzahl_weitere, anzahl)
+
+
 class Spaltenform(ListenFilterForm):
     """A list with columns whose search knows tiers."""
 

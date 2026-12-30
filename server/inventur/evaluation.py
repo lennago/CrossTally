@@ -21,10 +21,11 @@ below it, in its own lead unit.
 """
 
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import NamedTuple
+from functools import cached_property
+from typing import NamedTuple, Protocol
 
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -43,7 +44,17 @@ from katalog.models import (
 )
 
 from .models import Inventur, Inventurergebnis, Inventurstatus
-from .services import auffaellig, differenz_klasse, ergebniszeilen, gerundete_klasse
+from .services import (
+    STARK,
+    Paar,
+    abweichungsstufe,
+    auffaellig,
+    differenz_klasse,
+    ergebniszeilen,
+    gerundete_klasse,
+    in_leiteinheit,
+    kleinstes_gebinde,
+)
 
 __all__ = ["OHNE_FAMILIE"]
 
@@ -53,11 +64,12 @@ IN_MEHREREN_HAEUSERN = 2
 
 @dataclass
 class Summe:
-    """A sum per dimension and what it means in the usual units.
+    """A sum per dimension, in the unit that suits its size.
 
     Adding happens in the reference unit (grams, millilitres, pieces), because
     a family can carry products in grams **and** kilograms. It is then shown
-    in every unit that occurs in the family: "2,500 g = 2.5 kg". Across
+    in one of the units that occur in the family: "2.5 kg", not "2,500 g =
+    2.5 kg", which was the same number twice (until 12/2026). Across
     dimensions nothing is added, because pieces and kilograms have no common
     denominator.
     """
@@ -67,17 +79,15 @@ class Summe:
     einheiten: list[Basiseinheit] = field(default_factory=list)
 
     def als_text(self, zahl: Callable[[Decimal], str] = menge_kurz) -> str:
-        teile = [
-            einheit.mit_menge(
-                einheit.runden(self.referenzmenge / einheit.faktor_zur_referenz), zahl
-            )
-            for einheit in sorted(self.einheiten, key=lambda e: e.faktor_zur_referenz)
-        ]
-        return " = ".join(teile)
-
-
-#: A product and a quantity in its unit, or none where there was nothing.
-Paar = tuple[Ware, Decimal | None]
+        """In the largest unit that holds at least one whole of it, otherwise in the smallest."""
+        nach_groesse = sorted(self.einheiten, key=lambda e: e.faktor_zur_referenz)
+        einheit = next(
+            (e for e in reversed(nach_groesse) if abs(self.referenzmenge) >= e.faktor_zur_referenz),
+            nach_groesse[0],
+        )
+        return einheit.mit_menge(
+            einheit.runden(self.referenzmenge / einheit.faktor_zur_referenz), zahl
+        )
 
 
 def summieren(paare: list[Paar]) -> list[Summe]:
@@ -99,35 +109,10 @@ class Zelle(NamedTuple):
 
     text: str
     klasse: str
-
-
-def _in_leiteinheit(
-    familie: Warenfamilie | None, paare: list[Paar]
-) -> tuple[Decimal, Basiseinheit] | None:
-    """Everything in the family's lead unit, already rounded.
-
-    Every product converts for itself ('Ware.faktor_nach'): within the lead
-    dimension through its unit, across dimensions through its stored factor.
-    None where that does not work out: without a family, without a quantity
-    and where a product lacks its factor. Then the sums are shown separately
-    instead of adding two things wrongly.
-    """
-    if familie is None or familie.leiteinheit_id is None:
-        return None
-    einheit = familie.leiteinheit
-    gesamt = Decimal("0")
-    gezaehlt = False
-    for ware, menge in paare:
-        if menge is None:
-            continue
-        faktor = ware.faktor_nach(einheit.dimension)
-        if faktor is None:
-            return None
-        gesamt += menge * faktor / einheit.faktor_zur_referenz
-        gezaehlt = True
-    if not gezaehlt:
-        return None
-    return einheit.runden(gesamt), einheit
+    #: At least a whole pack off ('services.abweichungsstufe'). Never set on a sum.
+    stark: bool = False
+    #: The house carries the product, and nobody counted it there.
+    ungezaehlt: bool = False
 
 
 def familiensumme(
@@ -141,7 +126,7 @@ def familiensumme(
     a different number might stand there than later on the sheet. It writes
     its numbers with a comma and passes 'zahl' in for that.
     """
-    gesamt = _in_leiteinheit(familie, paare)
+    gesamt = in_leiteinheit(familie, paare)
     if gesamt is None:
         return " · ".join(summe.als_text(zahl) for summe in summieren(paare))
     menge, einheit = gesamt
@@ -155,7 +140,7 @@ def summenklasse(familie: Warenfamilie | None, paare: list[Paar]) -> str:
     several dimensions that do not agree. A plus in grams and a minus in
     pieces together make no statement that would carry a colour.
     """
-    gesamt = _in_leiteinheit(familie, paare)
+    gesamt = in_leiteinheit(familie, paare)
     if gesamt is not None:
         return differenz_klasse(gesamt[0])
     klassen = {differenz_klasse(summe.referenzmenge) for summe in summieren(paare)}
@@ -169,6 +154,9 @@ class Warenzeile:
     ware: Ware
     ist: Decimal | None = None
     soll: Decimal | None = None
+    #: The target of results nobody counted. It stands in the row only where
+    #: nobody counted at all ('soll_text').
+    soll_ungezaehlt: Decimal | None = None
     #: Empty where there was no target, on the sheet as in the sum over several
     #: inventories. A zero would look like "fine", and a find of twelve bottles
     #: would go under.
@@ -194,11 +182,18 @@ class Warenzeile:
     je_haus: list[Decimal | None] = field(default_factory=list)
     #: Only in the run: whether the column's house lists the product at all.
     im_haus: list[bool] = field(default_factory=list)
+    #: Only in the run: whether anybody counted it in the column's house.
+    gezaehlt_je_haus: list[bool] = field(default_factory=list)
     #: Only on the sheet of one inventory: the unit the result was frozen in,
     #: the house's at closing ('Inventurergebnis.einheit'), as on the page of
     #: the inventory. Everywhere else the rows are in the product's unit,
     #: because the sums under the families need the product's factors.
     hauseinheit: Basiseinheit | None = None
+    #: How many units of the product one unit of the row is. Not 1 only where
+    #: the row stands in the house's unit, and None without a way between them.
+    faktor_zur_ware: Decimal | None = Decimal("1")
+    #: Results without an actual, because nobody counted the article.
+    ungezaehlt: int = 0
     #: Results without a way into the product's unit, left out of every
     #: number of the row ('Inventurergebnis.faktor_zur_ware_wirksam').
     ohne_umrechnung: int = 0
@@ -219,7 +214,14 @@ class Warenzeile:
         What had no target contributes nothing, and a sum without any stays
         empty instead of zero (see 'differenz'). Until 10/2026 the report over
         several inventories and the run repeated these lines in six places.
+
+        The target of a result nobody counted stays out of the sum, like its
+        missing actual and difference. Until 12/2026 it went in, and the row
+        read "actual 20, target 45, difference 0".
         """
+        if ist is None and differenz is None and soll is not None:
+            self.soll_ungezaehlt = (self.soll_ungezaehlt or Decimal("0")) + soll
+            soll = None
         if ist is not None:
             self.ist = (self.ist or Decimal("0")) + ist
         if soll is not None:
@@ -232,6 +234,40 @@ class Warenzeile:
         """By the difference as the row shows it ('services.auffaellig')."""
         return auffaellig(self.differenz, self.einheit)
 
+    @cached_property
+    def kleinstes_gebinde(self) -> Decimal | None:
+        """The smallest pack in the row's unit, as in the check list."""
+        return kleinstes_gebinde(self.ware, self.einheit, self.faktor_zur_ware)
+
+    def _stark(self, differenz: Decimal | None) -> bool:
+        stufe = abweichungsstufe(differenz, self.einheit, gebinde=self.kleinstes_gebinde)
+        return stufe == STARK
+
+    @property
+    def stark(self) -> bool:
+        """At least a whole pack off, by the rule of the check list ('abweichungsstufe')."""
+        return self._stark(self.differenz)
+
+    @property
+    def irgendwo_auffaellig(self) -> bool:
+        """In the sum or in one house: opposite differences cancel out in the sum."""
+        return self.auffaellig or any(auffaellig(d, self.einheit) for d in self.je_haus)
+
+    @property
+    def irgendwo_stark(self) -> bool:
+        return self.stark or any(self._stark(d) for d in self.je_haus)
+
+    @property
+    def zaehlung_fehlt(self) -> bool:
+        """Nobody counted it, in a run in at least one of the houses that carry it.
+
+        A difference typed by hand says something even without a count, as in
+        the check list ('Ergebniszeile.zeilenklasse').
+        """
+        if self.im_haus:
+            return any(zelle.ungezaehlt for zelle in self.je_haus_zellen)
+        return self.ist is None and self.differenz is None and bool(self.ungezaehlt)
+
     def _text(self, wert, zahl: Callable[[Decimal], str] = menge_kurz) -> str:
         if wert is None:
             return "-"
@@ -239,10 +275,16 @@ class Warenzeile:
 
     @property
     def ist_text(self) -> str:
+        """The actual, or that there is none because nobody counted: that is no 0 and no "-"."""
+        if self.ist is None and self.ungezaehlt:
+            return str(_("nicht gezählt"))
         return self._text(self.ist)
 
     @property
     def soll_text(self) -> str:
+        """The target of what was counted, or of everything where nobody counted at all."""
+        if self.ist is None and self.soll is None:
+            return self._text(self.soll_ungezaehlt)
         return self._text(self.soll)
 
     @property
@@ -255,14 +297,28 @@ class Warenzeile:
 
     @property
     def je_haus_zellen(self) -> list[Zelle]:
-        """Empty where the house does not carry the product. "-" where it has no target."""
-        return [
-            Zelle(
-                self._text(differenz, menge_mit_vorzeichen) if da else "",
-                gerundete_klasse(differenz, self.einheit) if da else "",
-            )
-            for differenz, da in zip(self.je_haus, self.im_haus, strict=True)
-        ]
+        """Empty where the house does not carry the product, "-" where it had no target.
+
+        Where nobody counted it says so. Until 12/2026 that was a "-" as well,
+        and a forgotten article looked like one without a target.
+        """
+        zellen = []
+        for differenz, da, gezaehlt in zip(
+            self.je_haus, self.im_haus, self.gezaehlt_je_haus, strict=True
+        ):
+            if not da:
+                zellen.append(Zelle("", ""))
+            elif differenz is None and not gezaehlt:
+                zellen.append(Zelle(str(_("nicht gezählt")), "", ungezaehlt=True))
+            else:
+                zellen.append(
+                    Zelle(
+                        self._text(differenz, menge_mit_vorzeichen),
+                        gerundete_klasse(differenz, self.einheit),
+                        stark=self._stark(differenz),
+                    )
+                )
+        return zellen
 
     @property
     def gegenlaeufig(self) -> bool:
@@ -286,6 +342,20 @@ class Warenzeile:
                 "alle": self.ergebnisse,
             }
         return ""
+
+    @property
+    def teilsumme_satz(self) -> str:
+        """The same below the product's name, where the column has no room for it.
+
+        On the sheet of a run it stood in the number column until 12/2026.
+        With four houses it pushed "Difference" off the page.
+        """
+        if not self.teilsumme_text:
+            return ""
+        return _("Differenz aus %(mit)s von %(alle)s Inventuren") % {
+            "mit": self.mit_differenz,
+            "alle": self.ergebnisse,
+        }
 
     @property
     def ohne_umrechnung_text(self) -> str:
@@ -362,6 +432,38 @@ class Familienblock(Familienknoten):
         return zellen
 
 
+class Blattblock(Protocol):
+    """A block of any sheet: a family with those below it, or a product group."""
+
+    @property
+    def alle_zeilen(self) -> list[Warenzeile]: ...
+
+
+@dataclass
+class Blattzahlen:
+    """What the head of a sheet says before the first row: how much there is to look at."""
+
+    waren: int
+    abweichend: int
+    stark: int
+    ungezaehlt: int
+
+
+def blattzahlen(bloecke: Sequence[Blattblock], *, mit_stufe: bool = True) -> Blattzahlen:
+    """Counts the rows as they show themselves, those of the families below included.
+
+    Without 'mit_stufe' none is strong: over several months the differences of
+    many counts add up, and a pack says nothing about such a sum.
+    """
+    zeilen = [zeile for block in bloecke for zeile in block.alle_zeilen]
+    return Blattzahlen(
+        waren=len(zeilen),
+        abweichend=sum(zeile.irgendwo_auffaellig for zeile in zeilen),
+        stark=sum(zeile.irgendwo_stark for zeile in zeilen) if mit_stufe else 0,
+        ungezaehlt=sum(zeile.zaehlung_fehlt for zeile in zeilen),
+    )
+
+
 #: Which families a report is restricted to: their numbers, 'None' among them
 #: for the products without a family. Nothing means everything.
 Familienauswahl = set[int | None] | None
@@ -401,6 +503,11 @@ class Warengruppenblock:
     name: Beschriftung
     zeilen: list[Warenzeile] = field(default_factory=list)
 
+    @property
+    def alle_zeilen(self) -> list[Warenzeile]:
+        """As the family's block calls them. A group has none below it."""
+        return self.zeilen
+
 
 def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list[Warenzeile]:
     """The frozen rows of a closed inventory, one per house article.
@@ -426,7 +533,8 @@ def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list
             "hausartikel__ware__warenfamilie__leiteinheit",
         )
         # The sum under every family needs the products' factors, see '_in_leiteinheit'.
-        .prefetch_related("hausartikel__ware__umrechnungen")
+        # Its packs tell a strong deviation from a light one.
+        .prefetch_related("hausartikel__ware__umrechnungen", "hausartikel__ware__gebinde")
     )
     zeilen = []
     for ergebnis in ergebnisse:
@@ -457,7 +565,9 @@ def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list
                     str(_("eingestellt")) if artikel.status == Artikelstatus.EINGESTELLT else ""
                 ),
                 notiz=ergebnis.notiz,
+                ungezaehlt=int(ergebnis.gesamtmenge_basiseinheit is None),
                 hauseinheit=ergebnis.einheit if im_haus else None,
+                faktor_zur_ware=ergebnis.faktor_zur_ware_wirksam if im_haus else Decimal("1"),
                 ohne_umrechnung=int(not im_haus and ergebnis.faktor_zur_ware_wirksam is None),
             )
         )
@@ -518,7 +628,7 @@ def familien_ueber_inventuren(
     # built its article, its product, the family and three units anew. For a
     # year of three houses that was eight objects per row and two thirds of
     # the page's time (measured on 2026-09-28). This way each exists once and
-    # the results share it. The price is seven queries, however many rows.
+    # the results share it. The price is eight queries, however many rows.
     # Within one inventory every article comes once, there joining stays
     # cheaper ('_eingefrorene_zeilen').
     ergebnisse = nach_familien(
@@ -532,6 +642,7 @@ def familien_ueber_inventuren(
         "hausartikel__ware__basiseinheit",
         "hausartikel__ware__warenfamilie__leiteinheit",
         "hausartikel__ware__umrechnungen",
+        "hausartikel__ware__gebinde",
         "inventur",
     )
 
@@ -545,10 +656,12 @@ def familien_ueber_inventuren(
         artikel = ergebnis.hausartikel
         ware = artikel.ware
         zeile = je_ware.setdefault(ware.pk, Warenzeile(ware=ware))
-        # Summed over several inventories. What had no target contributes nothing.
-        # If none had a target, the difference stays empty instead of zero.
+        # Summed over several inventories. What had no target or was not
+        # counted contributes nothing. If none has a difference, the sum
+        # stays empty instead of zero.
         inventuren_je_ware[ware.pk].add(ergebnis.inventur_id)
         haeuser_je_ware[ware.pk].add(ergebnis.inventur.haus_id)
+        zeile.ungezaehlt += int(ergebnis.gesamtmenge_basiseinheit is None)
         if ergebnis.faktor_zur_ware_wirksam is None:
             zeile.ohne_umrechnung += 1
             continue
@@ -607,18 +720,16 @@ def familien_eines_laufs(inventuren: list[Inventur]) -> list[Familienblock]:
                 continue
             if noch_nicht_begonnen and not ergebnis.gezaehlt:
                 continue
-            if not (
-                ergebnis.gezaehlt
-                or ergebnis.sollbestand is not None
-                or ergebnis.differenz is not None
-                or ergebnis.notiz
-            ):
+            if not ergebnis.friert_ein:
                 continue
             ware = artikel.ware
             zeile = je_ware.get(ware.pk)
             if zeile is None:
                 zeile = je_ware[ware.pk] = Warenzeile(
-                    ware=ware, je_haus=[None] * spalten, im_haus=[False] * spalten
+                    ware=ware,
+                    je_haus=[None] * spalten,
+                    im_haus=[False] * spalten,
+                    gezaehlt_je_haus=[False] * spalten,
                 )
             # Per house, not per article: a discontinued article of the product
             # can stand beside the carried one with rows of its own, a duplicate
@@ -628,6 +739,8 @@ def familien_eines_laufs(inventuren: list[Inventur]) -> list[Familienblock]:
                 zeile.im_haus[index] = True
                 zeile.ergebnisse += 1
                 zeile.haeuser += 1
+            zeile.ungezaehlt += int(not ergebnis.gezaehlt)
+            zeile.gezaehlt_je_haus[index] |= ergebnis.gezaehlt
             # The house's row is in its unit, a closed one in the unit it was
             # frozen in. Summing happens in the product's unit, because that is
             # the one across all houses. A difference by hand as closing will

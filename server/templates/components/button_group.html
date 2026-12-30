@@ -7,7 +7,7 @@
 <div class="btn-group btn-group-sm w-100" role="group" aria-label="{{ feld.label }}">
     {% for eintrag in feld %}
     {{ eintrag.tag }}
-    <label class="btn {% if feld.field.widget.input_type == 'checkbox' %}btn-outline-primary{% else %}btn-outline-secondary{% endif %}" for="{{ eintrag.id_for_label }}">
+    <label class="btn btn-outline-secondary" for="{{ eintrag.id_for_label }}">
         {{ eintrag.choice_label }}
     </label>
     {% endfor %}

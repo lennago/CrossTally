@@ -24,13 +24,13 @@
     {% include "components/pagination.html" with stelle="oben" %}
 
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="inventurliste table table-hover align-middle">
             <thead>
                 <tr>
                     <th scope="col">{% translate "Haus" %}</th>
                     <th class="breite-10" scope="col">{% translate "Status" %}</th>
                     <th class="breite-18" scope="col">{% translate "Fortschritt" %}</th>
-                    <th scope="col" class="text-end">{% translate "Angelegt" %}</th>
+                    <th scope="col" class="text-end schmal-weg">{% translate "Angelegt" %}</th>
                 </tr>
             </thead>
 
@@ -40,10 +40,10 @@
                 {# The header row leads into the run. Even if the filter shows only one #}
                 {# house: the others exist nonetheless. If the run has only one house,  #}
                 {# its page redirects to that inventory.                                #}
-                <tr class="tabellenzeile-ruhig position-relative">
+                <tr class="tabellenzeile-ruhig zeile-ziel">
                     <th colspan="4" class="fw-semibold">
                         <a href="{{ lauf.url }}"
-                            class="stretched-link link-body-emphasis link-offset-2 text-decoration-none">
+                            class="stretched-link ziel ziel-haupt">
                             {{ lauf.stichtag|date:"SHORT_DATE_FORMAT" }} &middot; {{ lauf.arten }}
                         </a>
                         {% if lauf.inventuren|length > 1 %}
@@ -55,17 +55,17 @@
                 </tr>
                 {% for inventur in lauf.inventuren %}
                 {# The whole row leads to the inventory: 'stretched-link' lays the link    #}
-                {# over the row, 'position-relative' limits it to the row.                 #}
-                <tr class="position-relative">
+                {# over the row, 'zeile-ziel' limits it to the row and adds the arrow.     #}
+                <tr class="zeile-ziel">
                     <td>
                         <a href="{{ inventur.get_absolute_url }}"
-                            class="stretched-link link-body-emphasis link-offset-2 text-decoration-none">
+                            class="stretched-link ziel ziel-haupt">
                             {{ inventur.haus.name }}
                         </a>
                     </td>
-                    <td>{% include "inventur/components/status_badge.html" %}</td>
+                    <td>{% include "inventur/components/status_mark.html" %}</td>
                     <td>{% include "inventur/components/progress.html" %}</td>
-                    <td class="text-end text-body-secondary small">
+                    <td class="text-end text-body-secondary small schmal-weg">
                         {{ inventur.erstellt_am|date:"SHORT_DATE_FORMAT" }}
                     </td>
                 </tr>

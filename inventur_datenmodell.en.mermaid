@@ -370,9 +370,9 @@ erDiagram
         int id PK
         int inventur_id FK
         int hausartikel_id FK "historically stable, even when reassigned"
-        decimal gesamtmenge_basiseinheit "counted"
+        decimal gesamtmenge_basiseinheit "counted, empty where nobody counted"
         decimal sollbestand "expected, copy at closing"
-        decimal differenz "counted minus expected"
+        decimal differenz "counted minus expected, empty where nobody counted"
         text notiz "copy of the INVENTURNOTIZ at closing"
         datetime eingefroren_am "frozen at"
         int einheit_id FK "unit of the house at closing, the numbers are in it"

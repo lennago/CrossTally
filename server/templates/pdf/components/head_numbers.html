@@ -1,0 +1,13 @@
+{% load i18n %}
+{# How much there is to look at, before the first row: products, deviations and  #}
+{# what nobody counted ('evaluation.Blattzahlen'). Below it what the ground of a  #}
+{# row means, only where one carries it.                                          #}
+<div class="zeile">
+    {% blocktranslate count anzahl=zahlen.waren %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}
+    &middot; <strong>{% blocktranslate with anzahl=zahlen.abweichend %}{{ anzahl }} mit Abweichung{% endblocktranslate %}</strong>{% if zahlen.stark %}
+    {% blocktranslate with stark=zahlen.stark %}(davon {{ stark }} stark){% endblocktranslate %}{% endif %}
+    {% if zahlen.ungezaehlt %}&middot; {% if mehrere_haeuser %}{% blocktranslate with anzahl=zahlen.ungezaehlt %}{{ anzahl }} nicht überall gezählt{% endblocktranslate %}{% else %}{% blocktranslate with anzahl=zahlen.ungezaehlt %}{{ anzahl }} nicht gezählt{% endblocktranslate %}{% endif %}{% endif %}
+</div>
+{% if zahlen.stark %}
+<div class="zeile legende"><span class="stark">{% translate "stark" %}</span> {% translate "mindestens ein ganzes Gebinde" %}</div>
+{% endif %}

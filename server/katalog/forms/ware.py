@@ -79,6 +79,10 @@ class WareForm(forms.ModelForm):
             "basiseinheit": EinheitenAuswahl,
             "behaelter": forms.CheckboxSelectMultiple,
         }
+        help_texts = {
+            "abwiegbar": _("Die Ware kommt lose auf die Waage."),
+            "behaelter": _("Stehen beim Wiegen zur Wahl, ihre Tara geht ab."),
+        }
 
     # With a comma, as it is typed. Technically: how many new units one old unit is.
     # From millilitres into pieces that is 0.0013… and needs every place.
@@ -90,11 +94,7 @@ class WareForm(forms.ModelForm):
         min_value=FAKTOR_MINDESTENS,
         error_messages={"min_value": FAKTOR_ZU_KLEIN},
         label=_("Umrechnung beim Wechsel der Einheit"),
-        help_text=_(
-            "Nur beim Wechsel zwischen Stück, Gewicht und Volumen: wie viele der neuen Einheit "
-            "ist eine der bisherigen? Darf leer bleiben, wenn die Ware schon eine Umrechnung in "
-            "die neue Einheit hat. Die Umrechnungen der Ware rechnen dabei mit."
-        ),
+        help_text=_("Wie viele der neuen Einheit ist eine der bisherigen?"),
     )
 
     #: After 'clean()': with which factor the view converts after saving.
@@ -115,22 +115,10 @@ class WareForm(forms.ModelForm):
         Dimension.PORTION: _("Portion"),
     }
     FAKTORHILFEN = {
-        Dimension.MASSE: _(
-            "Was ein Stück wiegt oder was ein Liter wiegt. Braucht die Waage und eine "
-            "Familie, die in g oder kg summiert."
-        ),
-        Dimension.VOLUMEN: _(
-            "Was ein Stück fasst, oder bei Gewichtsware das Gewicht je Liter. Braucht eine "
-            "Familie, die in ml oder l summiert."
-        ),
-        Dimension.STUECK: _(
-            "Was ein Stück wiegt oder fasst, bei Ware in kg oder Litern. Braucht eine "
-            "Familie, die in Stück summiert."
-        ),
-        Dimension.PORTION: _(
-            "Was eine Portion ist: 100 g Nüsse, ein Riegel, 0,3 l Limonade. Braucht eine "
-            "Familie, die in Portionen summiert."
-        ),
+        Dimension.MASSE: _("Was ein Stück oder ein Liter wiegt, auch für die Waage."),
+        Dimension.VOLUMEN: _("Was ein Stück fasst, oder das Gewicht je Liter."),
+        Dimension.STUECK: _("Was ein Stück wiegt oder fasst."),
+        Dimension.PORTION: _("Was eine Portion ist, etwa 100 g Nüsse oder ein Riegel."),
     }
 
     def __init__(self, *args, **kwargs):
@@ -190,8 +178,7 @@ class WareForm(forms.ModelForm):
             self.fields["inventurart"].initial = gemeinsame
         else:
             self.fields["inventurart"].help_text = _(
-                "Die Artikel stehen in verschiedenen Arten. Eine Wahl hier gilt für alle, in "
-                "jedem Haus."
+                "Die Artikel stehen in verschiedenen Arten, eine Wahl gilt für alle."
             )
 
     @classmethod
@@ -201,6 +188,22 @@ class WareForm(forms.ModelForm):
     @classmethod
     def faktorfeldnamen(cls) -> list[str]:
         return [cls.feldname(dimension) for dimension in Dimension]
+
+    @property
+    def umrechnungsfelder(self) -> list:
+        """The conversions the form carries. The page folds them."""
+        return [self[name] for name in self.faktorfeldnamen() if name in self.fields]
+
+    @property
+    def stammfelder(self) -> list:
+        """Everything else, in the order of the form."""
+        gefaltet = set(self.faktorfeldnamen())
+        return [self[name] for name in self.fields if name not in gefaltet]
+
+    @property
+    def umrechnungen_offen(self) -> bool:
+        """Whether one of the conversions is filled or refused. Folded, nobody would see it."""
+        return any(feld.value() or feld.errors for feld in self.umrechnungsfelder)
 
     def einheit(self, daten: dict) -> Basiseinheit | None:
         """The unit the checks compute with: here the chosen one."""
@@ -586,8 +589,7 @@ class HausartikelZusammenfuehrenForm(WareZusammenfuehrenForm):
             widget=WarenAuswahl(attrs={"class": "form-select"}),
             label=_("Zusammenführen mit"),
             help_text=_(
-                "Ein anderer Artikel dieses Hauses, der dasselbe meint. Zusammengeführt werden "
-                "ihre Waren, und das gilt in jedem Haus."
+                "Zusammengeführt werden die Waren der beiden Artikel, und zwar in jedem Haus."
             ),
         )
 
@@ -839,6 +841,9 @@ class GebindeForm(forms.ModelForm):
     class Meta:
         model = Gebinde
         fields = ("name", "ist_einzeln", "faktor_in_basiseinheit")
+        help_texts = {
+            "ist_einzeln": _("Es heißt in jeder Sprache anders, der Name zählt dann nicht."),
+        }
         field_classes = {"faktor_in_basiseinheit": Dezimalfeld}
 
 

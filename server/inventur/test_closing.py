@@ -12,12 +12,13 @@ from urllib.parse import urlencode
 
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import translation
 
 from django_project.testing import (
     Klaerung,
+    abschluss_bestaetigen,
     bestand,
     einheit,
     gebinde_anlegen,
@@ -63,7 +64,6 @@ from .models import (
     Zaehlposition,
 )
 from .services import bemerkungsstand, zaehlstand
-from .views import review as pruefliste
 
 
 #: The switch of the fourth block into a type.
@@ -109,8 +109,8 @@ class MehrAlsEinErgebnisFasst(Klaerung):
             reverse("inventur_pruefen", args=[self.inv.pk]),
             {"abschliessen": "1", **gesehen(self.inv)},
         )
-        self.assertRedirects(antwort, self.inv.get_absolute_url())
-        self.assertEqual([str(m) for m in get_messages(antwort.wsgi_request)], [self.MELDUNG])
+        antwort = abschluss_bestaetigen(self.client, antwort)
+        self.assertContains(antwort, self.MELDUNG)
         self.assertNichtsEingefroren()
 
     def test_der_lauf_meldet_es_mit_dem_haus(self):
@@ -127,7 +127,8 @@ class MehrAlsEinErgebnisFasst(Klaerung):
             antwort, reverse("inventur_lauf", args=[stichtag]), fetch_redirect_response=False
         )
         self.assertEqual(
-            [str(m) for m in get_messages(antwort.wsgi_request)], [f"{self.inv}: {self.MELDUNG}"]
+            [str(m) for m in get_messages(antwort.wsgi_request)],
+            [f"{self.inv.kurzname}: {self.MELDUNG}"],
         )
         self.assertNichtsEingefroren()
 
@@ -550,20 +551,16 @@ class WasNichtGeht(Klaerung):
         self.assertEqual(self.inv.status, Inventurstatus.VORBEREITUNG)
         self.assertFalse(self.inv.ergebnisse.exists())
 
-    def test_ueber_die_pruefliste_ebenso(self):
-        """The page checked the count, a second tab goes back before the closing takes its lock."""
+    def test_ueber_die_seite_davor_ebenso(self):
+        """The page before the closing stands open, a second tab goes back into preparation."""
         self.zaehlen()
-        echt = pruefliste.klaeren
+        antwort = self.client.post(
+            reverse("inventur_pruefen", args=[self.inv.pk]),
+            {"abschliessen": "1", **gesehen(self.inv)},
+        )
+        self.inv.zurueck_in_vorbereitung()
 
-        def zweiter_tab(inventur):
-            Inventur.objects.get(pk=inventur.pk).zurueck_in_vorbereitung()
-            return echt(inventur)
-
-        with mock.patch.object(pruefliste, "klaeren", side_effect=zweiter_tab):
-            antwort = self.client.post(
-                reverse("inventur_pruefen", args=[self.inv.pk]),
-                {"abschliessen": "1", **gesehen(self.inv)},
-            )
+        antwort = abschluss_bestaetigen(self.client, antwort)
 
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, Inventurstatus.VORBEREITUNG)
@@ -697,6 +694,77 @@ class GezaehltAusserhalb(Klaerung):
         )
         self.becher.refresh_from_db()
         self.assertEqual(self.becher.inventurart, monatsinventur())
+
+
+class Zahlen(Klaerung):
+    """The last look before freezing names what nobody counted: it freezes without a number."""
+
+    def seite(self):
+        return self.client.get(reverse("inventur_abschluss", args=[self.inv.pk]))
+
+    def test_ungezaehltes_steht_da_bevor_es_ohne_menge_einfriert(self):
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.gesamt, stand.gezaehlt, stand.ungezaehlt), (1, 0, 1))
+        self.assertNotContains(antwort, "nicht ins Ergebnis")
+        self.assertContains(
+            antwort, "1 Artikel ist nicht gezählt und steht ohne Menge im Ergebnis."
+        )
+
+    def test_ohne_zaehlung_soll_und_notiz_kommt_nichts_ins_ergebnis(self):
+        """The page announced it in the result, and the closing froze nothing."""
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.ungezaehlt, stand.ohne_menge, stand.ohne_ergebnis), (1, 0, 1))
+        self.assertContains(
+            antwort, "1 Artikel ohne Zählung, Soll und Notiz kommt nicht ins Ergebnis."
+        )
+        self.assertNotContains(antwort, "ohne Menge im Ergebnis")
+
+    def test_was_die_seite_ankuendigt_friert_auch_ein(self):
+        for felder in ({}, {"text": "Regal leer"}, {"soll_statt_ist": True}):
+            with self.subTest(felder), transaction.atomic():
+                if felder:
+                    Inventurnotiz.objects.create(
+                        inventur=self.inv, hausartikel=self.artikel, **felder
+                    )
+                stand = klaeren(self.inv).ueberblick
+                abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
+                self.assertEqual(
+                    self.inv.ergebnisse.filter(gesamtmenge_basiseinheit=None).count(),
+                    stand.ohne_menge,
+                )
+                transaction.set_rollback(True)
+
+    def test_wo_das_soll_zaehlt_fehlt_keine_menge(self):
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        Inventurnotiz.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, soll_statt_ist=True
+        )
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.ungezaehlt, stand.mit_soll), (0, 1))
+        self.assertNotContains(antwort, "ohne Menge im Ergebnis")
+
+    def test_ist_alles_gezaehlt_stehen_nur_die_zahlen_da(self):
+        self.zaehlen()
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.gezaehlt, stand.ungezaehlt, stand.abweichend), (1, 0, 1))
+        self.assertNotContains(antwort, "Fragen zu den Stammdaten")
+        self.assertNotContains(antwort, "ohne Menge im Ergebnis")
 
 
 class Seiten(Klaerung):
@@ -892,7 +960,9 @@ class GezaehltOhneSoll(Klaerung):
         )
         ergebnis = self.ergebnis()
         self.assertEqual(ergebnis.sollbestand, Decimal("38"))
-        self.assertEqual(ergebnis.differenz, ergebnis.gesamtmenge_basiseinheit - Decimal("38"))
+        self.assertEqual(
+            ergebnis.differenz, (ergebnis.gesamtmenge_basiseinheit or 0) - Decimal("38")
+        )
 
     def test_eigener_wert_darf_negativ_sein(self):
         """As on the maintenance page: more sold than booked is a stock below zero."""

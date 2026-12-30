@@ -15,7 +15,6 @@
 
 export const TEXTS = {
     // -- The way through the house ---------------------------------------
-    "list.open": { de: "{n} offen", en: "{n} open" },
     "list.nothing_expected": { de: "nichts erwartet", en: "nothing expected" },
     "areas.empty": {
         de: "Dieses Haus hat noch keine Orte. Bereiche und Orte werden in der Weboberfläche angelegt.",
@@ -158,6 +157,11 @@ export const TEXTS = {
     "appearance.light": { de: "Hell", en: "Light" },
     "appearance.dark": { de: "Dunkel", en: "Dark" },
     "language.title": { de: "Sprache", en: "Language" },
+    // The words of the account menu on the website, where it is the same choice.
+    "colors.title": { de: "Farben der Differenz", en: "Colours of the difference" },
+    "colors.all": { de: "Alles färben", en: "Colour everything" },
+    "colors.deviating": { de: "Nur Abweichungen", en: "Differences only" },
+    "colors.off": { de: "Aus", en: "Off" },
 
     // -- The mail behind "Report a problem or suggestion" ----------------
     "feedback_mail.subject": {
@@ -413,11 +417,12 @@ export const TEXTS = {
 
     // -- Articles of a location ------------------------------------------
     "articles.types": { de: "Inventurarten", en: "Inventory types" },
-    "articles.rows": {
-        de: { one: "{n} Zeile · {open} offen", many: "{n} Zeilen · {open} offen" },
-        en: { one: "{n} line · {open} open", many: "{n} lines · {open} open" },
-    },
     "articles.empty": { de: "Hier wird nichts erwartet.", en: "Nothing is expected here." },
+
+    // -- The round --------------------------------------------------------
+    "round.open": { de: "Weiter · {n} offen", en: "Continue · {n} open" },
+    "round.place": { de: "Weiter mit {name}", en: "On to {name}" },
+    "round.review": { de: "Alles gezählt · Prüfliste", en: "All counted · Review list" },
 
     // -- Review list ------------------------------------------------------
     "review.entry": { de: "Prüfliste", en: "Review list" },
@@ -432,11 +437,16 @@ export const TEXTS = {
     "review.filters": { de: "Zeigen", en: "Show" },
     "review.all": { de: "Alle", en: "All" },
     "review.deviating": { de: "Abweichung", en: "Deviating" },
+    "review.strong": { de: "Stark", en: "Strong" },
     "review.uncounted": { de: "Ungezählt", en: "Uncounted" },
     "review.with_note": { de: "Notiz", en: "Note" },
     "review.summary": {
         de: "{n} Artikel · {deviating} mit Abweichung · {open} ungezählt",
         en: "{n} articles · {deviating} deviating · {open} uncounted",
+    },
+    "review.summary_strong": {
+        de: "{n} Artikel · {deviating} mit Abweichung, davon {strong} stark · {open} ungezählt",
+        en: "{n} articles · {deviating} deviating, {strong} of them strongly · {open} uncounted",
     },
     "review.as_of": { de: "Stand {time}", en: "As of {time}" },
     "review.as_of_offline": {
@@ -455,6 +465,15 @@ export const TEXTS = {
     "review.actual": { de: "Ist", en: "Actual" },
     "review.target": { de: "Soll", en: "Target" },
     "review.not_counted": { de: "noch nicht gezählt", en: "not counted yet" },
+    "review.not_sent": { de: "gewogen, noch nicht gesendet", en: "weighed, not sent yet" },
+    "review.from_recipes": {
+        de: "Dazu {quantity} {unit} aus gezählten Rezepturartikeln",
+        en: "Plus {quantity} {unit} from counted prepared items",
+    },
+    "review.no_place": {
+        de: "Dieser Artikel steht auf keiner Zählliste.",
+        en: "This article is on no count list.",
+    },
     "review.note_of": { de: "Notiz zu {name}", en: "Note on {name}" },
     "review.note_remove": { de: "Notiz zu {name} löschen", en: "Delete the note on {name}" },
     "review.note_remove_sure": {
@@ -517,6 +536,7 @@ export const TEXTS = {
     },
     "entry.discard": { de: "Verwerfen", en: "Discard" },
     "entry.each": { de: "à {quantity} {unit}", en: "{quantity} {unit} each" },
+    "entry.makes": { de: "= {quantity} {unit}", en: "= {quantity} {unit}" },
     "entry.usual": { de: "· üblich {quantity}", en: "· usually {quantity}" },
     "entry.unexpected": { de: "· unerwartet", en: "· unexpected" },
     "entry.remove": { de: "entfernen", en: "remove" },
@@ -586,7 +606,10 @@ export const TEXTS = {
     "container.house": { de: "In diesem Haus", en: "At this site" },
     "container.elsewhere": { de: "Aus anderen Häusern", en: "From other sites" },
     "error.sync": { de: "Der Abgleich ist gescheitert.", en: "The sync failed." },
-    "error.numbers_only": { de: "Bitte nur Zahlen eintragen.", en: "Please enter numbers only." },
+    "error.numbers_only": {
+        de: "Bitte eine Zahl eintragen, zum Beispiel 1500,5.",
+        en: "Please enter a number, for example 1500.5.",
+    },
     "error.decimals": {
         de: "Höchstens drei Nachkommastellen.",
         en: "At most three decimal places.",
@@ -616,6 +639,10 @@ export const TEXTS = {
     "error.below_tare": {
         de: "{gross} g ist leichter als das leere Gefäß „{container}“ ({tare} g). Falsches Gefäß oder vertippt? War nichts zu wiegen, bitte 0 eintragen.",
         en: "{gross} g is lighter than the empty container “{container}” ({tare} g). Wrong container or a typo? If there was nothing to weigh, enter 0.",
+    },
+    "error.too_heavy": {
+        de: "{gross} g sind {tonnes} Tonnen. Bitte das Gewicht prüfen.",
+        en: "{gross} g is {tonnes} tonnes. Please check the weight.",
     },
     "error.no_row": {
         de: "Die Zeile ist noch nicht angelegt.",

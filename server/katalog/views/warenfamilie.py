@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.db.models import Count
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -20,6 +20,7 @@ from django_project.deletion import NurMitRueckfrage
 from django_project.mixin_bases import ModellformularAnsichtBasis
 from django_project.navigation import WARENFAMILIEN, PfadMixin, familien_pfad
 from django_project.validation import ganzzahl
+from django_project.views import MeldetGespeichert
 
 from ..forms import (
     WarenfamilieAufteilenForm,
@@ -110,7 +111,7 @@ class WarenfamilieDetailView(PfadMixin, DetailView):
 #: "Not countable" can neither be split nor merged, and nothing stands below
 #: it. A product that switches into or out of it is ignored or active again
 #: in every house, and nobody should trigger that on the side with "Split".
-class WarenfamilieFormMixin(PfadMixin, ModellformularAnsichtBasis):
+class WarenfamilieFormMixin(PfadMixin, MeldetGespeichert, ModellformularAnsichtBasis):
     """Family and products stand in **one** form.
 
     Two separate steps would mean: first create a family that cannot sum
@@ -179,7 +180,11 @@ class WarenfamilieAufteilenView(PfadMixin, AufteilenView):
     def melden(self, bericht):
         messages.success(
             self.request,
-            _("„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Waren stehen jetzt in „%(neu)s“.")
+            ngettext(
+                "„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Ware steht jetzt in „%(neu)s“.",
+                "„%(bleibt)s“ ist aufgeteilt: %(gewandert)s Waren stehen jetzt in „%(neu)s“.",
+                bericht.gewandert,
+            )
             % {
                 "bleibt": bericht.bleibt.name,
                 "gewandert": bericht.gewandert,
@@ -210,6 +215,9 @@ class WarenfamilieZusammenfuehrenView(PfadMixin, ZusammenfuehrenView):
         return {
             "bleibende": self.ziel.waren.select_related("basiseinheit"),
             "dazu": quelle.waren.select_related("basiseinheit"),
+            # They move along, and nothing undoes it. Until 12/2026 the page
+            # said "Only the family disappears" ('zusammenfuehren').
+            "unterfamilien": quelle.unterfamilien.exclude(pk=self.ziel.pk).order_by("name"),
         }
 
     def zusammenfuehren(self, quelle, form):
@@ -220,9 +228,11 @@ class WarenfamilieZusammenfuehrenView(PfadMixin, ZusammenfuehrenView):
     def melden(self, name_quelle, bericht):
         messages.success(
             self.request,
-            _(
+            ngettext(
+                "„%(name_quelle)s“ ist in „%(familie)s“ aufgegangen: %(neue_waren)s Ware kam dazu.",
                 "„%(name_quelle)s“ ist in „%(familie)s“ aufgegangen: %(neue_waren)s Waren kamen "
-                "dazu."
+                "dazu.",
+                bericht.neue_waren,
             )
             % {
                 "name_quelle": name_quelle,

@@ -1,9 +1,12 @@
 """Result rows for display: computed while counting, frozen after closing."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import cached_property
 
 from django.db.models import Count, Max
+from django.utils.translation import gettext as _
 
 from katalog.models import (
     GEFUEHRT,
@@ -22,7 +25,15 @@ from ..models import (
     Zaehlposition,
     in_wareneinheit,
 )
-from .display import auffaellig, gerundete_klasse
+from .display import (
+    STARK,
+    STUFENKLASSE,
+    abweichungsstufe,
+    auffaellig,
+    gerundete_klasse,
+    kleinstes_gebinde,
+)
+from .family_balance import gleichen_sich_aus
 
 
 @dataclass
@@ -35,19 +46,49 @@ class Ergebniszeile:
     """
 
     hausartikel: Hausartikel
-    gesamtmenge_basiseinheit: Decimal
+    #: None where nobody counted the article: that is no 0.
+    gesamtmenge_basiseinheit: Decimal | None
     sollbestand: Decimal | None
     differenz: Decimal | None
     notiz: str = ""
     #: At closing the target stock counts as the result. Until then the row
     #: stays as it was counted. The mark only takes effect there.
     soll_statt_ist: bool = False
-    #: Whether anything has been entered for this article at all. A row without
-    #: a count stands with actual 0. Exactly so the closing freezes it.
-    gezaehlt: bool = True
+    #: How much of the actual comes from counted recipe articles. Those rows
+    #: stand at no location of the article itself.
+    aus_rezepturen: Decimal | None = None
     #: After closing the frozen result behind the row. It carries the unit the
     #: house counted in then, and that stays when the house counts in another.
     ergebnis: Inventurergebnis | None = None
+    #: Whether the family's other articles make up for this one's deviation
+    #: ('gleichen_sich_aus'). Only in a whole list: a row on its own does not
+    #: know its neighbours.
+    ausgeglichen: bool = False
+
+    @property
+    def gezaehlt(self) -> bool:
+        """Whether anything has been entered for this article at all, a 0 included.
+
+        A row without a count has no actual and against its target no
+        difference. Exactly so the closing freezes it.
+        """
+        return self.gesamtmenge_basiseinheit is not None
+
+    @property
+    def friert_ein(self) -> bool:
+        """Whether closing freezes a result for this row ('Inventur._ergebnisse').
+
+        Counted, with a target, or with something said about it: a note, a
+        difference by hand, "Target counts". A row without any of it only says
+        that the article stands on a counting list. It vanishes with the closing.
+        """
+        return (
+            self.gezaehlt
+            or self.sollbestand is not None
+            or self.differenz is not None
+            or bool(self.notiz)
+            or self.soll_statt_ist
+        )
 
     @property
     def einheit(self) -> Basiseinheit:
@@ -107,16 +148,84 @@ class Ergebniszeile:
 
     @property
     def auffaellig(self) -> bool:
-        """Whether the row should catch the eye: something is missing or there is too much.
+        """Whether the article deviates: something is missing or there is too much.
 
         By the difference as the row shows it. One that rounds to 0 stands as
         "0" in green and is no deviation, on the website as in the app (until
         10/2026 the row was marked and stood under "Only with deviation").
+
+        Nor is an article nobody counted yet: it has no difference. Until
+        12/2026 the check list counted those along and named 49 deviations
+        where the page before the closing named 14.
         """
         return auffaellig(self.differenz, self.einheit)
 
+    @cached_property
+    def kleinstes_gebinde(self) -> Decimal | None:
+        """The smallest pack in the row's unit ('display.kleinstes_gebinde')."""
+        return kleinstes_gebinde(self.hausartikel.ware, self.einheit, self.faktor_zur_ware_wirksam)
+
+    @property
+    def stufe(self) -> str:
+        """How far off the row is ('abweichungsstufe'): light, strong, or empty where it fits.
+
+        By its own size alone, also where the family makes up for it. The line
+        below the difference says so, and in the inventory system both rows
+        are still wrong.
+        """
+        if not self.auffaellig:
+            return ""
+        return abweichungsstufe(self.differenz, self.einheit, gebinde=self.kleinstes_gebinde)
+
+    @property
+    def zeilenklasse(self) -> str:
+        """How the row looks in every table: grey where uncounted, yellow where it is off.
+
+        A difference typed by hand says something even without a count.
+
+        One rule for the check list and the result. Until 12/2026 the result
+        coloured every deviation, and the same inventory had twice as many
+        yellow rows after closing as before.
+        """
+        if not self.gezaehlt and self.differenz is None:
+            return "tabellenzeile-ruhig"
+        return STUFENKLASSE.get(self.stufe, "")
+
+    @property
+    def stufe_text(self) -> str:
+        """What the row's colour says, in words."""
+        if not self.stufe:
+            return ""
+        if self.stufe == STARK:
+            return _("Starke Abweichung: mindestens ein ganzes Gebinde")
+        return _("Leichte Abweichung")
+
+    @property
+    def familie_text(self) -> str:
+        """The line below the difference where the family makes up for it."""
+        return _("gleicht sich in der Familie aus") if self.ausgeglichen else ""
+
+    @property
+    def rang_nach_groesse(self) -> tuple:
+        """Sorts the largest deviation first: strong rows, then light ones, then the rest.
+
+        Measured in packs, for a missing crate and a missing bag of beans
+        compare, pieces and grams do not. A deviation without a pack to
+        measure it stands behind those with one.
+        """
+        if not self.auffaellig:
+            return (2, 0, Decimal("0"))
+        stelle = 0 if self.stufe == STARK else 1
+        gebinde = self.kleinstes_gebinde
+        if not gebinde:
+            return (stelle, 1, Decimal("0"))
+        return (stelle, 0, -abs(self.differenz_gerundet or 0) / gebinde)
+
     @property
     def ist_text(self) -> str:
+        """Empty where nobody counted. The page then says so instead of a number."""
+        if self.gesamtmenge_basiseinheit is None:
+            return ""
         return menge_kurz(self.einheit.runden(self.gesamtmenge_basiseinheit))
 
     @property
@@ -132,6 +241,7 @@ class Ergebniszeile:
 
     @property
     def differenz_klasse(self) -> str:
+        """The colour of the number."""
         return gerundete_klasse(self.differenz, self.einheit)
 
     @property
@@ -159,7 +269,8 @@ def _artikel_geladen(pks) -> dict[int, Hausartikel]:
             "inventurart",
         )
         # The products' factors are needed by the sum per family in the check list.
-        .prefetch_related("ware__umrechnungen")
+        # Its packs are what a deviation is measured against.
+        .prefetch_related("ware__umrechnungen", "ware__gebinde")
     }
 
 
@@ -216,8 +327,34 @@ def ergebniszeilen(inventur: Inventur) -> list[Ergebniszeile]:
     move any more.
     """
     if inventur.status == Inventurstatus.ABGESCHLOSSEN:
-        return _sortiert(_eingefrorene_zeilen(inventur))
-    return _sortiert(_gerechnete_zeilen(inventur))
+        zeilen = _eingefrorene_zeilen(inventur)
+    else:
+        zeilen = _gerechnete_zeilen(inventur)
+    _familien_verrechnen(zeilen)
+    return _sortiert(zeilen)
+
+
+def _familien_verrechnen(zeilen: list[Ergebniszeile]) -> None:
+    """Tells every row whether its family's deviations cancel out ('gleichen_sich_aus').
+
+    Similar are the articles of the same family, not those of the families
+    below or above it: a crate of juice does not make up for a missing beer.
+    """
+    je_familie: dict[int, list[Ergebniszeile]] = defaultdict(list)
+    for zeile in zeilen:
+        familie = zeile.hausartikel.ware.warenfamilie_id
+        if familie is not None and zeile.auffaellig:
+            je_familie[familie].append(zeile)
+    for abweichend in je_familie.values():
+        ausgeglichen = gleichen_sich_aus(
+            abweichend[0].hausartikel.ware.warenfamilie,
+            [
+                (zeile.hausartikel.ware, zeile.in_wareneinheit(zeile.differenz_gerundet))
+                for zeile in abweichend
+            ],
+        )
+        for zeile, ja in zip(abweichend, ausgeglichen, strict=True):
+            zeile.ausgeglichen = ja
 
 
 def ergebniszeile(inventur: Inventur, hausartikel_id: int) -> Ergebniszeile | None:
@@ -226,7 +363,8 @@ def ergebniszeile(inventur: Inventur, hausartikel_id: int) -> Ergebniszeile | No
     The app changes one remark at a time and wants its row back. Until
     10/2026 every row was computed for that, as much work as the whole list.
     Only this article's positions are summed, and the recipe articles': a
-    portion counted somewhere may land on it.
+    portion counted somewhere may land on it. What its family makes up for
+    ('ausgeglichen') it does not know.
     """
     if inventur.status == Inventurstatus.ABGESCHLOSSEN:
         zeilen = _eingefrorene_zeilen(inventur, nur=hausartikel_id)
@@ -279,7 +417,7 @@ def _eingefrorene_zeilen(inventur: Inventur, nur: int | None = None) -> list[Erg
             "hausartikel__warengruppe",
         )
         # As in '_artikel_geladen': the sum per family needs the products' factors.
-        .prefetch_related("hausartikel__ware__umrechnungen")
+        .prefetch_related("hausartikel__ware__umrechnungen", "hausartikel__ware__gebinde")
     )
     return [
         Ergebniszeile(
@@ -299,14 +437,18 @@ def _gerechnete_zeilen(inventur: Inventur, nur: int | None = None) -> list[Ergeb
 
     Listed is the whole scope of the inventory: what was counted, what has a
     target, what carries a remark and what there is a count position for at
-    all. The last group stands with actual 0 and carries 'gezaehlt = False'.
-    Without target and without remark closing does not freeze them, but when
-    checking one wants to see that nothing has arrived there yet.
+    all. The last group has no actual ('Ergebniszeile.gezaehlt'). Without
+    target and without remark closing does not freeze them, but when checking
+    one wants to see that nothing has arrived there yet.
 
     With the difference by hand the typed one stands there, empty until
     someone types it, and no target, as at closing ('Inventur._ergebnisse').
     """
-    ist = inventur.mengen_je_hausartikel(nur=nur)
+    selbst, aus_rezepturen = inventur.mengen_nach_herkunft(nur=nur)
+    ist = {
+        pk: selbst.get(pk, Decimal("0")) + aus_rezepturen.get(pk, Decimal("0"))
+        for pk in selbst | aus_rezepturen
+    }
     von_hand = inventur.differenz_von_hand
     soll = {} if von_hand else inventur.wirksame_sollbestaende(nur=nur)
     # The remark of an article in "Not countable" only where its row stands
@@ -330,7 +472,7 @@ def _gerechnete_zeilen(inventur: Inventur, nur: int | None = None) -> list[Ergeb
         # freezes ('Inventur._ergebnisse'). Until 10/2026 each number was
         # rounded on its own, and a row read "actual 3, target 3, difference -1".
         einheit = artikel[pk].basiseinheit
-        menge = einheit.runden(ist.get(pk, Decimal("0")))
+        menge = einheit.runden(ist[pk]) if pk in ist else None
         sollmenge = soll.get(pk)
         if sollmenge is not None:
             sollmenge = einheit.runden(sollmenge)
@@ -338,7 +480,7 @@ def _gerechnete_zeilen(inventur: Inventur, nur: int | None = None) -> list[Ergeb
         if von_hand:
             # As typed: the field shows it again ('differenz_eingabe').
             differenz = eingetragen
-        elif sollmenge is not None:
+        elif menge is not None and sollmenge is not None:
             differenz = menge - sollmenge
         else:
             differenz = None
@@ -350,7 +492,7 @@ def _gerechnete_zeilen(inventur: Inventur, nur: int | None = None) -> list[Ergeb
                 differenz=differenz,
                 notiz=text,
                 soll_statt_ist=uebernehmen,
-                gezaehlt=pk in ist,
+                aus_rezepturen=aus_rezepturen.get(pk),
             )
         )
     return zeilen

@@ -1,7 +1,7 @@
 """Inventories: the pages, the closing and the stock the races of the rows start from."""
 
 from decimal import Decimal
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, TransactionTestCase
@@ -134,6 +134,19 @@ ZUSAMMENFUEHREN_HAELT = (Hausartikel, "plaetze_umschreiben")
 def gesehen(inventur: Inventur) -> dict[str, str]:
     """What the check list of 'inventur' sends at closing: what its numbers and remarks show."""
     return {"zaehlstand": zaehlstand(inventur), "bemerkungsstand": bemerkungsstand(inventur)}
+
+
+def abschluss_bestaetigen(client: Client, antwort):
+    """The last button: from the check list's redirect to the page before the closing, and on.
+
+    'antwort' is what the check list answered. The seen states go along in
+    the address and stand in the form there.
+    """
+    adresse, abfrage = antwort.url.split("?")
+    staende = dict(parse_qsl(abfrage))
+    return client.post(
+        adresse, {"zaehlstand": staende["stand"], "bemerkungsstand": staende["bemerkungen"]}
+    )
 
 
 def datei(inhalt: str, name: str = "soll.csv") -> SimpleUploadedFile:

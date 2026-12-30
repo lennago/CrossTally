@@ -4,6 +4,7 @@ import re
 from decimal import Decimal
 from unittest import mock
 
+from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -119,6 +120,26 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             Hausartikel.objects.get(artikelnummer="101002").status, Artikelstatus.EINGESTELLT
         )
         self.assertEqual(Warengruppe.objects.get().name, "Warengruppe G")
+
+        # Only what happened, no row of zeros.
+        (meldung,) = [str(m) for m in get_messages(antwort.wsgi_request)]
+        self.assertEqual(
+            meldung,
+            "Import übernommen: 2 Artikel neu (davon 1 eingestellt), 2 Waren neu, "
+            "1 Warengruppe neu, 2 Gebinde neu.",
+        )
+
+    def test_eine_fremde_datei_wird_abgewiesen(self):
+        """Any table with two columns once gave a plan with its rows as articles."""
+        antwort = self.client.post(
+            reverse("hausartikel_import", args=[self.haus.pk]),
+            {
+                "datei": SimpleUploadedFile("fremd.csv", b"foo;bar\n1;2\n3;4\n", "text/csv"),
+                "format": "winticket",
+            },
+        )
+        self.assertTemplateUsed(antwort, "katalog/import.html")
+        self.assertContains(antwort, "Das ist keine Artikelbestandsliste.")
 
     def test_zweiter_lauf_derselben_datei_hat_nichts_zu_entscheiden(self):
         """Actively carried is missing from the plan. The discontinued dead entry can come back."""
@@ -563,7 +584,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         # mark from the stylesheet.
         inhalt = plan.content.decode()
         self.assertIn(
-            '<label class="btn btn-outline-primary" for="id_plan-0-uebernehmen_0">', inhalt
+            '<label class="btn btn-outline-secondary" for="id_plan-0-uebernehmen_0">', inhalt
         )
         self.assertIn(
             '<label class="btn btn-outline-secondary" for="id_plan-0-vorgehen_0">', inhalt

@@ -7,7 +7,7 @@
 {# releases the row: the script lifts 'disabled' and sets the release, the     #}
 {# server reads the value only with it (see 'SollPflegeForm').                 #}
 
-{% block title %}{% blocktranslate %}Sollbestand pflegen: {{ inventur }}{% endblocktranslate %}{% endblock title %}
+{% block title %}{% blocktranslate with inventur=inventur.kurzname %}Sollbestand pflegen: {{ inventur }}{% endblocktranslate %}{% endblock title %}
 
 {% block content %}
 <div class="container-fluid py-4 max-breite-80">
@@ -22,7 +22,7 @@
     {% blocktranslate with name=inventur.haus.name %}Das Soll je Artikel, in der Einheit, in der {{ name }} ihn führt. Erst die Artikel ohne Soll, darunter die mit. Ein Soll, das schon steht, wird erst nach „Bearbeiten“ geändert.{% endblocktranslate %}
     </p>
 
-    <form method="post" novalidate data-sofort>
+    <form method="post" novalidate data-sofort data-zeilentasten data-ungespeichert>
         {% csrf_token %}
 
         <div class="card mb-4">
@@ -31,7 +31,7 @@
                 <span class="text-body-secondary small">{{ form.ohne|length }}</span>
             </div>
             {% if form.ohne %}
-            <div class="table-responsive">
+            <div class="table-responsive kopf-fest">
                 <table class="table table-sm align-middle mb-0">
                     <thead>
                         <tr>
@@ -78,7 +78,7 @@
                 <span class="text-body-secondary small">{{ form.mit|length }}</span>
             </div>
             {% if form.mit %}
-            <div class="table-responsive">
+            <div class="table-responsive kopf-fest">
                 <table class="table table-sm align-middle mb-0">
                     <thead>
                         <tr>
@@ -130,9 +130,12 @@
             <span class="text-body-secondary small ms-2">
                 {% translate "Ein leeres Feld bei einer freigegebenen Zeile entfernt das Soll. Eine hochgeladene Datei ersetzt alles, was hier steht." %}
             </span>
+            <span class="text-body-secondary small ms-auto d-none d-lg-inline">{% translate "<kbd>Enter</kbd> nächste Zeile" %}</span>
         </div>
     </form>
 
 </div>
 {% include "components/script.html" with name="soll_edit" %}
+{% include "components/script.html" with name="row_keys" %}
+{% include "components/script.html" with name="head_height" %}
 {% endblock content %}

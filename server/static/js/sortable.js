@@ -13,12 +13,12 @@
 //
 // A button with 'data-reihenfolge-speichern' also sends in the background.
 // It is green and says "Save order" only as long as the order deviates from
-// the stored one. Otherwise it is disabled and says "Order saved": at load
-// time, after saving, after an arrow button (that one saves by itself) and
-// after a pack was dragged back to its old place. Until 10/2026 it stood
-// green and disabled after an arrow click, and that looked like an unsaved
-// change nobody could save. Without the script it is always pressable and
-// reloads the page like every form.
+// the stored one. After saving it says "Order saved" for a moment. Otherwise
+// it is out of sight and only keeps its place: at load time, after an arrow
+// button (that one saves by itself) and after a pack was dragged back.
+// Until 12/2026 "Order saved" stood there for good, also on a page where
+// nobody had moved anything. Without the script the button is always there
+// and reloads the page like every form.
 
 (function () {
   // The texts are passed in by the page on the script tag. There the
@@ -97,6 +97,11 @@
       // server holds, and the old form would overwrite that with an order
       // nobody sees any more. What waited on the old form is gone with it.
       if (formular.isConnected) {
+        if (status >= 200 && status < 300 && !lauf.nochmal) {
+          formular.dispatchEvent(
+            new CustomEvent("formular:gesichert", { bubbles: true }),
+          );
+        }
         if (lauf.wartend) loslassen(formular, lauf.wartend);
         else if (lauf.nochmal) sichern(formular);
       }
@@ -215,8 +220,13 @@
   // page's sequence, because it comes from the database.
   const gesichert = new Map();
 
-  // Two states: changed (green, pressable, "Save order") and in step with
-  // the server (outlined, disabled, "Order saved"). While a request of the
+  // The buttons that just saved, and for how long they say so.
+  const ebenGesichert = new Set();
+  const BESTAETIGT_MS = 4000;
+
+  // Changed: green, pressable, "Save order". In step with the server:
+  // outlined and disabled, "Order saved", and after a moment out of sight.
+  // While a request is on its way it stays in sight. While a request of the
   // form is on its way the button stays disabled, even if a drag changes
   // the order meanwhile. Until 10/2026 that made it pressable again, and a
   // second click ran beside the first. So it does while the list stands
@@ -227,6 +237,10 @@
     knopf.disabled = !geaendert || unterwegs.has(knopf.form) || steht(knopf);
     knopf.classList.toggle("btn-success", geaendert);
     knopf.classList.toggle("btn-outline-success", !geaendert);
+    knopf.classList.toggle(
+      "invisible",
+      !geaendert && !ebenGesichert.has(knopf) && !unterwegs.has(knopf.form),
+    );
   }
 
   // Runs at load time and again after 'instant_actions.js' has replaced the
@@ -258,6 +272,13 @@
         // arrives, the button stays pressable, also for an order dragged
         // back to the old one.
         gesichert.set(knopf, angekommen ? abgeschickt : null);
+        if (angekommen) {
+          ebenGesichert.add(knopf);
+          window.setTimeout(() => {
+            ebenGesichert.delete(knopf);
+            knopfZeigt(knopf);
+          }, BESTAETIGT_MS);
+        }
         knopfZeigt(knopf);
         melden(
           formular,

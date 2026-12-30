@@ -10,7 +10,6 @@ from django_project.mixin_bases import ModellformularBasis
 from django_project.roles import ist_administrator, ist_letzter_administrator
 
 from .email_change import ADRESSE_VERGEBEN, adresse_vergeben, neue_adresse_pruefen, sofort
-from .invitation import gueltig_fuer_tage
 from .models import CustomUser
 from .proof import fehlender_beweis
 from .sign_out import konto_sperren
@@ -42,8 +41,7 @@ ADMINISTRATOR_BLEIBT_FUEHRUNGSKRAFT = _(
 
 #: Under the address field, where the change waits for the person's confirmation.
 ADRESSE_NACH_BESTAETIGUNG = _(
-    "An eine neue Adresse geht erst eine Mail mit einem Link. Die Adresse gilt, sobald die "
-    "Person ihn bestätigt hat."
+    "Eine neue Adresse gilt, sobald die Person den Link in der Mail dorthin bestätigt hat."
 )
 
 #: Under the address field of a manager, who does not change it.
@@ -102,6 +100,10 @@ class RollenbeschriftungMixin(ModellformularBasis):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if (feld := self.fields.get("username")) is not None:
+            feld.help_text = _("Buchstaben, Ziffern und @ . + - _, höchstens 150 Zeichen.")
+        if (feld := self.fields.get("haeuser")) is not None:
+            feld.help_text = _("Wo die Person üblicherweise zählt, als Vorschlag für Inventuren.")
         if (feld := self.fields.get("is_staff")) is not None:
             feld.label = _("Führungskraft")
             feld.help_text = _(
@@ -120,9 +122,7 @@ class RollenbeschriftungMixin(ModellformularBasis):
             # leaves is deleted (until 10/2026 the field contradicted both). On the
             # form and not on the model, which would need a migration.
             feld.help_text = _(
-                "Ohne Haken wird das Konto überall abgemeldet und kann sich nicht mehr "
-                "anmelden, auch nicht in der Zähl-App. Gedacht für eine Pause. Wer den "
-                "Betrieb verlässt, wird gelöscht."
+                "Ohne Haken wird das Konto überall abgemeldet und kann sich nicht mehr anmelden."
             )
 
     def clean(self):
@@ -296,9 +296,8 @@ class CustomUserCreationForm(EindeutigeAdresseMixin, RollenbeschriftungMixin, Us
         mit_mail = mail_moeglich()
         if mit_mail:
             self.fields["passwort_setzen"].help_text = _(
-                "Sonst bekommt die Person eine E-Mail mit einem Link und setzt ihr Passwort "
-                "selbst. Der Link gilt %(tage)s Tage."
-            ) % {"tage": gueltig_fuer_tage()}
+                "Sonst bekommt die Person eine E-Mail mit einem Link und setzt es selbst."
+            )
             for name in ("password1", "password2"):
                 self.fields[name].required = False
             # The tick stands before the two fields it opens.
@@ -311,14 +310,7 @@ class CustomUserCreationForm(EindeutigeAdresseMixin, RollenbeschriftungMixin, Us
             # Not required: a form without the field (the admin, an older
             # client) gets the server's language, as before.
             self.fields["sprache"].required = False
-            self.fields["sprache"].help_text = (
-                _(
-                    "Die Sprache der Einladung und der Oberfläche. Die Person kann sie später "
-                    "selbst umstellen."
-                )
-                if mit_mail
-                else _("Die Sprache der Oberfläche. Die Person kann sie später selbst umstellen.")
-            )
+            self.fields["sprache"].help_text = _("Die Person kann sie später selbst umstellen.")
 
     def clean_sprache(self) -> str:
         return self.cleaned_data.get("sprache") or self.instance.sprache

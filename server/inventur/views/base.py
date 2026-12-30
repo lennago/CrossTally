@@ -51,10 +51,10 @@ def melde_abschluss(request, inventur: Inventur, bericht) -> None:
         if anzahl
     ]
     meldung = _(
-        "%(inventur)s ist abgeschlossen: %(eingefroren)s Artikel eingefroren. "
+        "„%(inventur)s“ ist abgeschlossen: %(eingefroren)s Artikel eingefroren. "
         "Zählpositionen, Sollbestände und Notizen sind damit abgeräumt. Die Notizen "
         "stehen jetzt an den Ergebniszeilen."
-    ) % {"inventur": inventur, "eingefroren": bericht.eingefroren}
+    ) % {"inventur": inventur.kurzname, "eingefroren": bericht.eingefroren}
     if geaendert:
         meldung += " " + _("Außerdem: %(geaendert)s.") % {
             "geaendert": ", ".join(str(eine) for eine in geaendert)

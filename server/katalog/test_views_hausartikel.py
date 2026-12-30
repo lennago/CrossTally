@@ -4,6 +4,7 @@ import re
 from decimal import Decimal
 
 from django.urls import reverse
+from django.utils.text import slugify
 
 from django_project.testing import (
     AngemeldeteSeiten,
@@ -155,12 +156,12 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
         self.assertTrue(self.artikel.aktiv)
         self.assertIsNone(self.artikel.gueltig_bis)
 
-    def test_die_knoepfe_tragen_eine_marke_fuer_den_fokus(self):
-        """The pressed one comes back disabled. The script moves the focus to its neighbour."""
+    def test_das_menue_traegt_eine_nummer_fuer_den_fokus(self):
+        """The chosen value is hidden again afterwards. The script moves the focus to the menu."""
         html = self.client.get(self.artikel.get_absolute_url()).content.decode()
-        for status in (Artikelstatus.AKTIV, Artikelstatus.INAKTIV, Artikelstatus.EINGESTELLT):
-            with self.subTest(status=status):
-                self.assertIn(f'data-fokus="status-{self.artikel.pk}-{status}"', html)
+        kennung = slugify(reverse("hausartikel_status", args=[self.artikel.pk]))
+        self.assertEqual(html.count(f'id="{kennung}"'), 1)
+        self.assertIn(f'aria-labelledby="{kennung}"', html)
 
     def test_reaktivieren_scheitert_am_nachfolger(self):
         """The number has been reassigned in the meantime. The partial index would not allow it."""
@@ -318,7 +319,11 @@ class StatusUeberKnoepfe(AngemeldeteSeiten):
     def test_der_knopf_nennt_den_gewuenschten_zustand(self):
         seite = self.client.get(self.sammel.get_absolute_url()).content.decode()
         adresse = reverse("gebinde_umschalten", args=[self.gebinde.pk])
-        self.assertRegex(seite, rf'formaction="{adresse}"\s+name="aktiv" value="0"')
+        # The state that applies is no choice, the other one is.
+        self.assertRegex(
+            seite, rf'name="aktiv" value="1"[^>]*formaction="{adresse}"\s+disabled aria-current'
+        )
+        self.assertRegex(seite, rf'name="aktiv" value="0"[^>]*formaction="{adresse}"\s+>')
 
     def test_gebinde_wird_beim_anlegen_aktiv(self):
         daten = {
@@ -490,11 +495,11 @@ class BehaelterAmHausartikel(AngemeldeteSeiten):
 
     def test_abwiegen_steht_auf_der_seite(self):
         antwort = self.client.get(self.gewogen.get_absolute_url())
-        self.assertContains(antwort, "ja, brutto in Gramm")
+        self.assertContains(antwort, "Wird gewogen")
 
     def test_bei_gezaehlter_ware_steht_es_auch_da(self):
         antwort = self.client.get(self.gezaehlt.get_absolute_url())
-        self.assertContains(antwort, "nur in Gebinden")
+        self.assertContains(antwort, "Nur in Gebinden gezählt")
 
     def test_behaelterkarte_nur_beim_abwiegen(self):
         self.assertContains(self.client.get(self.gewogen.get_absolute_url()), "Übliche Behälter")
@@ -908,7 +913,7 @@ class GebindereihenfolgeAmHausartikel(AngemeldeteSeiten):
             "data-griff",
             "data-reihenfolge-speichern",
             "js/sortable.js",
-            "Die Reihenfolge gehört der Ware. Sie gilt in jedem Haus",
+            "Gilt an jedem Ort und in jedem Haus.",
         ):
             with self.subTest(stueck=stueck):
                 self.assertIn(stueck, html)
@@ -965,11 +970,11 @@ class GebindereihenfolgeAmHausartikel(AngemeldeteSeiten):
         )
         self.assertRedirects(antwort, self.ware.get_absolute_url())
 
-    def test_die_seite_der_ware_bleibt_wie_sie_war(self):
+    def test_die_seite_der_ware_sagt_dasselbe(self):
+        """The order is one, wherever it is changed. Both pages say how far it reaches."""
         html = self.client.get(self.ware.get_absolute_url()).content.decode()
         self.assertIn("data-sortierbar", html)
-        self.assertIn("Diese Reihenfolge gilt beim Zählen an jedem Ort.", html)
-        self.assertNotIn("Die Reihenfolge gehört der Ware.", html)
+        self.assertIn("Gilt an jedem Ort und in jedem Haus.", html)
 
     def test_was_keine_ware_ist_hat_nichts_zu_sortieren(self):
         self.artikel.ignorieren()
@@ -1004,7 +1009,7 @@ class HausartikelImBestand(KatalogBestand):
         hausartikel(
             self.haus, self.sammel2, "101000", warengruppe=self.gruppe, name="Anders benannt"
         )
-        self.assertEqual(self._gefundene_nummern({"sortierung": "ware"}), ["101001", "101000"])
+        self.assertEqual(self._gefundene_nummern({"sortierung": "name"}), ["101001", "101000"])
         self.assertEqual(self._gefundene_nummern({"sortierung": "nummer"}), ["101000", "101001"])
 
     def test_hausartikelliste_zeigt_nur_das_eigene_haus(self):
@@ -1114,6 +1119,8 @@ class HausartikelImBestand(KatalogBestand):
         )
         self.assertEqual(antwort.status_code, 200)
         self.assertContains(antwort, "bereits vergeben")
+        # The refused number is empty for the model, whose hint would be wrong here.
+        self.assertNotContains(antwort, "beginnt mit einer Ziffer")
 
     def test_ortszeile_bietet_gebinde_erst_wenn_es_welche_gibt(self):
         """The product is new: no empty box, but the selection is ready."""

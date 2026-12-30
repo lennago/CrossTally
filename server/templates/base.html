@@ -41,7 +41,7 @@
 {# get them: there the difference stands as a raw number without colour.      #}
 <body class="d-flex flex-column min-vh-100{% if user.is_authenticated %} farben-{{ user.differenzfarben }}{% endif %}">
     {# The first stop with the tab key: past the bar and the breadcrumbs.      #}
-    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-primary" href="#inhalt">{% translate "Zum Inhalt springen" %}</a>
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-secondary" href="#inhalt">{% translate "Zum Inhalt springen" %}</a>
 
     {% include "components/demo_band.html" %}
 
@@ -52,7 +52,7 @@
                 href="{% url 'inventur_list' %}">
                 <img src="{% if eigenes_logo %}{% url 'icon' name='logo' %}?stand={{ logo_stand }}{% else %}{% static 'logo.svg' %}{% endif %}"
                     alt="" width="28" height="28">
-                {{ app_name }}
+                <span class="marke-name" title="{{ app_name }}">{{ app_name }}</span>
                 {# Stays put when scrolling, the band at the top does not. #}
                 {% include "components/demo_marke.html" %}
             </a>
@@ -60,7 +60,7 @@
             {# the desktop it moves all the way to the right. It only exists where there #}
             {# is a text ('django_project/help.py').                                     #}
             {% if hilfe_vorlage %}
-            <button class="btn btn-sm btn-secondary order-lg-last ms-auto ms-lg-2 me-2 me-lg-0"
+            <button class="btn btn-sm hilfe-knopf order-lg-last ms-auto ms-lg-2 me-2 me-lg-0"
                 type="button" data-bs-toggle="offcanvas" data-bs-target="#hilfe" aria-controls="hilfe">
                 {% translate "Hilfe" %}
             </button>
@@ -71,38 +71,39 @@
             </button>
 
             <div class="collapse navbar-collapse" id="hauptnavigation">
+                {# Where the page belongs is marked ('navigation.menue'). #}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a>
+                        <a class="nav-link{% if menuepunkt == 'inventur_list' %} active" aria-current="true{% endif %}" href="{% url 'inventur_list' %}">{% translate "Inventuren" %}</a>
                     </li>
 
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                        <a class="nav-link dropdown-toggle{% if in_stammdaten %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">{% translate "Stammdaten" %}</a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item"
+                            <li><a class="dropdown-item{% if menuepunkt == 'ware_list' %} active" aria-current="true{% endif %}"
                                     href="{% url 'ware_list' %}">{% translate "Waren" %}</a></li>
-                            <li><a class="dropdown-item"
+                            <li><a class="dropdown-item{% if menuepunkt == 'rezepturartikel_list' %} active" aria-current="true{% endif %}"
                                     href="{% url 'rezepturartikel_list' %}">{% translate "Rezepturartikel" %}</a></li>
-                            <li><a class="dropdown-item"
+                            <li><a class="dropdown-item{% if menuepunkt == 'warenfamilie_list' %} active" aria-current="true{% endif %}"
                                     href="{% url 'warenfamilie_list' %}">{% translate "Warenfamilien" %}</a></li>
-                            <li><a class="dropdown-item"
+                            <li><a class="dropdown-item{% if menuepunkt == 'warengruppe_list' %} active" aria-current="true{% endif %}"
                                     href="{% url 'warengruppe_list' %}">{% translate "Warengruppen" %}</a></li>
-                            <li><a class="dropdown-item"
+                            <li><a class="dropdown-item{% if menuepunkt == 'behaelter_list' %} active" aria-current="true{% endif %}"
                                     href="{% url 'behaelter_list' %}">{% translate "Behälter" %}</a></li>
-                            <li><a class="dropdown-item"
+                            <li><a class="dropdown-item{% if menuepunkt == 'inventurart_list' %} active" aria-current="true{% endif %}"
                                     href="{% url 'inventurart_list' %}">{% translate "Inventurarten" %}</a></li>
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
                             {# House articles have no list of their own, because each belongs #}
                             {# to one house and is maintained there.                          #}
-                            <li><a class="dropdown-item" href="{% url 'haus_list' %}">{% translate "Häuser und Orte" %}</a></li>
+                            <li><a class="dropdown-item{% if menuepunkt == 'haus_list' %} active" aria-current="true{% endif %}" href="{% url 'haus_list' %}">{% translate "Häuser und Orte" %}</a></li>
                         </ul>
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'auswertung' %}">{% translate "Auswertungen" %}</a>
+                        <a class="nav-link{% if menuepunkt == 'auswertung' %} active" aria-current="true{% endif %}" href="{% url 'auswertung' %}">{% translate "Auswertungen" %}</a>
                     </li>
 
                     {# Managers count too. Then they need the way into the app    #}
@@ -113,7 +114,7 @@
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'user_list' %}">{% translate "Benutzer" %}</a>
+                        <a class="nav-link{% if menuepunkt == 'user_list' %} active" aria-current="true{% endif %}" href="{% url 'user_list' %}">{% translate "Benutzer" %}</a>
                     </li>
                 </ul>
 
@@ -252,6 +253,8 @@
     {# After 'expand': the scroll position is only right once the groups are open. #}
     {% include "components/script.html" with name="view_state" %}
     {% block extra_scripts %}{% endblock extra_scripts %}
+    {# Last: whether a submit really goes out is only known after the others. #}
+    {% include "components/script.html" with name="unsaved" %}
 </body>
 
 </html>

@@ -1,0 +1,14 @@
+{% load i18n %}
+{# Whether an article stands on a location's counting list, as a box to tick.           #}
+{#                                                                                      #}
+{#   {% include "components/place_tick.html" with ort=ort an=erwartung %}               #}
+{#                                                                                      #}
+{# It is a button of the form around it and sends at once, like the "Add" and "Remove"  #}
+{# it replaced in 12/2026: green and red at every location shouted louder than the      #}
+{# answer. For the screen reader it is a checkbox. It sends the state it wants, so a    #}
+{# click from a stale page changes nothing.                                             #}
+<button type="submit" name="aktion" value="{% if an %}entfernen{% else %}aufnehmen{% endif %}"
+    class="ort-haken" role="checkbox" aria-checked="{% if an %}true{% else %}false{% endif %}"
+    aria-label="{% blocktranslate with name=ort.name %}Kommt vor an {{ name }}{% endblocktranslate %}"
+    title="{% if an %}{% translate 'Aus der Zählliste nehmen' %}{% else %}{% translate 'In die Zählliste aufnehmen' %}{% endif %}"
+    data-fokus="ort-{{ ort.pk }}">{% if an %}{% include "components/tick_icon.html" %}{% endif %}</button>

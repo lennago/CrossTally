@@ -2,6 +2,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from django.http import HttpRequest
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
@@ -73,12 +74,14 @@ def familien_pfad(familien: Iterable[Warenfamilie]) -> list[Station]:
 
 def lauf_pfad(lauf: Lauf | None) -> list[Station]:
     """Down to the run of an inventory, where the page knows one."""
-    return [INVENTUREN, *([Station(str(lauf), lauf.get_absolute_url())] if lauf else [])]
+    return [INVENTUREN, *([Station(lauf.kurzname, lauf.get_absolute_url())] if lauf else [])]
 
 
 def inventur_pfad(inventur: Inventur, lauf: Lauf | None = None) -> list[Station]:
     """The way to an inventory, the inventory included."""
-    return [*lauf_pfad(lauf), Station(str(inventur), inventur.get_absolute_url())]
+    # Behind the day of the run the house alone says which one it is.
+    name = inventur.haus.name if lauf else inventur.kurzname
+    return [*lauf_pfad(lauf), Station(name, inventur.get_absolute_url())]
 
 
 def _von_haus(pk: int) -> list[Station]:
@@ -187,6 +190,50 @@ def weiterreichen(von: str | None, kennung: str) -> str:
     if kennung in glieder:
         glieder = glieder[: glieder.index(kennung)]
     return ",".join([*glieder, kennung][-MAX_SCHRITTE:])
+
+
+#: Start of a URL name -> the entry of the menu it belongs to. The first match
+#: counts, so "inventurart" stands before "inventur". House articles, areas,
+#: locations and their counting lists hang below a house.
+MENUEPUNKTE = (
+    ("inventurart", "inventurart_list"),
+    ("inventur", "inventur_list"),
+    ("auswertung", "auswertung"),
+    ("user", "user_list"),
+    ("warenfamilie", "warenfamilie_list"),
+    ("warengruppe", "warengruppe_list"),
+    ("ware_", "ware_list"),
+    ("rezepturartikel", "rezepturartikel_list"),
+    ("behaelter", "behaelter_list"),
+    ("haus", "haus_list"),
+    ("bereich", "haus_list"),
+    ("ort_", "haus_list"),
+    ("zaehlliste", "haus_list"),
+)
+
+#: The entries that stand in the bar themselves. The others are under "Master data".
+IN_DER_LEISTE = ("inventur_list", "auswertung", "user_list")
+
+
+def menuepunkt(url_name: str) -> str:
+    """The menu entry a page belongs to, empty for one outside the menu (passkeys, say)."""
+    return next((punkt for anfang, punkt in MENUEPUNKTE if url_name.startswith(anfang)), "")
+
+
+def menue(request: HttpRequest) -> dict[str, str | bool]:
+    """Context processor: which entry of the menu is marked.
+
+    By the page, not by the way there: an article opened from a product still
+    belongs to its house. The breadcrumbs show the way.
+    """
+    treffer = request.resolver_match
+    if treffer is None or not treffer.url_name or treffer.namespace:
+        return {}
+    punkt = menuepunkt(treffer.url_name)
+    return {
+        "menuepunkt": punkt,
+        "in_stammdaten": bool(punkt) and punkt not in IN_DER_LEISTE,
+    }
 
 
 class PfadMixin(AnsichtBasis):
