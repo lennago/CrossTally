@@ -137,7 +137,33 @@ class WasAuffaellt(Blaetter):
 
 
 class AllesAufDemBlatt(Blaetter):
-    """Four houses are eight columns on a portrait page."""
+    """Four houses are eight columns on a portrait page, five need it turned."""
+
+    #: As long as names of houses get. None of them may push a number aside.
+    NAMEN = (
+        "Lichtspieltheater",
+        "Filmpalast Nord",
+        "Kulturzentrum",
+        "Kinocenter",
+        "Freilichtbühne",
+        "Programmkino Ost",
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.ware.warenfamilie = Warenfamilie.objects.create(
+            name="Warenfamilie R", leiteinheit=einheit()
+        )
+        self.ware.save()
+        self.abgeschlossen(ost=None, sued="3", soll=(50, 1000060))
+
+    def lauf_mit(self, anzahl: int) -> list[Inventur]:
+        """A run over this many houses: the two of the stock, repeated under other names."""
+        inventuren = [inventur for _ in range(anzahl // 2 + 1) for inventur in self.inventuren()]
+        inventuren = inventuren[:anzahl]
+        for inventur, name in zip(inventuren, self.NAMEN, strict=False):
+            inventur.haus.name = name
+        return inventuren
 
     def raender(self, html: str) -> Iterator[tuple[float, float]]:
         """The right edge of every piece of text, and that of the page's content."""
@@ -150,26 +176,36 @@ class AllesAufDemBlatt(Blaetter):
 
     def test_vier_haeuser_mit_langen_namen_und_grossen_zahlen(self):
         """Until 12/2026 "aus 2 von 4 Inventuren" pushed "Differenz" off the page."""
-        self.ware.warenfamilie = Warenfamilie.objects.create(
-            name="Warenfamilie R", leiteinheit=einheit()
-        )
-        self.ware.save()
-        self.abgeschlossen(ost=None, sued="3", soll=(50, 1000060))
-        vier = self.inventuren() + self.inventuren()
-        for inventur, name in zip(
-            vier,
-            ("Lichtspieltheater", "Filmpalast Nord", "Kulturzentrum", "Kinocenter"),
-            strict=True,
-        ):
-            inventur.haus.name = name
-
-        html = self.blatt_des_laufs(vier)
+        html = self.blatt_des_laufs(self.lauf_mit(4))
 
         self.assertIn("Differenz aus 2 von 4 Inventuren", html)
         raender = list(self.raender(html))
         self.assertTrue(raender)
         for rechts, ende in raender:
             self.assertLessEqual(rechts, ende + 0.5)
+
+    def test_ab_dem_fuenften_haus_liegt_das_blatt_quer(self):
+        """Upright, the columns of five houses left nothing for the name of a product.
+
+        It then ran into "Ist", inside the page, where no edge is crossed.
+        """
+        for anzahl, quer in ((4, False), (5, True), (6, True)):
+            with self.subTest(haeuser=anzahl):
+                html = self.blatt_des_laufs(self.lauf_mit(anzahl))
+                seiten = weasyprint.HTML(string=html).render().pages
+                self.assertEqual([seite.width > seite.height for seite in seiten], [quer] * 2)
+                self.assertGreater(self.breite_der_namen(seiten[1]), 100)
+                for rechts, ende in self.raender(html):
+                    self.assertLessEqual(rechts, ende + 0.5)
+
+    @staticmethod
+    def breite_der_namen(seite) -> float:
+        """How wide the first column is, in CSS pixels."""
+        return next(
+            kasten.width
+            for kasten in seite._page_box.descendants()
+            if type(kasten).__name__ == "TableCellBox"
+        )
 
 
 class EineEinheitJeSumme(LaufSeiten):

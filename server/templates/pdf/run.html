@@ -3,9 +3,11 @@
 
 {# The sheet over all houses of a run. In front the families alone, one row    #}
 {# each, then from a new page on every product. The columns per house are      #}
-{# narrow: with four houses that is eight columns on a portrait page.          #}
+{# narrow: with four houses that is eight columns on a portrait page. From the #}
+{# fifth house on nothing is left there for the names, so the page turns.      #}
 
 {% block titel %}{{ lauf }}{% endblock titel %}
+{% block ausrichtung %}{% if lauf.inventuren|length > 4 %}landscape{% else %}portrait{% endif %}{% endblock ausrichtung %}
 {% block fusszeile %}{{ lauf }} · {% blocktranslate count anzahl=lauf.inventuren|length %}{{ anzahl }} Haus{% plural %}{{ anzahl }} Häuser{% endblocktranslate %}{% endblock fusszeile %}
 
 {% block inhalt %}

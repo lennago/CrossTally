@@ -306,8 +306,14 @@ class VorlagenOhneFestenText(SimpleTestCase):
         text = re.sub(r"<(script|style)\b.*?</\1>", " ", text, flags=re.S | re.I)
         text = re.sub(r"\{%\s*translate\b.*?%\}", " ", text)
         # The width of a form page is a class in a block of its own
-        # ('components/form_page.html', block 'breite'), not a word.
-        text = re.sub(r"\{%\s*block\s+breite\s*%\}.*?\{%\s*endblock\b.*?%\}", " ", text, flags=re.S)
+        # ('components/form_page.html', block 'breite'), not a word. How a sheet
+        # lies is a CSS keyword ('pdf/base.html', block 'ausrichtung').
+        text = re.sub(
+            r"\{%\s*block\s+(?:breite|ausrichtung)\s*%\}.*?\{%\s*endblock\b.*?%\}",
+            " ",
+            text,
+            flags=re.S,
+        )
         text = re.sub(r"&\w+;", " ", text)
         gefunden = []
         for attribut in self.ATTRIBUTE.findall(text):

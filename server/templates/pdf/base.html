@@ -7,10 +7,10 @@
     <meta charset="utf-8">
     <title>{% block titel %}{% translate "Inventur" %}{% endblock titel %}</title>
     <style>
-        /* The page frame: portrait, with the page number bottom right. A sheet
-           someone works through otherwise gets mixed up. */
+        /* The page frame, with the page number bottom right. A sheet someone
+           works through otherwise gets mixed up. */
         @page {
-            size: A4 portrait;
+            size: A4 {% block ausrichtung %}portrait{% endblock ausrichtung %};
             margin: 16mm 14mm 18mm 14mm;
 
             @bottom-right {
