@@ -115,7 +115,7 @@
                             </div>
                             {% if nachfolger %}
                             <div class="small">
-                                {% blocktranslate with nummer=nachfolger.artikelnummer|default:"–" name=nachfolger.name %}Dieselbe Ware führt das Haus jetzt aktiv unter {{ nummer }} „{{ name }}“.{% endblocktranslate %}
+                                {% blocktranslate with artikel=nachfolger.nummer_und_name %}Dieselbe Ware führt das Haus jetzt aktiv unter {{ artikel }}.{% endblocktranslate %}
                             </div>
                             {% endif %}
                         </td>

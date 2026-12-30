@@ -255,14 +255,13 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
             messages.success(
                 request,
                 _(
-                    "Das Soll von %(artikelnummer)s ist bei %(ziel_nummer)s „%(ziel)s“ "
+                    "Das Soll von %(artikelnummer)s ist bei %(ziel)s "
                     "dazugerechnet. Die alte Nummer zählt ab jetzt als dieser Artikel. Beim "
                     "nächsten Einlesen kommt ihr Bestand von selbst dazu."
                 )
                 % {
                     "artikelnummer": zeile.artikelnummer,
-                    "ziel_nummer": ziel.artikelnummer,
-                    "ziel": ziel.name,
+                    "ziel": ziel.nummer_und_name,
                 },
             )
             return
