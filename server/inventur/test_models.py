@@ -80,6 +80,17 @@ class InventurModellTests(InventurGrundlagen):
         with self.assertRaises(ValidationError):
             inventur.zaehlung_starten()
 
+    def test_ein_veralteter_stand_startet_keine_abgeschlossene(self):
+        """The page loaded it in preparation, and someone else closed it since."""
+        inventur = self.inventur()
+        veraltet = Inventur.objects.get(pk=inventur.pk)
+        inventur.zaehlung_starten()
+        inventur.abschliessen()
+        with self.assertRaises(ValidationError):
+            veraltet.zaehlung_starten()
+        inventur.refresh_from_db()
+        self.assertEqual(inventur.status, Inventurstatus.ABGESCHLOSSEN)
+
 
 class LaufUeberMehrereHaeuser(InventurGrundlagen):
     """The bracket is the cut-off date. There is no separate parent inventory."""

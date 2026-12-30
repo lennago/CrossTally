@@ -328,11 +328,15 @@ class Inventur(models.Model):
         return self.status != Inventurstatus.ABGESCHLOSSEN
 
     def zaehlung_starten(self) -> None:
-        """From preparation into the count."""
-        if self.status != Inventurstatus.VORBEREITUNG:
-            raise ValidationError(_("Gezählt wird nur aus der Vorbereitung heraus."))
-        self.status = Inventurstatus.ZAEHLUNG
-        self.save(update_fields=["status"])
+        """From preparation into the count.
+
+        A page that is older than a closing would otherwise reopen it.
+        """
+        with transaction.atomic():
+            if Inventur.gesperrt_lesen(self.pk).status != Inventurstatus.VORBEREITUNG:
+                raise ValidationError(_("Gezählt wird nur aus der Vorbereitung heraus."))
+            self.status = Inventurstatus.ZAEHLUNG
+            self.save(update_fields=["status"])
 
     @property
     def hat_sollbestand(self) -> bool:
