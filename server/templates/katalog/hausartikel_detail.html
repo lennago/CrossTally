@@ -271,11 +271,16 @@
                             <input type="hidden" name="artikel"
                                 value="{{ hausartikel.pk }}">
                             <input type="hidden" name="gebindewahl" value="1">
+                            {# Enter in a pack's tick presses the first button of the form. #}
+                            {# That has to be "Save" and not the one that removes.          #}
+                            {% if erwartung and zeile.gebinde or erwartung and zeile.wiegen is not None %}
+                            <button type="submit" name="aktion" value="aendern" class="d-none" tabindex="-1" aria-hidden="true"></button>
+                            {% endif %}
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <span><a href="{{ ort.get_absolute_url }}"
-                                    class="ziel">
-                                    {{ ort.name }}
-                                </a>{% if erwartung %} {% include "components/tick_icon.html" %}{% endif %}</span>
+                                <span class="d-flex align-items-center gap-2">
+                                    {% include "components/place_tick.html" with an=erwartung %}
+                                    <a href="{{ ort.get_absolute_url }}" class="ziel">{{ ort.name }}</a>
+                                </span>
                                 <span class="d-flex align-items-center gap-2 ms-auto">
                                     {% if erwartung %}
                                     <span class="text-body-secondary small font-monospace text-nowrap">
@@ -289,16 +294,10 @@
                                     </button>
                                     {% endif %}
                                     {% endif %}
-                                    {# The button says what it wants: a stale click changes nothing. #}
-                                    <button type="submit" name="aktion"
-                                        value="{% if erwartung %}entfernen{% else %}aufnehmen{% endif %}"
-                                        data-fokus="ort-{{ ort.pk }}"
-                                        class="btn btn-sm {% if erwartung %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
-                                        {% if erwartung %}{% translate "Entfernen" %}{% else %}{% translate "Hinzufügen" %}{% endif %}
-                                    </button>
                                 </span>
                             </div>
                             {# In which packs it is counted here, as in the counting list. #}
+                            <div class="ort-gebinde">
                             {% for gebinde, an in zeile.gebinde %}
                             <input type="hidden" name="angeboten" value="{{ gebinde.pk }}">
                             <div class="form-check form-check-inline mb-0">
@@ -320,6 +319,7 @@
                             <span class="small text-body-secondary me-2">{{ gebinde.anzeigename }}
                                 <span class="stand stand-inaktiv small fw-normal text-body-secondary ms-1">{% translate "inaktiv" %}</span></span>
                             {% endfor %}
+                            </div>
                         </form>
                     </li>
                     {% endwith %}

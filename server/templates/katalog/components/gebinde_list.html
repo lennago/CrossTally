@@ -73,14 +73,14 @@
     </ul>
 
     {% if ware.gebinde.all %}
-    <div class="card-body border-top d-flex align-items-center gap-3">
-        {# With script the order goes out in the background, and the  #}
-        {# button says afterwards that it is saved.                   #}
-        <button class="btn btn-success btn-sm text-nowrap" type="submit"
-            data-reihenfolge-speichern>{% translate "Reihenfolge speichern" %}</button>
+    <div class="card-body border-top d-flex align-items-center justify-content-between gap-3 py-2">
         <span class="text-body-secondary small">
             {% translate "Gilt an jedem Ort und in jedem Haus." %}
         </span>
+        {# With script it only shows once the order was changed, and says  #}
+        {# for a moment that it is saved ('sortable.js').                  #}
+        <button class="btn btn-success btn-sm text-nowrap" type="submit"
+            data-reihenfolge-speichern>{% translate "Reihenfolge speichern" %}</button>
     </div>
     {% endif %}
 </form>

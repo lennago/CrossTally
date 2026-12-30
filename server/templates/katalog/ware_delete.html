@@ -13,6 +13,6 @@
 
 {% block folgen %}
 <p class="mb-0">
-    {% blocktranslate count anzahl=object.gebinde.all|length %}{{ anzahl }} Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% plural %}{{ anzahl }} Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% endblocktranslate %}
+    {% if object.gebinde.all %}{% blocktranslate count anzahl=object.gebinde.all|length %}{{ anzahl }} Gebinde wird mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% plural %}{{ anzahl }} Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es geht also nichts verloren.{% endblocktranslate %}{% else %}{% translate "Kein Haus führt diese Ware, es geht also nichts verloren." %}{% endif %}
 </p>
 {% endblock folgen %}

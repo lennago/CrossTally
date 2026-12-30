@@ -12,7 +12,7 @@
 {# on a laptop. The whole table fits there without scrolling sideways, and the   #}
 {# status on the right stays in view. Until 12/2026 it was cut off.              #}
 <div class="table-responsive">
-    <table class="table table-hover align-middle{% if gegliedert %} mb-0{% endif %} tabelle-fest min-breite-76">
+    <table class="table table-hover align-middle{% if gegliedert %} mb-0{% endif %} tabelle-fest min-breite-76 listenkarten">
         <colgroup>
             <col class="breite-15">
             <col class="breite-5-5">
@@ -26,7 +26,7 @@
         <thead>
             <tr>
                 {% include "components/column_header.html" with kopf=spalten.name aus=gegliedert %}
-                {% include "components/column_header.html" with kopf=spalten.einheit aus=gegliedert klasse="text-end" %}
+                {% include "components/column_header.html" with kopf=spalten.einheit aus=gegliedert klasse="text-end schmal-weg" %}
                 {% if not gegliedert %}
                 {% include "components/column_header.html" with kopf=spalten.familie %}
                 {% endif %}
@@ -41,17 +41,17 @@
             {% for artikel in zeilen %}
             {% with status=artikel.warenstatus %}
             <tr>
-                <td class="text-truncate" title="{{ artikel.name }}">
+                <td class="text-truncate karte-name" title="{{ artikel.name }}">
                     <a href="{{ artikel.get_absolute_url }}"
                         class="ziel ziel-haupt">
                         {{ artikel.name }}
                     </a>
                 </td>
 
-                <td class="text-end text-body-secondary">{{ artikel.basiseinheit.kurz }}</td>
+                <td class="text-end text-body-secondary schmal-weg">{{ artikel.basiseinheit.kurz }}</td>
 
                 {% if not gegliedert %}
-                <td class="small text-truncate" title="{{ artikel.warenfamilie.anzeigename|default:'' }}">
+                <td class="small text-truncate karte-breit" data-spalte="{{ spalten.familie.titel }}" title="{{ artikel.warenfamilie.anzeigename|default:'' }}">
                     {% if artikel.warenfamilie %}
                     <a href="{{ artikel.warenfamilie.get_absolute_url }}"
                         class="ziel">
@@ -63,16 +63,16 @@
                 </td>
                 {% endif %}
 
-                <td>
+                <td data-spalte="{{ spalten.art.titel }}">
                     {% url 'ware_inventurart' artikel.pk as art_ziel %}
                     {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=artikel.inventurart gemischt=artikel.arten_gemischt titel=artikel.name rueckfrage=artikel.art_rueckfrage %}
                 </td>
 
-                <td>
+                <td data-spalte="{{ spalten.abwiegen.titel }}">
                     {% include "components/weighing_menu.html" with ware=artikel %}
                 </td>
 
-                <td class="small aufzaehlung">
+                <td class="small aufzaehlung karte-breit" data-spalte="{% translate 'Gebinde' %}">
                     {% for gebinde in artikel.gebinde.all %}
                     <span{% if not gebinde.aktiv %} class="ausgegraut"{% endif %}>{{ gebinde.anzeigename }}</span>
                     {% empty %}
@@ -82,7 +82,7 @@
 
                 {# Discontinued ones do not stand here. The span takes the comma: in the #}
                 {# link it would belong to the name that is read out.                    #}
-                <td class="small aufzaehlung">
+                <td class="small aufzaehlung karte-breit" data-spalte="{% translate 'Hausartikel in' %}">
                     {% for hausartikel in artikel.hausartikel.all %}
                     {% if hausartikel.status == "AKTIV" or hausartikel.status == "INAKTIV" %}
                     <span><a href="{{ hausartikel.get_absolute_url }}?von=ware:{{ artikel.pk }}"
@@ -97,7 +97,7 @@
                     {% endif %}
                 </td>
 
-                <td>
+                <td class="karte-rechts">
                     {% include "katalog/components/sammelstatus_menu.html" with satz=artikel art="ware" %}
                 </td>
             </tr>

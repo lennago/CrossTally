@@ -93,7 +93,7 @@ test("two row buttons in two lists grey their own list each", async ({ page }) =
     const packs = packsOf(page);
     const places = placesOf(page);
     const down = packs.getByTitle("Nach unten", { exact: true }).first();
-    const add = places.getByRole("button", { name: "Hinzufügen" }).first();
+    const add = places.getByRole("checkbox", { name: /^Kommt vor an/, checked: false }).first();
     const arrow = await heldBack(page, await actionOf(packs.locator("form")), page.url());
     const place = await heldBack(page, await actionOf(places.locator("form").first()), page.url());
     const packsRenewed = await marked(packs);
@@ -125,13 +125,19 @@ test("two row buttons in one list keep it grey until both are answered", async (
     // Two locations the article can be added at, each with a form of its own.
     const forms = places
         .locator("form")
-        .filter({ has: page.getByRole("button", { name: "Hinzufügen" }) });
+        .filter({ has: page.getByRole("checkbox", { name: /^Kommt vor an/, checked: false }) });
     const first = await heldBack(page, await actionOf(forms.nth(0)), page.url());
     const second = await heldBack(page, await actionOf(forms.nth(1)), page.url());
 
-    await forms.nth(0).getByRole("button").click();
+    await forms
+        .nth(0)
+        .getByRole("checkbox", { name: /^Kommt vor an/ })
+        .click();
     await expect.poll(first.arrived).toBe(1);
-    await forms.nth(1).getByRole("button").click();
+    await forms
+        .nth(1)
+        .getByRole("checkbox", { name: /^Kommt vor an/ })
+        .click();
     await expect.poll(second.arrived).toBe(1);
     await page.clock.runFor(200);
     await expect(places).toHaveClass(/opacity-50/);

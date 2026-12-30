@@ -586,6 +586,10 @@ details > summary {
 .btn-link {
   --bs-btn-color: var(--ziel);
   --bs-btn-hover-color: var(--ziel);
+  text-decoration: none;
+}
+.btn-link:is(:hover, :focus-visible) {
+  background: var(--ziel-grund);
 }
 
 /* Bootstrap's second link colour (#6c757d) stays below 4.5:1 on the ground
@@ -1344,7 +1348,7 @@ table:has(.zeile-ziel) > * > tr > :last-child {
 }
 
 /* The locations of an article that does not keep it ("Kommt vor an"). The
-   ticks only say what would come along with "Add". Pale and grey they do not
+   ticks only say what would come along with it. Pale and grey they do not
    look like those of a location where it is counted. */
 .ort-ohne-artikel .form-check-input:not(:focus) {
   opacity: 0.45;
@@ -1353,6 +1357,53 @@ table:has(.zeile-ziel) > * > tr > :last-child {
 
 .ort-ohne-artikel .form-check-label {
   color: var(--bs-secondary-color);
+}
+
+/* The box before a location ('components/place_tick.html'): larger than the
+   ticks of the packs below it, which belong to it. Where it cannot be ticked
+   it is only drawn, and pale. */
+.ort-haken {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 1px solid var(--bs-secondary-color);
+  border-radius: 0.3rem;
+  background: none;
+  line-height: 1;
+}
+span.ort-haken {
+  border-color: var(--bs-border-color);
+}
+/* A finger hits more than the box. */
+button.ort-haken::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+.ort-haken[aria-checked="true"] {
+  border-color: #198754;
+  background: #198754;
+}
+.ort-haken .ja {
+  color: #fff;
+  vertical-align: 0;
+}
+button.ort-haken:hover:not(:disabled) {
+  border-color: var(--ziel);
+}
+.ort-haken:focus-visible {
+  outline: 2px solid var(--ziel);
+  outline-offset: 2px;
+}
+.ort-haken:disabled {
+  opacity: 0.5;
+}
+.ort-gebinde {
+  padding-left: 1.8rem;
 }
 
 /* On the phone every article of the check list and of the result is a card:
@@ -1474,6 +1525,80 @@ table:has(.zeile-ziel) > * > tr > :last-child {
   .zahlenkarten .feld-einheit,
   .zahlenkarten .feld-notiz:empty {
     display: none;
+  }
+
+  /* The lists of the master data as cards too: name and status on top, below
+     them what the columns say, each behind its word. As tables they were
+     pushed sideways (until 12/2026). What the page of the record shows
+     anyway goes ('schmal-weg'). */
+  .listenkarten {
+    display: block;
+    min-width: 0;
+  }
+  .listenkarten > :is(thead, tbody) {
+    display: block;
+  }
+  .listenkarten > colgroup,
+  .listenkarten > thead th:not(:has(a)) {
+    display: none;
+  }
+  .listenkarten > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.25rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .listenkarten > thead > tr > th {
+    width: auto;
+    padding: 0.4rem 0.25rem;
+    border: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .listenkarten > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  .listenkarten > tbody > tr > td {
+    order: 2;
+    padding: 0.1rem 0.25rem;
+    border: 0;
+    text-align: left !important;
+    white-space: normal;
+  }
+  .listenkarten > * > tr > .schmal-weg {
+    display: none;
+  }
+  .listenkarten > tbody > tr > .karte-name {
+    flex: 1 1 60%;
+    order: 0;
+  }
+  .listenkarten > tbody > tr > .karte-rechts {
+    flex: none;
+    order: 1;
+  }
+  .listenkarten > tbody > tr > .karte-breit,
+  .listenkarten > tbody > tr > .karte-name:not(:has(~ .karte-rechts)),
+  .listenkarten > tbody > tr > [colspan] {
+    flex: 1 1 100%;
+  }
+  .listenkarten > tbody > tr > td[data-spalte]::before {
+    content: attr(data-spalte) ": ";
+    color: var(--bs-secondary-color);
+    font-family: var(--bs-body-font-family);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  .listenkarten .dropdown {
+    display: inline-block;
+  }
+  /* Pushed left by its margin, the value would be cut off at its full width. */
+  .listenkarten .wertmenue {
+    max-width: none !important;
   }
 
   /* A finger needs 44 pixels. Bootstrap's small buttons have 31. */

@@ -60,6 +60,8 @@ test("the save button stays disabled while its request is on its way", async ({ 
     const errors = watchErrors(page);
     await openProduct(page);
     const saves = await holdPackSaves(page, 1);
+    // Nothing was moved yet, so there is nothing to save.
+    await expect(saveButton(page)).toBeHidden();
     const sent = await dragOntoNext(page, 0);
     await expect(saveButton(page)).toBeEnabled();
 
@@ -76,6 +78,8 @@ test("the save button stays disabled while its request is on its way", async ({ 
     await expect(saveButton(page)).toHaveText("Reihenfolge gespeichert ✓");
     await expect(saveButton(page)).toBeDisabled();
     expect(await started(page)).toBe(1);
+    // It says so for a moment and goes.
+    await expect(saveButton(page)).toBeHidden({ timeout: 8000 });
 
     await page.reload();
     expect(await order(page)).toEqual(sent);
@@ -121,7 +125,8 @@ test("the packs stand still while an arrow is on its way", async ({ page }) => {
     saves.letGo(1);
     const moved = swapped(before, 0);
     await expect.poll(() => order(page)).toEqual(moved);
-    await expect(saveButton(page)).toHaveText("Reihenfolge gespeichert ✓");
+    // The arrow saved by itself, the button has nothing to add.
+    await expect(saveButton(page)).toBeHidden();
 
     await page.reload();
     expect(await order(page)).toEqual(moved);

@@ -28,6 +28,8 @@ from katalog.models import (
 #: Without a tag: the page names the reason after the cross.
 FEHLT = "Komponente fehlt</span>"
 INAKTIV = "Zutat inaktiv</span>"
+#: The box that puts the item on a location's list.
+HAKEN = 'aria-label="Kommt vor an Theke"'
 
 
 class ZutatInaktiv(AngemeldeteSeiten):
@@ -47,9 +49,9 @@ class ZutatInaktiv(AngemeldeteSeiten):
     def seite(self):
         return self.client.get(reverse("rezepturartikel_detail", args=[self.portion.pk]))
 
-    def test_mit_aktiver_zutat_steht_ja_und_hinzufuegen_da(self):
+    def test_mit_aktiver_zutat_steht_der_haken_zum_aufnehmen_da(self):
         antwort = self.seite()
-        self.assertContains(antwort, "Hinzufügen")
+        self.assertContains(antwort, HAKEN)
         self.assertNotContains(antwort, FEHLT)
         self.assertNotContains(antwort, INAKTIV)
 
@@ -59,7 +61,7 @@ class ZutatInaktiv(AngemeldeteSeiten):
         antwort = self.seite()
 
         self.assertContains(antwort, INAKTIV)
-        self.assertContains(antwort, "Hinzufügen")
+        self.assertContains(antwort, HAKEN)
         self.assertNotContains(antwort, FEHLT)
 
     def test_mit_eingestellter_zutat_fehlt_die_komponente(self):
@@ -68,7 +70,7 @@ class ZutatInaktiv(AngemeldeteSeiten):
         antwort = self.seite()
 
         self.assertContains(antwort, FEHLT)
-        self.assertNotContains(antwort, "Hinzufügen")
+        self.assertNotContains(antwort, HAKEN)
 
 
 class Mengen(AngemeldeteSeiten):

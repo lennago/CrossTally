@@ -15,7 +15,7 @@
 {# sorting. Grouped, the groups would not stay flush. What is too long is        #}
 {# cut off and stands in the tooltip.                                            #}
 <div class="table-responsive">
-    <table class="table table-hover align-middle tabelle-fest {% if ohne_spalte == "warengruppe" %}min-breite-64{% else %}min-breite-76{% endif %}{% if gegliedert %} mb-0{% endif %}">
+    <table class="table table-hover align-middle tabelle-fest listenkarten {% if ohne_spalte == "warengruppe" %}min-breite-64{% else %}min-breite-76{% endif %}{% if gegliedert %} mb-0{% endif %}">
         {# The designation takes what the others leave: 11 rem at the minimum     #}
         {# width, more on a laptop. Below it the table scrolls sideways.          #}
         <colgroup>
@@ -35,19 +35,19 @@
                 {% if ohne_spalte != "warengruppe" %}
                 {% include "components/column_header.html" with kopf=spalten.warengruppe aus=gegliedert %}
                 {% endif %}
-                {% include "components/column_header.html" with kopf=spalten.einheit aus=gegliedert klasse="text-end" %}
+                {% include "components/column_header.html" with kopf=spalten.einheit aus=gegliedert klasse="text-end schmal-weg" %}
                 {% include "components/column_header.html" with kopf=spalten.art aus=gegliedert %}
                 {% include "components/column_header.html" with kopf=spalten.abwiegen aus=gegliedert %}
-                {% include "components/column_header.html" with kopf=spalten.geaendert aus=gegliedert klasse="text-end" %}
+                {% include "components/column_header.html" with kopf=spalten.geaendert aus=gegliedert klasse="text-end schmal-weg" %}
                 <th scope="col">{% translate "Status" %}</th>
             </tr>
         </thead>
         <tbody>
             {% for artikel in zeilen %}
             <tr {% if not artikel.aktiv %}class="ausgegraut"{% endif %}>
-                <td class="font-monospace text-body-secondary">{{ artikel.artikelnummer|default:"–" }}</td>
+                <td class="font-monospace text-body-secondary" data-spalte="{{ spalten.nummer.titel }}">{{ artikel.artikelnummer|default:"–" }}</td>
 
-                <td class="text-truncate" title="{{ artikel.name }}">
+                <td class="text-truncate karte-name" title="{{ artikel.name }}">
                     <a href="{{ artikel.get_absolute_url }}?von=haus_artikel:{{ haus.pk }}"
                         class="ziel ziel-haupt">
                         {% include "katalog/components/artikel_name.html" %}
@@ -63,7 +63,7 @@
 
                 {% if ohne_spalte != "warengruppe" %}
                 {# May wrap: the groups differ at their end. #}
-                <td class="small">
+                <td class="small karte-breit" data-spalte="{{ spalten.warengruppe.titel }}">
                     <a href="{{ artikel.warengruppe.get_absolute_url }}"
                         class="ziel">
                         {{ artikel.warengruppe.anzeigename }}
@@ -71,26 +71,26 @@
                 </td>
                 {% endif %}
 
-                <td class="text-end text-body-secondary">
+                <td class="text-end text-body-secondary schmal-weg">
                     {{ artikel.basiseinheit.kurz }}
                 </td>
 
                 {# The type hangs on the house article. Where the product has      #}
                 {# further articles, the menu asks whether it applies to them too. #}
-                <td>
+                <td data-spalte="{{ spalten.art.titel }}">
                     {% url 'hausartikel_inventurart' artikel.pk as art_ziel %}
                     {% include "components/inventurart_menu.html" with ziel=art_ziel arten=inventurarten aktuell=artikel.inventurart titel=artikel.name weitere=artikel.weitere_artikel %}
                 </td>
 
-                <td>
+                <td data-spalte="{{ spalten.abwiegen.titel }}">
                     {% include "components/weighing_menu.html" with ware=artikel.ware zeile=artikel.pk %}
                 </td>
 
-                <td class="text-end text-body-secondary small">
+                <td class="text-end text-body-secondary small schmal-weg">
                     {{ artikel.geaendert_am|date:"SHORT_DATE_FORMAT" }}
                 </td>
 
-                <td>
+                <td class="karte-rechts">
                     {% include "katalog/components/status_menu.html" %}
                 </td>
             </tr>
