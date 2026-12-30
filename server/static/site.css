@@ -1410,8 +1410,10 @@ button.ort-haken:hover:not(:disabled) {
    its name, below it counted, expected and difference side by side, then the
    note. As a table the difference lay outside the screen, and that is the
    number the page is opened for. The headers that sort stay as a row of
-   links, the others go, their words stand at the numbers ('data-spalte'). */
-@media (max-width: 767.98px) {
+   links, the others go, their words stand at the numbers ('data-spalte').
+   Not on paper: a portrait page is as narrow as a phone and still has room
+   for the table. */
+@media screen and (max-width: 767.98px) {
   .zahlenkarten {
     display: block;
     min-width: 0;
@@ -1615,5 +1617,89 @@ button.ort-haken:hover:not(:disabled) {
   .form-control-sm,
   .form-select-sm {
     min-height: 2.75rem;
+  }
+}
+
+/* Printed from the browser: what is on screen, without what one operates it
+   with. Whoever recounts takes the check list along on paper, and until
+   12/2026 the page cut it off before "Difference". Everything is measured in
+   'rem', so a smaller root brings a wide table onto a portrait page. */
+@media print {
+  @page {
+    margin: 12mm 10mm;
+  }
+
+  html {
+    font-size: 10.5px;
+  }
+
+  body > nav,
+  body > footer,
+  .demo-band,
+  .fussleiste,
+  .kopf-knoepfe,
+  .meldungen,
+  main .nav-tabs,
+  main form[method="get"],
+  [data-aufklapp-knoepfe],
+  [data-auffrischen],
+  main .btn {
+    display: none !important;
+  }
+
+  /* Nothing sticks to a page, and nothing scrolls on it. The path stays, on
+     the check list only it names the house. */
+  .pfadleiste,
+  .kopfleiste,
+  .kopf-fest > table > thead th {
+    position: static;
+  }
+
+  .table-responsive {
+    overflow: visible;
+  }
+
+  .table {
+    min-width: 0 !important;
+  }
+
+  /* No pointer shows the rest of a shortened name. The names get the room the
+     product group and the note give up. */
+  .table .text-truncate {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .tabelle-fest col.breite-12 {
+    width: 9rem;
+  }
+
+  .tabelle-fest col.breite-16 {
+    width: 13rem;
+  }
+
+  /* A field on paper does not scroll: it is as high as its note is long. */
+  textarea {
+    height: auto !important;
+    resize: none;
+    field-sizing: content;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  details > summary {
+    break-after: avoid;
+  }
+
+  /* The levels of a deviation carry meaning, and browsers leave grounds out. */
+  .tabellenzeile-abweichend,
+  .tabellenzeile-auffaellig {
+    print-color-adjust: exact;
   }
 }

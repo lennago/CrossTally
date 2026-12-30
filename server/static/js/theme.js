@@ -93,6 +93,13 @@
   // Now the buttons are there and get their tick.
   document.addEventListener("DOMContentLoaded", () => anwenden(aktuell));
 
+  // Paper is white. The browser leaves the dark grounds out and would print
+  // the pale text of the dark theme on nothing.
+  window.addEventListener("beforeprint", () => {
+    document.documentElement.dataset.bsTheme = "light";
+  });
+  window.addEventListener("afterprint", () => anwenden(aktuell));
+
   // "Automatic" also means: follow along while the page is open.
   dunkel.addEventListener("change", () => {
     if (aktuell === "auto") anwenden("auto");
