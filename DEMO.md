@@ -282,7 +282,7 @@ kommt die Klärung, und **jeder** ihrer sieben Blöcke hat hier etwas zu fragen:
 5. **Gezählt, aber ohne Soll.** Drei Artikel, die die Datei aus der
    Warenwirtschaft nicht kennt: einer aus dem Sortiment und zwei aus Block 1,
    die nicht mehr aktiv sind. Ohne Antwort frören sie ohne Differenz ein.
-6. **Gezählt, aber in keiner Art dieser Inventur.** Der Weißwein, den jemand im
+6. **Gezählt, aber in keiner Inventurart dieser Inventur.** Der Weißwein, den jemand im
    Monat mitgezählt hat, und die beiden Jahreswaren aus Block 1. Beim Weißwein
    fragt die Seite, ob die Antwort nur für diesen Artikel gilt oder auch für den
    von Kino Ost.
@@ -297,7 +297,7 @@ Auch die **Becherinventur** von Kino Nord wartet aufs Abschließen. Dort fragt
 die Klärung nach der Art: der große Mehrwegbecher blieb ungezählt und lässt sich
 in die Monats- oder die Jahresinventur wechseln. Der Einwegbecher „Becher 0,4 l“
 wurde in der App dazugezählt, gehört aber zur Monatsinventur. Ihn bietet der
-Block „Gezählt, aber in keiner Art dieser Inventur“ zum Aufnehmen in die
+Block „Gezählt, aber in keiner Inventurart dieser Inventur“ zum Aufnehmen in die
 Becherinventur an. Weil Kino Ost denselben Becher führt, kommt die Frage, ob das
 auch dort gilt.
 

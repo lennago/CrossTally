@@ -280,11 +280,11 @@ comes the clarification, and **every one** of its seven blocks has something to 
 4. **Not counted at all.** Articles without any entry. Here an article can be
    set inactive, discontinued or switched to another inventory type, say the
    annual inventory.
-5. **Counted, but without a target stock.** Three articles that the file from
+5. **Counted but without target stock.** Three articles that the file from
    inventory management does not know: one from the range and two from block 1
    that are no longer active. Without an answer they would freeze without a
    difference.
-6. **Counted, but in no type of this inventory.** The white wine that somebody
+6. **Counted, but in no inventory type of this inventory.** The white wine that somebody
    counted along in the month, and the two annual products from block 1. For the
    white wine the page asks whether the answer applies to this article only or
    to the one of Cinema East too.
@@ -299,7 +299,7 @@ The **cup inventory** of Cinema North is waiting for closing as well. There the
 clarification asks about the type: the large reusable cup stayed uncounted and
 can be switched to the monthly or the annual inventory. The disposable “Cup
 0.4 l” was counted in the app but belongs to the monthly inventory. The block
-“Counted, but in no type of this inventory” offers to take it into the cup
+“Counted, but in no inventory type of this inventory” offers to take it into the cup
 inventory. Because Cinema East carries the same cup, the question comes whether
 that applies there too.
 
@@ -361,12 +361,12 @@ up without your having to upload the file again.
 
 Cinema East has entered the article the file does not know by hand: under
 “Maintain by hand” it stands under “With target” with the note “by hand”. In
-Cinema North it was left open and stands in the clarification under “Active, but
-without a target”.
+Cinema North it was left open and stands in the clarification under “Active but
+without target stock”.
 
 The same file also sits in the running inventory of Cinema North. There the
 clarification is no longer reachable, but its consequences are: on closing, the
-block “Counted, but without a target stock” asks about the article the file does
+block “Counted but without target stock” asks about the article the file does
 not know.
 
 ### A site without a merchandise management system
