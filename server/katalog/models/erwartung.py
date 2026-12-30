@@ -5,13 +5,17 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from functools import partial
+from typing import TYPE_CHECKING, cast
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
+
+from django_project.locking import nach_nummer_sperren
 
 from .artikel import Artikel, Hausartikel
 from .base import GEFUEHRT, Sortiert
@@ -22,6 +26,7 @@ if TYPE_CHECKING:
     # Only for pyright, as explained in 'base.py'.
     from django.db.models.fields.related_descriptors import RelatedManager
 
+    from inventur.models import Zaehlposition
     from organisation.models import Ort
 
 
@@ -230,6 +235,10 @@ def neue_art_ans_ende() -> Iterator[None]:
     The order stays one sequence per location ('Sortiert'). The section is
     not stored but follows from the article. Behind the last row of the
     location is therefore behind the last row of the new section.
+
+    The counting app follows too: the rows of running counts whose article
+    has other types than before are touched ('_zeilen_beruehren'), and its
+    next sync fetches them with their new tab.
     """
     if _ART_WIRD_BEOBACHTET.get():
         yield
@@ -237,28 +246,74 @@ def neue_art_ans_ende() -> Iterator[None]:
     marke = _ART_WIRD_BEOBACHTET.set(True)
     try:
         with transaction.atomic():
-            vorher = _abschnitte()
+            vorher = _arten()
+            abschnitte_vorher = _abschnitte(vorher)
             yield
-            _gewechselte_ans_ende(vorher, _abschnitte())
+            nachher = _arten()
+            _gewechselte_ans_ende(abschnitte_vorher, _abschnitte(nachher))
+            gewechselt = {
+                artikel_id
+                for (haus_id, artikel_id), arten in nachher.items()
+                if vorher.get((haus_id, artikel_id), arten) != arten
+            }
+            if gewechselt:
+                transaction.on_commit(partial(_zeilen_beruehren, gewechselt), robust=True)
     finally:
         _ART_WIRD_BEOBACHTET.reset(marke)
 
 
-def _abschnitte() -> dict[int, tuple[int, int, int]]:
+def _arten() -> dict[tuple[int, int], list[int]]:
+    """Per house and article its types, for every article expected or counted there.
+
+    Counted as well as expected: an article found unexpectedly stands in a
+    tab of the app without standing in any counting list.
+    """
+    artikel_je_haus: dict[int, set[int]] = defaultdict(set)
+    erwartet = Erwartung.objects.order_by().values_list("ort__bereich__haus_id", "artikel_id")
+    gezaehlt = (
+        Artikel.objects.filter(zaehlpositionen__isnull=False)
+        .order_by()
+        .values_list("zaehlpositionen__inventur__haus_id", "pk")
+    )
+    for haus_id, artikel_id in (*erwartet.distinct(), *gezaehlt.distinct()):
+        artikel_je_haus[haus_id].add(artikel_id)
+    return {
+        (haus_id, artikel_id): arten.get(artikel_id, [])
+        for haus_id, ids in artikel_je_haus.items()
+        for arten in (arten_je_artikel(haus_id, ids),)
+        for artikel_id in ids
+    }
+
+
+def _abschnitte(arten: dict[tuple[int, int], list[int]]) -> dict[int, tuple[int, int, int]]:
     """Per expectation its location, its place and its section, in every house."""
-    zeilen = list(
-        Erwartung.objects.values_list(
+    erste = Inventurart.erste().pk
+    return {
+        pk: (ort_id, stelle, (arten.get((haus_id, artikel_id)) or [erste])[0])
+        for pk, ort_id, haus_id, artikel_id, stelle in Erwartung.objects.values_list(
             "pk", "ort_id", "ort__bereich__haus_id", "artikel_id", "sortierung"
         )
-    )
-    artikel_je_haus: dict[int, set[int]] = defaultdict(set)
-    for _pk, _ort, haus_id, artikel_id, _stelle in zeilen:
-        artikel_je_haus[haus_id].add(artikel_id)
-    art = {haus_id: art_in_der_zaehlliste(haus_id, ids) for haus_id, ids in artikel_je_haus.items()}
-    return {
-        pk: (ort_id, stelle, art[haus_id][artikel_id])
-        for pk, ort_id, haus_id, artikel_id, stelle in zeilen
     }
+
+
+def _zeilen_beruehren(artikel_ids: set[int]) -> None:
+    """The count positions of these articles get a new timestamp, so the app fetches them.
+
+    Only running counts have any, the closing clears them away. **After the
+    commit**, in a transaction of its own. The change of the type holds
+    articles, a closing even the rows of a whole inventory, and it may
+    concern every house: whoever then waited for further rows could wait for
+    someone who waits for him. Here nothing else is held. A row that arose
+    while the change was under way still named the old type, and is found too.
+    """
+    # Through the relation: the catalog does not know the inventory.
+    zeilen = cast(
+        "type[Zaehlposition]", Artikel._meta.get_field("zaehlpositionen").related_model
+    ).objects.filter(artikel_id__in=artikel_ids)
+    with transaction.atomic():
+        nummern = nach_nummer_sperren(zeilen, ohne_schluessel=True)
+        # 'auto_now' does not apply on 'update()'.
+        zeilen.filter(pk__in=nummern).update(zuletzt_geaendert=timezone.now())
 
 
 def _gewechselte_ans_ende(
