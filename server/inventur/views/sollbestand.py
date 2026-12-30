@@ -58,10 +58,10 @@ HINWEISE = (
         "nicht_dran",
         messages.INFO,
         ngettext_lazy(
-            "%(anzahl)s Zeile zu Jahresware gespeichert. Sie ist bei dieser Inventur "
-            "nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird.",
-            "%(anzahl)s Zeilen zu Jahresware gespeichert. Sie ist bei dieser Inventur "
-            "nicht dran, ihr Soll gilt nur, wenn sie in der App dazugezählt wird.",
+            "%(anzahl)s Zeile gehört zu einem Artikel, der bei dieser Inventur nicht dran ist. "
+            "Sein Soll ist gespeichert und gilt nur, wenn er in der App dazugezählt wird.",
+            "%(anzahl)s Zeilen gehören zu Artikeln, die bei dieser Inventur nicht dran sind. "
+            "Ihr Soll ist gespeichert und gilt nur, wenn sie in der App dazugezählt werden.",
             "anzahl",
         ),
     ),
@@ -88,7 +88,11 @@ HINWEISE = (
     (
         "von_hand_ersetzt",
         messages.INFO,
-        _("%(anzahl)s von Hand eingetragene Sollbestände hat die Datei ersetzt."),
+        ngettext_lazy(
+            "%(anzahl)s von Hand eingetragenen Sollbestand hat die Datei ersetzt.",
+            "%(anzahl)s von Hand eingetragene Sollbestände hat die Datei ersetzt.",
+            "anzahl",
+        ),
     ),
 )
 
@@ -251,14 +255,13 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
             messages.success(
                 request,
                 _(
-                    "Das Soll von %(artikelnummer)s ist bei %(ziel_nummer)s „%(ziel)s“ "
+                    "Das Soll von %(artikelnummer)s ist bei %(ziel)s "
                     "dazugerechnet. Die alte Nummer zählt ab jetzt als dieser Artikel. Beim "
                     "nächsten Einlesen kommt ihr Bestand von selbst dazu."
                 )
                 % {
                     "artikelnummer": zeile.artikelnummer,
-                    "ziel_nummer": ziel.artikelnummer,
-                    "ziel": ziel.name,
+                    "ziel": ziel.nummer_und_name,
                 },
             )
             return
@@ -286,15 +289,13 @@ class SollbestandKlaerungView(SingleObjectMixin, View):
         messages.success(
             request,
             ngettext(
-                "%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
-                "Zählposition ist entfernt.",
-                "%(artikelnummer)s „%(artikel)s“ ist %(beschriftung)s. %(geloescht)s leere "
-                "Zählpositionen sind entfernt.",
+                "%(artikel)s ist %(beschriftung)s. %(geloescht)s leere Zählposition ist entfernt.",
+                "%(artikel)s ist %(beschriftung)s. %(geloescht)s leere Zählpositionen sind "
+                "entfernt.",
                 geloescht,
             )
             % {
-                "artikelnummer": artikel.artikelnummer,
-                "artikel": artikel.name,
+                "artikel": artikel.nummer_und_name,
                 "beschriftung": Artikelstatus(status).label.lower(),
                 "geloescht": geloescht,
             },

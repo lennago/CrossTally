@@ -981,9 +981,6 @@ table:has(.zeile-ziel) > * > tr > :last-child {
 .breite-6 {
   width: 6rem;
 }
-.breite-6-5 {
-  width: 6.5rem;
-}
 .breite-7 {
   width: 7rem;
 }
@@ -1001,9 +998,6 @@ table:has(.zeile-ziel) > * > tr > :last-child {
 }
 .breite-12 {
   width: 12rem;
-}
-.breite-13 {
-  width: 13rem;
 }
 .breite-14 {
   width: 14rem;
@@ -1037,9 +1031,6 @@ table:has(.zeile-ziel) > * > tr > :last-child {
 }
 .max-hoehe-18 {
   max-height: 18rem;
-}
-.max-breite-22 {
-  max-width: 22rem;
 }
 .max-breite-30 {
   max-width: 30rem;

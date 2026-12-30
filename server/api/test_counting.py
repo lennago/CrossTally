@@ -1346,6 +1346,14 @@ class WiegungAnEinerEntferntenZeile(ApiGrundlagen):
 
         self.pruefe_abgelehnt(self.wiegen(), "eingestellt", "101004")
 
+    def test_ein_nachfolger_ohne_nummer_steht_ohne_luecke_im_satz(self):
+        """An own article has no number. Two blanks stood in its place."""
+        Hausartikel.objects.get(pk=self.lose_artikel.pk).einstellen()
+        hausartikel(self.haus, self.lose, "", warengruppe=self.gruppe, name="Eigener Artikel")
+        self.client.delete(adresse("zaehlposition-detail", self.waage.pk))
+
+        self.pruefe_abgelehnt(self.wiegen(), "führt an seiner Stelle „Eigener Artikel“.")
+
     def test_bei_einem_aktiven_kommt_sie_wie_bisher_zurueck(self):
         self.client.delete(adresse("zaehlposition-detail", self.waage.pk))
 

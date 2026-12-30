@@ -1374,7 +1374,7 @@ class DemoBestand(TestCase):
     def test_der_lauf_haelt_die_haeuser_zusammen(self):
         lauf = Inventur.objects.filter(status=Inventurstatus.ABGESCHLOSSEN).first()
         assert lauf is not None
-        self.assertTrue(lauf.gehoert_zu_lauf)
+        self.assertGreater(lauf.lauf().count(), 1)
 
     def test_die_zaehlenden_kamen_beim_anlegen_in_jedes_haus(self):
         """Set for every house of a run at once, as with the box in the form.
@@ -1914,7 +1914,10 @@ class EnglischeImportdateien(SimpleTestCase):
                 continue
             with self.subTest(name=name):
                 deutsch = datei(name).read_text(encoding="utf-8").splitlines()
-                erwartet = [names_en.zeile_in_datei(zeile) for zeile in deutsch]
+                erwartet = [
+                    ";".join(names_en.in_datei(feld) for feld in zeile.split(";"))
+                    for zeile in deutsch
+                ]
                 englisch = datei(name, "en").read_text(encoding="utf-8").splitlines()
                 self.assertEqual(englisch, erwartet)
 

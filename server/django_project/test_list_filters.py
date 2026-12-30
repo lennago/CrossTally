@@ -100,10 +100,10 @@ class RelevanzDerSuche(SimpleTestCase):
         )
         for fall, daten, erwartet in faelle:
             with self.subTest(fall=fall):
-                self.assertIs(Spaltenform(daten).nach_relevanz, erwartet)
+                self.assertIs(Spaltenform(daten).spalten.ruht, erwartet)
 
     def test_eine_liste_ohne_stufen_sortiert_wie_immer(self):
-        self.assertFalse(Filterform({"q": "limo"}).nach_relevanz)
+        self.assertFalse(Filterform({"q": "limo"}).spalten.ruht)
 
     def test_der_rang_steht_vor_der_spalte(self):
         erste, *rest = Spaltenform({"q": "limo"}).reihenfolge()

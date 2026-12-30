@@ -123,7 +123,7 @@ class HausartikelNachRelevanz(Regal):
     def test_beim_suchen_traegt_kein_kopf_den_pfeil(self):
         """No column sorts then. A marked one would claim the opposite."""
         antwort = self.client.get(self.liste, {"q": "limo"})
-        self.assertTrue(antwort.context["filterform"].nach_relevanz)
+        self.assertTrue(antwort.context["filterform"].spalten.ruht)
         self.assertNotContains(antwort, 'aria-sort="ascending"')
         self.assertNotContains(antwort, 'aria-sort="descending"')
         # The first click on a header sorts by it, ascending.
@@ -131,12 +131,12 @@ class HausartikelNachRelevanz(Regal):
 
     def test_ohne_suche_traegt_ihn_die_nummer(self):
         antwort = self.client.get(self.liste)
-        self.assertFalse(antwort.context["filterform"].nach_relevanz)
+        self.assertFalse(antwort.context["filterform"].spalten.ruht)
         self.assertContains(antwort, 'aria-sort="ascending"', count=1)
 
     def test_mit_gewaehlter_spalte_traegt_sie_ihn_auch_beim_suchen(self):
         antwort = self.client.get(self.liste, {"q": "limo", "sortierung": "-name"})
-        self.assertFalse(antwort.context["filterform"].nach_relevanz)
+        self.assertFalse(antwort.context["filterform"].spalten.ruht)
         self.assertContains(antwort, 'aria-sort="descending"', count=1)
 
     def test_ein_veraltetes_lesezeichen_waehlt_keine_spalte(self):

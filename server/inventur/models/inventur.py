@@ -244,11 +244,6 @@ class Inventur(models.Model):
         """
         return Inventur.objects.filter(stichtag=self.stichtag)
 
-    @property
-    def gehoert_zu_lauf(self) -> bool:
-        """Whether other houses run the same inventory on the same day."""
-        return self.lauf().exclude(pk=self.pk).exists()
-
     def lauf_url(self) -> str:
         """The overall view of the run. With only one house it leads back here."""
         return reverse("inventur_lauf", kwargs={"stichtag": self.stichtag.isoformat()})
@@ -328,11 +323,15 @@ class Inventur(models.Model):
         return self.status != Inventurstatus.ABGESCHLOSSEN
 
     def zaehlung_starten(self) -> None:
-        """From preparation into the count."""
-        if self.status != Inventurstatus.VORBEREITUNG:
-            raise ValidationError(_("Gezählt wird nur aus der Vorbereitung heraus."))
-        self.status = Inventurstatus.ZAEHLUNG
-        self.save(update_fields=["status"])
+        """From preparation into the count.
+
+        A page that is older than a closing would otherwise reopen it.
+        """
+        with transaction.atomic():
+            if Inventur.gesperrt_lesen(self.pk).status != Inventurstatus.VORBEREITUNG:
+                raise ValidationError(_("Gezählt wird nur aus der Vorbereitung heraus."))
+            self.status = Inventurstatus.ZAEHLUNG
+            self.save(update_fields=["status"])
 
     @property
     def hat_sollbestand(self) -> bool:

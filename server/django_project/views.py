@@ -69,8 +69,11 @@ def sicheres_ziel(request, ziel: str) -> str:
 
     Also for a 'weiter' that comes with a link and ends up in a form and its
     "Cancel" (the creating of a house article, 'HausartikelCreateView').
+    Only a path from the root, as 'get_full_path' gives it: a word without a
+    slash is for 'redirect()' the name of a view, and an unknown one a server
+    error.
     """
-    if ziel and url_has_allowed_host_and_scheme(
+    if ziel.startswith("/") and url_has_allowed_host_and_scheme(
         ziel, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         return ziel

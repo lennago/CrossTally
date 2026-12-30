@@ -98,8 +98,9 @@ class Grundlage:
 
     def blatt(self):
         """The sheet of the closed inventory, in the house's unit and in the product's."""
-        im_haus = _zeilen_einer_inventur(self.abgeschlossen, im_haus=True)[0]
-        in_ware = _zeilen_einer_inventur(self.abgeschlossen)[0]
+        im_haus = _zeilen_einer_inventur(self.abgeschlossen)[0]
+        (block,) = familien_ueber_inventuren([self.abgeschlossen])[0]
+        (in_ware,) = block.alle_zeilen
         return (
             f"{im_haus.ist_text}, Soll {im_haus.soll_text}",
             f"{in_ware.ist_text}, Soll {in_ware.soll_text}",
@@ -439,7 +440,7 @@ class OhneFaktorInEinerAnderenDimension(AngemeldeteSeiten):
                 self.assertEqual(zeile.ohne_umrechnung_text, hinweis)
 
         # The sheet of the inventory itself stays as it was frozen: 500 g.
-        (zeile,) = _zeilen_einer_inventur(self.inventur, im_haus=True)
+        (zeile,) = _zeilen_einer_inventur(self.inventur)
         self.assertEqual((zeile.ist_text, zeile.ohne_umrechnung), ("500 g", 0))
         # The pages and the sheets say it where the row stands.
         stichtag = self.stichtag.isoformat()

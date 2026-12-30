@@ -105,11 +105,10 @@ class Sollbestandbericht:
 def zu_viel_fuer_ein_soll(artikel: Hausartikel, summe: Decimal) -> str:
     """Why the stock of the duplicates was not added. For reading in and for the clarification."""
     return _(
-        "%(nummer)s „%(name)s“: Mit den Dubletten wären es %(menge)s %(einheit)s, mehr als "
+        "%(artikel)s: Mit den Dubletten wären es %(menge)s %(einheit)s, mehr als "
         "ein Sollbestand fasst. Ihr Bestand bleibt draußen."
     ) % {
-        "nummer": artikel.artikelnummer,
-        "name": artikel.name,
+        "artikel": artikel.nummer_und_name,
         "menge": menge_kurz(summe),
         "einheit": artikel.basiseinheit.kurz,
     }

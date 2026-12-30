@@ -12,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 from urllib.parse import urlsplit
 
+from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
@@ -53,6 +54,7 @@ from .services import (
     sollzeile_dazurechnen,
     sollzeilen_erneut_zuordnen,
 )
+from .services.target_stock import zu_viel_fuer_ein_soll
 
 
 class DateiEinlesen(Sollgrundlagen):
@@ -234,6 +236,15 @@ class Dubletten(Sollgrundlagen):
             "101005 „Ware N lose“: Mit den Dubletten wären es 5000000500 g, mehr als ein "
             "Sollbestand fasst. Ihr Bestand bleibt draußen.",
             bericht.fehler,
+        )
+
+    def test_eine_zu_grosse_summe_bei_einem_eigenen_artikel(self):
+        """He has no number. The message began with a blank instead."""
+        lose = self.lose_mit_dublette_in_kilo()
+        lose.artikelnummer = ""
+
+        self.assertTrue(
+            zu_viel_fuer_ein_soll(lose, Decimal("5000000500")).startswith("„Ware N lose“: Mit")
         )
 
     def test_ohne_eigene_zeile_entsteht_dann_kein_soll(self):
@@ -478,6 +489,22 @@ class Dazurechnen(Sollgrundlagen):
 
         self.assertContains(antwort, "Das Soll von 101009 ist bei 101001")
         self.assertEqual(Sollbestand.objects.get(hausartikel=self.artikel).menge_basiseinheit, 14)
+
+    def test_ein_eigener_artikel_als_nachfolger_hat_keine_nummer(self):
+        """The house carries the product under no number. Neither page nor message leaves a gap."""
+        inventur, _alt = self.alte_nummer()
+        Hausartikel.objects.filter(pk=self.artikel.pk).update(artikelnummer="")
+        adresse = reverse("inventur_sollbestand", args=[inventur.pk])
+        name = self.artikel.name
+        self.assertContains(
+            self.client.get(adresse), f"Dieselbe Ware führt das Haus jetzt aktiv unter „{name}“."
+        )
+
+        antwort = self.client.post(
+            adresse, {"aktion": "dazurechnen", "zeile": Sollzeile.objects.get().pk}, follow=True
+        )
+
+        self.assertContains(antwort, f"Das Soll von 101009 ist bei „{name}“ dazugerechnet.")
 
 
 class InEinemZug(Sollgrundlagen):
@@ -961,6 +988,14 @@ class UeberDieSeite(Sollgrundlagen):
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.status, Artikelstatus.EINGESTELLT)
         self.assertEqual(inv.zaehlpositionen.filter(aktiv=True).count(), 0)
+
+    def test_ein_eigener_artikel_steht_ohne_luecke_in_der_meldung(self):
+        """He has no number. The sentence began with a blank instead."""
+        Hausartikel.objects.filter(pk=self.artikel.pk).update(artikelnummer="")
+        inv = self.inventur()
+        self.client.post(self.klaerung(inv), {"aktion": "inaktiv", "artikel": self.artikel.pk})
+        (meldung,) = get_messages(self.client.get(self.klaerung(inv)).wsgi_request)
+        self.assertTrue(str(meldung).startswith("„"), meldung)
 
     def test_ein_block_laesst_sich_auf_einmal_verwerfen(self):
         """Only the reason on the button. The other blocks stay."""

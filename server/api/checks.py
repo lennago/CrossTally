@@ -133,15 +133,11 @@ def pruefe_nicht_aktiv(artikel, inventur: Inventur) -> None:
     if konkret.status == Artikelstatus.EINGESTELLT:
         if (belegt := konkret.blockiert_durch()) is not None:
             raise _artikel_abgewiesen(
-                _(
-                    "„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle "
-                    "%(nummer)s „%(ersatz)s“."
-                )
+                _("„%(name)s“ ist eingestellt, und %(haus)s führt an seiner Stelle %(ersatz)s.")
                 % {
                     "name": konkret.name,
                     "haus": inventur.haus,
-                    "nummer": belegt.artikelnummer,
-                    "ersatz": belegt.name,
+                    "ersatz": belegt.nummer_und_name,
                 }
             )
     elif konkret.status != Artikelstatus.INAKTIV:

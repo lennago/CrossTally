@@ -28,6 +28,7 @@ from .models import (
     Rezepturkomponente,
     Ware,
     Warenfamilie,
+    Warengruppe,
 )
 from .services import (
     AKTIV,
@@ -35,6 +36,7 @@ from .services import (
     ERSETZEN,
     IGNORIEREN,
     KONFLIKT,
+    UEBERGEHEN,
     als_daten,
     ausfuehren,
     planen,
@@ -169,6 +171,38 @@ class ImPlan(Grundlage):
         )
 
         self.assertIn("steckt in der Rezeptur von „Mischung“", self.fehler(formset, "ware"))
+
+
+class NeueWarengruppen(Grundlage):
+    """A group the file names arises with the article that takes it, not with the row."""
+
+    def uebernehmen(self, vorgehen: str, **felder):
+        self.hausartikel(self.ware("Ware N"), "101001", "Ware N")
+        saetze = self.plan(
+            zeile("101001", "Ware N") | {"warengruppe": "Neue Gruppe"},
+            zeile("101002", "Ware O") | {"warengruppe": "Noch eine"},
+        )
+        konflikt, neu = (als_daten(satz) for satz in saetze)
+        return ausfuehren(
+            [konflikt | {"vorgehen": vorgehen} | felder, neu | {"vorgehen": UEBERGEHEN}], self.haus
+        )
+
+    def test_eine_zeile_auf_lassen_legt_keine_an(self):
+        bericht = self.uebernehmen(UEBERGEHEN)
+        self.assertEqual(bericht.uebergangen, 2)
+        self.assertEqual(bericht.warengruppen_neu, [])
+        self.assertFalse(Warengruppe.objects.filter(name__in=["Neue Gruppe", "Noch eine"]).exists())
+
+    def test_ein_aendern_ohne_die_gruppe_legt_keine_an(self):
+        bericht = self.uebernehmen(AKTUALISIEREN, uebernehmen=["gebinde"])
+        self.assertEqual(bericht.warengruppen_neu, [])
+
+    def test_ein_aendern_mit_der_gruppe_legt_sie_an(self):
+        bericht = self.uebernehmen(AKTUALISIEREN, uebernehmen=["warengruppe"])
+        self.assertEqual(bericht.warengruppen_neu, ["Neue Gruppe"])
+        self.assertEqual(
+            Hausartikel.objects.get(artikelnummer="101001").warengruppe.name, "Neue Gruppe"
+        )
 
 
 class AmFormularVorbei(Grundlage):

@@ -46,6 +46,7 @@ from .erwartung import (
     art_in_der_zaehlliste,
     neue_art_ans_ende,
     nur_die_waage,
+    rezepturartikel_beruehren,
     waehlbare_artikel,
 )
 from .inventurart import (
@@ -218,6 +219,7 @@ __all__ = [
     "arten_je_haus",
     "art_in_der_zaehlliste",
     "neue_art_ans_ende",
+    "rezepturartikel_beruehren",
     "zaehlpositionen_sperren",
     "artikel_sperren",
 ]

@@ -53,6 +53,12 @@ class Ruecksprung(SimpleTestCase):
             with self.subTest(ziel=ziel):
                 self.assertEqual(zurueck_zu(anfrage(weiter=ziel), "/standard/"), "/standard/")
 
+    def test_was_kein_pfad_ist_wird_verworfen(self):
+        """'redirect()' takes a word without a slash for the name of a view, an error page."""
+        for ziel in ("abc", "ware_list", "../waren/", "?q=artikel", "http://testserver/waren/"):
+            with self.subTest(ziel=ziel):
+                self.assertEqual(zurueck_zu(anfrage(weiter=ziel), "/standard/"), "/standard/")
+
 
 class _Satz:
     def get_absolute_url(self):

@@ -369,9 +369,8 @@ def _wiederaufnahmen(zeilen: list[Ergebniszeile]) -> list[Wiederaufnahme]:
         hinderung = ""
         if artikel.status == Artikelstatus.EINGESTELLT and (belegt := artikel.blockiert_durch()):
             hinderung = _(
-                "Das Haus führt inzwischen %(nummer)s „%(name)s“, mit derselben Nummer "
-                "oder derselben Ware."
-            ) % {"nummer": belegt.artikelnummer, "name": belegt.name}
+                "Das Haus führt inzwischen %(artikel)s, mit derselben Nummer oder derselben Ware."
+            ) % {"artikel": belegt.nummer_und_name}
         wieder.append(Wiederaufnahme(artikel, hinderung))
     return wieder
 

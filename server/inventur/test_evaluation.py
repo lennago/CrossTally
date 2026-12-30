@@ -36,15 +36,20 @@ from organisation.models import Bereich, Ort
 
 from .evaluation import (
     OHNE_FAMILIE,
+    Familienblock,
     Warenzeile,
     abgeschlossene,
     blattzahlen,
-    familien_einer_inventur,
     familien_ueber_inventuren,
     warengruppen_einer_inventur,
 )
 from .models import Inventur
 from .services import FEHLT, MEHR, PASST
+
+
+def familien(*inventuren: Inventur) -> list[Familienblock]:
+    """These inventories as the evaluation shows them, by family."""
+    return familien_ueber_inventuren(inventuren)[0]
 
 
 class Grundlagen(TestCase):
@@ -127,9 +132,9 @@ class SummenUeberEinheiten(Grundlagen):
             {self.eis_kg: ("3", None), self.eis_stueck: ("16", None)},
         )
 
-        block = next(b for b in familien_einer_inventur(inventur) if b.name == "Warenfamilie E")
+        block = next(b for b in familien(inventur) if b.name == "Warenfamilie E")
 
-        self.assertEqual(block.ist_gesamt, "5 kg")
+        self.assertEqual(block.gesamt("ist"), "5 kg")
 
     def test_differenzen_tragen_ihr_vorzeichen(self):
         """The plus too, in the row as in the family's sum."""
@@ -139,7 +144,7 @@ class SummenUeberEinheiten(Grundlagen):
             {self.eis_kg: ("5", "3"), self.eis_stueck: ("24", "8"), self.ohne: ("2", "5")},
         )
 
-        bloecke = familien_einer_inventur(inventur)
+        bloecke = familien(inventur)
         block = next(b for b in bloecke if b.name == "Warenfamilie E")
         zeilen = {z.ware: z for b in bloecke for z in b.zeilen}
 
@@ -157,7 +162,7 @@ class SummenUeberEinheiten(Grundlagen):
             {self.eis_kg: ("5", "3"), self.eis_stueck: ("8", "8"), self.ohne: ("2", "5")},
         )
 
-        bloecke = familien_einer_inventur(inventur)
+        bloecke = familien(inventur)
         zeilen = {z.ware: z for b in bloecke for z in b.zeilen}
 
         self.assertEqual(zeilen[self.eis_kg].differenz_klasse, "differenz-mehr")
@@ -171,13 +176,13 @@ class SummenUeberEinheiten(Grundlagen):
         inventur = self.inventur_mit(
             self.kino_ost, date(2026, 1, 31), {self.ohne: ("2", "5"), self.lose: ("1", "4")}
         )
-        block = next(b for b in familien_einer_inventur(inventur) if b.name == OHNE_FAMILIE)
+        block = next(b for b in familien(inventur) if b.name == OHNE_FAMILIE)
         self.assertEqual(block.differenz_klasse, "differenz-fehlt")
 
         inventur = self.inventur_mit(
             self.kino_sued, date(2026, 1, 31), {self.ohne: ("9", "5"), self.lose: ("1", "4")}
         )
-        block = next(b for b in familien_einer_inventur(inventur) if b.name == OHNE_FAMILIE)
+        block = next(b for b in familien(inventur) if b.name == OHNE_FAMILIE)
         # Four pieces too many and three kilos too few make no statement.
         self.assertEqual(block.differenz_klasse, "")
 
@@ -187,7 +192,7 @@ class SummenUeberEinheiten(Grundlagen):
             self.kino_ost, date(2026, 1, 31), {self.cola: ("12", None), self.ohne: ("2", "5")}
         )
 
-        zeilen = {z.ware: z for b in familien_einer_inventur(inventur) for z in b.zeilen}
+        zeilen = {z.ware: z for b in familien(inventur) for z in b.zeilen}
 
         self.assertEqual(zeilen[self.cola].differenz_text, "-")
         self.assertFalse(zeilen[self.cola].auffaellig)
@@ -198,7 +203,7 @@ class SummenUeberEinheiten(Grundlagen):
             self.kino_ost, date(2026, 1, 31), {self.ohne: ("2", None), self.cola: ("1", None)}
         )
 
-        namen = [block.name for block in familien_einer_inventur(inventur)]
+        namen = [block.name for block in familien(inventur)]
 
         self.assertEqual(namen[-1], OHNE_FAMILIE)
 
@@ -250,18 +255,9 @@ class HausZaehltAnders(Grundlagen):
     def test_die_auswertung_rechnet_in_die_einheit_der_ware(self):
         inventur = self.in_gramm()
 
-        zeile = next(
-            zeile
-            for block in familien_einer_inventur(inventur)
-            for zeile in block.zeilen
-            if zeile.ware == self.lose
-        )
+        zeile = next(z for b in familien(inventur) for z in b.zeilen if z.ware == self.lose)
         self.assertEqual(zeile.ist_text, "2,5 kg")
         self.assertEqual(zeile.differenz_text, "+0,5 kg")
-
-        bloecke, _ = familien_ueber_inventuren([inventur])
-        summe = next(z for block in bloecke for z in block.zeilen if z.ware == self.lose)
-        self.assertEqual(summe.differenz, Decimal("0.5"))
 
 
 class BlattNachWarengruppen(Grundlagen):
@@ -298,7 +294,7 @@ class AusgeschiedeneArtikel(Grundlagen):
         inventur = self.inventur_mit(self.kino_ost, date(2026, 1, 31), {self.cola: ("3", None)})
         Hausartikel.objects.get(ware=self.cola).einstellen()
 
-        zeile = next(z for b in familien_einer_inventur(inventur) for z in b.zeilen)
+        zeile = next(z for b in warengruppen_einer_inventur(inventur) for z in b.zeilen)
 
         self.assertEqual(zeile.vermerk, "eingestellt")
 
@@ -308,7 +304,7 @@ class AusgeschiedeneArtikel(Grundlagen):
         )
         Hausartikel.objects.get(ware=self.ohne).ignorieren()
 
-        einzeln = {z.ware for b in familien_einer_inventur(inventur) for z in b.zeilen}
+        einzeln = {z.ware for b in warengruppen_einer_inventur(inventur) for z in b.zeilen}
         bloecke, _ = familien_ueber_inventuren(abgeschlossene())
         gesamt = {z.ware for b in bloecke for z in b.zeilen}
 
@@ -426,15 +422,24 @@ class AbfragenWachsenNichtMitDenFamilien(Grundlagen):
         ware.umrechnungen_setzen({Dimension.MASSE: Decimal("125")})
         return ware
 
-    def abfragen(self, auswerten) -> int:
-        """Including the sums under every family. Only the page reads the factors."""
+    def abfragen(self, lesen) -> int:
         with CaptureQueriesContext(connection) as gezaehlt:
-            summen = [
-                (block.ist_gesamt, block.differenz_gesamt, block.differenz_klasse)
-                for block in auswerten()
-            ]
-        self.assertTrue(summen)
+            self.assertTrue(lesen())
         return len(gezaehlt)
+
+    @staticmethod
+    def auswertung(inventur) -> list:
+        """Including the sums under every family. Only the page reads the factors."""
+        return [(b.differenz_gesamt, b.differenz_klasse) for b in familien(inventur)]
+
+    @staticmethod
+    def blatt(inventur) -> list:
+        """Every cell the sheet of one inventory prints, 'stark' asks for the packs."""
+        return [
+            (z.ist_text, z.soll_text, z.differenz_text, z.stark)
+            for block in warengruppen_einer_inventur(inventur)
+            for z in block.zeilen
+        ]
 
     def test_eine_und_viele_inventuren(self):
         waren = [self.familie(f"Warenfamilie {buchstabe}") for buchstabe in "RSTUV"]
@@ -442,14 +447,12 @@ class AbfragenWachsenNichtMitDenFamilien(Grundlagen):
         fuenf = self.inventur_mit(
             self.kino_sued, date(2026, 1, 31), {ware: ("16", "8") for ware in waren}
         )
-        self.assertEqual(
-            self.abfragen(lambda: familien_einer_inventur(fuenf)),
-            self.abfragen(lambda: familien_einer_inventur(eine)),
-        )
-        self.assertEqual(
-            self.abfragen(lambda: familien_ueber_inventuren([fuenf])[0]),
-            self.abfragen(lambda: familien_ueber_inventuren([eine])[0]),
-        )
+        for lesen in (self.auswertung, self.blatt):
+            with self.subTest(lesen=lesen.__name__):
+                self.assertEqual(
+                    self.abfragen(lambda lesen=lesen: lesen(fuenf)),
+                    self.abfragen(lambda lesen=lesen: lesen(eine)),
+                )
 
 
 class UeberMehrereInventurenGeteilt(Grundlagen):
@@ -800,13 +803,13 @@ class FamilienInFamilien(Grundlagen):
         self.assertEqual(oben.unterbloecke[0].differenz_gesamt, "+20 Stk.")
         self.assertEqual(oben.unterbloecke[1].differenz_gesamt, "-2 l")
 
-    def test_das_blatt_einer_inventur_steht_als_baum(self):
+    def test_auch_eine_einzelne_inventur_steht_als_baum(self):
         inventur = self.inventur_mit(
             self.kino_ost, date(2026, 1, 31), {self.cola: ("30", "10"), self.saft: ("3", "5")}
         )
-        bloecke = familien_einer_inventur(inventur)
+        bloecke = familien(inventur)
         self.assertEqual(bloecke[0].name, "Warenfamilie G")
-        self.assertEqual(bloecke[0].ist_gesamt, "18 l")
+        self.assertEqual(bloecke[0].gesamt("ist"), "18 l")
 
     def test_familienfilter_und_mehrere_haeuser_wirken_zusammen(self):
         """Only the family and within it only what both houses count."""
@@ -938,8 +941,8 @@ class Portionen(Grundlagen):
         # Two bars too many, three portions of nuts missing. One portion
         # stays singular, seventeen are plural.
         self.assertEqual(block.differenz_gesamt, "-1 Portion")
-        self.assertEqual(block.ist_gesamt, "17 Portionen")
+        self.assertEqual(block.gesamt("ist"), "17 Portionen")
         # On paper short, one portion like seventeen.
         with portion_abgekuerzt():
             self.assertEqual(block.differenz_gesamt, "-1 Port.")
-            self.assertEqual(block.ist_gesamt, "17 Port.")
+            self.assertEqual(block.gesamt("ist"), "17 Port.")

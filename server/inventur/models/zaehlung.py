@@ -398,11 +398,6 @@ class Zaehlposition(models.Model):
             return None
         return sum((wiegung.netto() for wiegung in wiegungen), Decimal("0"))
 
-    @property
-    def ist_gezaehlt(self) -> bool:
-        """Whether someone has entered something here already."""
-        return self.menge_in_basiseinheit() is not None
-
 
 class Wiegung(models.Model):
     """A vessel on the scale: gross weight in grams and the container with it.

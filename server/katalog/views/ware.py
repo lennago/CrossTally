@@ -60,7 +60,7 @@ from ..models import (
 from ..ware_merge import Bericht, dubletten, gebindepaare, zusammenfuehren
 from ..ware_split import aufteilen as aufteilen_ware
 from ..ware_unit_change import mengen_umrechnen
-from .base import SammelstatusView
+from .base import SammelstatusView, gewaehlte_art
 from .hausartikel import mit_weiteren_artikeln
 from .sorting import SortierenView
 from .split_merge import VORIGE_WAHL, AufteilenView
@@ -580,10 +580,7 @@ class WareInventurartView(Zeilenaktion):
     model = Ware
 
     def ausfuehren(self, satz: Ware) -> None:
-        art = Inventurart.objects.filter(pk=self.request.POST.get("inventurart") or None).first()
-        if art is None:
-            messages.error(self.request, _("Unbekannte Inventurart."))
-            return
+        art = gewaehlte_art(self.request)
         # Otherwise nothing to report. The button was already pressed.
         if satz.inventurart_setzen(art):
             messages.success(

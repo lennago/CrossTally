@@ -59,6 +59,7 @@ from ..pack_additions import (
     Gebindeereignis,
     gebinde_ergaenzen,
 )
+from .base import gewaehlte_art
 
 
 def mit_weiteren_artikeln(queryset):
@@ -740,10 +741,7 @@ class HausartikelInventurartView(Zeilenaktion):
     model = Hausartikel
 
     def ausfuehren(self, satz: Hausartikel) -> None:
-        art = Inventurart.objects.filter(pk=self.request.POST.get("inventurart") or None).first()
-        if art is None:
-            messages.error(self.request, _("Unbekannte Inventurart."))
-            return
+        art = gewaehlte_art(self.request)
         geltung = self.request.POST.get("geltung", "")
         weitere = satz.weitere_gefuehrte().exists()
         if geltung_fehlt(weitere, geltung):
@@ -801,12 +799,8 @@ class HausartikelStatusView(Zeilenaktion):
             satz.status_setzen(status)
         messages.success(
             self.request,
-            _("%(artikelnummer)s „%(satz)s“ %(status)s")
-            % {
-                "artikelnummer": satz.artikelnummer,
-                "satz": satz.name,
-                "status": self.MELDUNGEN[status],
-            },
+            _("%(satz)s %(status)s")
+            % {"satz": satz.nummer_und_name, "status": self.MELDUNGEN[status]},
         )
 
 

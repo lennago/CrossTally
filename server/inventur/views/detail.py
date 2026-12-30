@@ -363,8 +363,8 @@ class InventurPdfView(DetailView):
     """The sheet for working through in the inventory management system.
 
     Only for closed inventories: printed is the **frozen** state, and a sheet
-    whose numbers still move afterwards would be worthless. Grouped by product
-    family, with a sum per family.
+    whose numbers still move afterwards would be worthless. Grouped by the
+    system's product groups and sorted by article number, the way it lists them.
     """
 
     model = Inventur

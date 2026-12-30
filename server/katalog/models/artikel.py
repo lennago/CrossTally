@@ -559,6 +559,12 @@ class Hausartikel(Artikel):
                 self._ausscheiden_aufraeumen()
                 self._plaetze_wiederherstellen(vorher[0])
             ware_geschrieben = felder is None or "ware" in felder
+            self._rezepturartikel_beruehren(
+                vorher[1] if vorher[0] in GEFUEHRT else None,
+                (self.ware_id if ware_geschrieben else vorher[1])
+                if self.status in GEFUEHRT
+                else None,
+            )
             if ware_geschrieben and vorher[1] is not None and self.ware_id != vorher[1]:
                 self._fremde_gebinde_aufraeumen()
             geschrieben = [
@@ -605,6 +611,13 @@ class Hausartikel(Artikel):
         """
         if self.inventurart_id is None:
             self.inventurart = Inventurart.vorschlag_fuer(self.ware_id)
+
+    @property
+    def nummer_und_name(self) -> str:
+        """How a message names the article. An own one has no number, then only the name."""
+        if not self.artikelnummer:
+            return _("„%(name)s“") % {"name": self.name}
+        return _("%(nummer)s „%(name)s“") % {"nummer": self.artikelnummer, "name": self.name}
 
     def weitere_gefuehrte(self) -> models.QuerySet[Hausartikel]:
         """The product's other carried articles, in every house: whom a change could concern."""
@@ -1024,13 +1037,12 @@ class Hausartikel(Artikel):
         raise ValidationError(
             {
                 "name": _(
-                    "%(nummer)s „%(name)s“ gibt es in diesem Haus schon (%(status)s). Ist "
+                    "%(artikel)s gibt es in diesem Haus schon (%(status)s). Ist "
                     "es derselbe Artikel, wird der vorhandene Satz weitergeführt oder "
                     "wieder aktiviert. Sonst braucht dieser hier eine eigene Bezeichnung."
                 )
                 % {
-                    "nummer": self.artikelnummer,
-                    "name": self.name,
+                    "artikel": self.nummer_und_name,
                     "status": anderer.get_status_display().lower(),
                 }
             }
@@ -1142,6 +1154,20 @@ class Hausartikel(Artikel):
 
         hausartikel_status.aufraeumen(self)
 
+    def _rezepturartikel_beruehren(self, bisher: int | None, jetzt: int | None) -> None:
+        """What is made of a product follows when the house starts or stops carrying it.
+
+        Named are the products this article was and is carried for, None for
+        neither ('rezepturartikel_beruehren').
+        """
+        from .erwartung import (  # noqa: PLC0415  (a later module of the package)
+            rezepturartikel_beruehren,
+        )
+
+        if bisher != jetzt:
+            waren = [ware_id for ware_id in (bisher, jetzt) if ware_id is not None]
+            rezepturartikel_beruehren(self.haus_id, waren)
+
     def _plaetze_wiederherstellen(self, status_vorher: str | None) -> None:
         """The way back brings the places along ('hausartikel_status')."""
         from .. import hausartikel_status  # noqa: PLC0415  (the module lies above the models)
@@ -1194,17 +1220,15 @@ class Hausartikel(Artikel):
         if status in GEFUEHRT and (blockiert := self.blockiert_durch()) is not None:
             raise ValidationError(
                 _(
-                    "%(artikelnummer)s „%(self)s“ lässt sich nicht auf %(lower)s setzen: %(haus)s "
-                    "führt schon %(artikelnummer2)s „%(blockiert)s“, mit derselben Nummer oder "
+                    "%(artikel)s lässt sich nicht auf %(lower)s setzen: %(haus)s "
+                    "führt schon %(blockiert)s, mit derselben Nummer oder "
                     "derselben Ware."
                 )
                 % {
-                    "artikelnummer": self.artikelnummer,
-                    "self": self.name,
+                    "artikel": self.nummer_und_name,
                     "lower": Artikelstatus(status).label.lower(),
                     "haus": self.haus,
-                    "artikelnummer2": blockiert.artikelnummer,
-                    "blockiert": blockiert.name,
+                    "blockiert": blockiert.nummer_und_name,
                 }
             )
         self.status = status

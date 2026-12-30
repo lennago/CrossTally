@@ -1,7 +1,8 @@
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from django.db.models import Model
 from django.http import HttpRequest
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
@@ -84,69 +85,40 @@ def inventur_pfad(inventur: Inventur, lauf: Lauf | None = None) -> list[Station]
     return [*lauf_pfad(lauf), Station(name, inventur.get_absolute_url())]
 
 
-def _von_haus(pk: int) -> list[Station]:
-    haus = Haus.objects.filter(pk=pk).first()
-    return haus_pfad(haus) if haus else []
+def _von(modell: type[Model], pfad: Callable[[Any], list[Station]], *beziehungen: str):
+    """The stations of a record by its number, none if it is gone. 'beziehungen' as 'pfad' reads."""
+
+    def stationen_des_satzes(pk: int) -> list[Station]:
+        saetze = modell._default_manager.filter(pk=pk)
+        # Without a name 'select_related()' would join every relation there is.
+        satz = (saetze.select_related(*beziehungen) if beziehungen else saetze).first()
+        return pfad(satz) if satz else []
+
+    return stationen_des_satzes
 
 
-def _von_haus_artikel(pk: int) -> list[Station]:
-    """From a house's house article list."""
-    haus = Haus.objects.filter(pk=pk).first()
-    return hausartikel_pfad(haus) if haus else []
+def _unter(liste_davor: Station) -> Callable[[Any], list[Station]]:
+    """A record right below its list. A product group shows its name translated."""
+    return lambda satz: [
+        liste_davor,
+        Station(getattr(satz, "anzeigename", satz.name), satz.get_absolute_url()),
+    ]
 
 
-def _von_bereich(pk: int) -> list[Station]:
-    bereich = Bereich.objects.filter(pk=pk).select_related("haus").first()
-    if bereich is None:
-        return []
-    return bereich_pfad(bereich)
-
-
-def _von_ort(pk: int) -> list[Station]:
-    ort = Ort.objects.filter(pk=pk).select_related("bereich__haus").first()
-    if ort is None:
-        return []
-    return ort_pfad(ort)
-
-
-def _von_warengruppe(pk: int) -> list[Station]:
-    gruppe = Warengruppe.objects.filter(pk=pk).first()
-    if gruppe is None:
-        return []
-    return [WARENGRUPPEN, Station(gruppe.name, gruppe.get_absolute_url())]
-
-
-def _von_ware(pk: int) -> list[Station]:
-    artikel = Ware.objects.filter(pk=pk).first()
-    if artikel is None:
-        return []
-    return [WAREN, Station(artikel.name, artikel.get_absolute_url())]
-
-
-def _von_rezepturartikel(pk: int) -> list[Station]:
-    artikel = Rezepturartikel.objects.filter(pk=pk).first()
-    if artikel is None:
-        return []
-    return [REZEPTURARTIKEL, Station(artikel.name, artikel.get_absolute_url())]
-
-
-def _von_hausartikel(pk: int) -> list[Station]:
-    artikel = Hausartikel.objects.filter(pk=pk).select_related("haus").first()
-    if artikel is None:
-        return []
+def _hausartikel(artikel: Hausartikel) -> list[Station]:
     return [*haus_pfad(artikel.haus), Station(artikel.name, artikel.get_absolute_url())]
 
 
 #: Key in 'von' -> the stations that lead back there.
 HERKUENFTE = {
-    "haus": _von_haus,
-    "haus_artikel": _von_haus_artikel,
-    "bereich": _von_bereich,
-    "ort": _von_ort,
-    "warengruppe": _von_warengruppe,
-    "ware": _von_ware,
-    "rezepturartikel": _von_rezepturartikel,
-    "hausartikel": _von_hausartikel,
+    "haus": _von(Haus, haus_pfad),
+    "haus_artikel": _von(Haus, hausartikel_pfad),
+    "bereich": _von(Bereich, bereich_pfad, "haus"),
+    "ort": _von(Ort, ort_pfad, "bereich__haus"),
+    "warengruppe": _von(Warengruppe, _unter(WARENGRUPPEN)),
+    "ware": _von(Ware, _unter(WAREN)),
+    "rezepturartikel": _von(Rezepturartikel, _unter(REZEPTURARTIKEL)),
+    "hausartikel": _von(Hausartikel, _hausartikel, "haus"),
 }
 
 
