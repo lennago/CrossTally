@@ -4,6 +4,7 @@ import re
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import translation
 
 from django_project.testing import (
     einheit,
@@ -13,9 +14,8 @@ from django_project.testing import (
     ware,
     warengruppe,
 )
-from katalog.models import (
-    Rezepturartikel,
-)
+from katalog.models import Rezepturartikel
+from katalog.models.base import OHNE_WARENGRUPPE
 
 from .navigation import HERKUENFTE, MENUEPUNKTE, menuepunkt, stationen
 from .testing import AngemeldeteSeiten, bereich
@@ -55,6 +55,12 @@ class JedeHerkunft(TestCase):
         for schluessel, (pk, adresse) in self.ziele().items():
             with self.subTest(schluessel=schluessel):
                 self.assertEqual(str(stationen(f"{schluessel}:{pk}")[-1].url), adresse)
+
+    def test_ohne_warengruppe_heisst_wie_auf_ihrer_seite(self):
+        """Its stored name is an id of the import, its shown one comes from the language."""
+        sammel = warengruppe(OHNE_WARENGRUPPE)
+        self.enterContext(translation.override("en"))
+        self.assertEqual(str(stationen(f"warengruppe:{sammel.pk}")[-1].titel), "No article group")
 
     def test_eine_geloeschte_fuehrt_nirgends_hin(self):
         """A link from an old tab: the page falls back to its own path."""
