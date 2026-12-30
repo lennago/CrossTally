@@ -1,5 +1,5 @@
 from django.apps import AppConfig
-from django.db.models.signals import pre_save
+from django.db.models.signals import post_delete, pre_save
 from django.utils.translation import gettext_lazy as _
 
 
@@ -48,6 +48,18 @@ def inventurart_nachtragen(sender, instance, **kwargs) -> None:
     instance.inventurart_angleichen()
 
 
+def rezepturen_folgen(sender, instance, **kwargs) -> None:
+    """A deleted house article may have given a recipe article its tab in the app.
+
+    As a signal, because the administration deletes a selection past
+    'delete()'. Saving takes care of itself ('Hausartikel.save').
+    """
+    from .models import GEFUEHRT, rezepturartikel_beruehren  # noqa: PLC0415
+
+    if instance.status in GEFUEHRT:
+        rezepturartikel_beruehren(instance.haus_id, [instance.ware_id])
+
+
 class KatalogConfig(AppConfig):
     name = "katalog"
     verbose_name = _("Katalog")
@@ -61,4 +73,7 @@ class KatalogConfig(AppConfig):
         pre_save.connect(einheit_nachtragen, sender=Hausartikel, dispatch_uid="hausartikel_einheit")
         pre_save.connect(
             inventurart_nachtragen, sender=Hausartikel, dispatch_uid="hausartikel_inventurart"
+        )
+        post_delete.connect(
+            rezepturen_folgen, sender=Hausartikel, dispatch_uid="hausartikel_rezepturen"
         )

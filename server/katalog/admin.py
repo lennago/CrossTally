@@ -31,6 +31,7 @@ from .models import (
     hausartikel_deaktivieren,
     hausartikel_einstellen,
     menge_kurz,
+    neue_art_ans_ende,
 )
 
 
@@ -434,6 +435,11 @@ class RezepturartikelAdmin(
             .select_related("basiseinheit")
             .prefetch_related("komponenten__ware__basiseinheit")
         )
+
+    def save_related(self, request, form, formsets, change):
+        """Another recipe may mean other inventory types, as on the website."""
+        with neue_art_ans_ende():
+            super().save_related(request, form, formsets, change)
 
     @admin.display(description=_("Rezeptur"))
     def komponenten_kurz(self, obj: Rezepturartikel) -> str:

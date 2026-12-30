@@ -30,6 +30,7 @@ from ..models import (
     Behaelter,
     Erwartung,
     Rezepturartikel,
+    neue_art_ans_ende,
 )
 
 
@@ -139,6 +140,11 @@ class RezepturartikelUpdateView(PfadMixin, MeldetGespeichert, InlineFormsetMixin
     formset_classes = {"komponenten": RezepturkomponenteFormSet}
     template_name = "katalog/rezepturartikel_form.html"
     grundpfad = (REZEPTURARTIKEL,)
+
+    def form_valid(self, form):
+        """Another recipe may mean other inventory types, in the counting lists and in the app."""
+        with neue_art_ans_ende():
+            return super().form_valid(form)
 
 
 class RezepturartikelDeleteView(PfadMixin, GeschuetztesLoeschen, DeleteView):

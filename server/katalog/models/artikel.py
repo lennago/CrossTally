@@ -559,6 +559,12 @@ class Hausartikel(Artikel):
                 self._ausscheiden_aufraeumen()
                 self._plaetze_wiederherstellen(vorher[0])
             ware_geschrieben = felder is None or "ware" in felder
+            self._rezepturartikel_beruehren(
+                vorher[1] if vorher[0] in GEFUEHRT else None,
+                (self.ware_id if ware_geschrieben else vorher[1])
+                if self.status in GEFUEHRT
+                else None,
+            )
             if ware_geschrieben and vorher[1] is not None and self.ware_id != vorher[1]:
                 self._fremde_gebinde_aufraeumen()
             geschrieben = [
@@ -1147,6 +1153,20 @@ class Hausartikel(Artikel):
         from .. import hausartikel_status  # noqa: PLC0415  (the module lies above the models)
 
         hausartikel_status.aufraeumen(self)
+
+    def _rezepturartikel_beruehren(self, bisher: int | None, jetzt: int | None) -> None:
+        """What is made of a product follows when the house starts or stops carrying it.
+
+        Named are the products this article was and is carried for, None for
+        neither ('rezepturartikel_beruehren').
+        """
+        from .erwartung import (  # noqa: PLC0415  (a later module of the package)
+            rezepturartikel_beruehren,
+        )
+
+        if bisher != jetzt:
+            waren = [ware_id for ware_id in (bisher, jetzt) if ware_id is not None]
+            rezepturartikel_beruehren(self.haus_id, waren)
 
     def _plaetze_wiederherstellen(self, status_vorher: str | None) -> None:
         """The way back brings the places along ('hausartikel_status')."""

@@ -227,7 +227,7 @@ def neue_art_ans_ende() -> Iterator[None]:
 
     **Compared before and after, not told which articles change.** A type
     changes on many paths (article, product, product group, deleting a type,
-    closing, merging, import), most of them with 'update()'. And a recipe
+    closing, merging, import, a recipe), most of them with 'update()'. And a recipe
     article changes its section with its ingredient. Comparing catches all of
     it and leaves alone what kept its type. Every house is looked at, a few
     queries per house: changing a type is no mass business.
@@ -296,8 +296,10 @@ def _abschnitte(arten: dict[tuple[int, int], list[int]]) -> dict[int, tuple[int,
     }
 
 
-def _zeilen_beruehren(artikel_ids: set[int]) -> None:
+def _zeilen_beruehren(artikel_ids: set[int], haus_id: int | None = None) -> None:
     """The count positions of these articles get a new timestamp, so the app fetches them.
+
+    In every house, or only in the one named.
 
     Only running counts have any, the closing clears them away. **After the
     commit**, in a transaction of its own. The change of the type holds
@@ -310,10 +312,37 @@ def _zeilen_beruehren(artikel_ids: set[int]) -> None:
     zeilen = cast(
         "type[Zaehlposition]", Artikel._meta.get_field("zaehlpositionen").related_model
     ).objects.filter(artikel_id__in=artikel_ids)
+    if haus_id is not None:
+        zeilen = zeilen.filter(inventur__haus_id=haus_id)
     with transaction.atomic():
         nummern = nach_nummer_sperren(zeilen, ohne_schluessel=True)
         # 'auto_now' does not apply on 'update()'.
         zeilen.filter(pk__in=nummern).update(zuletzt_geaendert=timezone.now())
+
+
+def rezepturartikel_beruehren(haus_id: int, ware_ids: Iterable[int]) -> None:
+    """The house carries another article for these products now, or none: their recipes follow.
+
+    A recipe article has the types of what the house carries for its
+    ingredients. When an ingredient is discontinued, comes back, arrives or
+    goes, the recipe article may stand in another tab of the app, though
+    nobody changed a type. Its rows are touched without comparing: that costs
+    the app a few rows, and the house a single query where no recipe names
+    the product.
+
+    Unlike with a new type its place in the counting list stays. An
+    ingredient may come back, and the place should not be lost by then.
+    Inside 'neue_art_ans_ende' nothing happens here, the comparison sees it.
+    """
+    if _ART_WIRD_BEOBACHTET.get():
+        return
+    betroffen = set(
+        Rezepturkomponente.objects.filter(ware_id__in=ware_ids)
+        .order_by()
+        .values_list("rezepturartikel_id", flat=True)
+    )
+    if betroffen:
+        transaction.on_commit(partial(_zeilen_beruehren, betroffen, haus_id), robust=True)
 
 
 def _gewechselte_ans_ende(

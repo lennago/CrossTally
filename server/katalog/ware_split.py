@@ -31,6 +31,7 @@ from .models import (
     Hausartikel,
     Ware,
     artikel_sperren,
+    neue_art_ans_ende,
     zaehlpositionen_sperren,
 )
 
@@ -95,6 +96,7 @@ def _verweise_umhaengen(nummern: list[int], abbilder: list[tuple[Gebinde, Gebind
 
 
 @transaction.atomic
+@neue_art_ans_ende()
 def aufteilen(ware: Ware, name: str, neuer_name: str, wandern) -> Aufteilbericht:
     """Creates a second product next to 'ware' and moves the named house articles there.
 
