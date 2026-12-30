@@ -434,15 +434,13 @@ class Ware(AusHausartikeln):
                 elif (blockiert := artikel.blockiert_durch()) is not None:
                     fehler.append(
                         _(
-                            "%(haus)s: %(nummer)s „%(name)s“ käme nicht zurück. Dort führt "
-                            "%(nummer2)s „%(name2)s“ Nummer oder Ware."
+                            "%(haus)s: %(artikel)s käme nicht zurück. Dort führt "
+                            "%(anderer)s Nummer oder Ware."
                         )
                         % {
                             "haus": artikel.haus,
-                            "nummer": artikel.artikelnummer,
-                            "name": artikel.name,
-                            "nummer2": blockiert.artikelnummer,
-                            "name2": blockiert.name,
+                            "artikel": artikel.nummer_und_name,
+                            "anderer": blockiert.nummer_und_name,
                         }
                     )
             except ValidationError as ausnahme:

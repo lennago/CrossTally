@@ -759,12 +759,8 @@ class BaseImportFormSet(forms.BaseFormSet):
             if inhaber is not None and inhaber.pk != daten.get("vorhanden_pk"):
                 form.add_error(
                     feld,
-                    _("%(haus)s führt diese Ware schon unter %(nummer)s „%(name)s“.")
-                    % {
-                        "haus": self.haus,
-                        "nummer": inhaber.artikelnummer,
-                        "name": inhaber.name,
-                    },
+                    _("%(haus)s führt diese Ware schon unter %(artikel)s.")
+                    % {"haus": self.haus, "artikel": inhaber.nummer_und_name},
                 )
         # Both last: they mark the procedure or the packs, which the checks above still read.
         self._einheitenwechsel_pruefen()

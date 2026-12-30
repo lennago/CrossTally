@@ -12,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 from urllib.parse import urlsplit
 
+from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
@@ -961,6 +962,14 @@ class UeberDieSeite(Sollgrundlagen):
         self.artikel.refresh_from_db()
         self.assertEqual(self.artikel.status, Artikelstatus.EINGESTELLT)
         self.assertEqual(inv.zaehlpositionen.filter(aktiv=True).count(), 0)
+
+    def test_ein_eigener_artikel_steht_ohne_luecke_in_der_meldung(self):
+        """He has no number. The sentence began with a blank instead."""
+        Hausartikel.objects.filter(pk=self.artikel.pk).update(artikelnummer="")
+        inv = self.inventur()
+        self.client.post(self.klaerung(inv), {"aktion": "inaktiv", "artikel": self.artikel.pk})
+        (meldung,) = get_messages(self.client.get(self.klaerung(inv)).wsgi_request)
+        self.assertTrue(str(meldung).startswith("„"), meldung)
 
     def test_ein_block_laesst_sich_auf_einmal_verwerfen(self):
         """Only the reason on the button. The other blocks stay."""

@@ -799,12 +799,8 @@ class HausartikelStatusView(Zeilenaktion):
             satz.status_setzen(status)
         messages.success(
             self.request,
-            _("%(artikelnummer)s „%(satz)s“ %(status)s")
-            % {
-                "artikelnummer": satz.artikelnummer,
-                "satz": satz.name,
-                "status": self.MELDUNGEN[status],
-            },
+            _("%(satz)s %(status)s")
+            % {"satz": satz.nummer_und_name, "status": self.MELDUNGEN[status]},
         )
 
 

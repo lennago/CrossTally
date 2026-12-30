@@ -691,8 +691,8 @@ def _ware_belegt_melden(
         _("%(nummer)s: %(meldung)s")
         % {
             "nummer": zeile["artikelnummer"],
-            "meldung": _("%(haus)s führt diese Ware schon unter %(nummer)s „%(name)s“.")
-            % {"haus": haus, "nummer": inhaber.artikelnummer, "name": inhaber.name},
+            "meldung": _("%(haus)s führt diese Ware schon unter %(artikel)s.")
+            % {"haus": haus, "artikel": inhaber.nummer_und_name},
         }
     )
     return True
