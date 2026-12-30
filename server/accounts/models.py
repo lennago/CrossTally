@@ -34,8 +34,9 @@ class Differenzfarben(models.TextChoices):
     the most frequent row. Whoever only looks for the deviations does not want
     to skim three hundred green numbers.
 
-    Only concerns the web interface and the sheets. The counting app shows no
-    differences, and counters therefore do not even see the choice.
+    Applies on the website, on the sheets and in the check list of the
+    counting app. "Off" takes the yellow of the deviating rows as well: they
+    keep their marks in grey, for a mark says more than its colour.
     """
 
     ALLE = "alle", _("Alles färben")

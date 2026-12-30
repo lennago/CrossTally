@@ -25,6 +25,10 @@
         submitPending as submitPendingLanguage,
         t,
     } from "./services/language.svelte.js";
+    import {
+        fromAccount as colorsFromAccount,
+        submitPending as submitPendingColors,
+    } from "./services/colors.svelte.js";
     import { newVersion } from "./services/version.svelte.js";
     import { back, go, replace, route, up } from "./services/route.svelte.js";
     import { rememberArticle, setTab } from "./services/tabs.svelte.js";
@@ -92,6 +96,7 @@
         me = who;
         themeFromAccount(who);
         languageFromAccount(who);
+        colorsFromAccount(who);
     }
     let holder = $state(null);
     $effect(() => setHolder(holder));
@@ -123,10 +128,11 @@
      * was chosen here without network.
      */
     async function refreshAccount() {
-        // Both: until 10/2026 only the theme went, and a language chosen
+        // All of them: until 10/2026 only the theme went, and a language chosen
         // without network waited forever, blocking the account's own.
         await submitPendingTheme();
         await submitPendingLanguage();
+        await submitPendingColors();
         try {
             applyAccount(await fetchMe());
         } catch (error) {

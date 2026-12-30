@@ -157,6 +157,11 @@ export const TEXTS = {
     "appearance.light": { de: "Hell", en: "Light" },
     "appearance.dark": { de: "Dunkel", en: "Dark" },
     "language.title": { de: "Sprache", en: "Language" },
+    // The words of the account menu on the website, where it is the same choice.
+    "colors.title": { de: "Farben der Differenz", en: "Colours of the difference" },
+    "colors.all": { de: "Alles färben", en: "Colour everything" },
+    "colors.deviating": { de: "Nur Abweichungen", en: "Differences only" },
+    "colors.off": { de: "Aus", en: "Off" },
 
     // -- The mail behind "Report a problem or suggestion" ----------------
     "feedback_mail.subject": {

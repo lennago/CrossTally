@@ -544,6 +544,16 @@ details > summary {
   color: inherit;
 }
 
+/* The marks of the rows stay, but in grey, as on the sheets
+   ('templates/pdf/base.html'): edge and ground tell light from strong
+   without a colour. Until 12/2026 "off" left them yellow. */
+.farben-aus .zahlenzeile {
+  --laeuft: var(--bs-secondary-color);
+}
+.farben-aus .zahlenzeile.tabellenzeile-auffaellig {
+  --bs-table-bg: var(--bs-secondary-bg);
+}
+
 /* What changed with "Refresh values" ('refresh.js'). The mark stays until
    the next fetch, after a reload nothing is marked. The '-subtle' tones
    follow the theme. In a table it belongs on a span inside the cell:

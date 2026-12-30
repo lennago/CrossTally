@@ -254,6 +254,7 @@ class IchSerializer(serializers.Serializer):
     haeuser = serializers.SerializerMethodField()
     darstellung = serializers.CharField()
     sprache = serializers.CharField()
+    differenzfarben = serializers.CharField()
     demo = serializers.SerializerMethodField()
     datenschutz = serializers.SerializerMethodField()
     datenschutz_adresse = serializers.SerializerMethodField()
@@ -332,10 +333,10 @@ class EinstellungenSerializer(serializers.ModelSerializer):
     """What a user changes about themselves through the API.
 
     Name, role and houses are maintained by management in the web interface.
-    Appearance and language are personal preferences and apply everywhere: on
-    the website, in the administration and in the app. That is why they hang
-    on the account and not on the device, and why the same path leads here
-    for both.
+    Appearance, language and the colours of a difference are personal
+    preferences and apply everywhere: on the website, in the administration
+    and in the app. That is why they hang on the account and not on the
+    device, and why the same path leads here for all three.
 
     **Written are only the fields sent.** DRF saves the whole row, as the
     authentication read it. What was saved in between went back: a new
@@ -347,7 +348,7 @@ class EinstellungenSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = ("darstellung", "sprache")
+        fields = ("darstellung", "sprache", "differenzfarben")
 
     def update(self, instance: CustomUser, validated_data: dict[str, Any]) -> CustomUser:
         for feld, wert in validated_data.items():

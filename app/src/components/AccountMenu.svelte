@@ -1,9 +1,9 @@
 <script>
     /**
      * The account menu is kept small: the appearance, the language, the
-     * password, signing out, the link to the privacy page and the version.
-     * Everything else is in the web interface. Appearance and language hang
-     * on the account and apply there as well.
+     * colours of the difference, the password, signing out, the link to the
+     * privacy page and the version. Everything else is in the web interface.
+     * The three choices hang on the account and apply there as well.
      *
      * The password has its form in a dialog of its own ('PasswordDialog'),
      * the address ('EmailDialog') and the passkeys ('PasskeyDialog')
@@ -46,6 +46,7 @@
         t,
         choose as chooseLanguage,
     } from "../services/language.svelte.js";
+    import { COLORS, colors, choose as chooseColors } from "../services/colors.svelte.js";
     import { APP_VERSION } from "../services/version.svelte.js";
 
     //: 'me' is the account as the server described it. The menu reads its
@@ -213,6 +214,20 @@
             </button>
         {/each}
     </div>
+
+    <!-- "Off" alone says nothing about what: this row carries its name. -->
+    <p class="caption" id="colors-title">{t("colors.title")}</p>
+    <div class="choices" role="group" aria-labelledby="colors-title">
+        {#each COLORS as entry (entry.value)}
+            <button
+                class={{ chosen: colors.choice === entry.value }}
+                aria-pressed={colors.choice === entry.value}
+                onclick={() => void chooseColors(entry.value)}
+            >
+                {t(entry.key)}
+            </button>
+        {/each}
+    </div>
     <button class="wide" onclick={onchangepassword}>{t("account.change_password")}</button>
     <button class="wide" onclick={onchangeemail}>{t("account.change_email")}</button>
     <!-- Only where the browser can: elsewhere the dialog could only say no. -->
@@ -309,6 +324,13 @@
     .delete {
         color: var(--open);
         border-color: var(--open);
+    }
+
+    .caption {
+        flex: 1 1 100%;
+        margin: 0.25rem 0 -0.25rem;
+        font-size: 0.85rem;
+        color: var(--muted);
     }
 
     /* Three equally wide fields side by side, big enough for the thumb. */

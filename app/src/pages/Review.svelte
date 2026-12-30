@@ -1151,6 +1151,22 @@
         color: var(--done);
     }
 
+    /* How much colour the account wants ('services/colors.svelte.js'), as on
+       the website: without the green zero, or without any. Then the marks of
+       the rows stay, in grey. They say something colour alone does not. */
+    :global([data-colors="abweichungen"]) .fits,
+    :global([data-colors="aus"]) :is(.fits, .more, .missing) {
+        color: inherit;
+    }
+
+    :global([data-colors="aus"]) .row:is(.light, .strong) {
+        border-left-color: var(--muted);
+    }
+
+    :global([data-colors="aus"]) .row.strong {
+        background: var(--selected);
+    }
+
     .hint {
         padding: 1rem;
         color: var(--muted);
