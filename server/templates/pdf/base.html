@@ -29,6 +29,8 @@
         }
 
         body {
+            /* WeasyPrint's own is 8px, on top of the margins of the page. */
+            margin: 0;
             font: 9pt/1.35 system-ui, "DejaVu Sans", sans-serif;
             color: #111;
         }
@@ -154,25 +156,41 @@
             font-weight: 600;
         }
 
-        /* A long sum may put its unit below the number. Four houses with
-           "+3 Portionen" in bold were wider than a portrait page, and without
-           the break the table ran off it. Since 10/2026 the portion is short
-           on paper ("+3 Port."), but a large number still makes a sum long.
-           Only the long ones: where the page gets tight, a sum that may break
-           gives way first, and "+2,106 kg" broke in two while the column next
-           to it had room. The overview in front breaks them the same way: four
-           houses with "0 Stk. · 0 g = 0 kg" under "Without family" pushed its
-           row past the edge (until 10/2026). */
-        .summe .zahl.umbrechbar,
-        .uebersicht .zahl.umbrechbar {
+        /* A sum at the top of a page says nothing without the rows it adds up. */
+        tr.summe,
+        table.nur-summe {
+            break-before: avoid;
+        }
+
+        /* The sheet over all houses holds its columns to their widths, whatever
+           stands in them. That way they line up from family to family, and no
+           content pushes "Difference" off the page: a long number puts its unit
+           below, a long house name breaks and is hyphenated. Until 12/2026 the
+           content decided, and with four houses every new long word was the
+           next one to run off the edge. */
+        .raster table {
+            table-layout: fixed;
+        }
+
+        .raster .zahl {
+            padding-left: 1mm;
+            padding-right: 1mm;
             white-space: normal;
         }
 
-        /* A long house name in the head of a block breaks, as in the overview,
-           and a single long word is hyphenated. Four names of fourteen letters
-           pushed the column "Difference" off the page (until 10/2026). */
-        .familie th.zahl.leise {
-            white-space: normal;
+        /* Small enough that "+34,826 kg" in bold stays on one line with four
+           houses. A number wider than its column even so breaks within, rather
+           than running into the next one. */
+        .raster td.zahl {
+            font-size: 8.5pt;
+            overflow-wrap: anywhere;
+        }
+
+        .raster td.ungezaehlt {
+            font-size: 7.5pt;
+        }
+
+        .raster th.haus {
             hyphens: auto;
         }
 
@@ -181,21 +199,12 @@
             padding-bottom: 1.4mm;
             border-top: 1pt solid #555;
             background: #e8e8e8;
-            font-size: 10pt;
         }
 
         /* The difference over all houses, in the last column: what the row is
            about. The columns per house before it stay quiet. */
-        .gesamt {
-            font-weight: 600;
-        }
-
         th.gesamt {
             color: #111;
-        }
-
-        .gesamt .leise {
-            font-weight: normal;
         }
 
         /* The overview in front ('run_overview.html') is built like the blocks
@@ -203,21 +212,7 @@
            family at the top is a band, held together with the ones below it
            by the line on the left. Every family has a table of its own, with
            the same widths ('run_overview_columns.html'), and that lines their
-           number columns up with the head. A sum wider than its column widens
-           only its own table instead of running into the next number. A long
-           house name in the head breaks, and a single long word is hyphenated
-           ('th.haus'), as in the blocks. "Page" stays whole: it fits once the
-           names give way. Without that, four names of one long word each made
-           the head wider than the tables below it, and "Difference" and "Page"
-           fell off the page (until 10/2026). */
-        .uebersicht th.zahl {
-            white-space: normal;
-        }
-
-        .uebersicht th.haus {
-            hyphens: auto;
-        }
-
+           number columns up with the head. */
         .uebersicht .familie {
             margin-bottom: 0;
         }
@@ -255,45 +250,95 @@
             color: #666;
         }
 
-        /* A note from the check list: below the name, smaller and slanted,
-           so it does not pass for part of the designation. */
+        /* A note from the check list: below the name, behind a line of its own,
+           so it does not pass for part of the designation. Not slanted: the
+           font of the image has no such cut, and nothing would show. */
         .notiz {
+            margin: .6mm 0 .4mm;
+            padding-left: 1.5mm;
+            border-left: 1.2pt solid #999;
             font-size: 8pt;
-            font-style: italic;
-            color: #444;
+            color: #333;
+        }
+
+        /* What limits a row, below the name: from how many inventories its sum
+           comes. Not in the number column, which it would widen. */
+        .hinweis {
+            font-size: 7.5pt;
+            color: #666;
+        }
+
+        /* "not counted" is no number. Small and grey, and it may break. */
+        .ungezaehlt {
+            font-size: 7.5pt;
+            color: #666;
+            white-space: normal;
         }
 
         /* The colours of the difference as in the web interface ('static/site.css'),
-           only pale: on paper the number should stay readable and the sheet not
-           turn colourful. Red means something is missing. Yellow means there is
-           more than expected. Green means it matches.
+           only dark. Red means something is missing. Yellow means there is more
+           than expected. Weight says the same without colour: what deviates is
+           bold, and the zero, the most frequent number, is thin and grey. Until
+           12/2026 all three were pale tones of one brightness, and a black and
+           white print told none of them apart.
 
            They come after '.leise', because the columns per house carry both.
            Both rules are equally specific, and then the later one applies. A
            cell without difference thus stays grey. */
         .differenz-fehlt {
-            color: #8d5c5e;
+            color: #842029;
+            font-weight: 600;
         }
 
         .differenz-mehr {
-            color: #83703f;
+            color: #664d03;
+            font-weight: 600;
         }
 
         .differenz-passt {
-            color: #5c7a60;
+            color: #666;
+        }
+
+        /* A house's column keeps the thin weight, so the total stands out. */
+        td.leise {
+            font-weight: normal;
+        }
+
+        /* A sum that fits is no news either. */
+        .summe .differenz-passt,
+        .band .differenz-passt {
+            font-weight: normal;
+        }
+
+        /* A strong deviation, at least a whole pack: a pale ground, dark enough
+           to show in black and white. On the sheet of one house the whole row,
+           over several houses only the number it is about. */
+        .stark,
+        .stark td {
+            background: #f6e7b8;
+        }
+
+        .legende {
+            margin-top: .8mm;
+        }
+
+        .legende .stark {
+            padding: 0 1.2mm;
+            color: #111;
         }
 
         /* How much colour someone wants to see is on their account. Printed is
            for whoever presses the button. The same classes as in
-           'static/site.css'. */
-        .farben-abweichungen .differenz-passt {
-            color: inherit;
-        }
-
-        .farben-aus .differenz-passt,
+           'static/site.css'. The zero is grey on paper anyway, so "deviations
+           only" needs no rule here. */
         .farben-aus .differenz-fehlt,
         .farben-aus .differenz-mehr {
-            color: inherit;
+            color: #111;
+        }
+
+        .farben-aus .stark,
+        .farben-aus .stark td {
+            background: #e2e2e2;
         }
     </style>
 </head>

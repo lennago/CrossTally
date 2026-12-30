@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:12+0100\n"
+"POT-Creation-Date: 2026-12-30 13:41+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -925,8 +925,8 @@ msgstr[1] "%(anzahl)s sites"
 #: templates/katalog/components/ware_group.html:8
 #: templates/katalog/warenfamilie_detail.html:83
 #: templates/katalog/warenfamilie_merge.html:14
-#: templates/katalog/warenfamilie_merge.html:29 templates/pdf/inventur.html:20
-#: templates/pdf/run.html:18
+#: templates/katalog/warenfamilie_merge.html:29
+#: templates/pdf/components/head_numbers.html:6
 #, python-format
 msgid "%(anzahl)s Ware"
 msgid_plural "%(anzahl)s Waren"
@@ -960,28 +960,28 @@ msgstr[1] "%(anzahl)s accounts"
 msgid "das hochgeladene Logo"
 msgstr "the uploaded logo"
 
-#: demo/inventories.py:702
+#: demo/inventories.py:713
 #, python-format
 msgid "%(anzahl)s Zeile gezählt"
 msgid_plural "%(anzahl)s Zeilen gezählt"
 msgstr[0] "%(anzahl)s line counted"
 msgstr[1] "%(anzahl)s lines counted"
 
-#: demo/inventories.py:798 inventur/models/base.py:59
+#: demo/inventories.py:812 inventur/models/base.py:59
 #: templates/inventur/components/status_mark.html:5
 msgid "Vorbereitung"
 msgstr "Preparation"
 
-#: demo/inventories.py:799
+#: demo/inventories.py:813
 #, python-format
 msgid "%(eingelesen)s Sollbestände eingelesen, %(von_hand)s von Hand"
 msgstr "%(eingelesen)s target stocks imported, %(von_hand)s by hand"
 
-#: demo/inventories.py:839
+#: demo/inventories.py:862
 msgid "abgeschlossen"
 msgstr "closed"
 
-#: demo/inventories.py:875 demo/inventories.py:947
+#: demo/inventories.py:898 demo/inventories.py:970
 #: templates/inventur/components/status_mark.html:9
 #: templates/inventur/components/status_mark.html:13
 msgid "Zählung läuft"
@@ -1548,19 +1548,24 @@ msgstr "A recipe component no longer has a carried article at this site."
 msgid "%(menge)s gewogen"
 msgstr "%(menge)s weighed"
 
-#: inventur/evaluation.py:220
+#: inventur/evaluation.py:270 inventur/evaluation.py:299
 #: templates/inventur/components/count_places.html:16
 #: templates/inventur/components/result_table.html:37
 #: templates/inventur/inventur_closing.html:58
 msgid "nicht gezählt"
 msgstr "not counted"
 
-#: inventur/evaluation.py:263
+#: inventur/evaluation.py:327
 #, python-format
 msgid "aus %(mit)s von %(alle)s Inventuren"
 msgstr "from %(mit)s of %(alle)s inventories"
 
-#: inventur/evaluation.py:275
+#: inventur/evaluation.py:342
+#, python-format
+msgid "Differenz aus %(mit)s von %(alle)s Inventuren"
+msgstr "Difference from %(mit)s of %(alle)s inventories"
+
+#: inventur/evaluation.py:353
 #, python-format
 msgid "Ein Ergebnis lässt sich nicht in %(einheit)s umrechnen und fehlt hier."
 msgid_plural ""
@@ -1571,7 +1576,7 @@ msgstr[0] ""
 msgstr[1] ""
 "%(anzahl)s results cannot be converted into %(einheit)s and are missing here."
 
-#: inventur/evaluation.py:436 inventur/views/base.py:45
+#: inventur/evaluation.py:546 inventur/views/base.py:45
 #: organisation/views.py:107
 msgid "eingestellt"
 msgstr "discontinued"
@@ -1718,9 +1723,13 @@ msgid "Warengruppe"
 msgstr "Article group"
 
 #: inventur/forms/filters.py:231 inventur/models/ergebnis.py:145
+#: templates/inventur/components/evaluation_block.html:28
 #: templates/inventur/components/result_table.html:14
 #: templates/inventur/components/result_table.html:37
 #: templates/inventur/components/review_rows.html:91
+#: templates/inventur/components/run_block.html:27
+#: templates/pdf/components/evaluation_block.html:17
+#: templates/pdf/components/run_block.html:29 templates/pdf/inventur.html:31
 msgid "Ist"
 msgstr "Actual"
 
@@ -2057,7 +2066,7 @@ msgstr "Only a running count can be taken back."
 msgid "Sperren und öffnen lässt sich nur eine laufende Zählung."
 msgstr "Only a running count can be locked and opened."
 
-#: inventur/models/inventur.py:627 inventur/views/detail.py:485
+#: inventur/models/inventur.py:627 inventur/views/detail.py:486
 msgid "Die Arten lassen sich nur in der Vorbereitung ändern."
 msgstr "The types can only be changed in preparation."
 
@@ -2461,15 +2470,15 @@ msgstr "This article does not belong to the inventory's site."
 msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
 msgstr "“%(name)s”: %(grund)s The row is not saved."
 
-#: inventur/services/results.py:191
+#: inventur/services/results.py:184
 msgid "Starke Abweichung: mindestens ein ganzes Gebinde"
 msgstr "Strong deviation: at least a whole pack"
 
-#: inventur/services/results.py:192
+#: inventur/services/results.py:185
 msgid "Leichte Abweichung"
 msgstr "Light deviation"
 
-#: inventur/services/results.py:197
+#: inventur/services/results.py:190
 msgid "gleicht sich in der Familie aus"
 msgstr "evens out within the family"
 
@@ -2575,7 +2584,7 @@ msgstr ""
 msgid "Außerdem: %(geaendert)s."
 msgstr "Also: %(geaendert)s."
 
-#: inventur/views/detail.py:303
+#: inventur/views/detail.py:304
 #, python-format
 msgid ""
 "„%(inventur)s“ läuft. Zum Zählen ist noch niemand zugeordnet, das geht hier "
@@ -2584,12 +2593,12 @@ msgstr ""
 "“%(inventur)s” is running. Nobody is assigned to count yet, you can do that "
 "here under “Counters”."
 
-#: inventur/views/detail.py:312
+#: inventur/views/detail.py:313
 #, python-format
 msgid "„%(inventur)s“ läuft. Die Zählenden können in der Zähl-App loslegen."
 msgstr "“%(inventur)s” is running. The counters can start in the counting app."
 
-#: inventur/views/detail.py:323
+#: inventur/views/detail.py:324
 #, python-format
 msgid ""
 "„%(inventur)s“ steht wieder in der Vorbereitung. Die bereits gezählten "
@@ -2598,7 +2607,7 @@ msgstr ""
 "“%(inventur)s” is back in preparation. The quantities already counted are "
 "kept."
 
-#: inventur/views/detail.py:336
+#: inventur/views/detail.py:337
 #, python-format
 msgid ""
 "%(inventur)s: Die Differenz wird jetzt je Artikel von Hand eingetragen, in "
@@ -2607,7 +2616,7 @@ msgstr ""
 "%(inventur)s: the difference is now entered by hand per article, in the "
 "review list or in the counting app."
 
-#: inventur/views/detail.py:340
+#: inventur/views/detail.py:341
 #, python-format
 msgid ""
 "%(inventur)s: Die Differenz wird nicht mehr von Hand eingetragen. Was schon "
@@ -2616,7 +2625,7 @@ msgstr ""
 "%(inventur)s: the difference is no longer entered by hand. What has been "
 "entered stays stored and applies again once it is switched on again."
 
-#: inventur/views/detail.py:353
+#: inventur/views/detail.py:354
 #, python-format
 msgid ""
 "„%(inventur)s“ ist gesperrt. In der Zähl-App ist nur noch die Prüfliste "
@@ -2625,23 +2634,23 @@ msgstr ""
 "“%(inventur)s” is locked. In the counting app only the review list stays "
 "open, counting resumes once it is opened."
 
-#: inventur/views/detail.py:356
+#: inventur/views/detail.py:357
 #, python-format
 msgid "„%(inventur)s“ ist wieder offen. Es kann weiter gezählt werden."
 msgstr "“%(inventur)s” is open again. Counting can go on."
 
-#: inventur/views/detail.py:377
+#: inventur/views/detail.py:378
 #, python-format
 msgid ""
 "„%(inventur)s“ ist noch nicht abgeschlossen. Gedruckt wird der eingefrorene "
 "Stand."
 msgstr "“%(inventur)s” is not closed yet. The frozen state is printed."
 
-#: inventur/views/detail.py:417
+#: inventur/views/detail.py:418
 msgid "Eine abgeschlossene Inventur wird nicht mehr umbesetzt."
 msgstr "A closed inventory is no longer restaffed."
 
-#: inventur/views/detail.py:445
+#: inventur/views/detail.py:446
 #, python-format
 msgid ""
 "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur "
@@ -2650,7 +2659,7 @@ msgstr ""
 "%(anzahl)s counter(s) assigned to “%(inventur)s”. They will see the "
 "inventory in the counting app once the count starts."
 
-#: inventur/views/detail.py:450
+#: inventur/views/detail.py:451
 #, python-format
 msgid ""
 "%(anzahl)s Zählende für „%(inventur)s“ eingetragen. Sie sehen die Inventur "
@@ -2659,7 +2668,7 @@ msgstr ""
 "%(anzahl)s counter(s) assigned to “%(inventur)s”. They will see the "
 "inventory in the counting app from now on."
 
-#: inventur/views/detail.py:505
+#: inventur/views/detail.py:506
 #, python-format
 msgid ""
 "„%(inventur)s“ zählt jetzt %(arten)s: %(dazu)s Zählpositionen dazu, "
@@ -2764,15 +2773,15 @@ msgstr ""
 msgid "Prüfen"
 msgstr "Review"
 
-#: inventur/views/run.py:64
+#: inventur/views/run.py:65
 msgid "Kein Stichtag."
 msgstr "No cut-off date."
 
-#: inventur/views/run.py:69
+#: inventur/views/run.py:70
 msgid "Zu diesem Tag gibt es keine Inventur."
 msgstr "There is no inventory on this day."
 
-#: inventur/views/run.py:194
+#: inventur/views/run.py:195
 #, python-format
 msgid ""
 "Im Lauf %(lauf)s ist noch nicht jede Inventur abgeschlossen. Gedruckt wird "
@@ -2781,12 +2790,12 @@ msgstr ""
 "Not every inventory in run %(lauf)s is closed yet. The frozen state is "
 "printed."
 
-#: inventur/views/run.py:277
+#: inventur/views/run.py:274
 #, python-format
 msgid "%(inventur)s: %(messages)s"
 msgstr "%(inventur)s: %(messages)s"
 
-#: inventur/views/run.py:320
+#: inventur/views/run.py:317
 #, python-format
 msgid ""
 "Nicht abgeschlossen: Für %(haeuser)s fehlt, welche Werte du gesehen hast. "
@@ -2795,7 +2804,7 @@ msgstr ""
 "Not closed: for %(haeuser)s it is not known which values you saw. Please "
 "review and then press “Close all” again."
 
-#: inventur/views/run.py:332
+#: inventur/views/run.py:329
 #, python-format
 msgid ""
 "Nicht abgeschlossen: In %(haeuser)s wurde seit dem Laden der Seite „Soll "
@@ -2806,7 +2815,7 @@ msgstr ""
 "%(haeuser)s since the page was loaded. It is shown now. Please review and "
 "then press “Close all” again."
 
-#: inventur/views/run.py:338
+#: inventur/views/run.py:335
 #, python-format
 msgid ""
 "Nicht abgeschlossen: In %(haeuser)s kamen seit dem Laden der Seite neue "
@@ -2817,25 +2826,25 @@ msgstr ""
 "page was loaded. They are shown now. Please review and then press “Close "
 "all” again."
 
-#: inventur/views/run.py:358 inventur/views/run.py:383
+#: inventur/views/run.py:355 inventur/views/run.py:380
 msgid "Abgeschlossen wird aus der Zählung heraus."
 msgstr "Closing happens from the counting stage."
 
-#: inventur/views/run.py:360 inventur/views/run.py:376
+#: inventur/views/run.py:357 inventur/views/run.py:373
 #, python-format
 msgid "Noch in der Vorbereitung: %(haeuser)s."
 msgstr "Still in preparation: %(haeuser)s."
 
-#: inventur/views/run.py:380
+#: inventur/views/run.py:377
 msgid "Offen ist keine Inventur mehr."
 msgstr "No inventory is open any more."
 
-#: inventur/views/run.py:439
+#: inventur/views/run.py:436
 #, python-format
 msgid "Im Lauf %(lauf)s ist keine Inventur mehr offen."
 msgstr "No inventory is open any more in run %(lauf)s."
 
-#: inventur/views/run.py:445
+#: inventur/views/run.py:442
 #, python-format
 msgid "Eine Inventur gelöscht: %(haeuser)s."
 msgid_plural "%(anzahl)s Inventuren gelöscht: %(haeuser)s."
@@ -8574,14 +8583,6 @@ msgstr "This article is on no count list of this inventory."
 msgid "Summe der Differenzen:"
 msgstr "Sum of differences:"
 
-#: templates/inventur/components/evaluation_block.html:28
-#: templates/inventur/components/run_block.html:27
-#: templates/inventur/inventur_detail.html:237
-#: templates/pdf/components/evaluation_block.html:17
-#: templates/pdf/components/run_block.html:29 templates/pdf/inventur.html:31
-msgid "Ergebnis"
-msgstr "Result"
-
 #: templates/inventur/components/positions.html:14
 #, python-format
 msgid "%(name)s &middot;"
@@ -8813,15 +8814,15 @@ msgstr "&middot;"
 
 #: templates/inventur/evaluation.html:60
 msgid ""
-"Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. Ergebnis "
-"und Sollbestand stehen deshalb nicht dabei, denn über die Zeit addiert wären "
-"sie keine Aussage. Die Differenzen bleiben aussagekräftig."
+"Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. Ist und "
+"Soll stehen deshalb nicht dabei, denn über die Zeit addiert wären sie keine "
+"Aussage. Die Differenzen bleiben aussagekräftig."
 msgstr ""
-"At least one site has several inventories in this selection. Result and "
+"At least one site has several inventories in this selection. Actual and "
 "target stock are therefore left out, because added up over time they would "
 "say nothing. The differences remain meaningful."
 
-#: templates/inventur/evaluation.html:73 templates/pdf/evaluation.html:47
+#: templates/inventur/evaluation.html:73 templates/pdf/evaluation.html:48
 msgid "Für diese Auswahl gibt es keine eingefrorenen Ergebnisse."
 msgstr "There are no frozen results for this selection."
 
@@ -9391,6 +9392,10 @@ msgid "Zugeordnet wird je Inventur. Administratoren zählen ohne Eintrag mit."
 msgstr ""
 "Assignment happens per inventory. Administrators count without an entry."
 
+#: templates/inventur/inventur_detail.html:237
+msgid "Ergebnis"
+msgstr "Result"
+
 #: templates/inventur/inventur_detail.html:239
 #, python-format
 msgid "%(zeilen)s Artikel, davon %(anzahl_auffaellig)s mit Abweichung"
@@ -9610,7 +9615,7 @@ msgstr ""
 "Closing together only works once every site is counting. Still in "
 "preparation:"
 
-#: templates/inventur/run.html:99 templates/pdf/run.html:29
+#: templates/inventur/run.html:99 templates/pdf/run.html:28
 msgid "Differenzen je Ware"
 msgstr "Differences per product"
 
@@ -11782,11 +11787,39 @@ msgstr "Pos."
 msgid "von"
 msgstr "of"
 
-#: templates/pdf/components/evaluation_block.html:45
-#: templates/pdf/components/run_block.html:64
+#: templates/pdf/components/evaluation_block.html:43
+#: templates/pdf/components/run_block.html:61
 #, python-format
 msgid "Summe %(name)s"
 msgstr "Total %(name)s"
+
+#: templates/pdf/components/head_numbers.html:7
+#, python-format
+msgid "%(anzahl)s mit Abweichung"
+msgstr "%(anzahl)s with a difference"
+
+#: templates/pdf/components/head_numbers.html:8
+#, python-format
+msgid "(davon %(stark)s stark)"
+msgstr "(%(stark)s of them strong)"
+
+#: templates/pdf/components/head_numbers.html:9
+#, python-format
+msgid "%(anzahl)s nicht überall gezählt"
+msgstr "%(anzahl)s not counted at every site"
+
+#: templates/pdf/components/head_numbers.html:9
+#, python-format
+msgid "%(anzahl)s nicht gezählt"
+msgstr "%(anzahl)s not counted"
+
+#: templates/pdf/components/head_numbers.html:12
+msgid "stark"
+msgstr "strong"
+
+#: templates/pdf/components/head_numbers.html:12
+msgid "mindestens ein ganzes Gebinde"
+msgstr "at least one whole pack"
 
 #: templates/pdf/components/run_block.html:43
 msgid "(gegenläufig)"
@@ -11821,11 +11854,10 @@ msgstr[1] "Sites: %(namen)s"
 msgid "Warenfamilien: %(namen)s"
 msgstr "Product families: %(namen)s"
 
-#: templates/pdf/evaluation.html:38
-msgid ""
-"Mehrere Inventuren je Haus. Ergebnis und Soll bleiben deshalb außen vor."
+#: templates/pdf/evaluation.html:39
+msgid "Mehrere Inventuren je Haus. Ist und Soll bleiben deshalb außen vor."
 msgstr ""
-"Several inventories per site. Result and target stock are therefore left out."
+"Several inventories per site. Actual and target stock are therefore left out."
 
 #: templates/pdf/inventur.html:15
 #, python-format
@@ -11840,23 +11872,14 @@ msgstr "No results were frozen for this inventory."
 msgid "Differenzen je Warenfamilie"
 msgstr "Differences per product family"
 
-#: templates/pdf/run.html:25
+#: templates/pdf/run.html:30
 msgid ""
-"Je Familie die Summe der Differenzen über alles, was darunter steht, in "
-"ihrer Leiteinheit. Die Waren dazu stehen auf der genannten Seite."
+"Ist und Soll über alle Häuser, die Differenz je Haus und rechts insgesamt."
 msgstr ""
-"Per family the sum of the differences over everything below it, in its lead "
-"unit. Its products are listed on the page given."
+"Actual and target stock across all sites, the difference per site and on the "
+"right in total."
 
-#: templates/pdf/run.html:31
-msgid ""
-"Ergebnis und Soll über alle Häuser, daneben die Differenz je Haus und rechts "
-"die Differenz über alle Häuser."
-msgstr ""
-"Result and target stock across all sites, next to them the difference per "
-"site and on the right the difference across all sites."
-
-#: templates/pdf/run.html:38
+#: templates/pdf/run.html:39
 msgid "In diesem Lauf gibt es keine eingefrorenen Ergebnisse."
 msgstr "There are no frozen results in this run."
 
@@ -11946,16 +11969,29 @@ msgid "Bei Problemen bitte an einen Administrator wenden."
 msgstr "If there are problems, please contact an administrator."
 
 #: templates/registration/password_reset_form.html:15
-msgid ""
-"Gib deine E-Mail-Adresse ein und du erhältst Anweisungen, wie du dein "
-"Passwort zurücksetzen kannst."
-msgstr ""
-"Enter your e-mail address and you will receive instructions on how to reset "
-"your password."
+msgid "Du bekommst einen Link, mit dem du ein neues Passwort setzt."
+msgstr "You get a link with which you set a new password."
 
 #: templates/registration/password_reset_form.html:21
-msgid "Anweisungen senden"
-msgstr "Send instructions"
+msgid "Link senden"
+msgstr "Send link"
+
+#~ msgid ""
+#~ "Je Familie die Summe der Differenzen über alles, was darunter steht, in "
+#~ "ihrer Leiteinheit. Die Waren dazu stehen auf der genannten Seite."
+#~ msgstr ""
+#~ "Per family the sum of the differences over everything below it, in its "
+#~ "lead unit. Its products are listed on the page given."
+
+#~ msgid ""
+#~ "Gib deine E-Mail-Adresse ein und du erhältst Anweisungen, wie du dein "
+#~ "Passwort zurücksetzen kannst."
+#~ msgstr ""
+#~ "Enter your e-mail address and you will receive instructions on how to "
+#~ "reset your password."
+
+#~ msgid "Anweisungen senden"
+#~ msgstr "Send instructions"
 
 #, python-format
 #~ msgid "Familie: %(menge)s"

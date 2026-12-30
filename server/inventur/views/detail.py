@@ -18,6 +18,7 @@ from katalog.formats import Lesefehler
 from katalog.models import arten_je_artikel, menge_kurz
 
 from ..evaluation import (
+    blattzahlen,
     warengruppen_einer_inventur,
 )
 from ..forms import (
@@ -390,7 +391,7 @@ class InventurPdfView(DetailView):
             {
                 "inventur": inventur,
                 "bloecke": bloecke,
-                "anzahl_waren": sum(len(block.zeilen) for block in bloecke),
+                "zahlen": blattzahlen(bloecke),
             },
             f"inventur-{inventur.haus.name}-{inventur.stichtag}",
         )

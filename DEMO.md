@@ -436,7 +436,10 @@ lässt sich anschauen:
   Differenz, und in keiner Summe rechnet es mit,
 - das PDF je Haus und über den ganzen Lauf. Das über den Lauf beginnt mit den
   Warenfamilien allein, gegliedert wie die Blöcke dahinter, „Knabbereien“ darin
-  in Portionen (auf Papier „Port.“), und nennt die Seite mit ihren Waren,
+  in Portionen (auf Papier „Port.“), und nennt die Seite mit ihren Waren.
+  Oben steht auf jedem Blatt, wie viele Waren abweichen. Hinterlegt ist, was
+  mindestens ein ganzes Gebinde danebenliegt,
+- den Ausdruck der Prüfliste aus dem Browser, zum Nachzählen auf Papier,
 - die Auswertung über mehrere Zeiträume und Häuser hinweg,
 - wie sich dieselbe Ware über die Monate entwickelt, denn die Differenzen
   wandern von Lauf zu Lauf.

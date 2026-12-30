@@ -16,9 +16,9 @@
 </h1>
     <div class="zeile">
         {% blocktranslate with stichtag=inventur.stichtag|date:"SHORT_DATE_FORMAT" %}Stichtag {{ stichtag }}{% endblocktranslate %} &middot;
-        {% blocktranslate with zeitpunkt=inventur.abgeschlossen_am|date:"SHORT_DATETIME_FORMAT" %}abgeschlossen am {{ zeitpunkt }}{% endblocktranslate %} &middot;
-        {% blocktranslate count anzahl=anzahl_waren %}{{ anzahl }} Ware{% plural %}{{ anzahl }} Waren{% endblocktranslate %}
+        {% blocktranslate with zeitpunkt=inventur.abgeschlossen_am|date:"SHORT_DATETIME_FORMAT" %}abgeschlossen am {{ zeitpunkt }}{% endblocktranslate %}
     </div>
+    {% include "pdf/components/head_numbers.html" %}
 </div>
 
 {% for block in bloecke %}
@@ -28,14 +28,14 @@
         <tr>
             <th style="width: 18mm;">{% translate "Nummer" %}</th>
             <th>{% translate "Ware" %}</th>
-            <th class="zahl" style="width: 24mm;">{% translate "Ergebnis" %}</th>
+            <th class="zahl" style="width: 24mm;">{% translate "Ist" %}</th>
             <th class="zahl" style="width: 24mm;">{% translate "Soll" %}</th>
             <th class="zahl" style="width: 24mm;">{% translate "Differenz" %}</th>
         </tr>
     </thead>
     <tbody>
         {% for zeile in block.zeilen %}
-        <tr>
+        <tr{% if zeile.stark %} class="stark"{% endif %}>
             <td class="nummer">{{ zeile.nummer|default:"–" }}</td>
             <td>
                 {{ zeile.ware.name }}
@@ -51,7 +51,7 @@
                 <div class="notiz">{{ zeile.notiz|linebreaksbr }}</div>
                 {% endif %}
             </td>
-            <td class="zahl">{{ zeile.ist_text }}</td>
+            <td class="zahl{% if zeile.ist is None and zeile.ungezaehlt %} ungezaehlt{% endif %}">{{ zeile.ist_text }}</td>
             <td class="zahl">{{ zeile.soll_text }}</td>
             <td class="zahl {{ zeile.differenz_klasse }}">
                 {{ zeile.differenz_text }}

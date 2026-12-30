@@ -33,9 +33,10 @@
         {% translate "Nur Waren, die in mehreren Häusern gezählt wurden" %}
     </div>
     {% endif %}
+    {% if bloecke %}{% include "pdf/components/head_numbers.html" %}{% endif %}
     {% if not bestaende_sinnvoll %}
     <div class="zeile">
-        {% translate "Mehrere Inventuren je Haus. Ergebnis und Soll bleiben deshalb außen vor." %}
+        {% translate "Mehrere Inventuren je Haus. Ist und Soll bleiben deshalb außen vor." %}
     </div>
     {% endif %}
 </div>

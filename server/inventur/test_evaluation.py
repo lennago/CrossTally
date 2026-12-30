@@ -38,6 +38,7 @@ from .evaluation import (
     OHNE_FAMILIE,
     Warenzeile,
     abgeschlossene,
+    blattzahlen,
     familien_einer_inventur,
     familien_ueber_inventuren,
     warengruppen_einer_inventur,
@@ -695,7 +696,7 @@ class Seiten(Grundlagen):
 
         blatt = render_to_string(
             "pdf/inventur.html",
-            {"inventur": inventur, "bloecke": bloecke, "anzahl_waren": len(bloecke)},
+            {"inventur": inventur, "bloecke": bloecke, "zahlen": blattzahlen(bloecke)},
         )
 
         self.assertIn(f'class="zahl {MEHR}"', blatt)
@@ -709,7 +710,7 @@ class Seiten(Grundlagen):
 
         blatt = render_to_string(
             "pdf/inventur.html",
-            {"inventur": inventur, "bloecke": bloecke, "anzahl_waren": len(bloecke)},
+            {"inventur": inventur, "bloecke": bloecke, "zahlen": blattzahlen(bloecke)},
         )
 
         self.assertInHTML('<div class="notiz">zwei Kästen<br>hinten im Lager</div>', blatt)
@@ -898,12 +899,13 @@ class FamilienSeiten(Grundlagen):
 
     def test_das_blatt_einer_inventur_kennt_keine_familien(self):
         """By group and number, as the system lists them. Families stay in the report."""
+        bloecke = warengruppen_einer_inventur(self.inventur)
         html = render_to_string(
             "pdf/inventur.html",
             {
                 "inventur": self.inventur,
-                "bloecke": warengruppen_einer_inventur(self.inventur),
-                "anzahl_waren": 1,
+                "bloecke": bloecke,
+                "zahlen": blattzahlen(bloecke),
                 "farben": "alle",
             },
         )

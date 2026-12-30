@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from katalog.models import Basiseinheit
+from katalog.models import Basiseinheit, Dimension, Ware
 
 #: The colour for the difference. What the classes do is in 'static/site.css'.
 #: Green means it fits. Red means something is missing. Yellow means there is
@@ -47,6 +47,24 @@ STARK = "stark"
 
 #: The class of a row per level ('static/site.css').
 STUFENKLASSE = {LEICHT: "tabellenzeile-abweichend", STARK: "tabellenzeile-auffaellig"}
+
+
+def kleinstes_gebinde(ware: Ware, einheit: Basiseinheit, faktor: Decimal | None) -> Decimal | None:
+    """The smallest pack of the product in 'einheit', against which a deviation is measured.
+
+    'faktor' is how many units of the product one 'einheit' is. A pack of a
+    single piece is none: it says nothing beyond the piece. None where the
+    product has no pack, or no way into the unit.
+    """
+    if not faktor:
+        return None
+    mengen = [
+        einheit.runden(gebinde.faktor_in_basiseinheit / faktor)
+        for gebinde in ware.gebinde.all()
+        if gebinde.aktiv and not gebinde.ist_einzeln
+    ]
+    in_stueck = einheit.dimension == Dimension.STUECK
+    return min((menge for menge in mengen if menge > (1 if in_stueck else 0)), default=None)
 
 
 def abweichungsstufe(

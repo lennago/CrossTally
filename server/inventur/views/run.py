@@ -30,6 +30,7 @@ from ..closing import (
     ungesehen,
 )
 from ..evaluation import (
+    blattzahlen,
     familien_eines_laufs,
 )
 from ..models import (
@@ -201,11 +202,7 @@ class LaufPdfView(LaufMixin, View):
         return als_pdf(
             request,
             "pdf/run.html",
-            {
-                "lauf": lauf,
-                "bloecke": bloecke,
-                "anzahl_waren": sum(block.anzahl for block in bloecke),
-            },
+            {"lauf": lauf, "bloecke": bloecke, "zahlen": blattzahlen(bloecke)},
             f"lauf-{lauf.stichtag}",
         )
 

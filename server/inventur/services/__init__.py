@@ -46,6 +46,7 @@ from .display import (
     auffaellig,
     differenz_klasse,
     gerundete_klasse,
+    kleinstes_gebinde,
 )
 from .family_balance import Paar, in_leiteinheit
 from .locations import Fundort, fundorte, worin
@@ -118,6 +119,7 @@ __all__ = [
     "abweichungsstufe",
     "auffaellig",
     "in_leiteinheit",
+    "kleinstes_gebinde",
     "differenz_klasse",
     "ergebniszeile",
     "gerundete_klasse",

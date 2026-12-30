@@ -43,7 +43,11 @@ from django_project.testing import (
     skript,
 )
 from inventur import closing, services
-from inventur.evaluation import familien_eines_laufs, warengruppen_einer_inventur
+from inventur.evaluation import (
+    blattzahlen,
+    familien_eines_laufs,
+    warengruppen_einer_inventur,
+)
 from inventur.forms import ohne_artikel_der_arten
 from inventur.models import (
     Inventur,
@@ -974,7 +978,7 @@ class DemoBestand(TestCase):
             {
                 "lauf": Lauf(stichtag=stichtag, inventuren=lauf),
                 "bloecke": bloecke,
-                "anzahl_waren": sum(block.anzahl for block in bloecke),
+                "zahlen": blattzahlen(bloecke),
             },
         )
         uebersicht, je_ware = html.split('class="abschnitt neue-seite"')
@@ -990,6 +994,10 @@ class DemoBestand(TestCase):
             auf_papier = knabbereien.differenz_gesamt
         self.assertRegex(auf_papier, r"^[+-]?[\d,]+ Port\.$")
         self.assertIn(f">{auf_papier}</td>", je_ware)
+        # The head has something of everything to name, and strong is not all of it.
+        zahlen = blattzahlen(bloecke)
+        self.assertGreater(zahlen.abweichend, zahlen.stark)
+        self.assertTrue(zahlen.stark and zahlen.ungezaehlt)
 
     def test_im_letzten_abgeschlossenen_lauf_blieb_ein_artikel_ungezaehlt(self):
         """The result says "not counted", and the article is in no sum."""

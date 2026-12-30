@@ -1404,6 +1404,9 @@ msgstr "nicht gezählt"
 msgid "aus %(mit)s von %(alle)s Inventuren"
 msgstr "aus %(mit)s von %(alle)s Inventuren"
 
+msgid "Differenz aus %(mit)s von %(alle)s Inventuren"
+msgstr "Differenz aus %(mit)s von %(alle)s Inventuren"
+
 msgid "Ein Ergebnis lässt sich nicht in %(einheit)s umrechnen und fehlt hier."
 msgid_plural ""
 "%(anzahl)s Ergebnisse lassen sich nicht in %(einheit)s umrechnen und "
@@ -6664,9 +6667,6 @@ msgstr "Dieser Artikel steht auf keiner Zählliste dieser Inventur."
 msgid "Summe der Differenzen:"
 msgstr "Summe der Differenzen:"
 
-msgid "Ergebnis"
-msgstr "Ergebnis"
-
 msgid "%(name)s &middot;"
 msgstr "%(name)s &middot;"
 
@@ -6815,13 +6815,13 @@ msgid "&middot;"
 msgstr "&middot;"
 
 msgid ""
-"Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. "
-"Ergebnis und Sollbestand stehen deshalb nicht dabei, denn über die Zeit "
-"addiert wären sie keine Aussage. Die Differenzen bleiben aussagekräftig."
+"Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. Ist "
+"und Soll stehen deshalb nicht dabei, denn über die Zeit addiert wären "
+"sie keine Aussage. Die Differenzen bleiben aussagekräftig."
 msgstr ""
-"Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. "
-"Ergebnis und Sollbestand stehen deshalb nicht dabei, denn über die Zeit "
-"addiert wären sie keine Aussage. Die Differenzen bleiben aussagekräftig."
+"Aus mindestens einem Haus liegen mehrere Inventuren in der Auswahl. Ist "
+"und Soll stehen deshalb nicht dabei, denn über die Zeit addiert wären "
+"sie keine Aussage. Die Differenzen bleiben aussagekräftig."
 
 msgid "Für diese Auswahl gibt es keine eingefrorenen Ergebnisse."
 msgstr "Für diese Auswahl gibt es keine eingefrorenen Ergebnisse."
@@ -7235,6 +7235,9 @@ msgstr "Niemand zugeordnet. Es kann noch niemand zählen."
 
 msgid "Zugeordnet wird je Inventur. Administratoren zählen ohne Eintrag mit."
 msgstr "Zugeordnet wird je Inventur. Administratoren zählen ohne Eintrag mit."
+
+msgid "Ergebnis"
+msgstr "Ergebnis"
 
 msgid "%(zeilen)s Artikel, davon %(anzahl_auffaellig)s mit Abweichung"
 msgstr "%(zeilen)s Artikel, davon %(anzahl_auffaellig)s mit Abweichung"
@@ -9020,6 +9023,24 @@ msgstr "von"
 msgid "Summe %(name)s"
 msgstr "Summe %(name)s"
 
+msgid "%(anzahl)s mit Abweichung"
+msgstr "%(anzahl)s mit Abweichung"
+
+msgid "(davon %(stark)s stark)"
+msgstr "(davon %(stark)s stark)"
+
+msgid "%(anzahl)s nicht überall gezählt"
+msgstr "%(anzahl)s nicht überall gezählt"
+
+msgid "%(anzahl)s nicht gezählt"
+msgstr "%(anzahl)s nicht gezählt"
+
+msgid "stark"
+msgstr "stark"
+
+msgid "mindestens ein ganzes Gebinde"
+msgstr "mindestens ein ganzes Gebinde"
+
 msgid "(gegenläufig)"
 msgstr "(gegenläufig)"
 
@@ -9042,8 +9063,8 @@ msgstr[1] "Häuser: %(namen)s"
 msgid "Warenfamilien: %(namen)s"
 msgstr "Warenfamilien: %(namen)s"
 
-msgid "Mehrere Inventuren je Haus. Ergebnis und Soll bleiben deshalb außen vor."
-msgstr "Mehrere Inventuren je Haus. Ergebnis und Soll bleiben deshalb außen vor."
+msgid "Mehrere Inventuren je Haus. Ist und Soll bleiben deshalb außen vor."
+msgstr "Mehrere Inventuren je Haus. Ist und Soll bleiben deshalb außen vor."
 
 msgid "%(name)s &middot; %(arten)s"
 msgstr "%(name)s &middot; %(arten)s"
@@ -9055,18 +9076,11 @@ msgid "Differenzen je Warenfamilie"
 msgstr "Differenzen je Warenfamilie"
 
 msgid ""
-"Je Familie die Summe der Differenzen über alles, was darunter steht, in "
-"ihrer Leiteinheit. Die Waren dazu stehen auf der genannten Seite."
+"Ist und Soll über alle Häuser, die Differenz je Haus und rechts "
+"insgesamt."
 msgstr ""
-"Je Familie die Summe der Differenzen über alles, was darunter steht, in "
-"ihrer Leiteinheit. Die Waren dazu stehen auf der genannten Seite."
-
-msgid ""
-"Ergebnis und Soll über alle Häuser, daneben die Differenz je Haus und "
-"rechts die Differenz über alle Häuser."
-msgstr ""
-"Ergebnis und Soll über alle Häuser, daneben die Differenz je Haus und "
-"rechts die Differenz über alle Häuser."
+"Ist und Soll über alle Häuser, die Differenz je Haus und rechts "
+"insgesamt."
 
 msgid "In diesem Lauf gibt es keine eingefrorenen Ergebnisse."
 msgstr "In diesem Lauf gibt es keine eingefrorenen Ergebnisse."
@@ -9138,12 +9152,8 @@ msgstr ""
 msgid "Bei Problemen bitte an einen Administrator wenden."
 msgstr "Bei Problemen bitte an einen Administrator wenden."
 
-msgid ""
-"Gib deine E-Mail-Adresse ein und du erhältst Anweisungen, wie du dein "
-"Passwort zurücksetzen kannst."
-msgstr ""
-"Gib deine E-Mail-Adresse ein und du erhältst Anweisungen, wie du dein "
-"Passwort zurücksetzen kannst."
+msgid "Du bekommst einen Link, mit dem du ein neues Passwort setzt."
+msgstr "Du bekommst einen Link, mit dem du ein neues Passwort setzt."
 
-msgid "Anweisungen senden"
-msgstr "Anweisungen senden"
+msgid "Link senden"
+msgstr "Link senden"

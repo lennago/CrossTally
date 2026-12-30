@@ -443,7 +443,9 @@ The four closed runs are available as frozen results. With them you can look at:
 - the PDF per site and across the whole run. The one across the run starts with
   the product families alone, laid out like the blocks behind them, “Nibbles”
   among them in portions (“port.” on paper), and names the page with their
-  products,
+  products. Every sheet says at the top how many products deviate. Shaded is
+  what is off by at least one whole pack,
+- the printout of the review list from the browser, for recounting on paper,
 - the report across several periods and sites,
 - how the same product develops over the months, because the differences travel
   from run to run.

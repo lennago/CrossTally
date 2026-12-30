@@ -9,6 +9,7 @@ from django.conf import settings
 from django.test import RequestFactory, SimpleTestCase
 
 from . import pdf
+from .evaluation import blattzahlen
 
 
 class NichtsNachladen(SimpleTestCase):
@@ -63,7 +64,7 @@ class DieFusszeileIstCssText(SimpleTestCase):
 
     @staticmethod
     def fusszeile(vorlage: str, **kontext) -> str:
-        blatt = pdf.pdf_html(vorlage, {"bloecke": [], "anzahl_waren": 0, **kontext})
+        blatt = pdf.pdf_html(vorlage, {"bloecke": [], "zahlen": blattzahlen([]), **kontext})
         stil = blatt.split("</style>", 1)[0]
         treffer = re.search(r"@bottom-left \{\s*content: (\"[^\n]*\");", stil)
         if treffer is None:

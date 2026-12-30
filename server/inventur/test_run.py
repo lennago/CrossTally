@@ -54,6 +54,7 @@ from .closing import (
     klaeren,
 )
 from .evaluation import (
+    blattzahlen,
     familien_eines_laufs,
     familien_ueber_inventuren,
     warengruppen_einer_inventur,
@@ -181,7 +182,7 @@ class Gesamtansicht(LaufSeiten):
         # The plus stands there like the minus. Otherwise the surplus would look
         # like a stock, and the colour separates the find from the shortage.
         self.assertEqual(
-            zeile.je_haus_zellen,
+            [zelle[:2] for zelle in zeile.je_haus_zellen],
             [("-10 Stk.", "differenz-fehlt"), ("+10 Stk.", "differenz-mehr")],
         )
         self.assertTrue(zeile.gegenlaeufig)
@@ -209,7 +210,7 @@ class Gesamtansicht(LaufSeiten):
 
         zeile = antwort.context["bloecke"][0].zeilen[0]
         self.assertEqual(
-            zeile.je_haus_zellen,
+            [zelle[:2] for zelle in zeile.je_haus_zellen],
             [("0 Stk.", "differenz-passt"), ("+10 Stk.", "differenz-mehr")],
         )
         self.assertFalse(zeile.gegenlaeufig)
@@ -301,7 +302,7 @@ class Gesamtansicht(LaufSeiten):
         familie = antwort.content.decode().split("<details", 1)[1]
         self.assertEqual(
             re.findall(r"<th[^>]*>\s*([^<]+?)\s*</th>", familie.split("</thead>", 1)[0]),
-            ["Ware", "Ergebnis", "Soll", "Kino Ost", "Kino Süd", "Differenz"],
+            ["Ware", "Ist", "Soll", "Kino Ost", "Kino Süd", "Differenz"],
         )
 
     def test_ein_haus_ohne_die_ware_bleibt_leer(self):
@@ -311,7 +312,7 @@ class Gesamtansicht(LaufSeiten):
         self.assertEqual(zeile.im_haus, [True, False])
         # Without target "-", without the product nothing at all. Both without
         # colour: nothing was compared.
-        self.assertEqual(zeile.je_haus_zellen, [("-", ""), ("", "")])
+        self.assertEqual([zelle[:2] for zelle in zeile.je_haus_zellen], [("-", ""), ("", "")])
 
     def test_ungezaehlt_und_ohne_soll_steht_nicht_da(self):
         """As when freezing: a row without any entry only bloats."""
@@ -679,12 +680,13 @@ class BlattUeberAlleHaeuser(LaufSeiten):
         """The overview in front and the products from the new page on."""
         # Fresh from the database: the frozen rows hang on the status.
         lauf = list(Inventur.objects.order_by("haus__name"))
+        bloecke = familien_eines_laufs(lauf)
         html = pdf_html(
             "pdf/run.html",
             {
                 "lauf": Lauf(stichtag=STICHTAG, inventuren=lauf),
-                "bloecke": familien_eines_laufs(lauf),
-                "anzahl_waren": 1,
+                "bloecke": bloecke,
+                "zahlen": blattzahlen(bloecke),
             },
         )
         uebersicht, je_ware = html.split('class="abschnitt neue-seite"')
@@ -708,7 +710,7 @@ class BlattUeberAlleHaeuser(LaufSeiten):
         kopf = je_ware.split("</thead>")[0]
         self.assertEqual(
             re.findall(r"<th[^>]*>\s*([^<]+?)\s*</th>", kopf),
-            ["Ware", "Ergebnis", "Soll", "Kino Ost", "Kino Süd", "Differenz"],
+            ["Ware", "Ist", "Soll", "Kino Ost", "Kino Süd", "Differenz"],
         )
 
     def test_vorne_jede_familie_mit_dem_weg_zu_ihren_waren(self):
@@ -746,7 +748,8 @@ class BlattUeberAlleHaeuser(LaufSeiten):
         ost = Inventur.objects.order_by("haus__name")[0]
         bloecke = warengruppen_einer_inventur(ost)
         einzeln = pdf_html(
-            "pdf/inventur.html", {"inventur": ost, "bloecke": bloecke, "anzahl_waren": 1}
+            "pdf/inventur.html",
+            {"inventur": ost, "bloecke": bloecke, "zahlen": blattzahlen(bloecke)},
         )
         for html in (uebersicht, einzeln):
             self.assertRegex(html, r"\b1 Ware\b")
@@ -761,10 +764,8 @@ class BlattUeberAlleHaeuser(LaufSeiten):
         """
         self.abgeschlossen()
         uebersicht, je_ware = self.blatt()
-        self.assertIn('<th class="zahl leise">Kino Ost</th>', je_ware.split("</thead>")[0])
-        self.assertRegex(
-            uebersicht, r"\.familie th\.zahl\.leise \{\s*white-space: normal;\s*hyphens: auto;\s*\}"
-        )
+        self.assertIn('<th class="zahl leise haus">Kino Ost</th>', je_ware.split("</thead>")[0])
+        self.assertRegex(uebersicht, r"\.raster th\.haus \{\s*hyphens: auto;\s*\}")
 
     def test_lange_hausnamen_brechen_auch_im_kopf_der_uebersicht_um(self):
         """Four names of one long word each made the head of the overview wider than its tables.
@@ -778,7 +779,7 @@ class BlattUeberAlleHaeuser(LaufSeiten):
         kopf = uebersicht.split('<div class="spaltenkoepfe">')[1].split("</thead>")[0]
         self.assertIn('<th class="zahl leise haus">Kino Ost</th>', kopf)
         self.assertRegex(kopf, r'<th class="zahl leise">\s*Seite\s*</th>')
-        self.assertRegex(uebersicht, r"\.uebersicht th\.haus \{\s*hyphens: auto;\s*\}")
+        self.assertRegex(uebersicht, r"\.raster th\.haus \{\s*hyphens: auto;\s*\}")
 
     def test_auf_dem_blatt_ist_die_portion_kurz(self):
         """Four houses with "+3 Portionen" were wider than a portrait page. "Port." stays whole."""
@@ -795,44 +796,19 @@ class BlattUeberAlleHaeuser(LaufSeiten):
         self.assertIn('class="zahl gesamt differenz-passt">0 Port.<', je_ware)
         self.assertNotIn("Portion", je_ware)
 
-    def test_eine_lange_summe_darf_umbrechen(self):
-        """A large number still makes a sum too wide for four houses. Short sums stay whole."""
-        self.in_familie(Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=self.stueck))
-        self.abgeschlossen(soll_ost=1000050)
-
-        _, je_ware = self.blatt()
-
-        self.assertIn('class="zahl differenz-fehlt umbrechbar">-1000010 Stk.<', je_ware)
-        self.assertIn('class="zahl differenz-mehr">+10 Stk.<', je_ware)
-        self.assertIn('class="zahl gesamt differenz-fehlt umbrechbar">-1000000 Stk.<', je_ware)
-
-    def test_eine_lange_summe_der_uebersicht_darf_umbrechen(self):
-        """The overview breaks a long sum as the blocks do. Until 10/2026 its row ran off."""
-        self.in_familie(Warenfamilie.objects.create(name="Warenfamilie R", leiteinheit=self.stueck))
-        self.abgeschlossen(soll_ost=1000050)
-
-        uebersicht, _ = self.blatt()
-
-        self.assertIn('class="zahl differenz-fehlt umbrechbar">-1000010 Stk.<', uebersicht)
-        self.assertIn('class="zahl differenz-mehr">+10 Stk.<', uebersicht)
-        self.assertIn('class="zahl gesamt differenz-fehlt umbrechbar">-1000000 Stk.<', uebersicht)
-        self.assertRegex(
-            uebersicht, r"\.uebersicht \.zahl\.umbrechbar \{\s*white-space: normal;\s*\}"
-        )
-
 
 class TeileZusammenhalten(SimpleTestCase):
     """A sum of several parts breaks between them, never between a number and its unit."""
 
     def test_mehrere_teile_halten_zahl_und_einheit_zusammen(self):
         self.assertEqual(
-            teile_zusammenhalten("0 Stk. · 2,5 g = 0,0025 kg"),
-            "0\u00a0Stk. · 2,5\u00a0g = 0,0025\u00a0kg",
+            teile_zusammenhalten("0 Stk. · 2,5 g"),
+            "0\u00a0Stk. · 2,5\u00a0g",
         )
         self.assertEqual(teile_zusammenhalten("+1 pcs · -3 l"), "+1\u00a0pcs · -3\u00a0l")
 
     def test_ein_teil_darf_seine_einheit_unter_die_zahl_stellen(self):
-        """A large number has no other place to break ('umbrechbar' in 'pdf/base.html')."""
+        """A large number has no other place to break ('raster' in 'pdf/base.html')."""
         self.assertEqual(teile_zusammenhalten("-1000010 Stk."), "-1000010 Stk.")
 
     def test_nichts_bleibt_nichts(self):

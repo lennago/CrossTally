@@ -11,7 +11,6 @@ from django.utils.translation import gettext as _
 from katalog.models import (
     GEFUEHRT,
     Basiseinheit,
-    Dimension,
     Hausartikel,
     Rezepturkomponente,
     menge_kurz,
@@ -26,7 +25,14 @@ from ..models import (
     Zaehlposition,
     in_wareneinheit,
 )
-from .display import STARK, STUFENKLASSE, abweichungsstufe, auffaellig, gerundete_klasse
+from .display import (
+    STARK,
+    STUFENKLASSE,
+    abweichungsstufe,
+    auffaellig,
+    gerundete_klasse,
+    kleinstes_gebinde,
+)
 from .family_balance import gleichen_sich_aus
 
 
@@ -140,21 +146,8 @@ class Ergebniszeile:
 
     @cached_property
     def kleinstes_gebinde(self) -> Decimal | None:
-        """The smallest pack in the row's unit, against which a deviation is measured.
-
-        A pack of a single piece is none: it says nothing beyond the piece.
-        None where the product has no pack, or no way into its unit.
-        """
-        faktor = self.faktor_zur_ware_wirksam
-        if not faktor:
-            return None
-        mengen = [
-            self.einheit.runden(gebinde.faktor_in_basiseinheit / faktor)
-            for gebinde in self.hausartikel.ware.gebinde.all()
-            if gebinde.aktiv and not gebinde.ist_einzeln
-        ]
-        in_stueck = self.einheit.dimension == Dimension.STUECK
-        return min((menge for menge in mengen if menge > (1 if in_stueck else 0)), default=None)
+        """The smallest pack in the row's unit ('display.kleinstes_gebinde')."""
+        return kleinstes_gebinde(self.hausartikel.ware, self.einheit, self.faktor_zur_ware_wirksam)
 
     @property
     def stufe(self) -> str:
