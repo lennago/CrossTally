@@ -131,6 +131,26 @@ class AbfragenWachsenNichtMitDenZeilen(InventurSeiten):
             with self.subTest(seite=name):
                 self.assertEqual(self.abfragen(adresse), wenige[name])
 
+    def test_soll_zaehlt_fuer_viele_zeilen_fragt_nicht_je_zeile(self):
+        """Every newly ticked row looked its target up on its own, three queries each."""
+
+        def anhaken(anzahl: int) -> int:
+            artikel = [self.gezaehlter_artikel(mit_soll=True).pk for _ in range(anzahl)]
+            with CaptureQueriesContext(connection) as gezaehlt:
+                notizen_speichern(
+                    self.inv,
+                    dict.fromkeys(artikel, ""),
+                    uebernahmen=set(artikel),
+                    vorher=dict.fromkeys(artikel, ("", False)),
+                )
+            self.assertEqual(
+                Inventurnotiz.objects.filter(hausartikel__in=artikel, soll_statt_ist=True).count(),
+                anzahl,
+            )
+            return len(gezaehlt)
+
+        self.assertEqual(anhaken(2), anhaken(6))
+
     def test_die_klaerung_rechnet_die_zaehlung_nur_einmal(self):
         """Measured: 'klaeren' computed all count positions four times (58 queries)."""
         self.gezaehlter_artikel(mit_soll=True)

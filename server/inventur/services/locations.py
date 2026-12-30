@@ -7,11 +7,16 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from django_project.labels import Beschriftung
-from katalog.models import GEFUEHRT, Hausartikel, Rezepturartikel, menge_kurz
+from katalog.models import (
+    GEFUEHRT,
+    Hausartikel,
+    Rezepturartikel,
+    Rezepturkomponente,
+    menge_kurz,
+)
 from organisation.models import Ort
 
 from ..models import Inventur, Zaehlposition
-from ..models.base import verteilt_ueber_rezepturen
 
 
 @dataclass
@@ -51,6 +56,24 @@ def worin(position: Zaehlposition, einheit) -> Beschriftung:
     return _("abgewogen") if position.wird_gewogen else einheit.kurz
 
 
+def _anteil_je_einheit(ware_id: int, rezepturartikel: set[int]) -> dict[int, Decimal]:
+    """How much of the product one unit of each recipe article holds, in the product's unit.
+
+    Asked once for all of them. The check list distributes by the same number
+    ('verteilt_ueber_rezepturen').
+    """
+    if not rezepturartikel:
+        return {}
+    return {
+        komponente.rezepturartikel_id: komponente.menge_je_einheit()
+        for komponente in Rezepturkomponente.objects.filter(
+            ware_id=ware_id, rezepturartikel_id__in=rezepturartikel
+        )
+        .select_related("rezepturartikel", "ware__basiseinheit")
+        .prefetch_related("ware__umrechnungen")
+    }
+
+
 def fundorte(inventur: Inventur, hausartikel: Hausartikel) -> list[Fundort]:
     """The locations of an article in this inventory, with what was counted at each.
 
@@ -65,7 +88,7 @@ def fundorte(inventur: Inventur, hausartikel: Hausartikel) -> list[Fundort]:
     zutat = Q()
     if hausartikel.status in GEFUEHRT:
         zutat = Q(artikel__rezepturartikel__komponenten__ware=hausartikel.ware_id)
-    positionen = (
+    positionen = list(
         Zaehlposition.objects.filter(inventur=inventur, aktiv=True)
         .filter(Q(artikel=hausartikel.pk) | zutat if zutat else Q(artikel=hausartikel.pk))
         .select_related(
@@ -79,6 +102,10 @@ def fundorte(inventur: Inventur, hausartikel: Hausartikel) -> list[Fundort]:
         .order_by("ort__bereich__name", "ort__name", "ort_id", "gebinde__sortierung", "pk")
         .distinct()
     )
+    anteile = _anteil_je_einheit(
+        hausartikel.ware_id,
+        {position.artikel_id for position in positionen} - {hausartikel.pk},
+    )
     je_ort: dict[int, Fundort] = {}
     for position in positionen:
         menge = position.menge_in_basiseinheit()
@@ -86,9 +113,8 @@ def fundorte(inventur: Inventur, hausartikel: Hausartikel) -> list[Fundort]:
         if isinstance(artikel, Rezepturartikel):
             if menge is None:
                 continue
-            anteil = verteilt_ueber_rezepturen({artikel.pk: menge})[hausartikel.ware_id]
             teil = f"{menge_kurz(menge)} {artikel.basiseinheit.kurz} {artikel.name}"
-            menge = hausartikel.in_hauseinheit(anteil)
+            menge = hausartikel.in_hauseinheit(menge * anteile[artikel.pk])
         elif position.eingabemenge is not None and position.gebinde_id:
             teil = f"{menge_kurz(position.eingabemenge)} × {worin(position, artikel.basiseinheit)}"
         else:
