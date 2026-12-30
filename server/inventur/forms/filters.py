@@ -25,6 +25,7 @@ from ..models import (
     Inventur,
     Inventurstatus,
 )
+from ..services import STARK
 
 
 class InventurFilterForm(ListenFilterForm):
@@ -245,6 +246,7 @@ class PrueflisteFilterForm(MitFamilienbaum):
     WEITERE_ANSICHTEN = ((NACH_GROESSE, _("Größte Abweichung zuerst")),)
 
     NUR_ABWEICHUNG = "abweichung"
+    NUR_STARKE = "stark"
     NUR_OFFEN = "offen"
     NUR_NOTIZ = "notiz"
 
@@ -272,6 +274,7 @@ class PrueflisteFilterForm(MitFamilienbaum):
         choices=(
             ("", _("Alle Artikel")),
             (NUR_ABWEICHUNG, _("Nur mit Abweichung")),
+            (NUR_STARKE, _("Nur starke Abweichungen")),
             (NUR_OFFEN, _("Nur noch nicht gezählte")),
             (NUR_NOTIZ, _("Nur mit Notiz")),
         ),
@@ -330,6 +333,8 @@ class PrueflisteFilterForm(MitFamilienbaum):
         zeigen = daten.get("abweichung")
         if zeigen == self.NUR_ABWEICHUNG:
             zeilen = [zeile for zeile in zeilen if zeile.auffaellig]
+        elif zeigen == self.NUR_STARKE:
+            zeilen = [zeile for zeile in zeilen if zeile.stufe == STARK]
         elif zeigen == self.NUR_OFFEN:
             zeilen = [zeile for zeile in zeilen if not zeile.gezaehlt]
         elif zeigen == self.NUR_NOTIZ:

@@ -89,6 +89,7 @@ function withRemark(row, remark, manual) {
     const changed = { ...fresh, differenz };
     // The server's verdict was for the old number ('overlaid').
     delete changed.auffaellig;
+    delete changed.stufe;
     return changed;
 }
 
@@ -110,13 +111,16 @@ async function withPending(inventoryId, rows, answered = null) {
 /**
  * A row of the review list with an entry that still waits laid over it.
  *
- * The server's verdict on the difference ('auffaellig') was given for its
- * own number. With a difference typed here it no longer applies, and the
+ * The server's verdict on the difference ('auffaellig', 'stufe') was given for
+ * its own number. With a difference typed here it no longer applies, and the
  * page decides by the typed number until the server answers.
  */
 function overlaid(row, payload) {
     const changed = { ...row, ...withoutSeen(payload) };
-    if ("differenz" in payload) delete changed.auffaellig;
+    if ("differenz" in payload) {
+        delete changed.auffaellig;
+        delete changed.stufe;
+    }
     return changed;
 }
 

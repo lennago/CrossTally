@@ -1,9 +1,9 @@
 """How far off a row is: light, strong, or made up for by its family.
 
-A piece is there or it is not, so every missing one is marked. What is weighed
-or poured never comes out exactly and is marked from a whole pack on. Where an
-article of the same family has too much of what this one lacks, someone took
-one for the other, and nothing is missing.
+Every deviation is marked, from a whole pack on strongly. Where an article of
+the same family has too much of what this one lacks, someone took one for the
+other. The row says so and stays marked, for in the inventory system both are
+wrong.
 """
 
 from decimal import Decimal
@@ -33,29 +33,25 @@ STUECK = Basiseinheit(
 class DieRegel(SimpleTestCase):
     def test_je_stufe(self):
         faelle = (
-            # difference, smallest pack, weighed or poured, level
-            (None, "24", False, ""),
-            ("0", "24", False, ""),
+            # difference, smallest pack, level
+            (None, "24", ""),
+            ("0", "24", ""),
             # Rounds to nothing and stands as "0".
-            ("0.4", "24", False, ""),
-            ("-1", "24", False, LEICHT),
-            ("23", "24", False, LEICHT),
-            ("-24", "24", False, STARK),
-            ("24", "24", False, STARK),
+            ("0.4", "24", ""),
+            ("-1", "24", LEICHT),
+            ("23", "24", LEICHT),
+            ("-24", "24", STARK),
+            ("24", "24", STARK),
             # Without a pack nothing says how much is much.
-            ("-500", None, False, LEICHT),
-            ("-23", "24", True, ""),
-            ("-24", "24", True, STARK),
-            ("-1", None, True, LEICHT),
+            ("-500", None, LEICHT),
         )
-        for differenz, gebinde, lose, stufe in faelle:
-            with self.subTest(differenz=differenz, gebinde=gebinde, lose=lose):
+        for differenz, gebinde, stufe in faelle:
+            with self.subTest(differenz=differenz, gebinde=gebinde):
                 self.assertEqual(
                     abweichungsstufe(
                         None if differenz is None else Decimal(differenz),
                         STUECK,
                         gebinde=None if gebinde is None else Decimal(gebinde),
-                        lose=lose,
                     ),
                     stufe,
                 )
@@ -117,7 +113,8 @@ class StufeDerZeile(ZeilenEinerInventur):
         artikel = self.weicht_ab(ware("Artikel C", gebinde={"Dose": 1, "Tray": 24}), "-1")
         self.assertEqual(self.zeilen()[artikel.pk].stufe, LEICHT)
 
-    def test_eingeschenktes_und_gewogenes_faellt_erst_ab_einem_gebinde_auf(self):
+    def test_eingeschenktes_und_gewogenes_ist_markiert_wie_alles_andere(self):
+        """Until 12/2026 it stayed calm below a pack, and half a canister went unseen."""
         eingeschenkt = self.weicht_ab(ware("Sirup", "LITER", gebinde={"Kanister": 10}), "-9.5")
         gewogen = self.weicht_ab(
             ware(
@@ -129,9 +126,7 @@ class StufeDerZeile(ZeilenEinerInventur):
             "2",
         )
         zeilen = self.zeilen()
-        self.assertEqual(zeilen[eingeschenkt.pk].stufe, "")
-        # It still counts as deviating: the filter and the number show it.
-        self.assertTrue(zeilen[eingeschenkt.pk].auffaellig)
+        self.assertEqual(zeilen[eingeschenkt.pk].stufe, LEICHT)
         self.assertEqual(zeilen[gewogen.pk].stufe, STARK)
 
     def test_das_gebinde_rechnet_sich_in_die_einheit_des_hauses(self):
@@ -143,13 +138,20 @@ class StufeDerZeile(ZeilenEinerInventur):
         )
         zeile = self.zeilen()[artikel.pk]
         self.assertEqual(zeile.kleinstes_gebinde, Decimal("10000"))
-        self.assertEqual(zeile.stufe, "")
+        self.assertEqual(zeile.stufe, LEICHT)
 
     def test_ungezaehltes_ist_kein_befund_eine_differenz_von_hand_schon(self):
         """Typed by hand, someone looked, even where nothing was counted."""
         artikel = self.weicht_ab(ware("Artikel C", gebinde={"Kasten": 24}), "-1")
         Zaehlposition.objects.update(eingabemenge=None)
-        self.assertEqual(self.zeilen()[artikel.pk].zeilenklasse, "tabellenzeile-ruhig")
+        zeile = self.zeilen()[artikel.pk]
+        self.assertEqual(zeile.zeilenklasse, "tabellenzeile-ruhig")
+        # Nor does it count as one: the list and the page before the closing name one number.
+        self.assertFalse(zeile.auffaellig)
+        seite = self.client.get(
+            reverse("inventur_pruefen", args=[self.inventur.pk]), {"abweichung": "abweichung"}
+        )
+        self.assertEqual((seite.context["anzahl_auffaellig"], seite.context["zeilen"]), (0, []))
 
         Sollbestand.objects.all().delete()
         self.inventur.differenz_von_hand_setzen(True)
@@ -168,38 +170,30 @@ class AusgleichInDerFamilie(ZeilenEinerInventur):
             differenz,
         )
 
-    def test_gleicht_sie_sich_aus_bleiben_beide_ruhig(self):
+    def test_gleicht_sie_sich_aus_sagt_es_die_zeile(self):
         paar = [self.in_familie("Artikel C", "-24"), self.in_familie("Artikel F", "24")]
         zeilen = self.zeilen()
         for artikel in paar:
             zeile = zeilen[artikel.pk]
-            self.assertEqual((zeile.stufe, zeile.zeilenklasse), ("", ""))
+            self.assertEqual(zeile.stufe, STARK)
             self.assertEqual(zeile.familie_text, "gleicht sich in der Familie aus")
             self.assertTrue(zeile.auffaellig)
 
-    def test_sonst_nennt_die_zeile_den_rest(self):
+    def test_bleibt_etwas_uebrig_steht_nichts_dabei(self):
+        """Until 12/2026 the remainder stood there, and nobody understood which number counted."""
         fehlt = self.in_familie("Artikel C", "-5")
-        self.in_familie("Artikel F", "2")
-        zeile = self.zeilen()[fehlt.pk]
-        self.assertEqual(
-            (zeile.stufe, zeile.familie_text), (LEICHT, "Familie: -3\N{NO-BREAK SPACE}Stk.")
-        )
-
-    def test_fehlt_nur_etwas_steht_kein_rest(self):
-        """Two shortages do not cancel out, and their sum stands at the family anyway."""
-        fehlt = self.in_familie("Artikel C", "-5")
-        self.in_familie("Artikel F", "-2")
-        self.assertEqual(self.zeilen()[fehlt.pk].familie_text, "")
-
-    def test_nur_wen_die_anderen_entlasten_der_traegt_den_rest(self):
-        """The remainder tells the one with the little surplus nothing it did not know."""
-        fehlt = self.in_familie("Artikel C", "-5")
-        fehlt_auch = self.in_familie("Artikel F", "-20")
-        zuviel = self.in_familie("Artikel S", "8")
+        zuviel = self.in_familie("Artikel F", "2")
         zeilen = self.zeilen()
-        self.assertEqual(zeilen[fehlt.pk].familie_text, "")
-        self.assertEqual(zeilen[fehlt_auch.pk].familie_text, "Familie: -17\N{NO-BREAK SPACE}Stk.")
-        self.assertEqual(zeilen[zuviel.pk].familie_text, "Familie: -17\N{NO-BREAK SPACE}Stk.")
+        self.assertEqual([zeilen[artikel.pk].familie_text for artikel in (fehlt, zuviel)], ["", ""])
+
+    def test_was_in_der_leiteinheit_verschwindet_gleicht_nichts_aus(self):
+        """4 g of a powder at 100 g a piece round to no piece, but nobody made up for them."""
+        pulver = ware(
+            "Pulver", "GRAMM", {Dimension.STUECK: Decimal("0.01")}, warenfamilie=self.familie
+        )
+        winzig = self.weicht_ab(pulver, "-4")
+        zeile = self.zeilen()[winzig.pk]
+        self.assertEqual((zeile.differenz_text, zeile.familie_text), ("-4", ""))
 
     def test_eine_andere_familie_gleicht_nichts_aus(self):
         """Not even the one above: a crate of juice does not make up for a missing beer."""
@@ -233,7 +227,7 @@ class GroessteAbweichungZuerst(ZeilenEinerInventur):
         ohne = self.weicht_ab(ware("Ohne Gebinde"), "-1")
         # The pack the count uses would be the only measure of this product.
         ohne.ware.gebinde.update(aktiv=False)
-        ruhig = self.weicht_ab(
+        fast_ein_beutel = self.weicht_ab(
             ware("Pulver", "GRAMM", gebinde={"Beutel": 1000}, abwiegbar=True), "-900"
         )
         leicht = self.weicht_ab(ware("Leicht", gebinde={"Kasten": 24}), "3")
@@ -246,9 +240,20 @@ class GroessteAbweichungZuerst(ZeilenEinerInventur):
 
         self.assertEqual(
             [zeile.hausartikel.name for zeile in seite.context["zeilen"]],
-            [artikel.name for artikel in (zwei_kaesten, ein_kasten, leicht, ohne, ruhig, passt)],
+            [
+                artikel.name
+                for artikel in (zwei_kaesten, ein_kasten, fast_ein_beutel, leicht, ohne, passt)
+            ],
         )
         self.assertEqual(seite.context["anzahl_stark"], 2)
         # The order is the view's, so no header offers another one.
         self.assertNotContains(seite, "sortierung=-nummer")
         self.assertContains(seite, "Filter zurücksetzen")
+
+        nur_starke = self.client.get(
+            reverse("inventur_pruefen", args=[self.inventur.pk]), {"abweichung": "stark"}
+        )
+        self.assertEqual(
+            {zeile.hausartikel for zeile in nur_starke.context["zeilen"]},
+            {ein_kasten, zwei_kaesten},
+        )

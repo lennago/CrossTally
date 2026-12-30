@@ -1512,6 +1512,9 @@ msgstr "Alle Artikel"
 msgid "Nur mit Abweichung"
 msgstr "Nur mit Abweichung"
 
+msgid "Nur starke Abweichungen"
+msgstr "Nur starke Abweichungen"
+
 msgid "Nur noch nicht gezählte"
 msgstr "Nur noch nicht gezählte"
 
@@ -2024,9 +2027,6 @@ msgstr "Leichte Abweichung"
 
 msgid "gleicht sich in der Familie aus"
 msgstr "gleicht sich in der Familie aus"
-
-msgid "Familie: %(menge)s"
-msgstr "Familie: %(menge)s"
 
 msgid "Ein Artikel gehört nicht zu diesem Haus."
 msgstr "Ein Artikel gehört nicht zu diesem Haus."
@@ -6545,6 +6545,15 @@ msgstr ""
 "Nicht bestätigt, denn die Anmeldung ist abgelaufen. Bitte melde dich neu "
 "an."
 
+msgid "Kommt vor an %(name)s"
+msgstr "Kommt vor an %(name)s"
+
+msgid "Aus der Zählliste nehmen"
+msgstr "Aus der Zählliste nehmen"
+
+msgid "In die Zählliste aufnehmen"
+msgstr "In die Zählliste aufnehmen"
+
 msgctxt "hinter einer Zahl"
 msgid "Artikel"
 msgstr "Artikel"
@@ -7974,9 +7983,6 @@ msgstr "Kommt vor an"
 msgid "Pos. %(sortierung)s"
 msgstr "Pos. %(sortierung)s"
 
-msgid "Hinzufügen"
-msgstr "Hinzufügen"
-
 msgid "Noch kein Ort in diesem Bereich."
 msgstr "Noch kein Ort in diesem Bereich."
 
@@ -8318,6 +8324,9 @@ msgstr[1] ""
 "%(anzahl)s Gebinde werden mitgelöscht. Kein Haus führt diese Ware, es "
 "geht also nichts verloren."
 
+msgid "Kein Haus führt diese Ware, es geht also nichts verloren."
+msgstr "Kein Haus führt diese Ware, es geht also nichts verloren."
+
 msgid "geführt in %(einheit)s"
 msgstr "geführt in %(einheit)s"
 
@@ -8498,6 +8507,9 @@ msgstr[0] ""
 msgstr[1] ""
 "Die %(anzahl)s Waren bleiben bestehen. Sie stehen danach ohne Zuordnung "
 "und sammeln sich in den Auswertungen unter „Ohne Warenfamilie“."
+
+msgid "Zu dieser Familie gehört nichts."
+msgstr "Zu dieser Familie gehört nichts."
 
 msgid "Summe in <strong>%(einheit)s</strong>"
 msgstr "Summe in <strong>%(einheit)s</strong>"
@@ -8824,9 +8836,6 @@ msgstr "Ganz nach oben"
 msgid "Ganz nach unten"
 msgstr "Ganz nach unten"
 
-msgid "Aus der Zählliste nehmen"
-msgstr "Aus der Zählliste nehmen"
-
 msgid "An diesem Ort wird noch kein Artikel erwartet. Im Reiter"
 msgstr "An diesem Ort wird noch kein Artikel erwartet. Im Reiter"
 
@@ -8838,9 +8847,6 @@ msgstr "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden."
 
 msgid "&check; kommt vor"
 msgstr "&check; kommt vor"
-
-msgid "In die Zählliste aufnehmen"
-msgstr "In die Zählliste aufnehmen"
 
 msgid "hinzufügen"
 msgstr "hinzufügen"

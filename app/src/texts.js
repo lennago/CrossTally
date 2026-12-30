@@ -432,11 +432,16 @@ export const TEXTS = {
     "review.filters": { de: "Zeigen", en: "Show" },
     "review.all": { de: "Alle", en: "All" },
     "review.deviating": { de: "Abweichung", en: "Deviating" },
+    "review.strong": { de: "Stark", en: "Strong" },
     "review.uncounted": { de: "Ungezählt", en: "Uncounted" },
     "review.with_note": { de: "Notiz", en: "Note" },
     "review.summary": {
         de: "{n} Artikel · {deviating} mit Abweichung · {open} ungezählt",
         en: "{n} articles · {deviating} deviating · {open} uncounted",
+    },
+    "review.summary_strong": {
+        de: "{n} Artikel · {deviating} mit Abweichung, davon {strong} stark · {open} ungezählt",
+        en: "{n} articles · {deviating} deviating, {strong} of them strongly · {open} uncounted",
     },
     "review.as_of": { de: "Stand {time}", en: "As of {time}" },
     "review.as_of_offline": {

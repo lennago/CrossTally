@@ -27,7 +27,7 @@ from ..models import (
     in_wareneinheit,
 )
 from .display import STARK, STUFENKLASSE, abweichungsstufe, auffaellig, gerundete_klasse
-from .family_balance import familienreste
+from .family_balance import gleichen_sich_aus
 
 
 @dataclass
@@ -56,10 +56,10 @@ class Ergebniszeile:
     #: After closing the frozen result behind the row. It carries the unit the
     #: house counted in then, and that stays when the house counts in another.
     ergebnis: Inventurergebnis | None = None
-    #: What stays of the deviations in the product's family, in its lead unit,
-    #: where the others work against this one ('familienreste'). Only in a
-    #: whole list: a row on its own does not know its neighbours.
-    familienrest: tuple[Decimal, Basiseinheit] | None = None
+    #: Whether the family's other articles make up for this one's deviation
+    #: ('gleichen_sich_aus'). Only in a whole list: a row on its own does not
+    #: know its neighbours.
+    ausgeglichen: bool = False
 
     @property
     def einheit(self) -> Basiseinheit:
@@ -124,8 +124,12 @@ class Ergebniszeile:
         By the difference as the row shows it. One that rounds to 0 stands as
         "0" in green and is no deviation, on the website as in the app (until
         10/2026 the row was marked and stood under "Only with deviation").
+
+        Nor is an article nobody counted yet ('ist_befund'). Until 12/2026 the
+        check list counted those along and named 49 deviations where the page
+        before the closing named 14.
         """
-        return auffaellig(self.differenz, self.einheit)
+        return self.ist_befund and auffaellig(self.differenz, self.einheit)
 
     @property
     def ist_befund(self) -> bool:
@@ -156,21 +160,16 @@ class Ergebniszeile:
         return min((menge for menge in mengen if menge > (1 if in_stueck else 0)), default=None)
 
     @property
-    def ausgeglichen(self) -> bool:
-        """Whether the family's other articles make up for this one's deviation."""
-        return self.familienrest is not None and not self.familienrest[0]
-
-    @property
     def stufe(self) -> str:
-        """How far off the row is ('abweichungsstufe'): light, strong, or empty for calm."""
-        if not self.ist_befund or self.ausgeglichen:
+        """How far off the row is ('abweichungsstufe'): light, strong, or empty where it fits.
+
+        By its own size alone, also where the family makes up for it. The line
+        below the difference says so, and in the inventory system both rows
+        are still wrong.
+        """
+        if not self.auffaellig:
             return ""
-        return abweichungsstufe(
-            self.differenz,
-            self.einheit,
-            gebinde=self.kleinstes_gebinde,
-            lose=self.hausartikel.ware.abwiegbar or self.einheit.dimension != Dimension.STUECK,
-        )
+        return abweichungsstufe(self.differenz, self.einheit, gebinde=self.kleinstes_gebinde)
 
     @property
     def zeilenklasse(self) -> str:
@@ -195,30 +194,20 @@ class Ergebniszeile:
 
     @property
     def familie_text(self) -> str:
-        """What stays of the difference in the family, for the line below it.
-
-        Only where the family's other articles deviate the other way.
-        """
-        if self.familienrest is None or not self.ist_befund or not self.auffaellig:
-            return ""
-        rest, einheit = self.familienrest
-        if not rest:
-            return _("gleicht sich in der Familie aus")
-        # The column is narrow. A non-breaking space keeps the unit at its number.
-        menge = einheit.mit_menge(rest, menge_mit_vorzeichen).replace(" ", "\N{NO-BREAK SPACE}")
-        return _("Familie: %(menge)s") % {"menge": menge}
+        """The line below the difference where the family makes up for it."""
+        return _("gleicht sich in der Familie aus") if self.ausgeglichen else ""
 
     @property
     def rang_nach_groesse(self) -> tuple:
-        """Sorts the largest deviation first: marked rows, then calm ones, then the rest.
+        """Sorts the largest deviation first: strong rows, then light ones, then the rest.
 
         Measured in packs, for a missing crate and a missing bag of beans
         compare, pieces and grams do not. A deviation without a pack to
         measure it stands behind those with one.
         """
-        if not self.ist_befund or not self.auffaellig:
-            return (3, 0, Decimal("0"))
-        stelle = 0 if self.stufe == STARK else 1 if self.stufe else 2
+        if not self.auffaellig:
+            return (2, 0, Decimal("0"))
+        stelle = 0 if self.stufe == STARK else 1
         gebinde = self.kleinstes_gebinde
         if not gebinde:
             return (stelle, 1, Decimal("0"))
@@ -341,7 +330,7 @@ def ergebniszeilen(inventur: Inventur) -> list[Ergebniszeile]:
 
 
 def _familien_verrechnen(zeilen: list[Ergebniszeile]) -> None:
-    """Tells every row what its family's deviations come to ('familienreste').
+    """Tells every row whether its family's deviations cancel out ('gleichen_sich_aus').
 
     Similar are the articles of the same family, not those of the families
     below or above it: a crate of juice does not make up for a missing beer.
@@ -349,18 +338,18 @@ def _familien_verrechnen(zeilen: list[Ergebniszeile]) -> None:
     je_familie: dict[int, list[Ergebniszeile]] = defaultdict(list)
     for zeile in zeilen:
         familie = zeile.hausartikel.ware.warenfamilie_id
-        if familie is not None and zeile.ist_befund and zeile.auffaellig:
+        if familie is not None and zeile.auffaellig:
             je_familie[familie].append(zeile)
     for abweichend in je_familie.values():
-        reste = familienreste(
+        ausgeglichen = gleichen_sich_aus(
             abweichend[0].hausartikel.ware.warenfamilie,
             [
                 (zeile.hausartikel.ware, zeile.in_wareneinheit(zeile.differenz_gerundet))
                 for zeile in abweichend
             ],
         )
-        for zeile, rest in zip(abweichend, reste, strict=True):
-            zeile.familienrest = rest
+        for zeile, ja in zip(abweichend, ausgeglichen, strict=True):
+            zeile.ausgeglichen = ja
 
 
 def ergebniszeile(inventur: Inventur, hausartikel_id: int) -> Ergebniszeile | None:
@@ -370,7 +359,7 @@ def ergebniszeile(inventur: Inventur, hausartikel_id: int) -> Ergebniszeile | No
     10/2026 every row was computed for that, as much work as the whole list.
     Only this article's positions are summed, and the recipe articles': a
     portion counted somewhere may land on it. What its family makes up for
-    ('familienrest') it does not know.
+    ('ausgeglichen') it does not know.
     """
     if inventur.status == Inventurstatus.ABGESCHLOSSEN:
         zeilen = _eingefrorene_zeilen(inventur, nur=hausartikel_id)

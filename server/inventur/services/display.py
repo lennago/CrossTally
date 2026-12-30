@@ -54,24 +54,21 @@ def abweichungsstufe(
     einheit: Basiseinheit,
     *,
     gebinde: Decimal | None,
-    lose: bool,
 ) -> str:
-    """Whether a row deviates lightly, strongly, or not worth a mark (empty).
+    """Whether a row deviates lightly, strongly, or not at all (empty).
 
-    'gebinde' is the smallest pack of the product in the row's unit. From a
-    whole one on a deviation is strong: a crate is missing or was counted
-    twice. What is weighed or poured ('lose') never comes out exactly, so
-    below a pack only its number is coloured. A piece is there or it is not,
-    so there every deviation counts. Without a pack nothing says how much is
+    Every deviation is marked, also of what is weighed or poured. How much of
+    it is normal only the consumption between two counts could say, and that
+    is not known yet. 'gebinde' is the smallest pack of the product in the
+    row's unit and only tells large from small: from a whole one on a crate is
+    missing or was counted twice. Without a pack nothing says how much is
     much, and the row carries the light mark.
 
-    Until 12/2026 a tenth of the target decided. That said little: with a high
-    stock a missing crate stayed quiet, with a low one a single piece stood out.
+    A share of the target does not serve: with a high stock a missing crate
+    stayed quiet, with a low one a single piece stood out.
     """
     if differenz is None or not auffaellig(differenz, einheit):
         return ""
-    if gebinde is None:
-        return LEICHT
-    if abs(einheit.runden(differenz)) >= gebinde:
+    if gebinde is not None and abs(einheit.runden(differenz)) >= gebinde:
         return STARK
-    return "" if lose else LEICHT
+    return LEICHT

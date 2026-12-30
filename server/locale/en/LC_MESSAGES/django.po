@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 22:40+0100\n"
+"POT-Creation-Date: 2026-12-30 12:19+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -22,7 +22,7 @@ msgstr ""
 
 #: accounts/admin.py:76 accounts/admin.py:350 accounts/models.py:80
 #: accounts/notification.py:56 django_project/navigation.py:35
-#: django_project/test_translations.py:253 inventur/forms/filters.py:119
+#: django_project/test_translations.py:253 inventur/forms/filters.py:120
 #: inventur/forms/inventory.py:91 katalog/admin.py:219
 #: katalog/models/ware.py:1080 organisation/admin.py:423
 #: organisation/models/haus.py:40 templates/accounts/user_detail.html:75
@@ -826,7 +826,7 @@ msgstr ""
 msgid "Diese Zeile gibt es hier schon."
 msgstr "This line already exists here."
 
-#: api/serializers/review.py:101
+#: api/serializers/review.py:103
 msgid "Erwartet wird „notiz“, „differenz“ oder „soll_statt_ist“."
 msgstr "Expected is “notiz”, “differenz” or “soll_statt_ist”."
 
@@ -1315,7 +1315,7 @@ msgstr "Products"
 msgid "Warengruppen"
 msgstr "Article groups"
 
-#: django_project/navigation.py:38 inventur/forms/filters.py:124
+#: django_project/navigation.py:38 inventur/forms/filters.py:125
 #: katalog/models/warenfamilie.py:103 templates/admin/components/navbar.html:34
 #: templates/base.html:89 templates/katalog/warenfamilie_list.html:5
 #: templates/katalog/warenfamilie_list.html:11
@@ -1367,14 +1367,14 @@ msgid "Nach Familie"
 msgstr "By family"
 
 #: django_project/test_list_filters.py:16
-#: django_project/test_list_filters.py:82 inventur/forms/filters.py:266
+#: django_project/test_list_filters.py:82 inventur/forms/filters.py:268
 #: katalog/forms/filters.py:302 katalog/forms/filters.py:527
 #: katalog/forms/filters.py:659 katalog/forms/filters.py:702
 #: katalog/forms/filters.py:756
 msgid "Suche"
 msgstr "Search"
 
-#: django_project/test_list_filters.py:18 inventur/forms/filters.py:47
+#: django_project/test_list_filters.py:18 inventur/forms/filters.py:48
 msgid "Jeder Status"
 msgstr "Any status"
 
@@ -1387,7 +1387,7 @@ msgstr "Any status"
 msgid "Aktiv"
 msgstr "Active"
 
-#: django_project/test_list_filters.py:78 inventur/forms/filters.py:227
+#: django_project/test_list_filters.py:78 inventur/forms/filters.py:228
 #: katalog/forms/filters.py:505
 #: templates/inventur/components/result_table.html:12
 #: templates/katalog/import_plan.html:68 templates/katalog/ware_detail.html:67
@@ -1523,7 +1523,7 @@ msgid "Wiegen, der Artikel geht vom Ort"
 msgstr "Weighing, the article leaves the location"
 
 #: inventur/closing/questions.py:103 katalog/forms/zaehlliste.py:240
-#: templates/katalog/hausartikel_detail.html:316
+#: templates/katalog/hausartikel_detail.html:315
 #: templates/katalog/zaehlliste.html:204
 #: templates/organisation/ort_detail.html:87
 msgid "Wiegen"
@@ -1600,15 +1600,15 @@ msgstr "Other users"
 msgid "Sonst gibt es niemanden."
 msgstr "There is nobody else."
 
-#: inventur/forms/filters.py:39
+#: inventur/forms/filters.py:40
 msgid "Neueste zuerst"
 msgstr "Newest first"
 
-#: inventur/forms/filters.py:40
+#: inventur/forms/filters.py:41
 msgid "Älteste zuerst"
 msgstr "Oldest first"
 
-#: inventur/forms/filters.py:49 inventur/models/inventur.py:122
+#: inventur/forms/filters.py:50 inventur/models/inventur.py:122
 #: katalog/forms/filters.py:310 katalog/forms/filters.py:537
 #: katalog/forms/filters.py:662 katalog/forms/filters.py:713
 #: katalog/models/artikel.py:393 templates/inventur/inventur_list.html:31
@@ -1621,12 +1621,12 @@ msgstr "Oldest first"
 msgid "Status"
 msgstr "Status"
 
-#: inventur/forms/filters.py:54 inventur/forms/filters.py:150
+#: inventur/forms/filters.py:55 inventur/forms/filters.py:151
 #: katalog/forms/filters.py:372
 msgid "Alle Häuser"
 msgstr "All sites"
 
-#: inventur/forms/filters.py:55 inventur/models/inventur.py:109
+#: inventur/forms/filters.py:56 inventur/models/inventur.py:109
 #: katalog/admin.py:547 katalog/models/artikel.py:324 organisation/admin.py:124
 #: organisation/models/haus.py:39 organisation/models/haus.py:90
 #: organisation/views.py:103 templates/inventur/inventur_list.html:30
@@ -1634,11 +1634,11 @@ msgstr "All sites"
 msgid "Haus"
 msgstr "Site"
 
-#: inventur/forms/filters.py:61
+#: inventur/forms/filters.py:62
 msgid "Jede Art"
 msgstr "Any type"
 
-#: inventur/forms/filters.py:62 inventur/models/ergebnis.py:253
+#: inventur/forms/filters.py:63 inventur/models/ergebnis.py:253
 #: inventur/models/inventur.py:1064 katalog/forms/filters.py:285
 #: katalog/forms/filters.py:316 katalog/forms/filters.py:512
 #: katalog/forms/filters.py:539 katalog/forms/imports.py:313
@@ -1653,40 +1653,40 @@ msgstr "Any type"
 msgid "Inventurart"
 msgstr "Inventory type"
 
-#: inventur/forms/filters.py:67 inventur/models/zaehlung.py:128
+#: inventur/forms/filters.py:68 inventur/models/zaehlung.py:128
 #: katalog/models/base.py:72
 msgid "Sortierung"
 msgstr "Order"
 
-#: inventur/forms/filters.py:107 templates/inventur/evaluation.html:11
+#: inventur/forms/filters.py:108 templates/inventur/evaluation.html:11
 msgid "Differenzen über Inventuren"
 msgstr "Differences across inventories"
 
-#: inventur/forms/filters.py:111
+#: inventur/forms/filters.py:112
 msgid "Stichtag ab"
 msgstr "Cut-off date from"
 
-#: inventur/forms/filters.py:116
+#: inventur/forms/filters.py:117
 msgid "Stichtag bis"
 msgstr "Cut-off date to"
 
-#: inventur/forms/filters.py:122 templates/pdf/evaluation.html:33
+#: inventur/forms/filters.py:123 templates/pdf/evaluation.html:33
 msgid "Nur Waren, die in mehreren Häusern gezählt wurden"
 msgstr "Only products counted at more than one site"
 
-#: inventur/forms/filters.py:128
+#: inventur/forms/filters.py:129
 msgid "Titel des PDF"
 msgstr "PDF title"
 
-#: inventur/forms/filters.py:142 katalog/forms/filters.py:571
+#: inventur/forms/filters.py:143 katalog/forms/filters.py:571
 msgid "Alle Warenfamilien"
 msgstr "All product families"
 
-#: inventur/forms/filters.py:159
+#: inventur/forms/filters.py:160
 msgid "Das Ende liegt vor dem Anfang."
 msgstr "The end lies before the start."
 
-#: inventur/forms/filters.py:228 katalog/forms/filters.py:281
+#: inventur/forms/filters.py:229 katalog/forms/filters.py:281
 #: katalog/forms/filters.py:508 katalog/forms/hausartikel.py:71
 #: katalog/forms/hausartikel.py:84 katalog/forms/imports.py:259
 #: katalog/services/planning.py:625
@@ -1697,7 +1697,7 @@ msgstr "The end lies before the start."
 msgid "Bezeichnung"
 msgstr "Name"
 
-#: inventur/forms/filters.py:229 katalog/forms/filters.py:313
+#: inventur/forms/filters.py:230 katalog/forms/filters.py:313
 #: katalog/forms/filters.py:509 katalog/forms/filters.py:535
 #: katalog/forms/filters.py:648 katalog/models/artikel.py:337
 #: katalog/models/warengruppe.py:35 katalog/services/base.py:140
@@ -1710,14 +1710,14 @@ msgstr "Name"
 msgid "Warengruppe"
 msgstr "Article group"
 
-#: inventur/forms/filters.py:230 inventur/models/ergebnis.py:138
+#: inventur/forms/filters.py:231 inventur/models/ergebnis.py:138
 #: templates/inventur/components/result_table.html:14
 #: templates/inventur/components/result_table.html:37
 #: templates/inventur/components/review_rows.html:91
 msgid "Ist"
 msgstr "Actual"
 
-#: inventur/forms/filters.py:231
+#: inventur/forms/filters.py:232
 #: templates/inventur/components/evaluation_block.html:29
 #: templates/inventur/components/result_table.html:15
 #: templates/inventur/components/result_table.html:38
@@ -1729,44 +1729,48 @@ msgstr "Actual"
 msgid "Soll"
 msgstr "Target"
 
-#: inventur/forms/filters.py:232
+#: inventur/forms/filters.py:233
 msgid "Diff."
 msgstr "Diff."
 
-#: inventur/forms/filters.py:237 katalog/forms/filters.py:519
+#: inventur/forms/filters.py:238 katalog/forms/filters.py:519
 msgid "Nach Warengruppe"
 msgstr "By article group"
 
-#: inventur/forms/filters.py:238 katalog/forms/filters.py:290
+#: inventur/forms/filters.py:239 katalog/forms/filters.py:290
 #: katalog/forms/filters.py:520
 msgid "Nach Warenfamilie"
 msgstr "By product family"
 
-#: inventur/forms/filters.py:245
+#: inventur/forms/filters.py:246
 msgid "Größte Abweichung zuerst"
 msgstr "Largest deviation first"
 
-#: inventur/forms/filters.py:268
+#: inventur/forms/filters.py:270
 msgid "Nummer, Bezeichnung oder Warengruppe"
 msgstr "Number, name or article group"
 
-#: inventur/forms/filters.py:273
+#: inventur/forms/filters.py:275
 msgid "Alle Artikel"
 msgstr "All articles"
 
-#: inventur/forms/filters.py:274
+#: inventur/forms/filters.py:276
 msgid "Nur mit Abweichung"
 msgstr "Only with a difference"
 
-#: inventur/forms/filters.py:275
+#: inventur/forms/filters.py:277
+msgid "Nur starke Abweichungen"
+msgstr "Only strong deviations"
+
+#: inventur/forms/filters.py:278
 msgid "Nur noch nicht gezählte"
 msgstr "Only not yet counted"
 
-#: inventur/forms/filters.py:276
+#: inventur/forms/filters.py:279
 msgid "Nur mit Notiz"
 msgstr "Only with a note"
 
-#: inventur/forms/filters.py:279
+#: inventur/forms/filters.py:282
 msgid "Zeigen"
 msgstr "Show"
 
@@ -2450,22 +2454,17 @@ msgstr "This article does not belong to the inventory's site."
 msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
 msgstr "“%(name)s”: %(grund)s The row is not saved."
 
-#: inventur/services/results.py:193
+#: inventur/services/results.py:192
 msgid "Starke Abweichung: mindestens ein ganzes Gebinde"
 msgstr "Strong deviation: at least a whole pack"
 
-#: inventur/services/results.py:194
+#: inventur/services/results.py:193
 msgid "Leichte Abweichung"
 msgstr "Light deviation"
 
-#: inventur/services/results.py:206
+#: inventur/services/results.py:198
 msgid "gleicht sich in der Familie aus"
 msgstr "evens out within the family"
-
-#: inventur/services/results.py:207
-#, python-format
-msgid "Familie: %(menge)s"
-msgstr "Family: %(menge)s"
 
 #: inventur/services/target_by_hand.py:115
 msgid "Ein Artikel gehört nicht zu diesem Haus."
@@ -3052,6 +3051,7 @@ msgstr[1] ""
 #: katalog/forms/imports.py:318 katalog/models/ware.py:890
 #: katalog/models/ware.py:891 katalog/services/base.py:142
 #: templates/katalog/components/ware_table.html:35
+#: templates/katalog/components/ware_table.html:75
 #: templates/katalog/hausartikel_detail.html:174
 #: templates/katalog/hausartikel_form.html:111
 #: templates/katalog/import_plan.html:72 templates/katalog/ware_detail.html:123
@@ -6105,7 +6105,7 @@ msgstr "none"
 
 #: katalog/views/ware.py:706 organisation/views.py:106
 #: templates/inventur/inventur_closing.html:236
-#: templates/katalog/hausartikel_detail.html:321
+#: templates/katalog/hausartikel_detail.html:320
 #: templates/katalog/hausartikel_form.html:127
 #: templates/katalog/hausartikel_form.html:180
 #: templates/katalog/rezepturartikel_list.html:42
@@ -7609,8 +7609,6 @@ msgid ""
 msgstr "Remove this passkey? The device can no longer sign in with it."
 
 #: templates/accounts/passkey_list.html:80
-#: templates/katalog/hausartikel_detail.html:297
-#: templates/katalog/rezepturartikel_detail.html:182
 msgid "Entfernen"
 msgstr "Remove"
 
@@ -8145,7 +8143,7 @@ msgid "Neu"
 msgstr "New"
 
 #: templates/components/form_page.html:47 templates/inventur/soll_edit.html:128
-#: templates/katalog/hausartikel_detail.html:288
+#: templates/katalog/hausartikel_detail.html:293
 #: templates/katalog/warenfamilie_form.html:165
 #: templates/katalog/zaehlliste.html:255
 msgid "Speichern"
@@ -8404,6 +8402,22 @@ msgid ""
 "Nicht bestätigt, denn die Anmeldung ist abgelaufen. Bitte melde dich neu an."
 msgstr "Not confirmed because the sign-in has expired. Please sign in again."
 
+#: templates/components/place_tick.html:12
+#, python-format
+msgid "Kommt vor an %(name)s"
+msgstr "Occurs at %(name)s"
+
+#: templates/components/place_tick.html:13
+#: templates/katalog/zaehlliste.html:230
+#: templates/katalog/zaehlliste_selection.html:14
+msgid "Aus der Zählliste nehmen"
+msgstr "Remove from the count list"
+
+#: templates/components/place_tick.html:13
+#: templates/katalog/zaehlliste_selection.html:19
+msgid "In die Zählliste aufnehmen"
+msgstr "Add to the count list"
+
 #: templates/components/plan_states.html:11
 msgctxt "hinter einer Zahl"
 msgid "Artikel"
@@ -8448,7 +8462,7 @@ msgid "{anzahl} Zeilen sind inzwischen weg, ihre Eingaben auch."
 msgstr "{anzahl} rows are gone in the meantime, and their inputs with them."
 
 #: templates/components/sortable_script.html:10
-#: templates/katalog/components/gebinde_list.html:80
+#: templates/katalog/components/gebinde_list.html:83
 msgid "Reihenfolge speichern"
 msgstr "Save order"
 
@@ -9994,7 +10008,7 @@ msgid ""
 msgstr ""
 "No packs set up yet. The product can then only be counted in its base unit."
 
-#: templates/katalog/components/gebinde_list.html:82
+#: templates/katalog/components/gebinde_list.html:78
 msgid "Gilt an jedem Ort und in jedem Haus."
 msgstr "Applies at every location and every site."
 
@@ -10134,6 +10148,7 @@ msgid "Umrechnungen"
 msgstr "Conversions"
 
 #: templates/katalog/components/ware_table.html:36
+#: templates/katalog/components/ware_table.html:85
 #: templates/katalog/rezepturartikel_detail.html:44
 #: templates/katalog/ware_list.html:10
 msgid "Hausartikel in"
@@ -10338,19 +10353,14 @@ msgstr "Save containers"
 msgid "Kommt vor an"
 msgstr "Occurs at"
 
-#: templates/katalog/hausartikel_detail.html:282
-#: templates/katalog/rezepturartikel_detail.html:164
+#: templates/katalog/hausartikel_detail.html:287
+#: templates/katalog/rezepturartikel_detail.html:177
 #, python-format
 msgid "Pos. %(sortierung)s"
 msgstr "Pos. %(sortierung)s"
 
-#: templates/katalog/hausartikel_detail.html:297
-#: templates/katalog/rezepturartikel_detail.html:182
-msgid "Hinzufügen"
-msgstr "Add"
-
 #: templates/katalog/hausartikel_detail.html:328
-#: templates/katalog/rezepturartikel_detail.html:192
+#: templates/katalog/rezepturartikel_detail.html:183
 #: templates/organisation/bereich_detail.html:59
 msgid "Noch kein Ort in diesem Bereich."
 msgstr "No location in this area yet."
@@ -10758,12 +10768,12 @@ msgstr "Ingredient inactive"
 msgid "Komponente fehlt"
 msgstr "Component missing"
 
-#: templates/katalog/rezepturartikel_detail.html:197
+#: templates/katalog/rezepturartikel_detail.html:188
 #, python-format
 msgid "%(name)s hat noch keine Bereiche."
 msgstr "%(name)s has no areas yet."
 
-#: templates/katalog/rezepturartikel_detail.html:201
+#: templates/katalog/rezepturartikel_detail.html:192
 #: templates/organisation/haus_list.html:87
 msgid "Noch keine Häuser angelegt."
 msgstr "No sites created yet."
@@ -10845,6 +10855,10 @@ msgstr[0] ""
 msgstr[1] ""
 "%(anzahl)s packs are deleted with it. No site carries this product, so "
 "nothing is lost."
+
+#: templates/katalog/ware_delete.html:16
+msgid "Kein Haus führt diese Ware, es geht also nichts verloren."
+msgstr "No site carries this product, so nothing is lost."
 
 #: templates/katalog/ware_detail.html:16
 #, python-format
@@ -11060,7 +11074,7 @@ msgid_plural ""
 msgstr[0] "The one subfamily remains and moves up one level."
 msgstr[1] "The %(anzahl)s subfamilies remain and move up one level."
 
-#: templates/katalog/warenfamilie_delete.html:13
+#: templates/katalog/warenfamilie_delete.html:14
 #, python-format
 msgid ""
 "Die eine Ware bleibt bestehen. Sie steht danach ohne Zuordnung und sammelt "
@@ -11074,6 +11088,10 @@ msgstr[0] ""
 msgstr[1] ""
 "The %(anzahl)s products remain. They are then unassigned and gather in the "
 "reports under “No product family”."
+
+#: templates/katalog/warenfamilie_delete.html:17
+msgid "Zu dieser Familie gehört nichts."
+msgstr "Nothing belongs to this family."
 
 #: templates/katalog/warenfamilie_detail.html:18
 #, python-format
@@ -11501,11 +11519,6 @@ msgstr "Move to top"
 msgid "Ganz nach unten"
 msgstr "Move to bottom"
 
-#: templates/katalog/zaehlliste.html:230
-#: templates/katalog/zaehlliste_selection.html:14
-msgid "Aus der Zählliste nehmen"
-msgstr "Remove from the count list"
-
 #: templates/katalog/zaehlliste.html:244
 #: templates/organisation/ort_detail.html:96
 msgid "An diesem Ort wird noch kein Artikel erwartet. Im Reiter"
@@ -11523,10 +11536,6 @@ msgstr "Refreshing did not work. Please reload the page."
 #: templates/katalog/zaehlliste_selection.html:15
 msgid "&check; kommt vor"
 msgstr "&check; occurs"
-
-#: templates/katalog/zaehlliste_selection.html:19
-msgid "In die Zählliste aufnehmen"
-msgstr "Add to the count list"
 
 #: templates/katalog/zaehlliste_selection.html:20
 msgid "hinzufügen"
@@ -11717,6 +11726,7 @@ msgid "Neues Haus"
 msgstr "New site"
 
 #: templates/organisation/haus_list.html:24
+#: templates/organisation/haus_list.html:48
 msgid "aktiv je Inventurart"
 msgstr "active per inventory type"
 
@@ -11931,6 +11941,13 @@ msgstr ""
 #: templates/registration/password_reset_form.html:21
 msgid "Anweisungen senden"
 msgstr "Send instructions"
+
+#, python-format
+#~ msgid "Familie: %(menge)s"
+#~ msgstr "Family: %(menge)s"
+
+#~ msgid "Hinzufügen"
+#~ msgstr "Add"
 
 #, python-format
 #~ msgid "Abwiegen für %(name)s"

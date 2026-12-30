@@ -213,7 +213,7 @@ class Ueberblick:
     ungezaehlt: int = 0
     #: Not counted, but the target counts ('soll_statt_ist').
     mit_soll: int = 0
-    #: Counted, with a difference.
+    #: With a difference, counted or typed by hand ('Ergebniszeile.auffaellig').
     abweichend: int = 0
 
     @classmethod
@@ -227,7 +227,7 @@ class Ueberblick:
             gezaehlt=len(zeilen) - len(offen),
             ungezaehlt=len(offen) - mit_soll,
             mit_soll=mit_soll,
-            abweichend=sum(1 for zeile in zeilen if zeile.gezaehlt and zeile.auffaellig),
+            abweichend=sum(1 for zeile in zeilen if zeile.auffaellig),
         )
 
 

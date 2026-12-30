@@ -37,24 +37,18 @@ def in_leiteinheit(
     return einheit.runden(gesamt), einheit
 
 
-def familienreste(
-    familie: Warenfamilie | None, paare: list[Paar]
-) -> list[tuple[Decimal, Basiseinheit] | None]:
-    """What stays of a family's deviations, for each article the others work against.
+def gleichen_sich_aus(familie: Warenfamilie | None, paare: list[Paar]) -> list[bool]:
+    """Whether a family's deviations cancel out, for each article that takes part.
 
     Someone took one bottle for the other, and one article is short what its
-    neighbour has too many of. The remainder is then the better number: how
-    much is really missing. None for an article the others do not relieve. A
-    single small deviation could otherwise round to 0 in the lead unit and
-    pass as made up for, and a sum in the same direction only repeats that
-    something is missing.
+    neighbour has too many of. Only where nothing at all remains: until
+    12/2026 the rows also named a remainder, and nobody understood which of
+    the two numbers counted. No for an article whose own deviation rounds to 0
+    in the lead unit. It would otherwise pass as made up for by others that
+    have nothing to do with it.
     """
     rest = in_leiteinheit(familie, paare)
-    reste: list[tuple[Decimal, Basiseinheit] | None] = []
-    for paar in paare:
-        eigene = in_leiteinheit(familie, [paar])
-        entlastet = (
-            rest is not None and eigene is not None and (rest[0] - eigene[0]) * eigene[0] < 0
-        )
-        reste.append(rest if entlastet else None)
-    return reste
+    if rest is None or rest[0]:
+        return [False] * len(paare)
+    eigene = [in_leiteinheit(familie, [paar]) for paar in paare]
+    return [menge is not None and bool(menge[0]) for menge in eigene]

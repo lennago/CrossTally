@@ -655,15 +655,12 @@ class DemoBestand(TestCase):
         )
 
     def test_die_pruefliste_zeigt_jede_stufe_der_abweichung(self):
-        """Strong, light, too small to mark, and made up for within the family."""
+        """Strong, light, and made up for within the family."""
         zeilen = services.ergebniszeilen(self.laufende(NORD))
         stufen = Counter(zeile.stufe for zeile in zeilen if zeile.auffaellig)
         self.assertGreater(stufen[services.STARK], 0)
         self.assertGreater(stufen[services.LEICHT], 0)
         self.assertLess(stufen[services.STARK], len(zeilen) / 2)
-        self.assertTrue(
-            any(zeile.auffaellig and not zeile.stufe and not zeile.ausgeglichen for zeile in zeilen)
-        )
         self.assertTrue(any(zeile.ausgeglichen for zeile in zeilen))
 
     def test_eine_halbe_zaehlung_ist_grau_und_nicht_gelb(self):

@@ -8,9 +8,13 @@
      * only what is looked for: the name, the difference large and in its
      * colour, below it actual and target. The product group stays out.
      *
-     * **The note stays hidden.** A pen per row opens the field with it, and
-     * an × beside the pen says that there is one and removes it. Otherwise
-     * two hundred notes would push the numbers apart.
+     * **The note stands below the row**, at most two lines of it, and a tap on
+     * it or on the pen opens the field. The bin beside the pen removes it.
+     * Until 12/2026 only an × said that there was a note, and nobody could
+     * read it without opening it, nor see that the × deletes.
+     *
+     * **How far off a row is** the server says ('stufe'), as on the website: a
+     * yellow edge for every deviation, a yellow ground from a whole pack on.
      *
      * **With the difference by hand** ('differenz_von_hand') the difference is
      * a field and the target goes: there is none. Whoever counts here types
@@ -71,11 +75,12 @@
 
     let { manager = false, oncount } = $props();
 
-    //: What the list shows: everything, deviations, uncounted, with a note.
-    const FILTERS = ["all", "deviating", "uncounted", "notes"];
+    //: What the list shows: everything, deviations, strong ones, uncounted, with a note.
+    const FILTERS = ["all", "deviating", "strong", "uncounted", "notes"];
     const FILTER_TEXT = {
         all: "review.all",
         deviating: "review.deviating",
+        strong: "review.strong",
         uncounted: "review.uncounted",
         notes: "review.with_note",
     };
@@ -160,6 +165,7 @@
         !manual && (manager ? withTarget : rows.some((row) => row.soll_statt_ist)),
     );
     let deviating = $derived(rows.filter(deviates).length);
+    let strong = $derived(rows.filter((row) => level(row) === "strong").length);
     let uncounted = $derived(rows.filter((row) => !row.gezaehlt).length);
     let asOf = $derived(review?.stand ? asOfText(review.stand) : "");
 
@@ -200,14 +206,27 @@
      * itself, and a difference by hand of 0.4 pieces deviated here and not
      * there. A difference typed here that has not reached the server has no
      * verdict yet, and an older server sends none: then the number decides.
+     * Where nobody counted yet, a computed difference is only the target.
      */
     function deviates(row) {
         if (typeof row.auffaellig === "boolean") return row.auffaellig;
+        if (!row.gezaehlt && !manual) return false;
         return row.differenz !== null && row.differenz !== undefined && Number(row.differenz) !== 0;
+    }
+
+    /**
+     * How far off a row is: "strong" from a whole pack on, "light" below, "" where
+     * it fits. The pack is the server's to know. A difference typed here that
+     * it has not judged yet is light until its answer comes.
+     */
+    function level(row) {
+        if (!deviates(row)) return "";
+        return row.stufe === "stark" ? "strong" : "light";
     }
 
     function passes(row, chosen) {
         if (chosen === "deviating") return deviates(row);
+        if (chosen === "strong") return level(row) === "strong";
         if (chosen === "uncounted") return !row.gezaehlt;
         if (chosen === "notes") return !!row.notiz;
         return true;
@@ -313,7 +332,7 @@
     }
 
     /**
-     * The × asks first, in the app's own frame and language. The browser's
+     * The bin asks first, in the app's own frame and language. The browser's
      * question came in the browser's language, in the system's style, and
      * held the page while the sync went on behind it.
      */
@@ -439,7 +458,12 @@
     </div>
     {#if review}
         <p class="summary">
-            {t("review.summary", { n: rows.length, deviating, open: uncounted })}
+            {t(strong ? "review.summary_strong" : "review.summary", {
+                n: rows.length,
+                deviating,
+                strong,
+                open: uncounted,
+            })}
             <span class="as-of">
                 · {counting.online
                     ? t("review.as_of", { time: asOf })
@@ -508,6 +532,7 @@
             <li
                 class={[
                     "row",
+                    level(row),
                     { open: editing === row.hausartikel, showing: showing === row.hausartikel },
                 ]}
                 {@attach (element) => comeBack(element, row.hausartikel)}
@@ -624,17 +649,27 @@
                             aria-label={t("review.note_remove", { name: row.name })}
                             onclick={() => askRemoveNote(row)}
                         >
-                            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <!-- A bin: an × would close something. -->
+                            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                                 <path
-                                    d="M6 6l12 12M18 6L6 18"
+                                    d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"
+                                    fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2.5"
+                                    stroke-width="2"
                                     stroke-linecap="round"
+                                    stroke-linejoin="round"
                                 />
                             </svg>
                         </button>
                     {/if}
                 </span>
+                {#if row.notiz && editing !== row.hausartikel}
+                    <!-- The pen beside it does the same and carries the name for the
+                         screen reader, so this one is only for finger and eye. -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+                    <p class="noted" onclick={() => openNote(row)}>{row.notiz}</p>
+                {/if}
                 {#if showing === row.hausartikel}
                     <ul class="places">
                         {#each found as place (place.id)}
@@ -747,12 +782,13 @@
        deviations should reach them with the thumb. */
     .filters {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.25rem;
         padding: 0 1rem 0.5rem;
     }
 
     .filters button {
-        flex: 1;
+        flex: 1 1 auto;
         min-height: 2.5rem;
         padding: 0.3rem 0.25rem;
         font-size: 0.85rem;
@@ -853,9 +889,21 @@
             "meta actions";
         align-items: center;
         column-gap: 0.75rem;
-        padding: 0.6rem 1rem 0.4rem;
+        padding: 0.6rem 1rem 0.4rem 0.75rem;
         border-bottom: 1px solid var(--border);
+        border-left: 0.25rem solid transparent;
         background: var(--surface);
+    }
+
+    /* As on the website: every deviation has the edge, from a whole pack on
+       the ground as well. */
+    .row.light,
+    .row.strong {
+        border-left-color: var(--partial);
+    }
+
+    .row.strong {
+        background: var(--notice);
     }
 
     /* The name opens the locations. It stays text, the small triangle says
@@ -1034,6 +1082,19 @@
 
     .icon.remove {
         color: var(--muted);
+    }
+
+    /* Two lines are enough to recognise a note, the field shows all of it. */
+    .noted {
+        display: -webkit-box;
+        grid-column: 1 / -1;
+        margin: 0 0 0.35rem;
+        overflow: hidden;
+        font-size: 0.85rem;
+        line-clamp: 2;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
     }
 
     .note {

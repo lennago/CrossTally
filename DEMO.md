@@ -245,10 +245,10 @@ die Differenz je Ware über beide Häuser zeigt.
   Notizfeld je Zeile. „Werte aktualisieren“ holt den Stand nach, ohne die Seite
   neu zu bauen. Solange etwas nachgekommen ist, bleibt der Abschluss gesperrt.
   Eine Zeile mit gelbem Rand weicht ab, eine gelb hinterlegte um mindestens ein
-  ganzes Gebinde. Gewogenes und Eingeschenktes ist erst ab einem Gebinde
-  markiert. Zwei Eissorten sind verwechselt: Was der einen fehlt, hat die
-  andere zu viel, und ihre Zeilen bleiben ruhig. „Ansicht“ sortiert auf Wunsch
-  die größte Abweichung nach oben. Grau ist, was noch niemand gezählt hat. Bei **Kino Ost** ist das der größere Teil.
+  ganzes Gebinde. Zwei Eissorten sind verwechselt: Was der einen fehlt, hat die
+  andere zu viel, und ihre Zeilen sagen, dass es sich in der Familie ausgleicht.
+  „Ansicht“ sortiert auf Wunsch die größte Abweichung nach oben. Grau ist, was
+  noch niemand gezählt hat. Bei **Kino Ost** ist das der größere Teil.
   Beim Colasirup ist „Soll zählt“ angehakt, mit der Notiz, warum: Er steckt in
   der Anlage. Beim Abschluss gilt dort das Soll als Ergebnis.
 

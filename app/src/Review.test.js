@@ -1,8 +1,8 @@
 /**
  * The review list on the phone, against a filled storage and without network.
  *
- * Per article the difference stands large, the note only on request: a pen
- * opens it, an × says that there is one. With the difference by hand the
+ * Per article the difference stands large and the note small below it. A pen
+ * opens its field, a bin deletes it. With the difference by hand the
  * difference is a field. Whether it is typed by hand, only a manager switches.
  * "Target counts" likewise: a button for managers where there is a target.
  * A few cases put a server behind it that notes what it is asked for.
@@ -107,22 +107,55 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-it("shows the difference large and the note only on request", async () => {
+it("shows the difference large and the note below it", async () => {
     await start();
 
     expect(rowOf("Ware N").querySelector(".difference").textContent.trim()).toBe("-3");
     expect(rowOf("Artikel C").querySelector(".difference").textContent.trim()).toBe("0");
-    expect(target.textContent).not.toContain("lag hinten");
+    expect(rowOf("Ware N").querySelector(".noted").textContent).toBe("lag hinten");
+    expect(rowOf("Artikel C").querySelector(".noted")).toBeNull();
     // The product group is not shown: the API does not even send it.
-    expect(target.textContent).toContain("3 Artikel · 2 mit Abweichung · 1 ungezählt");
+    expect(target.textContent).toContain("3 Artikel · 1 mit Abweichung · 1 ungezählt");
 
-    // The × only where there is a note.
+    // The bin only where there is a note.
     expect(rowOf("Ware N").querySelectorAll("button.icon")).toHaveLength(2);
     expect(rowOf("Artikel C").querySelectorAll("button.icon")).toHaveLength(1);
 
     rowOf("Ware N").querySelector("button.icon").click();
     await tick();
     expect(rowOf("Ware N").querySelector("textarea").value).toBe("lag hinten");
+    // Not twice: while the field is open, the line below the row goes.
+    expect(rowOf("Ware N").querySelector(".noted")).toBeNull();
+});
+
+it("opens the note's field with a tap on the note", async () => {
+    await start();
+    rowOf("Ware N").querySelector(".noted").click();
+    await tick();
+    expect(rowOf("Ware N").querySelector("textarea").value).toBe("lag hinten");
+});
+
+/** How far off a row is the server says: only it knows the packs of the product. */
+it("tells strong deviations from light ones", async () => {
+    await start({
+        extra: [
+            row(4, { name: "Ware R", differenz: "-24", auffaellig: true, stufe: "stark" }),
+            row(5, { name: "Ware S", differenz: "-3", auffaellig: true, stufe: "leicht" }),
+            row(6, { name: "Ware T", differenz: "0", auffaellig: false, stufe: "" }),
+        ],
+    });
+    const level = (name) =>
+        ["light", "strong"].filter((entry) => rowOf(name).classList.contains(entry));
+    expect(level("Ware R")).toEqual(["strong"]);
+    expect(level("Ware S")).toEqual(["light"]);
+    expect(level("Ware T")).toEqual([]);
+    // Nobody counted it: only the target is missing there.
+    expect(level("Ware Z")).toEqual([]);
+    expect(target.textContent).toContain("6 Artikel · 3 mit Abweichung, davon 1 stark");
+
+    findButton(target, "Stark").click();
+    await vi.waitFor(() => expect(rowOf("Ware S")).toBeUndefined());
+    expect(rowOf("Ware R")).toBeTruthy();
 });
 
 /** The list lies on the device: one from another day says which, one from today only when. */
@@ -167,7 +200,7 @@ it("keeps a note typed with the pen, here at once", async () => {
             payload: { notiz: "zwei Kästen hinten" },
         });
     });
-    // Now there is one: the × appears beside the pen.
+    // Now there is one: the bin appears beside the pen.
     await vi.waitFor(() =>
         expect(rowOf("Artikel C").querySelectorAll("button.icon")).toHaveLength(2),
     );
@@ -184,10 +217,10 @@ it("stops a note at the length the server keeps", async () => {
 });
 
 /**
- * The × asks in the app's own dialog, in the account's language, not with
+ * The bin asks in the app's own dialog, in the account's language, not with
  * the browser's question. Cancelled, the note stays.
  */
-it("removes a note with the × after asking", async () => {
+it("removes a note with the bin after asking", async () => {
     await start();
     const confirm = vi.spyOn(window, "confirm");
     const question = () => target.querySelector('[role="dialog"]');

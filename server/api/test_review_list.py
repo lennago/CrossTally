@@ -389,6 +389,19 @@ class Abweichung(PruefGrundlagen):
                 self.assertEqual(rsp.data["zeile"]["auffaellig"], auffaellig)
                 self.assertEqual(self.zeilen()[self.cola.pk]["auffaellig"], auffaellig)
 
+    def test_wie_weit_daneben_sagt_die_stufe(self):
+        """The app does not know the smallest pack of a product, the server does."""
+        self.anmelden()
+        self.inventur.zaehlpositionen.update(eingabemenge=Decimal("2"))
+        for soll, stufe in (("40", ""), ("41", "leicht"), ("1000", "stark")):
+            with self.subTest(soll=soll):
+                Sollbestand.objects.update_or_create(
+                    inventur=self.inventur,
+                    hausartikel=self.cola,
+                    defaults={"menge_basiseinheit": Decimal(soll)},
+                )
+                self.assertEqual(self.zeilen()[self.cola.pk]["stufe"], stufe)
+
     def test_ohne_soll_und_ohne_differenz_keine_abweichung(self):
         self.anmelden()
         self.assertFalse(self.zeilen()[self.cola.pk]["auffaellig"])

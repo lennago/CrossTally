@@ -246,9 +246,9 @@ difference per product across both sites.
   and a note field per row. “Update values” fetches the current state without
   rebuilding the page. As long as something has arrived, closing stays blocked.
   A row with a yellow edge deviates, one on a yellow ground by at least a whole
-  pack. What is weighed or poured is only marked from a pack on. Two ice creams
-  were taken for each other: what one lacks, the other has too much of, and
-  their rows stay calm. “View” puts the largest deviation on top if you like.
+  pack. Two ice creams were taken for each other: what one lacks, the other has
+  too much of, and their rows say that it evens out within the family. “View”
+  puts the largest deviation on top if you like.
   Grey is what nobody has counted yet. At **Cinema East** that is the larger part.
   At the cola syrup “Target counts” is ticked, with a note saying why: it is
   still in the dispenser. At closing its target stands as the result.

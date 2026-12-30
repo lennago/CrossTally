@@ -44,6 +44,8 @@ class PrueflisteZeileSerializer(serializers.Serializer):
     #: a difference by hand of 0.4 pieces is none (until 10/2026 the app
     #: counted it, the website did not).
     auffaellig = serializers.BooleanField()
+    #: How far off it is: "leicht", "stark" (from a whole pack on) or empty.
+    stufe = serializers.CharField()
     #: What of the actual comes from counted recipe articles, or null. The app
     #: shows where an article was counted from its own rows, and this share
     #: stands in none of them.

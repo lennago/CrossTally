@@ -135,7 +135,7 @@ SOLL_ZAEHLT = (("101006", "Sirup steckt in der Anlage"),)
 
 #: Two ice creams taken for each other in the check of Kino Nord: what one
 #: lacks the other has too much of, and the rest of the family fits. It comes
-#: out even, so neither row is marked. Number and pieces beside the target.
+#: out even, and both rows say so. Number and pieces beside the target.
 VERWECHSELT = {"101401": 0, "101402": -3, "101403": 3, "101405": 0, "101410": 0}
 
 #: A weighing in a vessel assigned only to the other house. In the app that

@@ -133,7 +133,10 @@ it("lays what still waits over a list that comes anew", async () => {
 /** The server's verdict on a deviation belongs to its number, not to one typed here. */
 it("drops the server's verdict where a typed difference waits, and keeps it for a note", async () => {
     const manual = { differenz_von_hand: true };
-    const rows = [row(11, { differenz: "0", auffaellig: false }), row(12, { auffaellig: true })];
+    const rows = [
+        row(11, { differenz: "0", auffaellig: false, stufe: "" }),
+        row(12, { auffaellig: true, stufe: "stark" }),
+    ];
     await db.reviews.put({ inventory_id: INVENTORY, ...list(rows, manual) });
     globalThis.fetch = () => Promise.reject(new TypeError("Funkloch"));
     await enterDifference(INVENTORY, 11, "-4");
@@ -155,7 +158,8 @@ it("drops the server's verdict where a typed difference waits, and keeps it for 
     stored = (await db.reviews.get(INVENTORY)).zeilen;
     expect(stored[0]).toMatchObject({ differenz: "-4" });
     expect(stored[0]).not.toHaveProperty("auffaellig");
-    expect(stored[1]).toMatchObject({ notiz: "Bruch", auffaellig: true });
+    expect(stored[0]).not.toHaveProperty("stufe");
+    expect(stored[1]).toMatchObject({ notiz: "Bruch", auffaellig: true, stufe: "stark" });
 });
 
 it("sends only the last state of a field", async () => {
@@ -388,7 +392,7 @@ it("takes over the remarks of other devices and leaves the numbers", async () =>
         inventory_id: INVENTORY,
         ...list(
             [
-                row(11, { differenz: null, soll: null, auffaellig: false }),
+                row(11, { differenz: null, soll: null, auffaellig: false, stufe: "" }),
                 row(12, { differenz: "-2", soll: null, notiz: "alt", soll_statt_ist: true }),
             ],
             { differenz_von_hand: true },
@@ -411,6 +415,7 @@ it("takes over the remarks of other devices and leaves the numbers", async () =>
     expect(first.differenz).toBe("-3.5");
     // The verdict was for the old number. The page decides by the new one.
     expect(first).not.toHaveProperty("auffaellig");
+    expect(first).not.toHaveProperty("stufe");
     expect(first.ist).toBe("40");
     // Without a remark there is none any more.
     expect([second.differenz, second.notiz, second.soll_statt_ist]).toEqual([null, "", false]);
