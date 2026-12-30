@@ -154,6 +154,9 @@ class Warenzeile:
     ware: Ware
     ist: Decimal | None = None
     soll: Decimal | None = None
+    #: The target of results nobody counted. It stands in the row only where
+    #: nobody counted at all ('soll_text').
+    soll_ungezaehlt: Decimal | None = None
     #: Empty where there was no target, on the sheet as in the sum over several
     #: inventories. A zero would look like "fine", and a find of twelve bottles
     #: would go under.
@@ -211,7 +214,14 @@ class Warenzeile:
         What had no target contributes nothing, and a sum without any stays
         empty instead of zero (see 'differenz'). Until 10/2026 the report over
         several inventories and the run repeated these lines in six places.
+
+        The target of a result nobody counted stays out of the sum, like its
+        missing actual and difference. Until 12/2026 it went in, and the row
+        read "actual 20, target 45, difference 0".
         """
+        if ist is None and differenz is None and soll is not None:
+            self.soll_ungezaehlt = (self.soll_ungezaehlt or Decimal("0")) + soll
+            soll = None
         if ist is not None:
             self.ist = (self.ist or Decimal("0")) + ist
         if soll is not None:
@@ -272,6 +282,9 @@ class Warenzeile:
 
     @property
     def soll_text(self) -> str:
+        """The target of what was counted, or of everything where nobody counted at all."""
+        if self.ist is None and self.soll is None:
+            return self._text(self.soll_ungezaehlt)
         return self._text(self.soll)
 
     @property
@@ -707,12 +720,7 @@ def familien_eines_laufs(inventuren: list[Inventur]) -> list[Familienblock]:
                 continue
             if noch_nicht_begonnen and not ergebnis.gezaehlt:
                 continue
-            if not (
-                ergebnis.gezaehlt
-                or ergebnis.sollbestand is not None
-                or ergebnis.differenz is not None
-                or ergebnis.notiz
-            ):
+            if not ergebnis.friert_ein:
                 continue
             ware = artikel.ware
             zeile = je_ware.get(ware.pk)

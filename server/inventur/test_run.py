@@ -155,6 +155,17 @@ class Gesamtansicht(LaufSeiten):
             self.assertEqual((stand.ist, stand.differenz), (Decimal("40"), Decimal("-10")))
             self.assertEqual(stand.teilsumme_text, "aus 1 von 2 Inventuren")
             self.assertEqual(stand.ungezaehlt, 1)
+            # The three numbers of the row belong together: 40 of 50, 10 missing.
+            self.assertEqual(stand.soll_text, "50 Stk.")
+
+    def test_hat_niemand_gezaehlt_steht_das_soll_trotzdem_da(self):
+        ost, sued = self.lauf()
+        for inventur, artikel in ((ost, self.artikel), (sued, self.sued_artikel)):
+            Sollbestand.objects.create(
+                inventur=inventur, hausartikel=artikel, menge_basiseinheit=50
+            )
+        zeile = self.client.get(self.adresse()).context["bloecke"][0].zeilen[0]
+        self.assertEqual((zeile.ist_text, zeile.soll_text), ("nicht gezählt", "100 Stk."))
 
     def test_eine_differenz_von_hand_steht_schon_in_der_vorbereitung(self):
         ost, _sued = self.lauf(status=Inventurstatus.VORBEREITUNG)

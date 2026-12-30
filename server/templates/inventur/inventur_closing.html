@@ -70,7 +70,12 @@
         </div>
         {% if stand.ungezaehlt %}
         <div class="card-footer bg-warning-subtle">
-            {% blocktranslate count anzahl=stand.ungezaehlt %}{{ anzahl }} Artikel ist nicht gezählt und steht ohne Menge im Ergebnis.{% plural %}{{ anzahl }} Artikel sind nicht gezählt und stehen ohne Menge im Ergebnis.{% endblocktranslate %}
+            {% if stand.ohne_menge %}
+            <div>{% blocktranslate count anzahl=stand.ohne_menge %}{{ anzahl }} Artikel ist nicht gezählt und steht ohne Menge im Ergebnis.{% plural %}{{ anzahl }} Artikel sind nicht gezählt und stehen ohne Menge im Ergebnis.{% endblocktranslate %}</div>
+            {% endif %}
+            {% if stand.ohne_ergebnis %}
+            <div>{% blocktranslate count anzahl=stand.ohne_ergebnis %}{{ anzahl }} Artikel ohne Zählung, Soll und Notiz kommt nicht ins Ergebnis.{% plural %}{{ anzahl }} Artikel ohne Zählung, Soll und Notiz kommen nicht ins Ergebnis.{% endblocktranslate %}</div>
+            {% endif %}
         </div>
         {% endif %}
     </div>

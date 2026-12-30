@@ -204,13 +204,16 @@ class Ueberblick:
 
     Until 12/2026 the page only asked about the master data. That 35 of 50
     articles were not counted stood small and grey in the check list, and
-    they froze with 0. Since then they freeze without a number.
+    they froze with 0. Since then they freeze without a number, or not at
+    all where nothing else is known about them either.
     """
 
     gesamt: int = 0
     gezaehlt: int = 0
-    #: Not counted and frozen without a number.
+    #: Not counted, and no target that would count instead.
     ungezaehlt: int = 0
+    #: Those of them that do not come into the result at all ('friert_ein').
+    ohne_ergebnis: int = 0
     #: Not counted, but the target counts ('soll_statt_ist').
     mit_soll: int = 0
     #: With a difference, counted or typed by hand ('Ergebniszeile.auffaellig').
@@ -226,9 +229,15 @@ class Ueberblick:
             gesamt=len(zeilen),
             gezaehlt=len(zeilen) - len(offen),
             ungezaehlt=len(offen) - mit_soll,
+            ohne_ergebnis=sum(1 for zeile in offen if not zeile.friert_ein),
             mit_soll=mit_soll,
             abweichend=sum(1 for zeile in zeilen if zeile.auffaellig),
         )
+
+    @property
+    def ohne_menge(self) -> int:
+        """Not counted, and in the result without a number."""
+        return self.ungezaehlt - self.ohne_ergebnis
 
 
 @dataclass

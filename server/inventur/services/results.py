@@ -75,6 +75,22 @@ class Ergebniszeile:
         return self.gesamtmenge_basiseinheit is not None
 
     @property
+    def friert_ein(self) -> bool:
+        """Whether closing freezes a result for this row ('Inventur._ergebnisse').
+
+        Counted, with a target, or with something said about it: a note, a
+        difference by hand, "Target counts". A row without any of it only says
+        that the article stands on a counting list. It vanishes with the closing.
+        """
+        return (
+            self.gezaehlt
+            or self.sollbestand is not None
+            or self.differenz is not None
+            or bool(self.notiz)
+            or self.soll_statt_ist
+        )
+
+    @property
     def einheit(self) -> Basiseinheit:
         """The house's unit: that is how the target comes, that is how the result goes back.
 

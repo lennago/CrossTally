@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import translation
 
@@ -703,13 +703,43 @@ class Zahlen(Klaerung):
         return self.client.get(reverse("inventur_abschluss", args=[self.inv.pk]))
 
     def test_ungezaehltes_steht_da_bevor_es_ohne_menge_einfriert(self):
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
         antwort = self.seite()
 
         stand = antwort.context["klaerung"].ueberblick
         self.assertEqual((stand.gesamt, stand.gezaehlt, stand.ungezaehlt), (1, 0, 1))
+        self.assertNotContains(antwort, "nicht ins Ergebnis")
         self.assertContains(
             antwort, "1 Artikel ist nicht gezählt und steht ohne Menge im Ergebnis."
         )
+
+    def test_ohne_zaehlung_soll_und_notiz_kommt_nichts_ins_ergebnis(self):
+        """The page announced it in the result, and the closing froze nothing."""
+        antwort = self.seite()
+
+        stand = antwort.context["klaerung"].ueberblick
+        self.assertEqual((stand.ungezaehlt, stand.ohne_menge, stand.ohne_ergebnis), (1, 0, 1))
+        self.assertContains(
+            antwort, "1 Artikel ohne Zählung, Soll und Notiz kommt nicht ins Ergebnis."
+        )
+        self.assertNotContains(antwort, "ohne Menge im Ergebnis")
+
+    def test_was_die_seite_ankuendigt_friert_auch_ein(self):
+        for felder in ({}, {"text": "Regal leer"}, {"soll_statt_ist": True}):
+            with self.subTest(felder), transaction.atomic():
+                if felder:
+                    Inventurnotiz.objects.create(
+                        inventur=self.inv, hausartikel=self.artikel, **felder
+                    )
+                stand = klaeren(self.inv).ueberblick
+                abschliessen(self.inv, Entscheidungen(), **gesehene_staende(self.inv))
+                self.assertEqual(
+                    self.inv.ergebnisse.filter(gesamtmenge_basiseinheit=None).count(),
+                    stand.ohne_menge,
+                )
+                transaction.set_rollback(True)
 
     def test_wo_das_soll_zaehlt_fehlt_keine_menge(self):
         Sollbestand.objects.create(

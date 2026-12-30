@@ -129,6 +129,28 @@ class FundorteAufDerPrueflisteseite(InventurSeiten):
         self.inv.sperre_setzen(True)
         self.assertNotContains(self.client.get(self.adresse), ziel)
 
+    def test_aus_einem_rezepturartikel_fuehrt_der_weg_zu_diesem(self):
+        """The article itself has no row there: entered there, it came on top of the portion."""
+        lager = bestand.ort(self.haus, "Getränkelager", "Lager")
+        portion = Rezepturartikel.objects.create(name="Mischung", basiseinheit=self.stueck)
+        Rezepturkomponente.objects.create(
+            rezepturartikel=portion, ware=self.ware, menge_in_basiseinheit=Decimal("2")
+        )
+        for ort in (lager, self.ort):
+            Zaehlposition.objects.create(
+                inventur=self.inv, ort=ort, artikel=portion, eingabemenge=Decimal("3")
+            )
+        self.inv.zaehlende.add(self.user)
+
+        antwort = self.client.get(self.adresse)
+
+        self.assertContains(antwort, "„Mischung“ in der App zählen", count=2)
+        self.assertContains(antwort, f"/location/{lager.pk}/article/{portion.pk}")
+        self.assertNotContains(antwort, f"/location/{lager.pk}/article/{self.artikel.pk}")
+        # At the counter both were counted, each on its own.
+        self.assertContains(antwort, f"/location/{self.ort.pk}/article/{portion.pk}")
+        self.assertContains(antwort, f"/location/{self.ort.pk}/article/{self.artikel.pk}")
+
     def test_ein_artikel_eines_anderen_hauses_ist_keiner_dieser_liste(self):
         fremd = hausartikel(self.zweites, self.ware, "101002", warengruppe=self.artikel.warengruppe)
         adresse = reverse("inventur_fundorte", args=[self.inv.pk, fremd.pk])

@@ -366,8 +366,11 @@ class DifferenzenUeberHaeuser(Grundlagen):
 
         self.assertEqual(zeilen[self.cola].differenz, Decimal("20"))
         self.assertEqual(zeilen[self.cola].ist_text, "30 Stk.")
+        # 30 - 10 = 20: the target of Kino Süd stays out like its count.
+        self.assertEqual(zeilen[self.cola].soll_text, "10 Stk.")
         self.assertEqual(zeilen[self.cola].teilsumme_text, "aus 1 von 2 Inventuren")
         self.assertEqual(zeilen[self.ohne].ist_text, "nicht gezählt")
+        self.assertIn("3", zeilen[self.ohne].soll_text)
         self.assertEqual(zeilen[self.ohne].differenz_text, "-")
 
     def test_volle_summe_braucht_keinen_hinweis(self):

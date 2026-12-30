@@ -27,6 +27,11 @@ class Fundort:
     menge: Decimal | None = None
     #: How it was counted: "2 × Karton", "abgewogen", or the recipe article.
     teile: list[str] = field(default_factory=list)
+    #: Whether the article has a row of its own here. Where only a recipe
+    #: article was counted, it has none, and nobody should be sent to count it.
+    eigene_zeile: bool = False
+    #: The recipe articles counted here, whose share stands in 'menge'.
+    rezepturen: list[Rezepturartikel] = field(default_factory=list)
 
     @property
     def menge_text(self) -> str:
@@ -89,6 +94,10 @@ def fundorte(inventur: Inventur, hausartikel: Hausartikel) -> list[Fundort]:
         else:
             teil = str(worin(position, artikel.basiseinheit))
         fundort = je_ort.setdefault(position.ort_id, Fundort(position.ort, hausartikel))
+        if isinstance(artikel, Rezepturartikel):
+            fundort.rezepturen.append(artikel)
+        else:
+            fundort.eigene_zeile = True
         if menge is not None:
             fundort.menge = (fundort.menge or Decimal("0")) + menge
             fundort.teile.append(teil)

@@ -257,3 +257,18 @@ class GroessteAbweichungZuerst(ZeilenEinerInventur):
             {zeile.hausartikel for zeile in nur_starke.context["zeilen"]},
             {ein_kasten, zwei_kaesten},
         )
+
+    def test_die_zahl_der_starken_hat_immer_ihren_platz(self):
+        """The button "Refresh values" only fills places the page already has ('refresh.js')."""
+        adresse = reverse("inventur_pruefen", args=[self.inventur.pk])
+        leicht = self.weicht_ab(ware("Leicht", gebinde={"Kasten": 24}), "3")
+        self.assertContains(
+            self.client.get(adresse), '<span data-pruefwert="anzahl-stark"></span>', html=True
+        )
+
+        Sollbestand.objects.filter(hausartikel=leicht).update(menge_basiseinheit=Decimal("500"))
+        self.assertContains(
+            self.client.get(adresse),
+            '<span data-pruefwert="anzahl-stark">(davon 1 stark)</span>',
+            html=True,
+        )
