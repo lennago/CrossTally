@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/lennago/CrossTally/compare/v0.3.0...v0.4.0) (2026-12-30)
+
+
+### Neu
+
+* Ruhigere Oberfläche nach einem Schema, Ungezähltes ist keine 0 mehr ([#82](https://github.com/lennago/CrossTally/issues/82)) ([b3a33c5](https://github.com/lennago/CrossTally/commit/b3a33c5d1f88274756b39f4fe0cd928cab36b6d9))
+
+
+### Behoben
+
+* Artikel wechseln in der App den Reiter, Serverfehler und Meldungen berichtigt ([#85](https://github.com/lennago/CrossTally/issues/85)) ([10ae6e1](https://github.com/lennago/CrossTally/commit/10ae6e1f4cbe0a6a5ff994aedc98b690292aabe7))
+* **deps:** bump minimatch from 11.0.10 to 11.0.31 in /app ([#84](https://github.com/lennago/CrossTally/issues/84)) ([40b2345](https://github.com/lennago/CrossTally/commit/40b234586d913c5ccf7e536b37b11b36393953cf))
+
 ## [0.3.0](https://github.com/lennago/CrossTally/compare/v0.2.3...v0.3.0) (2026-12-29)
 
 
