@@ -57,7 +57,11 @@
 
   document.addEventListener("submit", (ereignis) => {
     // A question before sending may have stopped it ('confirm.js').
-    if (!ereignis.defaultPrevented) gewollt = true;
+    // Only the form itself takes its entries along. The choice of the
+    // language and signing out are forms too, and until 12/2026 they threw
+    // away what had been typed without asking.
+    if (!ereignis.defaultPrevented && formulare().includes(ereignis.target))
+      gewollt = true;
   });
   document.addEventListener("click", (ereignis) => {
     if (ereignis.target.closest?.("[data-abbrechen]")) gewollt = true;

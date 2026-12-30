@@ -958,6 +958,43 @@ it("shows where an article was counted, leads there and back to the same list", 
     expect(findButton(target, "Abweichung").getAttribute("aria-pressed")).toBe("true");
 });
 
+it("scrolls to the corrected article once, not again with every sync", async () => {
+    await atTwoLocations();
+    await start();
+    rowOf("Ware N").querySelector("button.name").click();
+    await tick();
+    rowOf("Ware N").querySelector(".places button").click();
+    await vi.waitFor(() => {
+        expect(route.parts).toContain("article");
+        expect(target.querySelector("button.back")).toBeTruthy();
+    });
+    const scrollSpy = vi.spyOn(Element.prototype, "scrollIntoView");
+    target.querySelector("button.back").click();
+    await vi.waitFor(() => expect(scrollSpy).toHaveBeenCalledTimes(1));
+
+    // The row comes anew with the sync, and once more through the search.
+    serving(() =>
+        respond({
+            inventur: INVENTORY,
+            differenz_von_hand: false,
+            hat_sollbestand: true,
+            stand: "2026-01-31T11:00:00+01:00",
+            zeilen: [row(1, { name: "Ware N", ist: "41" })],
+        }),
+    );
+    await refresh();
+    await shows("41");
+    const search = target.querySelector("input[type=search]");
+    for (const term of ["gibt es nicht", ""]) {
+        search.value = term;
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+        await tick();
+    }
+    expect(rowOf("Ware N")).toBeTruthy();
+
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+});
+
 it("names the share from prepared items, and only informs while locked", async () => {
     await atTwoLocations();
     const mixed = row(5, { name: "Ware M", aus_rezepturen: "6" });

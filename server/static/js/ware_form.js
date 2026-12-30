@@ -109,7 +109,10 @@
     ?.closest("details[data-umrechnungen]");
   haken.addEventListener("change", () => {
     richten();
-    if (haken.checked && falte && dimension() !== "MASSE") falte.open = true;
+    // Without the unit in the form the field only stands there if it is
+    // needed ('WareEinstellungenForm').
+    if (!haken.checked || !falte) return;
+    if (!einheit || dimension() !== "MASSE") falte.open = true;
   });
   // Tom Select reports its choice on the original <select>.
   if (einheit) einheit.addEventListener("change", richten);

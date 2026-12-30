@@ -273,9 +273,15 @@
         oncount({ area: place.area, locationId: place.id, articleId: showing });
     }
 
+    //: Only once: the rows are built anew with every sync, and the list jumped
+    //: back to this article while someone read on further down.
+    let cameBack = false;
+
     /** The article someone went counting from stands in the middle on coming back. */
     function comeBack(element, id) {
-        if (id === left.article) element.scrollIntoView({ block: "center" });
+        if (cameBack || id !== left.article) return;
+        cameBack = true;
+        element.scrollIntoView({ block: "center" });
     }
 
     async function switchTarget(row) {

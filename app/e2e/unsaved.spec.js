@@ -60,6 +60,36 @@ test("leaving a changed form asks, an untouched or cancelled one does not", asyn
     expect(asked).toEqual(["beforeunload"]);
 });
 
+test("changing the language or signing out asks as well", async ({ page }) => {
+    await signInWebsite(page, MANAGER);
+    const asked = [];
+    page.on("dialog", (dialog) => {
+        asked.push(dialog.type());
+        void dialog.dismiss();
+    });
+    await page.goto("/katalog/waren/add/");
+    await page.waitForLoadState("domcontentloaded");
+    const name = page.locator("#id_name");
+    // Typed and not filled in: the script takes the state at the first key.
+    await name.pressSequentially("Ware N");
+
+    // Answered with "Stay": the entry is still there, and so is the session.
+    // Real clicks: the browser only asks someone who touched the page.
+    for (const button of [
+        page.locator("[data-sprache=en]"),
+        page.locator("form[action$='/logout/'] button"),
+    ]) {
+        const before = asked.length;
+        if (!(await button.isVisible()))
+            await page.getByRole("button", { name: MANAGER.username }).click();
+        await button.click({ noWaitAfter: true });
+        await expect.poll(() => asked.length).toBe(before + 1);
+        await expect(name).toHaveValue("Ware N");
+    }
+    await expect(page).toHaveURL(/waren\/add/);
+    expect(asked).toEqual(["beforeunload", "beforeunload"]);
+});
+
 test("a difference that is no number is marked at its field", async ({ page, request }) => {
     const inventory = await runningInventory(request, "Kino Nord", "Becherinventur");
     await signInWebsite(page, MANAGER);
