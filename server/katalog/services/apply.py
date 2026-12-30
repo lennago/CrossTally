@@ -63,12 +63,36 @@ from .checks import nicht_zaehlbar_verwehrt, noch_wie_geplant, passt_nicht_mehr
 from .planning import saetze_je_nummer
 
 
+class Warengruppen:
+    """The product groups a file names. A missing one arises with the first article that takes it.
+
+    They are not editable in the form: the name comes from the inventory
+    management system and is recognised by it on the next import. Created
+    for the article and not for the row: a row that is left as it is, or not
+    adopted, would leave an empty group behind.
+    """
+
+    def __init__(self, zeilen: list[dict], bericht: Importbericht):
+        namen = {zeile["warengruppe"] or OHNE_WARENGRUPPE for zeile in zeilen}
+        self._je_name = {
+            gruppe.name: gruppe for gruppe in Warengruppe.objects.filter(name__in=namen)
+        }
+        self._bericht = bericht
+
+    def fuer(self, zeile: dict) -> Warengruppe:
+        name = zeile["warengruppe"] or OHNE_WARENGRUPPE
+        if name not in self._je_name:
+            self._je_name[name] = Warengruppe.objects.create(name=name)
+            self._bericht.warengruppen_neu.append(name)
+        return self._je_name[name]
+
+
 @dataclass(frozen=True)
 class Lauf:
     """What every row of one import shares: the house, the lookups, the source."""
 
     haus: Haus
-    warengruppen: dict[str, Warengruppe]
+    warengruppen: Warengruppen
     einheiten: dict[str, Basiseinheit]
     quelle: str
     #: Number and designation of every article the house carries, once: the
@@ -99,7 +123,7 @@ def ausfuehren(zeilen: list[dict], haus: Haus, quelle: str = STANDARD) -> Import
     if meldungen := _bestand_unter_der_sperre(zeilen, haus):
         return Importbericht(zeilen=len(zeilen), uebergangen=len(zeilen), fehler=meldungen)
     bericht = Importbericht(zeilen=len(zeilen))
-    warengruppen = _warengruppen_sicherstellen(zeilen, bericht)
+    warengruppen = Warengruppen(zeilen, bericht)
     # Only the units a product may be carried in: the portion belongs to
     # families. The plan's field is hidden, and a changed one made a product
     # in portions until 10/2026.
@@ -488,22 +512,6 @@ def _fehlenden_deaktivieren(zeile: dict, bericht: Importbericht) -> None:
     bericht.artikel_fehlend_inaktiv.append(f"{artikel.artikelnummer} {artikel.name}")
 
 
-def _warengruppen_sicherstellen(
-    zeilen: list[dict], bericht: Importbericht
-) -> dict[str, Warengruppe]:
-    """Missing product groups arise by themselves when executing.
-
-    They are not editable in the form: the name comes from the inventory
-    management system and is recognised by it on the next import.
-    """
-    namen = {zeile["warengruppe"] or OHNE_WARENGRUPPE for zeile in zeilen}
-    vorhanden = {gruppe.name: gruppe for gruppe in Warengruppe.objects.filter(name__in=namen)}
-    for name in sorted(namen - set(vorhanden)):
-        vorhanden[name] = Warengruppe.objects.create(name=name)
-        bericht.warengruppen_neu.append(name)
-    return vorhanden
-
-
 def warename(zeile: dict) -> str:
     """What a newly arising product should be called.
 
@@ -610,7 +618,7 @@ def _anlegen(
         artikelnummer=zeile["artikelnummer"],
         quelle=lauf.quelle,
         ware=ware,
-        warengruppe=lauf.warengruppen[zeile["warengruppe"] or OHNE_WARENGRUPPE],
+        warengruppe=lauf.warengruppen.fuer(zeile),
         status=status,
         basiseinheit=einheit,
         faktor_zur_ware=faktor,
@@ -693,7 +701,7 @@ def _ware_belegt_melden(
 def _aktualisieren(
     zeile: dict,
     ware: Ware,
-    warengruppen: dict[str, Warengruppe],
+    warengruppen: Warengruppen,
     einheiten: dict[str, Basiseinheit],
     bericht: Importbericht,
 ) -> bool:
@@ -749,7 +757,7 @@ def _aktualisieren(
         bericht.fehler.append(f"{artikel.artikelnummer}: {' '.join(fehler.messages)}")
         return False
     if uebernimmt(zeile, WARENGRUPPE):
-        artikel.warengruppe = warengruppen[zeile["warengruppe"] or OHNE_WARENGRUPPE]
+        artikel.warengruppe = warengruppen.fuer(zeile)
     if (art := art_der_zeile(zeile)) is not None:
         artikel.inventurart_id = art
     artikel.save(
