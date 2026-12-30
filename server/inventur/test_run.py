@@ -132,6 +132,29 @@ class Gesamtansicht(LaufSeiten):
         self.assertEqual(zeile.je_haus, [Decimal("-10"), None])
         self.assertEqual(zeile.differenz, Decimal("-10"))
 
+    def test_ein_ungezaehlter_artikel_rechnet_nicht_mit(self):
+        """While counting as after closing: a house nobody counted in is missing no 50 bottles."""
+        ost, sued = self.lauf()
+        self.zaehlen(ost, "2")  # 40 bottles
+        for inventur, artikel in ((ost, self.artikel), (sued, self.sued_artikel)):
+            Sollbestand.objects.create(
+                inventur=inventur, hausartikel=artikel, menge_basiseinheit=50
+            )
+
+        def zeile():
+            return self.client.get(self.adresse()).context["bloecke"][0].zeilen[0]
+
+        vorher = zeile()
+        for inventur in (ost, sued):
+            abschliessen(inventur, Entscheidungen(), **gesehene_staende(inventur))
+        nachher = zeile()
+
+        for stand in (vorher, nachher):
+            self.assertEqual(stand.je_haus, [Decimal("-10"), None])
+            self.assertEqual((stand.ist, stand.differenz), (Decimal("40"), Decimal("-10")))
+            self.assertEqual(stand.teilsumme_text, "aus 1 von 2 Inventuren")
+            self.assertEqual(stand.ungezaehlt, 1)
+
     def test_eine_differenz_von_hand_steht_schon_in_der_vorbereitung(self):
         ost, _sued = self.lauf(status=Inventurstatus.VORBEREITUNG)
         ost.differenz_von_hand_setzen(True)

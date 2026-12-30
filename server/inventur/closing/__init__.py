@@ -1,8 +1,8 @@
 """What still has to be clarified before closing, and the closing with the answers.
 
 The page before freezing says how far the count is ('Ueberblick'): what was
-counted, what deviates, and what would freeze with 0 because nobody counted
-it. An inventory is closed there and nowhere else.
+counted, what deviates, and what would freeze without a number because
+nobody counted it. An inventory is closed there and nowhere else.
 
 While counting it shows where the master data no longer matches the shelf.
 The count positions vanish with the closing, and with them the information

@@ -205,13 +205,15 @@ class Ergebniszeilen(Grundlagen):
         self.assertEqual(zeile.differenz_text, "0")
         self.assertEqual(zeile.differenz_klasse, "differenz-passt")
 
-    def test_artikel_mit_soll_ohne_zaehlung_steht_mit_null_da(self):
+    def test_artikel_mit_soll_ohne_zaehlung_hat_weder_ist_noch_differenz(self):
         Sollbestand.objects.create(
             inventur=self.inventur, hausartikel=self.artikel, menge_basiseinheit=Decimal("5")
         )
         zeile = ergebniszeilen(self.inventur)[0]
-        self.assertEqual(zeile.gesamtmenge_basiseinheit, Decimal("0"))
-        self.assertEqual(zeile.differenz, Decimal("-5"))
+        self.assertFalse(zeile.gezaehlt)
+        self.assertEqual((zeile.ist_text, zeile.soll_text, zeile.differenz_text), ("", "5", ""))
+        self.assertIsNone(zeile.differenz)
+        self.assertEqual(zeile.zeilenklasse, "tabellenzeile-ruhig")
 
     def test_ohne_soll_bleibt_die_differenz_offen(self):
         self.inventur.zaehlpositionen.create(
@@ -427,7 +429,7 @@ class Notizen(Grundlagen):
         zeile = ergebniszeilen(self.inventur)[0]
         self.assertEqual(zeile.hausartikel, self.artikel)
         self.assertFalse(zeile.gezaehlt)
-        self.assertEqual(zeile.gesamtmenge_basiseinheit, Decimal("0"))
+        self.assertIsNone(zeile.gesamtmenge_basiseinheit)
 
     def test_umfang_loest_rezepturartikel_ueber_die_rezeptur_auf(self):
         """Even uncounted: the product behind a portion belongs on the check list."""
@@ -456,7 +458,7 @@ class Notizen(Grundlagen):
 
         ergebnis = self.inventur.ergebnisse.get()
         self.assertEqual(ergebnis.notiz, "Regal abgebaut")
-        self.assertEqual(ergebnis.gesamtmenge_basiseinheit, Decimal("0"))
+        self.assertIsNone(ergebnis.gesamtmenge_basiseinheit)
         self.assertEqual(Inventurnotiz.objects.count(), 0)
 
     def test_speichern_legt_an_aendert_und_loescht(self):

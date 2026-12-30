@@ -31,7 +31,7 @@ class Lesen(PruefGrundlagen):
         self.assertEqual(zeile["nummer"], "101001")
         self.assertEqual(zeile["name"], "Artikel C 0,33")
         self.assertEqual(zeile["einheit"], "STUECK")
-        self.assertEqual((zeile["ist"], zeile["soll"], zeile["differenz"]), ("0", None, None))
+        self.assertEqual((zeile["ist"], zeile["soll"], zeile["differenz"]), (None, None, None))
         self.assertFalse(zeile["gezaehlt"])
 
     def test_gezaehlt_und_mit_soll(self):

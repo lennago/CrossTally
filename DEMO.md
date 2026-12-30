@@ -263,8 +263,8 @@ weicht davon vielerorts ab. Dort sagt die Zahl „gegenläufig“ noch wenig.
 
 Der Abschluss von Kino Nord ist der interessanteste Teil der Demo. Der Knopf
 „Inventur abschließen“ führt auf die Seite „Vor dem Abschluss“. Oben steht, wie
-viele Artikel gezählt sind und wie viele mit 0 ins Ergebnis gehen. Darunter kommt
-die Klärung, und **jeder** ihrer sieben Blöcke hat hier etwas zu fragen:
+viele Artikel gezählt sind und wie viele ohne Menge im Ergebnis stehen. Darunter
+kommt die Klärung, und **jeder** ihrer sieben Blöcke hat hier etwas zu fragen:
 
 1. **Nicht mehr aktiv, aber gezählt.** Vier Artikel, darunter zwei eingestellte.
    Drei davon waren beim Zählen noch aktiv und schieden erst danach aus, so wie
@@ -431,7 +431,9 @@ sehen will, schaltet im Browser auf „offline“, zählt weiter und schaltet zu
 Die vier abgeschlossenen Läufe liegen als eingefrorene Ergebnisse vor. Damit
 lässt sich anschauen:
 
-- die Ergebnisliste je Inventur, mit Ist, Soll und Differenz,
+- die Ergebnisliste je Inventur, mit Ist, Soll und Differenz. Im jüngsten Lauf
+  hat Kino Ost das Kakaopulver übersehen: Dort steht „nicht gezählt“, ohne
+  Differenz, und in keiner Summe rechnet es mit,
 - das PDF je Haus und über den ganzen Lauf. Das über den Lauf beginnt mit den
   Warenfamilien allein, gegliedert wie die Blöcke dahinter, „Knabbereien“ darin
   in Portionen (auf Papier „Port.“), und nennt die Seite mit ihren Waren,

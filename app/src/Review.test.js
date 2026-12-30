@@ -73,7 +73,7 @@ async function start({
                 differenz: manual ? null : "0",
                 soll: manual ? null : "40",
             }),
-            row(3, { name: "Ware Z", gezaehlt: false, ist: "0", differenz: manual ? null : "-5" }),
+            row(3, { name: "Ware Z", gezaehlt: false, ist: null, differenz: null }),
             ...extra,
         ],
     });
@@ -243,6 +243,16 @@ it("removes a note with the bin after asking", async () => {
         const [job] = await db.queue.toArray();
         expect(job).toMatchObject({ kind: "note", article: 1, payload: { notiz: "" } });
     });
+});
+
+it("shows no number where nobody counted, for that is no 0", async () => {
+    await start();
+
+    const open = rowOf("Ware Z").querySelector(".meta").textContent.replace(/\s+/g, " ");
+    expect(open).toContain("noch nicht gezählt");
+    expect(open).not.toContain("Ist");
+    expect(open).toContain("Soll 30 Stk.");
+    expect(rowOf("Artikel C").querySelector(".meta").textContent).toContain("Ist");
 });
 
 it("filters the deviations and the uncounted", async () => {

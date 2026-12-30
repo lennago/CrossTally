@@ -34,12 +34,14 @@
                     <span class="stand stand-{{ zeile.hausartikel.status|lower }} small fw-normal text-body-secondary ms-2">{{ zeile.hausartikel.get_status_display|lower }}</span>
                     {% endif %}
                 </td>
-                <td class="feld-ist text-center font-monospace" data-spalte="{% translate 'Ist' %} ({{ zeile.einheit.kurz }})">{{ zeile.ist_text }}</td>
+                <td class="feld-ist text-center font-monospace" data-spalte="{% translate 'Ist' %} ({{ zeile.einheit.kurz }})">{% if zeile.gezaehlt %}{{ zeile.ist_text }}{% else %}<span class="small text-body-secondary">{% translate "nicht gezählt" %}</span>{% endif %}</td>
                 <td class="feld-soll text-center font-monospace text-body-secondary" data-spalte="{% translate 'Soll' %}">
                     {% if zeile.sollbestand is None %}{% translate "&mdash;" %}{% else %}{{ zeile.soll_text }}{% endif %}
                 </td>
                 <td class="feld-differenz text-center font-monospace fw-semibold" data-spalte="{% translate 'Differenz' %}">
-                    {% if zeile.differenz is None %}
+                    {% if zeile.differenz is None and zeile.sollbestand is not None %}
+                    <span class="text-body-secondary fw-normal" title="{% translate 'Ohne Zählung gibt es keine Differenz' %}">{% translate "&mdash;" %}</span>
+                    {% elif zeile.differenz is None %}
                     <span class="text-body-secondary fw-normal" title="{% translate 'Für diesen Artikel kam kein Soll herein' %}">
                         {% translate "kein Soll" %}
                     </span>

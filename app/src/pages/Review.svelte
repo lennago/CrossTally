@@ -594,11 +594,16 @@
                     {#if row.nummer}<span class="part">
                             {t("review.number", { number: row.nummer })}
                         </span> ·{/if}
-                    <span class="part">
-                        {t("review.actual")}
-                        <span class="value">{formatQuantity(row.ist)}</span>
-                        {unitText(row.einheit)}
-                    </span>
+                    <!-- Nobody counted is no 0, so there is no number either. -->
+                    {#if row.gezaehlt}
+                        <span class="part">
+                            {t("review.actual")}
+                            <span class="value">{formatQuantity(row.ist)}</span>
+                            {unitText(row.einheit)}
+                        </span>
+                    {:else}
+                        <span class="badge">{t("review.not_counted")}</span>
+                    {/if}
                     {#if !manual}
                         ·
                         <span class="part">
@@ -606,10 +611,8 @@
                             <span class="value">
                                 {row.soll === null ? "–" : formatQuantity(row.soll)}
                             </span>
+                            {#if !row.gezaehlt}{unitText(row.einheit)}{/if}
                         </span>
-                    {/if}
-                    {#if !row.gezaehlt}
-                        · <span class="badge">{t("review.not_counted")}</span>
                     {/if}
                     {#if !manager && hasTarget(row) && row.soll_statt_ist}
                         · <span class="badge">{t("review.target_counts")}</span>

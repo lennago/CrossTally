@@ -123,6 +123,12 @@ class Inventurergebnis(models.Model):
     "10 kg" on the sheet where it had counted 10 pieces. The factor follows
     what the product learns afterwards ('Hausartikel.ergebnisse_nachziehen'):
     it says how many units of the product one unit of the result is.
+
+    **What nobody counted has no actual** ('gesamtmenge_basiseinheit' is
+    empty) and, against a target, no difference either. A 0 would claim that
+    someone looked and found the shelf empty. Until 12/2026 it was stored
+    that way, and the rows closed before keep their 0: whether it was
+    counted, nobody can tell any more.
     """
 
     inventur = models.ForeignKey(
@@ -134,8 +140,9 @@ class Inventurergebnis(models.Model):
         related_name="inventurergebnisse",
         verbose_name=pgettext_lazy("Feld", "Hausartikel"),
     )
+    #: Empty where nobody counted the article. A counted zero is a 0.
     gesamtmenge_basiseinheit = models.DecimalField(
-        max_digits=12, decimal_places=3, verbose_name=_("Ist")
+        max_digits=12, decimal_places=3, null=True, blank=True, verbose_name=_("Ist")
     )
     sollbestand = models.DecimalField(
         max_digits=12, decimal_places=3, null=True, blank=True, verbose_name=_("Sollbestand")

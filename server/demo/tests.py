@@ -449,7 +449,7 @@ class DemoBestand(TestCase):
         ergebnis = Inventurergebnis.objects.filter(hausartikel=chips).first()
         self.assertIsNotNone(ergebnis)
         assert ergebnis is not None
-        self.assertGreater(ergebnis.gesamtmenge_basiseinheit, 1000)
+        self.assertGreater(ergebnis.gesamtmenge_basiseinheit or 0, 1000)
 
     def test_ein_abgeschlossenes_ergebnis_behaelt_seine_einheit(self):
         """Kino Ost counts the beans in bags since the running run. Closed results stay in kg."""
@@ -990,6 +990,20 @@ class DemoBestand(TestCase):
             auf_papier = knabbereien.differenz_gesamt
         self.assertRegex(auf_papier, r"^[+-]?[\d,]+ Port\.$")
         self.assertIn(f">{auf_papier}</td>", je_ware)
+
+    def test_im_letzten_abgeschlossenen_lauf_blieb_ein_artikel_ungezaehlt(self):
+        """The result says "not counted", and the article is in no sum."""
+        ((haus, (nummer, soll)),) = inventories.UEBERSEHEN.items()
+        (ergebnis,) = Inventurergebnis.objects.filter(gesamtmenge_basiseinheit=None)
+
+        self.assertEqual(ergebnis.inventur.haus.name, haus)
+        self.assertEqual(ergebnis.hausartikel.artikelnummer, nummer)
+        self.assertEqual((ergebnis.sollbestand, ergebnis.differenz), (Decimal(soll), None))
+        self.assertFalse(
+            Inventur.objects.filter(
+                status=Inventurstatus.ABGESCHLOSSEN, stichtag__gt=ergebnis.inventur.stichtag
+            ).exists()
+        )
 
     def test_die_pruefliste_der_becher_schaltet_die_differenz_von_hand(self):
         """Without a target stock it is switched above the list too, as in the app."""

@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:19+0100\n"
+"POT-Creation-Date: 2026-12-30 13:12+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -826,7 +826,7 @@ msgstr ""
 msgid "Diese Zeile gibt es hier schon."
 msgstr "This line already exists here."
 
-#: api/serializers/review.py:103
+#: api/serializers/review.py:106
 msgid "Erwartet wird „notiz“, „differenz“ oder „soll_statt_ist“."
 msgstr "Expected is “notiz”, “differenz” or “soll_statt_ist”."
 
@@ -1442,8 +1442,8 @@ msgid "davon gezählt"
 msgstr "of them counted"
 
 #: inventur/apps.py:35 inventur/models/ergebnis.py:55
-#: inventur/models/ergebnis.py:129 inventur/models/ergebnis.py:247
-#: inventur/models/inventur.py:175 inventur/models/inventur.py:1062
+#: inventur/models/ergebnis.py:135 inventur/models/ergebnis.py:254
+#: inventur/models/inventur.py:175 inventur/models/inventur.py:1068
 #: inventur/models/sollbestand.py:43 inventur/models/sollbestand.py:127
 #: inventur/models/zaehlung.py:90 templates/pdf/base.html:8
 msgid "Inventur"
@@ -1548,12 +1548,19 @@ msgstr "A recipe component no longer has a carried article at this site."
 msgid "%(menge)s gewogen"
 msgstr "%(menge)s weighed"
 
-#: inventur/evaluation.py:258
+#: inventur/evaluation.py:220
+#: templates/inventur/components/count_places.html:16
+#: templates/inventur/components/result_table.html:37
+#: templates/inventur/inventur_closing.html:58
+msgid "nicht gezählt"
+msgstr "not counted"
+
+#: inventur/evaluation.py:263
 #, python-format
 msgid "aus %(mit)s von %(alle)s Inventuren"
 msgstr "from %(mit)s of %(alle)s inventories"
 
-#: inventur/evaluation.py:270
+#: inventur/evaluation.py:275
 #, python-format
 msgid "Ein Ergebnis lässt sich nicht in %(einheit)s umrechnen und fehlt hier."
 msgid_plural ""
@@ -1564,7 +1571,7 @@ msgstr[0] ""
 msgstr[1] ""
 "%(anzahl)s results cannot be converted into %(einheit)s and are missing here."
 
-#: inventur/evaluation.py:431 inventur/views/base.py:45
+#: inventur/evaluation.py:436 inventur/views/base.py:45
 #: organisation/views.py:107
 msgid "eingestellt"
 msgstr "discontinued"
@@ -1638,8 +1645,8 @@ msgstr "Site"
 msgid "Jede Art"
 msgstr "Any type"
 
-#: inventur/forms/filters.py:63 inventur/models/ergebnis.py:253
-#: inventur/models/inventur.py:1064 katalog/forms/filters.py:285
+#: inventur/forms/filters.py:63 inventur/models/ergebnis.py:260
+#: inventur/models/inventur.py:1070 katalog/forms/filters.py:285
 #: katalog/forms/filters.py:316 katalog/forms/filters.py:512
 #: katalog/forms/filters.py:539 katalog/forms/imports.py:313
 #: katalog/forms/ware.py:64 katalog/models/artikel.py:346
@@ -1710,7 +1717,7 @@ msgstr "Name"
 msgid "Warengruppe"
 msgstr "Article group"
 
-#: inventur/forms/filters.py:231 inventur/models/ergebnis.py:138
+#: inventur/forms/filters.py:231 inventur/models/ergebnis.py:145
 #: templates/inventur/components/result_table.html:14
 #: templates/inventur/components/result_table.html:37
 #: templates/inventur/components/review_rows.html:91
@@ -1860,13 +1867,13 @@ msgstr "Counting"
 msgid "Abgeschlossen"
 msgstr "Closed"
 
-#: inventur/models/ergebnis.py:61 inventur/models/ergebnis.py:135
+#: inventur/models/ergebnis.py:61 inventur/models/ergebnis.py:141
 #: inventur/models/sollbestand.py:49 inventur/models/sollbestand.py:150
 msgctxt "Feld"
 msgid "Hausartikel"
 msgstr "Article"
 
-#: inventur/models/ergebnis.py:63 inventur/models/ergebnis.py:146
+#: inventur/models/ergebnis.py:63 inventur/models/ergebnis.py:153
 #: templates/inventur/components/result_table.html:18
 #: templates/inventur/components/review_rows.html:50
 msgid "Notiz"
@@ -1911,14 +1918,14 @@ msgstr "Inventory notes"
 msgid "Zu diesem Artikel steht in dieser Inventur schon eine Notiz."
 msgstr "This article already has a note in this inventory."
 
-#: inventur/models/ergebnis.py:141 inventur/models/sollbestand.py:54
+#: inventur/models/ergebnis.py:148 inventur/models/sollbestand.py:54
 #: inventur/models/sollbestand.py:80 inventur/models/sollbestand.py:139
 #: templates/inventur/inventur_detail.html:105
 #: templates/inventur/sollbestand.html:29
 msgid "Sollbestand"
 msgstr "Target stock"
 
-#: inventur/models/ergebnis.py:144
+#: inventur/models/ergebnis.py:151
 #: templates/inventur/components/evaluation_block.html:31
 #: templates/inventur/components/result_table.html:16
 #: templates/inventur/components/result_table.html:41
@@ -1931,16 +1938,16 @@ msgstr "Target stock"
 msgid "Differenz"
 msgstr "Difference"
 
-#: inventur/models/ergebnis.py:147
+#: inventur/models/ergebnis.py:154
 msgid "eingefroren am"
 msgstr "frozen on"
 
-#: inventur/models/ergebnis.py:153 katalog/models/artikel.py:357
+#: inventur/models/ergebnis.py:160 katalog/models/artikel.py:357
 #: templates/katalog/hausartikel_detail.html:54
 msgid "Einheit im Haus"
 msgstr "Unit at the site"
 
-#: inventur/models/ergebnis.py:155
+#: inventur/models/ergebnis.py:162
 msgid ""
 "So hat das Haus beim Abschluss gezählt. Die Einheit bleibt, auch wenn das "
 "Haus später anders zählt."
@@ -1948,24 +1955,24 @@ msgstr ""
 "How the site counted at closing. The unit stays, even if the site counts "
 "differently later."
 
-#: inventur/models/ergebnis.py:166 katalog/forms/imports.py:349
+#: inventur/models/ergebnis.py:173 katalog/forms/imports.py:349
 #: katalog/models/artikel.py:366
 msgid "Umrechnung zur Ware"
 msgstr "Conversion to the product"
 
-#: inventur/models/ergebnis.py:175
+#: inventur/models/ergebnis.py:182
 msgid "Inventurergebnis"
 msgstr "Inventory result"
 
-#: inventur/models/ergebnis.py:176
+#: inventur/models/ergebnis.py:183
 msgid "Inventurergebnisse"
 msgstr "Inventory results"
 
-#: inventur/models/ergebnis.py:183
+#: inventur/models/ergebnis.py:190
 msgid "Zu diesem Artikel gibt es in dieser Inventur schon ein Ergebnis."
 msgstr "This article already has a result in this inventory."
 
-#: inventur/models/ergebnis.py:250 katalog/forms/imports.py:292
+#: inventur/models/ergebnis.py:257 katalog/forms/imports.py:292
 #: katalog/models/artikel.py:331 katalog/models/rezeptur.py:341
 #: katalog/models/ware.py:183 katalog/models/ware.py:688
 #: katalog/models/ware.py:864
@@ -1981,15 +1988,15 @@ msgstr "This article already has a result in this inventory."
 msgid "Ware"
 msgstr "Product"
 
-#: inventur/models/ergebnis.py:262
+#: inventur/models/ergebnis.py:269
 msgid "Artentscheidung"
 msgstr "Type decision"
 
-#: inventur/models/ergebnis.py:263
+#: inventur/models/ergebnis.py:270
 msgid "Artentscheidungen"
 msgstr "Type decisions"
 
-#: inventur/models/ergebnis.py:269
+#: inventur/models/ergebnis.py:276
 msgid "Zu dieser Ware steht in dieser Inventur schon eine Entscheidung."
 msgstr "This product already has a decision in this inventory."
 
@@ -2070,7 +2077,7 @@ msgstr ""
 "“%(inventur)s” is not in the counting stage. It can only be closed from "
 "there."
 
-#: inventur/models/inventur.py:862
+#: inventur/models/inventur.py:868
 #, python-format
 msgid ""
 "„%(name)s“: %(menge)s sind mehr, als ein Ergebnis fasst. Bitte die Zählung "
@@ -2078,11 +2085,11 @@ msgid ""
 msgstr ""
 "“%(name)s”: %(menge)s is more than a result holds. Please check the count."
 
-#: inventur/models/inventur.py:1073
+#: inventur/models/inventur.py:1079
 msgid "Inventurart der Inventur"
 msgstr "Inventory type of the inventory"
 
-#: inventur/models/inventur.py:1074
+#: inventur/models/inventur.py:1080
 msgid "Inventurarten der Inventur"
 msgstr "Inventory types of the inventory"
 
@@ -2454,15 +2461,15 @@ msgstr "This article does not belong to the inventory's site."
 msgid "„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert."
 msgstr "“%(name)s”: %(grund)s The row is not saved."
 
-#: inventur/services/results.py:192
+#: inventur/services/results.py:191
 msgid "Starke Abweichung: mindestens ein ganzes Gebinde"
 msgstr "Strong deviation: at least a whole pack"
 
-#: inventur/services/results.py:193
+#: inventur/services/results.py:192
 msgid "Leichte Abweichung"
 msgstr "Light deviation"
 
-#: inventur/services/results.py:198
+#: inventur/services/results.py:197
 msgid "gleicht sich in der Familie aus"
 msgstr "evens out within the family"
 
@@ -8554,11 +8561,6 @@ msgstr ""
 msgid "Nur in Gebinden gezählt"
 msgstr "Counted in packs only"
 
-#: templates/inventur/components/count_places.html:16
-#: templates/inventur/inventur_closing.html:58
-msgid "nicht gezählt"
-msgstr "not counted"
-
 #: templates/inventur/components/count_places.html:24
 msgid "In der App zählen"
 msgstr "Count in the app"
@@ -8615,9 +8617,12 @@ msgstr "&minus; %(name)s"
 #: templates/inventur/components/positions.html:69
 #: templates/inventur/components/positions.html:76
 #: templates/inventur/components/result_table.html:39
+#: templates/inventur/components/result_table.html:43
+#: templates/inventur/components/review_rows.html:97
 #: templates/inventur/components/review_rows.html:116
 #: templates/inventur/components/review_rows.html:122
 #: templates/inventur/components/review_rows.html:138
+#: templates/inventur/components/review_snapshot.html:21
 #: templates/inventur/components/review_snapshot.html:24
 #: templates/inventur/components/review_snapshot.html:28
 #: templates/katalog/components/ware_table.html:61
@@ -8659,14 +8664,20 @@ msgstr "no count lines"
 #: templates/inventur/components/result_table.html:43
 #: templates/inventur/components/review_rows.html:121
 #: templates/inventur/components/review_snapshot.html:27
+msgid "Ohne Zählung gibt es keine Differenz"
+msgstr "Without a count there is no difference"
+
+#: templates/inventur/components/result_table.html:45
+#: templates/inventur/components/review_rows.html:121
+#: templates/inventur/components/review_snapshot.html:27
 msgid "Für diesen Artikel kam kein Soll herein"
 msgstr "No target stock came in for this article"
 
-#: templates/inventur/components/result_table.html:44
+#: templates/inventur/components/result_table.html:46
 msgid "kein Soll"
 msgstr "no target stock"
 
-#: templates/inventur/components/result_table.html:58
+#: templates/inventur/components/result_table.html:60
 msgid "Noch nichts gezählt und kein Sollbestand eingelesen."
 msgstr "Nothing counted and no target stock imported yet."
 
@@ -8882,11 +8893,15 @@ msgstr "with a difference"
 
 #: templates/inventur/inventur_closing.html:73
 #, python-format
-msgid "%(anzahl)s Artikel ist nicht gezählt und geht mit 0 ins Ergebnis."
+msgid "%(anzahl)s Artikel ist nicht gezählt und steht ohne Menge im Ergebnis."
 msgid_plural ""
-"%(anzahl)s Artikel sind nicht gezählt und gehen mit 0 ins Ergebnis."
-msgstr[0] "%(anzahl)s article is not counted and goes into the result with 0."
-msgstr[1] "%(anzahl)s articles are not counted and go into the result with 0."
+"%(anzahl)s Artikel sind nicht gezählt und stehen ohne Menge im Ergebnis."
+msgstr[0] ""
+"%(anzahl)s article is not counted and stands in the result without a "
+"quantity."
+msgstr[1] ""
+"%(anzahl)s articles are not counted and stand in the result without a "
+"quantity."
 
 #: templates/inventur/inventur_closing.html:80
 msgid "Fragen zu den Stammdaten"

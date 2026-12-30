@@ -52,6 +52,9 @@ class PrueflisteZeileSerializer(serializers.Serializer):
     aus_rezepturen = serializers.SerializerMethodField()
 
     def get_ist(self, zeile: Ergebniszeile) -> str | None:
+        """Null where nobody counted, for that is no 0 ('gezaehlt')."""
+        if zeile.gesamtmenge_basiseinheit is None:
+            return None
         return zahl(zeile.einheit.runden(zeile.gesamtmenge_basiseinheit))
 
     def get_aus_rezepturen(self, zeile: Ergebniszeile) -> str | None:

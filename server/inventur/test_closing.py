@@ -697,19 +697,21 @@ class GezaehltAusserhalb(Klaerung):
 
 
 class Zahlen(Klaerung):
-    """The last look before freezing names what nobody counted: it freezes with 0."""
+    """The last look before freezing names what nobody counted: it freezes without a number."""
 
     def seite(self):
         return self.client.get(reverse("inventur_abschluss", args=[self.inv.pk]))
 
-    def test_ungezaehltes_steht_da_bevor_es_mit_null_einfriert(self):
+    def test_ungezaehltes_steht_da_bevor_es_ohne_menge_einfriert(self):
         antwort = self.seite()
 
         stand = antwort.context["klaerung"].ueberblick
         self.assertEqual((stand.gesamt, stand.gezaehlt, stand.ungezaehlt), (1, 0, 1))
-        self.assertContains(antwort, "1 Artikel ist nicht gezählt und geht mit 0 ins Ergebnis.")
+        self.assertContains(
+            antwort, "1 Artikel ist nicht gezählt und steht ohne Menge im Ergebnis."
+        )
 
-    def test_wo_das_soll_zaehlt_friert_keine_null_ein(self):
+    def test_wo_das_soll_zaehlt_fehlt_keine_menge(self):
         Sollbestand.objects.create(
             inventur=self.inv, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
         )
@@ -720,7 +722,7 @@ class Zahlen(Klaerung):
 
         stand = antwort.context["klaerung"].ueberblick
         self.assertEqual((stand.ungezaehlt, stand.mit_soll), (0, 1))
-        self.assertNotContains(antwort, "mit 0 ins Ergebnis")
+        self.assertNotContains(antwort, "ohne Menge im Ergebnis")
 
     def test_ist_alles_gezaehlt_stehen_nur_die_zahlen_da(self):
         self.zaehlen()
@@ -732,7 +734,7 @@ class Zahlen(Klaerung):
         stand = antwort.context["klaerung"].ueberblick
         self.assertEqual((stand.gezaehlt, stand.ungezaehlt, stand.abweichend), (1, 0, 1))
         self.assertNotContains(antwort, "Fragen zu den Stammdaten")
-        self.assertNotContains(antwort, "mit 0 ins Ergebnis")
+        self.assertNotContains(antwort, "ohne Menge im Ergebnis")
 
 
 class Seiten(Klaerung):
@@ -928,7 +930,9 @@ class GezaehltOhneSoll(Klaerung):
         )
         ergebnis = self.ergebnis()
         self.assertEqual(ergebnis.sollbestand, Decimal("38"))
-        self.assertEqual(ergebnis.differenz, ergebnis.gesamtmenge_basiseinheit - Decimal("38"))
+        self.assertEqual(
+            ergebnis.differenz, (ergebnis.gesamtmenge_basiseinheit or 0) - Decimal("38")
+        )
 
     def test_eigener_wert_darf_negativ_sein(self):
         """As on the maintenance page: more sold than booked is a stock below zero."""

@@ -204,12 +204,12 @@ class Ueberblick:
 
     Until 12/2026 the page only asked about the master data. That 35 of 50
     articles were not counted stood small and grey in the check list, and
-    they froze with 0.
+    they froze with 0. Since then they freeze without a number.
     """
 
     gesamt: int = 0
     gezaehlt: int = 0
-    #: Not counted and frozen with 0.
+    #: Not counted and frozen without a number.
     ungezaehlt: int = 0
     #: Not counted, but the target counts ('soll_statt_ist').
     mit_soll: int = 0

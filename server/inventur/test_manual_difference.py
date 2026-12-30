@@ -190,7 +190,7 @@ class DieEingetrageneDifferenz(DifferenzVonHand):
         inventur.abschliessen()
 
         ergebnis = inventur.ergebnisse.get(hausartikel=self.anderer)
-        self.assertEqual(ergebnis.gesamtmenge_basiseinheit, Decimal("0"))
+        self.assertIsNone(ergebnis.gesamtmenge_basiseinheit)
         self.assertEqual(ergebnis.differenz, Decimal("-12"))
 
     def test_eingefroren_wie_die_pruefliste_sie_zeigt(self):

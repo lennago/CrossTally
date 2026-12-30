@@ -1398,6 +1398,9 @@ msgstr ""
 msgid "%(menge)s gewogen"
 msgstr "%(menge)s gewogen"
 
+msgid "nicht gezählt"
+msgstr "nicht gezählt"
+
 msgid "aus %(mit)s von %(alle)s Inventuren"
 msgstr "aus %(mit)s von %(alle)s Inventuren"
 
@@ -6652,9 +6655,6 @@ msgstr ""
 msgid "Nur in Gebinden gezählt"
 msgstr "Nur in Gebinden gezählt"
 
-msgid "nicht gezählt"
-msgstr "nicht gezählt"
-
 msgid "In der App zählen"
 msgstr "In der App zählen"
 
@@ -6714,6 +6714,9 @@ msgstr "%(anzahl_gezaehlt)s von %(anzahl_positionen)s"
 
 msgid "keine Zählpositionen"
 msgstr "keine Zählpositionen"
+
+msgid "Ohne Zählung gibt es keine Differenz"
+msgstr "Ohne Zählung gibt es keine Differenz"
 
 msgid "Für diesen Artikel kam kein Soll herein"
 msgstr "Für diesen Artikel kam kein Soll herein"
@@ -6871,10 +6874,10 @@ msgstr "ungezählt, Soll zählt"
 msgid "mit Differenz"
 msgstr "mit Differenz"
 
-msgid "%(anzahl)s Artikel ist nicht gezählt und geht mit 0 ins Ergebnis."
-msgid_plural "%(anzahl)s Artikel sind nicht gezählt und gehen mit 0 ins Ergebnis."
-msgstr[0] "%(anzahl)s Artikel ist nicht gezählt und geht mit 0 ins Ergebnis."
-msgstr[1] "%(anzahl)s Artikel sind nicht gezählt und gehen mit 0 ins Ergebnis."
+msgid "%(anzahl)s Artikel ist nicht gezählt und steht ohne Menge im Ergebnis."
+msgid_plural "%(anzahl)s Artikel sind nicht gezählt und stehen ohne Menge im Ergebnis."
+msgstr[0] "%(anzahl)s Artikel ist nicht gezählt und steht ohne Menge im Ergebnis."
+msgstr[1] "%(anzahl)s Artikel sind nicht gezählt und stehen ohne Menge im Ergebnis."
 
 msgid "Fragen zu den Stammdaten"
 msgstr "Fragen zu den Stammdaten"

@@ -673,16 +673,43 @@ class InventurAbschluss(InventurGrundlagen):
         self.assertFalse(self.inv.sollbestaende.exists())
         self.assertFalse(self.inv.sollzeilen.exists(), "Die offenen Sollzeilen stehen noch da.")
 
-    def test_artikel_mit_soll_aber_ohne_zaehlung_wird_zu_null(self):
-        """The interesting case: the product is missing entirely."""
+    def test_artikel_mit_soll_aber_ohne_zaehlung_bleibt_ohne_menge(self):
+        """Nobody looked. A 0 would claim an empty shelf, and -20 a shortage nobody found."""
         Sollbestand.objects.create(
             inventur=self.inv, hausartikel=self.artikel_cola, menge_basiseinheit=Decimal("20")
         )
         self.inv.abschliessen()
 
         ergebnis = self.inv.ergebnisse.get()
+        self.assertIsNone(ergebnis.gesamtmenge_basiseinheit)
+        self.assertEqual(ergebnis.sollbestand, Decimal("20"))
+        self.assertIsNone(ergebnis.differenz)
+
+    def test_eine_gezaehlte_null_bleibt_eine_null(self):
+        """Someone looked and found nothing: the product is missing entirely."""
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel_cola, menge_basiseinheit=Decimal("20")
+        )
+        self.zaehlen(self.lager, self.kasten, "0")
+        self.inv.abschliessen()
+
+        ergebnis = self.inv.ergebnisse.get()
         self.assertEqual(ergebnis.gesamtmenge_basiseinheit, Decimal("0"))
         self.assertEqual(ergebnis.differenz, Decimal("-20"))
+
+    def test_ungezaehlt_mit_haken_gilt_das_soll(self):
+        """The tick "Target counts" is a decision: the target is the result, counted or not."""
+        Sollbestand.objects.create(
+            inventur=self.inv, hausartikel=self.artikel_cola, menge_basiseinheit=Decimal("20")
+        )
+        Inventurnotiz.objects.create(
+            inventur=self.inv, hausartikel=self.artikel_cola, soll_statt_ist=True
+        )
+        self.inv.abschliessen()
+
+        ergebnis = self.inv.ergebnisse.get()
+        self.assertEqual(ergebnis.gesamtmenge_basiseinheit, Decimal("20"))
+        self.assertEqual(ergebnis.differenz, Decimal("0"))
 
     def test_ohne_soll_bleibt_die_differenz_offen(self):
         self.zaehlen(self.lager, self.kasten, "1")

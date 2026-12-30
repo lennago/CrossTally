@@ -818,6 +818,12 @@ class Inventur(models.Model):
         the difference zero. Without a target there is nothing to adopt: the
         mark then runs into nothing instead of freezing a zero.
 
+        **What nobody counted freezes empty**, without an actual and without
+        a difference to the target. Missing is the count, not the goods, and
+        a 0 with the whole target as difference went into every sum of the
+        run and the report (until 12/2026). A target that counts and a
+        difference typed by hand are statements of their own and stay.
+
         **With the difference by hand** the typed one is frozen and the target
         stays empty: there is none, and one computed back from the difference
         would be a number nobody counted or booked.
@@ -845,7 +851,7 @@ class Inventur(models.Model):
             # ('services.results'). Until 10/2026 each was rounded on its own,
             # and the sheet read "actual 3, target 3, difference -1".
             einheit = artikel.basiseinheit
-            menge = einheit.runden(ist.get(hausartikel_id, Decimal("0")))
+            menge = einheit.runden(ist[hausartikel_id]) if hausartikel_id in ist else None
             text, uebernehmen, von_hand = vermerke.get(hausartikel_id, ("", False, None))
             if self.differenz_von_hand:
                 sollmenge, differenz = None, None if von_hand is None else einheit.runden(von_hand)
@@ -855,7 +861,7 @@ class Inventur(models.Model):
                     sollmenge = einheit.runden(sollmenge)
                 if uebernehmen and sollmenge is not None:
                     menge = sollmenge
-                differenz = None if sollmenge is None else menge - sollmenge
+                differenz = None if menge is None or sollmenge is None else menge - sollmenge
             if (wert := _zu_gross(menge, sollmenge, differenz)) is not None:
                 zu_gross.append(
                     _(

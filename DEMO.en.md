@@ -264,8 +264,8 @@ deviates from it in many places. There the number “opposing” says little yet
 
 Closing Cinema North is the most interesting part of the demo. The button “Close
 inventory” leads to the page “Before closing”. At the top it says how many
-articles are counted and how many go into the result with 0. Below comes the
-clarification, and **every one** of its seven blocks has something to ask here:
+articles are counted and how many stand in the result without a quantity. Below
+comes the clarification, and **every one** of its seven blocks has something to ask here:
 
 1. **No longer active, but counted.** Four articles, two of them discontinued.
    Three were still active when counted and left the range only afterwards, the
@@ -437,7 +437,9 @@ to see that switches the browser to “offline”, keeps counting and switches b
 
 The four closed runs are available as frozen results. With them you can look at:
 
-- the result list per inventory, with actual, target stock and difference,
+- the result list per inventory, with actual, target stock and difference. In the
+  latest run Cinema East overlooked the cocoa powder: it says “not counted”
+  there, without a difference, and is part of no sum,
 - the PDF per site and across the whole run. The one across the run starts with
   the product families alone, laid out like the blocks behind them, “Nibbles”
   among them in portions (“port.” on paper), and names the page with their

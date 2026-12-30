@@ -138,6 +138,10 @@ SOLL_ZAEHLT = (("101006", "Sirup steckt in der Anlage"),)
 #: out even, and both rows say so. Number and pieces beside the target.
 VERWECHSELT = {"101401": 0, "101402": -3, "101403": 3, "101405": 0, "101410": 0}
 
+#: Overlooked in the latest closed run, per house the number and its target. The
+#: result says "not counted", without a quantity and without a difference.
+UEBERSEHEN = {OST: ("102502", "12")}
+
 #: A weighing in a vessel assigned only to the other house. In the app that
 #: is possible when someone brings the bowl along. At closing the block
 #: "Weighed in a foreign container" asks about it.
@@ -590,13 +594,16 @@ def einheiten_umstellen(namen: Namen) -> None:
         satz.save()
 
 
-def sollbestaende_aus_zaehlung(inventur: Inventur, namen: Namen) -> int:
+def sollbestaende_aus_zaehlung(
+    inventur: Inventur, namen: Namen, uebersehen: tuple[str, str] | None = None
+) -> int:
     """The target stock of a closed inventory, derived from the actual stock.
 
     For the old runs there is no file. A target that arises from the actual
     stock is still what the case yields: mostly it matches, sometimes not, and
     for two products the houses run against each other. It is entered by hand,
-    through the same service as the maintenance page.
+    through the same service as the maintenance page. 'uebersehen' names an
+    article nobody counted: it has no actual to derive a target from.
     """
     gegenlaeufig = {
         ware.pk: Decimal(menge)
@@ -624,6 +631,10 @@ def sollbestaende_aus_zaehlung(inventur: Inventur, namen: Namen) -> int:
         elif zufall.random() < ABWEICHUNGSANTEIL:
             soll = menge + Decimal(zufall.randint(-6, 6))
         mengen[hausartikel_id] = max(soll, Decimal("0"))
+    if uebersehen is not None:
+        nummer, soll_dazu = uebersehen
+        artikel = Hausartikel.objects.get(haus=inventur.haus, artikelnummer=nummer)
+        mengen[artikel.pk] = Decimal(soll_dazu)
     # Through the service of the maintenance page: there was no file for these
     # runs, so the target is "by hand", as it would be. Until 10/2026 the rows
     # claimed a file that never existed.
@@ -732,7 +743,10 @@ def laeufe_anlegen(
         berichte.append(_abgeschlossener_lauf(beteiligt, konten, tage.jahr, alle, namen, heute))
     for stichtag in reversed(tage.abgeschlossen):
         arten = alle if stichtag == tage.jahr else monat
-        berichte.append(_abgeschlossener_lauf(beteiligt, konten, stichtag, arten, namen, heute))
+        letzter = stichtag == tage.abgeschlossen[0]
+        berichte.append(
+            _abgeschlossener_lauf(beteiligt, konten, stichtag, arten, namen, heute, letzter=letzter)
+        )
     einheiten_umstellen(namen)
     laufende_arten = alle if tage.laufend == tage.jahr else [*monat, becher]
     berichte.append(
@@ -818,7 +832,10 @@ def _abgeschlossener_lauf(
     arten: list[Inventurart],
     namen: Namen,
     heute: date,
+    *,
+    letzter: bool = False,
 ) -> Laufbericht:
+    """A run closed in every house. The latest one overlooked an article ('UEBERSEHEN')."""
     positionen = 0
     angelegt = inventuren_anlegen(
         haeuser, arten, stichtag, angelegt_von=konten["leitung"], zaehlende=_zaehlende(konten)
@@ -826,11 +843,17 @@ def _abgeschlossener_lauf(
     _angelegt_am(angelegt, stichtag, heute)
     for inventur in angelegt:
         inventur.zaehlung_starten()
-        positionen += Zaehler(inventur, namen, _zaehlzeitpunkt(stichtag)).zaehlen()
+        uebersehen = next(
+            (wert for haus, wert in UEBERSEHEN.items() if inventur.haus.name == namen(haus)), None
+        )
+        uebersehen = uebersehen if letzter else None
+        positionen += Zaehler(inventur, namen, _zaehlzeitpunkt(stichtag)).zaehlen(
+            ohne=uebersehen[:1] if uebersehen else ()
+        )
         # A target comes in only in preparation ('soll_darf_herein'). Back
         # there, as the page has it: the counted quantities stay.
         inventur.zurueck_in_vorbereitung()
-        sollbestaende_aus_zaehlung(inventur, namen)
+        sollbestaende_aus_zaehlung(inventur, namen, uebersehen)
         inventur.zaehlung_starten()
         inventur.abschliessen(zeitpunkt=_abschlusszeitpunkt(stichtag))
     return Laufbericht(

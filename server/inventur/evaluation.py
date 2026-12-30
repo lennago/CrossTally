@@ -173,6 +173,8 @@ class Warenzeile:
     #: the inventory. Everywhere else the rows are in the product's unit,
     #: because the sums under the families need the product's factors.
     hauseinheit: Basiseinheit | None = None
+    #: Results without an actual, because nobody counted the article.
+    ungezaehlt: int = 0
     #: Results without a way into the product's unit, left out of every
     #: number of the row ('Inventurergebnis.faktor_zur_ware_wirksam').
     ohne_umrechnung: int = 0
@@ -213,6 +215,9 @@ class Warenzeile:
 
     @property
     def ist_text(self) -> str:
+        """The actual, or that there is none because nobody counted: that is no 0 and no "-"."""
+        if self.ist is None and self.ungezaehlt:
+            return str(_("nicht gezählt"))
         return self._text(self.ist)
 
     @property
@@ -229,7 +234,7 @@ class Warenzeile:
 
     @property
     def je_haus_zellen(self) -> list[Zelle]:
-        """Empty where the house does not carry the product. "-" where it has no target."""
+        """Empty where the house does not carry the product. "-" without a target or a count."""
         return [
             Zelle(
                 self._text(differenz, menge_mit_vorzeichen) if da else "",
@@ -431,6 +436,7 @@ def _zeilen_einer_inventur(inventur: Inventur, *, im_haus: bool = False) -> list
                     str(_("eingestellt")) if artikel.status == Artikelstatus.EINGESTELLT else ""
                 ),
                 notiz=ergebnis.notiz,
+                ungezaehlt=int(ergebnis.gesamtmenge_basiseinheit is None),
                 hauseinheit=ergebnis.einheit if im_haus else None,
                 ohne_umrechnung=int(not im_haus and ergebnis.faktor_zur_ware_wirksam is None),
             )
@@ -519,10 +525,12 @@ def familien_ueber_inventuren(
         artikel = ergebnis.hausartikel
         ware = artikel.ware
         zeile = je_ware.setdefault(ware.pk, Warenzeile(ware=ware))
-        # Summed over several inventories. What had no target contributes nothing.
-        # If none had a target, the difference stays empty instead of zero.
+        # Summed over several inventories. What had no target or was not
+        # counted contributes nothing. If none has a difference, the sum
+        # stays empty instead of zero.
         inventuren_je_ware[ware.pk].add(ergebnis.inventur_id)
         haeuser_je_ware[ware.pk].add(ergebnis.inventur.haus_id)
+        zeile.ungezaehlt += int(ergebnis.gesamtmenge_basiseinheit is None)
         if ergebnis.faktor_zur_ware_wirksam is None:
             zeile.ohne_umrechnung += 1
             continue
@@ -602,6 +610,7 @@ def familien_eines_laufs(inventuren: list[Inventur]) -> list[Familienblock]:
                 zeile.im_haus[index] = True
                 zeile.ergebnisse += 1
                 zeile.haeuser += 1
+            zeile.ungezaehlt += int(not ergebnis.gezaehlt)
             # The house's row is in its unit, a closed one in the unit it was
             # frozen in. Summing happens in the product's unit, because that is
             # the one across all houses. A difference by hand as closing will

@@ -94,7 +94,7 @@
                     <button class="aufklapp-zahl" type="button" aria-expanded="false"
                         data-fundorte="{% url 'inventur_fundorte' inventur.pk zeile.hausartikel.pk %}"
                         title="{% translate 'Wo gezählt wurde' %}"
-                        aria-label="{% blocktranslate with name=zeile.hausartikel.name %}Wo {{ name }} gezählt wurde{% endblocktranslate %}"><span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
+                        aria-label="{% blocktranslate with name=zeile.hausartikel.name %}Wo {{ name }} gezählt wurde{% endblocktranslate %}"><span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{% if zeile.gezaehlt %}{{ zeile.ist_text }}{% else %}{% translate "&mdash;" %}{% endif %}
                         <span class="text-body-secondary small fw-normal">{{ zeile.einheit.kurz }}</span></span></button>
                 </td>
                 {% if von_hand %}
@@ -118,7 +118,7 @@
                 <td class="feld-differenz text-center font-monospace fw-semibold" data-spalte="{% translate 'Differenz' %}">
                     <span data-pruefwert="differenz-{{ zeile.hausartikel.pk }}">
                         {% if zeile.differenz is None %}
-                        <span class="text-body-secondary fw-normal" title="{% translate 'Für diesen Artikel kam kein Soll herein' %}">
+                        <span class="text-body-secondary fw-normal" title="{% if zeile.sollbestand is None %}{% translate 'Für diesen Artikel kam kein Soll herein' %}{% else %}{% translate 'Ohne Zählung gibt es keine Differenz' %}{% endif %}">
                             {% translate "&mdash;" %}
                         </span>
                         {% else %}

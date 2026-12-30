@@ -108,7 +108,7 @@ class Grundlagen(TestCase):
                 ort=ort,
                 artikel=artikel,
                 gebinde=ware.gebinde.first(),
-                eingabemenge=Decimal(ist),
+                eingabemenge=None if ist is None else Decimal(ist),
             )
             if soll is not None:
                 inventur.sollbestaende.create(hausartikel=artikel, menge_basiseinheit=Decimal(soll))
@@ -352,6 +352,22 @@ class DifferenzenUeberHaeuser(Grundlagen):
 
         self.assertEqual(zeile.differenz, Decimal("20"))
         self.assertEqual(zeile.teilsumme_text, "aus 1 von 2 Inventuren")
+
+    def test_ungezaehltes_fehlt_in_der_summe(self):
+        """Nobody looked at the 25 in Kino Süd. Until 12/2026 they were missing in the report."""
+        self.inventur_mit(self.kino_ost, date(2026, 1, 31), {self.cola: ("30", "10")})
+        self.inventur_mit(
+            self.kino_sued, date(2026, 1, 31), {self.cola: (None, "25"), self.ohne: (None, "3")}
+        )
+
+        bloecke, _ = familien_ueber_inventuren(abgeschlossene())
+        zeilen = {z.ware: z for b in bloecke for z in b.zeilen}
+
+        self.assertEqual(zeilen[self.cola].differenz, Decimal("20"))
+        self.assertEqual(zeilen[self.cola].ist_text, "30 Stk.")
+        self.assertEqual(zeilen[self.cola].teilsumme_text, "aus 1 von 2 Inventuren")
+        self.assertEqual(zeilen[self.ohne].ist_text, "nicht gezählt")
+        self.assertEqual(zeilen[self.ohne].differenz_text, "-")
 
     def test_volle_summe_braucht_keinen_hinweis(self):
         self.inventur_mit(self.kino_ost, date(2026, 1, 31), {self.cola: ("30", "10")})

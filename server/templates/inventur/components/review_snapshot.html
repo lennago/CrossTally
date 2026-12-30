@@ -18,13 +18,13 @@
         </span>
         {% endif %}
     </span>
-    <span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{{ zeile.ist_text }}
+    <span data-pruefwert="ist-{{ zeile.hausartikel.pk }}">{% if zeile.gezaehlt %}{{ zeile.ist_text }}{% else %}{% translate "&mdash;" %}{% endif %}
         <span class="text-body-secondary small fw-normal">{{ zeile.einheit.kurz }}</span></span>
     {% if not von_hand %}
     <span data-pruefwert="soll-{{ zeile.hausartikel.pk }}">{% if zeile.sollbestand is None %}{% translate "&mdash;" %}{% else %}{{ zeile.soll_text }}{% endif %}</span>
     <span data-pruefwert="differenz-{{ zeile.hausartikel.pk }}">
         {% if zeile.differenz is None %}
-        <span class="text-body-secondary fw-normal" title="{% translate 'Für diesen Artikel kam kein Soll herein' %}">
+        <span class="text-body-secondary fw-normal" title="{% if zeile.sollbestand is None %}{% translate 'Für diesen Artikel kam kein Soll herein' %}{% else %}{% translate 'Ohne Zählung gibt es keine Differenz' %}{% endif %}">
             {% translate "&mdash;" %}
         </span>
         {% else %}

@@ -48,6 +48,7 @@ from organisation.models import Erscheinungsbild, Ort
 
 from .closing import NEUE_WERTE
 from .closing import abschliessen as abschliessen_echt
+from .evaluation import warengruppen_einer_inventur
 from .models import (
     Inventur,
     Inventurergebnis,
@@ -1377,19 +1378,25 @@ class Pruefansicht(InventurSeiten):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
         gruppe = self.artikel.warengruppe
         for nummer, (name, einheit, soll) in enumerate(
-            [("Ware N lose", kg, "2"), ("Ware N Beutel", gramm, "500")], start=101010
+            [
+                ("Ware N lose", kg, "2"),
+                ("Ware N Beutel", gramm, "500"),
+                ("Ware N Dose", kg, "7"),
+            ],
+            start=101010,
         ):
+            ware = bestand.ware(name, einheit, warenfamilie=familie)
+            artikel = hausartikel(self.haus, ware, str(nummer), warengruppe=gruppe, name=name)
             Sollbestand.objects.create(
-                inventur=inventur,
-                hausartikel=hausartikel(
-                    self.haus,
-                    bestand.ware(name, einheit, warenfamilie=familie),
-                    str(nummer),
-                    warengruppe=gruppe,
-                    name=name,
-                ),
-                menge_basiseinheit=Decimal(soll),
+                inventur=inventur, hausartikel=artikel, menge_basiseinheit=Decimal(soll)
             )
+            if name != "Ware N Dose":
+                inventur.zaehlpositionen.create(
+                    ort=self.ort,
+                    artikel=artikel,
+                    gebinde=gebinde_anlegen(ware, "Beutel"),
+                    eingabemenge=Decimal("0"),
+                )
 
         antwort = self.client.get(
             reverse("inventur_pruefen", args=[inventur.pk]), {"gliederung": "familie"}
@@ -1398,7 +1405,8 @@ class Pruefansicht(InventurSeiten):
         self.assertEqual(
             [gruppe.name for gruppe in gruppen], ["Warenfamilie R", "Ohne Warenfamilie"]
         )
-        # Nothing counted: 2 kg and 500 g are missing, together 2.5 kg.
+        # Counted and nothing found: 2 kg and 500 g are missing, together
+        # 2.5 kg. The third nobody counted, so its 7 kg are no difference.
         self.assertEqual(gruppen[0].differenz, "-2,5 kg")
         self.assertEqual(gruppen[0].differenz_klasse, "differenz-fehlt")
         self.assertContains(antwort, f'data-pruefwert="familiensumme-{familie.pk}"')
@@ -1482,6 +1490,26 @@ class Pruefansicht(InventurSeiten):
             with self.subTest(auswahl=auswahl):
                 zeilen = self.client.get(adresse, {"abweichung": auswahl}).context["zeilen"]
                 self.assertEqual([zeile.hausartikel for zeile in zeilen], erwartet)
+
+    def test_ungezaehltes_steht_nach_dem_abschluss_ohne_menge_da(self):
+        """It says "not counted" instead of 0, on the page and on the sheet."""
+        inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
+        Sollbestand.objects.create(
+            inventur=inventur, hausartikel=self.artikel, menge_basiseinheit=Decimal("30")
+        )
+        inventur.abschliessen()
+
+        antwort = self.client.get(inventur.get_absolute_url())
+        self.assertContains(antwort, "nicht gezählt")
+        self.assertContains(antwort, "Ohne Zählung gibt es keine Differenz")
+        self.assertNotContains(antwort, "Für diesen Artikel kam kein Soll herein")
+
+        (block,) = warengruppen_einer_inventur(inventur)
+        (zeile,) = block.zeilen
+        self.assertEqual(
+            (zeile.ist_text, zeile.soll_text, zeile.differenz_text),
+            ("nicht gezählt", "30 Stk.", "-"),
+        )
 
     def test_eine_abgeschlossene_nimmt_keine_notiz_mehr(self):
         inventur = self.inventur(status=Inventurstatus.ZAEHLUNG)
