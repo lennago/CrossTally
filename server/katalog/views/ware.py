@@ -123,8 +123,8 @@ class WareDetailView(PfadMixin, DetailView):
 
     def get_queryset(self):
         return (
-            super()
-            .get_queryset()
+            # With the numbers the status derives from: the menu asks for it twice.
+            Ware.objects.mit_statuszahlen()
             .select_related("basiseinheit")
             .prefetch_related(
                 Prefetch(
@@ -133,6 +133,7 @@ class WareDetailView(PfadMixin, DetailView):
                         Hausartikel.objects.select_related("haus", "warengruppe", "inventurart")
                     ).order_by("haus__name", "artikelnummer"),
                 ),
+                "gebinde",
                 "verwendet_in__rezepturartikel__basiseinheit",
             )
         )

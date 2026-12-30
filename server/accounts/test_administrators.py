@@ -1,6 +1,8 @@
 """Administrators: created in the administration, always managers, never the last one gone."""
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import CustomUser, Passkey
@@ -13,6 +15,7 @@ from django_project.testing import (
     konto_anlegen,
     nur_mit_passkey,
     verwaltungsformular,
+    zweimal_gefragt,
 )
 
 PASSWORT = "ein-langes-Passwort-7"  # gitleaks:allow
@@ -387,3 +390,15 @@ class NurWerSichAnmeldenKannZaehlt(TestCase):
         leer = administrator(username="leer", email="leer@example.com")
         CustomUser.objects.filter(pk=leer.pk).update(password="")
         self.assertTrue(ist_letzter_administrator(chef))
+
+
+class DasKontoWirdEinmalGelesen(TestCase):
+    def test_bearbeiten_und_loeschen(self):
+        """The guard for administrators reads the account, and the page takes that one."""
+        self.client.force_login(administrator())
+        anna = konto_anlegen(username="anna", email="anna@example.com")
+        for name in ("user_edit", "user_delete"):
+            with self.subTest(name), CaptureQueriesContext(connection) as gezaehlt:
+                antwort = self.client.get(reverse(name, args=[anna.pk]))
+                self.assertEqual(antwort.status_code, 200)
+            self.assertNotIn("accounts_customuser", zweimal_gefragt(gezaehlt))

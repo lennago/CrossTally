@@ -4,16 +4,18 @@
 {% block art %}{% translate "Warenfamilie löschen" %}{% endblock art %}
 
 {% block folgen %}
-{% if familie.unterfamilien.exists %}
+{% with unterfamilien=familie.unterfamilien.count waren=familie.anzahl_waren %}
+{% if unterfamilien %}
 <p class="small text-body-secondary">
-    {% blocktranslate count anzahl=familie.unterfamilien.count %}Die eine Unterfamilie bleibt bestehen und rückt eine Ebene nach oben.{% plural %}Die {{ anzahl }} Unterfamilien bleiben bestehen und rücken eine Ebene nach oben.{% endblocktranslate %}
+    {% blocktranslate count anzahl=unterfamilien %}Die eine Unterfamilie bleibt bestehen und rückt eine Ebene nach oben.{% plural %}Die {{ anzahl }} Unterfamilien bleiben bestehen und rücken eine Ebene nach oben.{% endblocktranslate %}
 </p>
 {% endif %}
-{% if familie.anzahl_waren %}
+{% if waren %}
 <p class="mb-0 small text-body-secondary">
-    {% blocktranslate count anzahl=familie.anzahl_waren %}Die eine Ware bleibt bestehen. Sie steht danach ohne Zuordnung und sammelt sich in den Auswertungen unter „Ohne Warenfamilie“.{% plural %}Die {{ anzahl }} Waren bleiben bestehen. Sie stehen danach ohne Zuordnung und sammeln sich in den Auswertungen unter „Ohne Warenfamilie“.{% endblocktranslate %}
+    {% blocktranslate count anzahl=waren %}Die eine Ware bleibt bestehen. Sie steht danach ohne Zuordnung und sammelt sich in den Auswertungen unter „Ohne Warenfamilie“.{% plural %}Die {{ anzahl }} Waren bleiben bestehen. Sie stehen danach ohne Zuordnung und sammeln sich in den Auswertungen unter „Ohne Warenfamilie“.{% endblocktranslate %}
 </p>
-{% elif not familie.unterfamilien.exists %}
+{% elif not unterfamilien %}
 <p class="mb-0 small text-body-secondary">{% translate "Zu dieser Familie gehört nichts." %}</p>
 {% endif %}
+{% endwith %}
 {% endblock folgen %}

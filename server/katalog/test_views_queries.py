@@ -14,6 +14,7 @@ from django_project.testing import (
     hausartikel,
     ort,
     warengruppe,
+    zweimal_gefragt,
 )
 from organisation.models import Bereich
 
@@ -24,6 +25,7 @@ from .models import (
     Rezepturartikel,
     Rezepturkomponente,
     Ware,
+    Warenfamilie,
 )
 
 
@@ -214,3 +216,56 @@ class AbfragenWachsenNichtMitDenZeilen(AngemeldeteSeiten):
                 menge_in_basiseinheit=Decimal("1"),
             )
         self.assertEqual(self.abfragen(adresse), wenige)
+
+
+class NichtsZweimalGefragt(AngemeldeteSeiten):
+    """What a page has read once it does not read again for the next box (measured 12/2026)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.stueck = einheit()
+        cls.haus = bestand.haus("Kino Ost")
+        cls.gruppe = warengruppe("Warengruppe G")
+        cls.oben = Warenfamilie.objects.create(name="Warenfamilie G", leiteinheit=cls.stueck)
+        cls.familie = Warenfamilie.objects.create(
+            name="Warenfamilie B", leiteinheit=cls.stueck, uebergeordnet=cls.oben
+        )
+        Warenfamilie.objects.create(name="Warenfamilie L", uebergeordnet=cls.familie)
+        cls.ware = bestand.ware("Ware N", cls.stueck, warenfamilie=cls.familie)
+        gebinde_anlegen(cls.ware, "Kasten", 20)
+        hausartikel(cls.haus, cls.ware, "101001", warengruppe=cls.gruppe)
+        cls.portion = Rezepturartikel.objects.create(name="Portion N", basiseinheit=cls.stueck)
+        Rezepturkomponente.objects.create(
+            rezepturartikel=cls.portion, ware=cls.ware, menge_in_basiseinheit=Decimal("1")
+        )
+
+    def zweimal(self, name: str, satz) -> list[str]:
+        with CaptureQueriesContext(connection) as gezaehlt:
+            self.assertEqual(self.client.get(reverse(name, args=[satz.pk])).status_code, 200)
+        return zweimal_gefragt(gezaehlt)
+
+    def test_die_ware(self):
+        """The menu asked for the status twice, and the packs once more for the line below them."""
+        self.assertEqual(self.zweimal("ware_detail", self.ware), [])
+
+    def test_der_rezepturartikel(self):
+        """The recipe is loaded with the page, and both questions about the houses asked for it."""
+        self.assertNotIn(
+            "katalog_rezepturkomponente", self.zweimal("rezepturartikel_detail", self.portion)
+        )
+
+    def test_die_warengruppe(self):
+        self.assertEqual(self.zweimal("warengruppe_detail", self.gruppe), [])
+
+    def test_die_warenfamilie(self):
+        """The whole tree for the number of products, and once more for those without a factor."""
+        zweimal = self.zweimal("warenfamilie_detail", self.familie)
+        self.assertNotIn("katalog_warenfamilie", zweimal)
+        self.assertNotIn("katalog_basiseinheit", zweimal)
+
+    def test_das_formular_der_warenfamilie(self):
+        self.assertNotIn("katalog_warenfamilie", self.zweimal("warenfamilie_edit", self.familie))
+
+    def test_die_warenfamilie_loeschen(self):
+        self.assertEqual(self.zweimal("warenfamilie_delete", self.familie), [])

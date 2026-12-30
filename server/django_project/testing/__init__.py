@@ -115,7 +115,7 @@ from .project import (
     betreiber,
     geladen,
 )
-from .queries import abfragen_waehrend, erste_abfrage
+from .queries import abfragen_waehrend, erste_abfrage, zweimal_gefragt
 from .race import (
     FRIST,
     Lauf,
@@ -227,6 +227,7 @@ __all__ = [
     "geladen",
     "abfragen_waehrend",
     "erste_abfrage",
+    "zweimal_gefragt",
     "FRIST",
     "jemand_wartet_auf_eine_sperre",
     "bis_jemand_wartet",

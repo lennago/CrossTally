@@ -80,6 +80,14 @@ class AdminsSindGeschuetztMixin(EinzelansichtBasis):
     took a manager's edit or deletion (until 10/2026).
     """
 
+    _gelesen: CustomUser | None = None
+
+    def get_object(self, queryset=None) -> CustomUser:
+        """Read once per request: asked here first, and by the page after that."""
+        if (konto := self._gelesen) is None:
+            konto = self._gelesen = super().get_object(queryset)
+        return konto
+
     def dispatch(self, request, *args, **kwargs):
         if self.geschuetzt(self.get_object()):
             return self.abweisen()

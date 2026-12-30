@@ -266,7 +266,8 @@ class Rezepturartikel(Artikel):
         return self._haeuser_mit(GEFUEHRT)
 
     def _haeuser_mit(self, status: tuple[str, ...]) -> set[int]:
-        ware_ids = set(self.komponenten.values_list("ware_id", flat=True))
+        # The rows and not their numbers: a page that loaded the recipe along has them.
+        ware_ids = {komponente.ware_id for komponente in self.komponenten.all()}
         if not ware_ids:
             return set()
         je_haus: dict[int, set[int]] = {}

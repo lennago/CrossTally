@@ -1,5 +1,7 @@
 """The product group from the inventory management system, on which the house articles hang."""
 
+from collections.abc import Iterable
+
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.urls import reverse
@@ -70,15 +72,21 @@ class Warengruppe(AusHausartikeln):
         """The products behind the house articles of this group. "Not countable" is none."""
         return Ware.objects.echte().filter(hausartikel__warengruppe=self).distinct()
 
-    def arten_verteilung(self) -> list[tuple[Inventurart, int]]:
-        """How many of its visible house articles count in which type, in the types' order."""
+    def arten_verteilung(
+        self, arten: Iterable[Inventurart] | None = None
+    ) -> list[tuple[Inventurart, int]]:
+        """How many of its visible house articles count in which type, in the types' order.
+
+        A page that has all types at hand passes them as 'arten'.
+        """
         zahlen = dict(
             self.hausartikel.filter(status__in=SICHTBAR)
             .order_by()
             .values_list("inventurart")
             .annotate(anzahl=models.Count("pk"))
         )
-        return [(art, zahlen[art.pk]) for art in Inventurart.objects.all() if art.pk in zahlen]
+        alle = Inventurart.objects.all() if arten is None else arten
+        return [(art, zahlen[art.pk]) for art in alle if art.pk in zahlen]
 
     def inventurart_setzen(self, art: Inventurart) -> int:
         """Puts all house articles of this group into this type. Returns how many changed.

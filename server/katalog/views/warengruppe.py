@@ -100,7 +100,8 @@ class WarengruppeDetailView(PfadMixin, DetailView):
     waren_je_seite = 40
 
     def get_context_data(self, **kwargs):
-        verteilung = self.object.arten_verteilung()
+        inventurarten = list(Inventurart.objects.all())
+        verteilung = self.object.arten_verteilung(inventurarten)
         seite = Paginator(self.waren(), self.waren_je_seite).get_page(self.request.GET.get("page"))
         return super().get_context_data(**kwargs) | {
             "arten_verteilung": verteilung,
@@ -108,7 +109,7 @@ class WarengruppeDetailView(PfadMixin, DetailView):
             "art_der_gruppe": verteilung[0][0] if len(verteilung) == 1 else None,
             # Without any visible article the group is not "mixed": the menu shows a dash.
             "arten_gemischt": len(verteilung) > 1,
-            "inventurarten": list(Inventurart.objects.all()),
+            "inventurarten": inventurarten,
             "waren": seite.object_list,
             "page_obj": seite,
             "is_paginated": seite.has_other_pages(),
