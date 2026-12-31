@@ -129,6 +129,23 @@ class WoGezaehltWurde(InventurSeiten):
         self.zaehlen(None, ort=self.lager, artikel=portion)
         self.assertEqual([ort for ort, *_rest in self.gefunden()], ["Thekenfront"])
 
+    def test_ein_ungezaehlter_rezepturartikel_kostet_keine_abfrage(self):
+        """Its recipe is not needed: the row is skipped."""
+
+        def abfragen() -> int:
+            with CaptureQueriesContext(connection) as gezaehlt:
+                # Read anew: the article keeps its unit once it was asked.
+                fundorte(self.inv, Hausartikel.objects.get(pk=self.artikel.pk))
+            return len(gezaehlt)
+
+        ohne = abfragen()
+        portion = Rezepturartikel.objects.create(name="Mischung", basiseinheit=self.stueck)
+        Rezepturkomponente.objects.create(
+            rezepturartikel=portion, ware=self.ware, menge_in_basiseinheit=Decimal("2")
+        )
+        self.zaehlen(None, ort=self.lager, artikel=portion)
+        self.assertEqual(abfragen(), ohne)
+
 
 class FundorteAufDerPrueflisteseite(InventurSeiten):
     def setUp(self):

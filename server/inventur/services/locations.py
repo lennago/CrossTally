@@ -102,13 +102,13 @@ def fundorte(inventur: Inventur, hausartikel: Hausartikel) -> list[Fundort]:
         .order_by("ort__bereich__name", "ort__name", "ort_id", "gebinde__sortierung", "pk")
         .distinct()
     )
-    anteile = _anteil_je_einheit(
-        hausartikel.ware_id,
-        {position.artikel_id for position in positionen} - {hausartikel.pk},
-    )
+    mengen = {position.pk: position.menge_in_basiseinheit() for position in positionen}
+    # Only the counted ones: an uncounted recipe article is skipped below.
+    gezaehlt = {position.artikel_id for position in positionen if mengen[position.pk] is not None}
+    anteile = _anteil_je_einheit(hausartikel.ware_id, gezaehlt - {hausartikel.pk})
     je_ort: dict[int, Fundort] = {}
     for position in positionen:
-        menge = position.menge_in_basiseinheit()
+        menge = mengen[position.pk]
         artikel = position.artikel.konkret()
         if isinstance(artikel, Rezepturartikel):
             if menge is None:
