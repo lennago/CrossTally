@@ -55,4 +55,4 @@ export {
     rejectedJobs,
     resolveQuantityConflict,
 } from "./sync/jobs.js";
-export { submit } from "./sync/queue.js";
+export { sending, submit } from "./sync/queue.js";

@@ -22,6 +22,7 @@ import {
     quantityConflicts,
     rejectedJobs,
     removeInventory,
+    sending,
     submit,
 } from "./sync.js";
 import { t } from "./language.svelte.js";
@@ -210,11 +211,17 @@ export async function inReview(change) {
 //: 'again': a sync was asked for while one was running, so once more right
 //: after it. Otherwise a language switch or a newly opened inventory would
 //: wait for the next round, up to twenty seconds, with a list in two
-//: languages. Not for the clock and the browser ('background'): their next
-//: round comes anyway, and on a slow connection one sync would follow the
-//: other without a pause.
+//: languages. Not for the clock and the app coming back into view
+//: ('background'): the next round comes anyway, and on a slow connection
+//: one sync would follow the other without a pause.
+//:
+//: 'online': the network came back while a run was on its way, so one more
+//: after it, whether it got through or not ('connectionBack').
+//:
+//: 'sending': the same for a saved entry on its way without a run. The
+//: sending whose end is waited for, or null.
 const NEXT_OPEN = "next";
-const wishes = { review: null, again: false };
+const wishes = { review: null, again: false, online: false, sending: null };
 
 /** Whether the waiting wish for a review list is for this inventory. */
 function reviewWantedHere(id) {
@@ -377,6 +384,48 @@ async function fetchReviewPart(id, withReview, taken) {
 /** The device lost its network and says so itself: the icon need not wait for a failed sync. */
 export function connectionLost() {
     counting.online = false;
+    // The round held for it would only fail. The next "online" brings one.
+    wishes.online = false;
+    wishes.sending = null;
+}
+
+/**
+ * The device has network again: what waits goes out now.
+ *
+ * During a run the wish waits for its end. The run may have broken off its
+ * sending while the network was still missing and then fetched the list
+ * through the network that came back. It counts as good, and the quantity
+ * still waits. Until 01/2027 it went out with the clock, up to twenty
+ * seconds later. One round per return: it does not ask for another, so a
+ * network that only seems to be back causes no loop.
+ *
+ * A saved entry goes out by itself, without a run ('submit' in 'draft.js').
+ * If that one still hangs in the dead spot, the round now fetches the lists
+ * but sends nothing, for only one sends at a time. So one more follows once it
+ * is through, if something still waits then.
+ */
+export function connectionBack() {
+    if (counting.loading) {
+        wishes.online = true;
+        return;
+    }
+    void onceSent(sending());
+    void refresh({ background: true });
+}
+
+/** One more round after a sending that was on its way when the network came back. */
+async function onceSent(onItsWay) {
+    if (!onItsWay || wishes.sending === onItsWay) return;
+    wishes.sending = onItsWay;
+    const taken = currentMark();
+    // How it ended does not matter, only whether something is left.
+    await onItsWay.catch(() => {});
+    // The network gone again, the sign-in expired, or another "online" since.
+    if (wishes.sending !== onItsWay) return;
+    wishes.sending = null;
+    if (taken !== currentMark() || !(await db.queue.count())) return;
+    if (counting.loading) wishes.online = true;
+    else void refresh({ background: true });
 }
 
 /** What a failed run says: nothing for a sign-out here, the login for an expired one. */
@@ -388,6 +437,9 @@ function noteFailure(error) {
         // Do not show as a fault: only the sign-in is missing, and whoever
         // reads the message fetches it.
         counting.message = "";
+        // The round after "online" would only meet the same refusal.
+        wishes.online = false;
+        wishes.sending = null;
         reportSignedOut();
         return;
     }
@@ -405,7 +457,9 @@ function noteFailure(error) {
  * it had decided, brings one more run, but only after a run that got
  * through. After a failure it waits for the next sync (the clock, "online",
  * coming back): a review list that failed would otherwise be asked for again
- * as fast as the network refused, on every page of the inventory.
+ * as fast as the network refused, on every page of the inventory. Only a
+ * network that came back during the run brings one after a failure too: the
+ * failure may be from before ('connectionBack').
  *
  * This window signed out during the run: what stands here now belongs to
  * the next sign-in, and the run has nothing to say.
@@ -413,6 +467,7 @@ function noteFailure(error) {
 async function settleWishes(taken, failed) {
     if (taken !== currentMark()) {
         wishes.again = false;
+        wishes.online = false;
         return;
     }
     await loadFromStorage();
@@ -421,8 +476,11 @@ async function settleWishes(taken, failed) {
         wishes.review = null;
     }
     const again = !failed && (wishes.again || reviewWantedHere(counting.inventoryId));
+    const networkBack = wishes.online;
     wishes.again = false;
+    wishes.online = false;
     if (again) void refresh();
+    else if (networkBack) connectionBack();
 }
 
 /**
