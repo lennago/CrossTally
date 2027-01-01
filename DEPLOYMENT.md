@@ -1021,9 +1021,10 @@ ein anderer sein. Dort wird jeder Job übersprungen.
 
 Die Tests des Servers laufen auf zwei Rechnern verteilt, der Playwright-Durchgang
 auf drei. Ein Job danach fasst zusammen und trägt den Namen ohne Nummer
-(„Tests“, „End-to-end“). Nur diese beiden gehören als Pflichtprüfung in die
-Regeln des Repos. Wird anders aufgeteilt, bleiben die Regeln, wie sie sind. Die
-Hälfte der Servertests läuft auch lokal: `manage.py test --shard 1/2`.
+(„Tests“, „End-to-end“). Als Pflichtprüfung steht in den Regeln des Repos dieser
+Job, nicht seine nummerierten Teile. Wird anders aufgeteilt, bleiben die Regeln,
+wie sie sind. Die Hälfte der Servertests läuft auch
+lokal: `manage.py test --shard 1/2`.
 
 Installiert wird in der CI mit `uv sync --locked`. Passt `uv.lock` nicht mehr
 zur `pyproject.toml`, bricht der Lauf. (`--frozen` täte das nicht, es nimmt den

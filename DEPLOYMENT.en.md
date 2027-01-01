@@ -1019,9 +1019,9 @@ that may be another one. There every job is skipped.
 
 The server's tests are spread over two machines, the Playwright run over three.
 A job after them sums up and carries the name without a number (“Tests”,
-“End-to-end”). Only these two belong into the rules of the repo as required
-checks. If the split changes, the rules stay as they are. Half of the server's
-tests can be run locally too: `manage.py test --shard 1/2`.
+“End-to-end”). In the rules of the repo this job is the required check, not its
+numbered parts. If the split changes, the rules stay as they are. Half of the
+server's tests can be run locally too: `manage.py test --shard 1/2`.
 
 Installation in the CI happens with `uv sync --locked`. If `uv.lock` no longer
 matches the `pyproject.toml`, the run fails. (`--frozen` would not do that. It
