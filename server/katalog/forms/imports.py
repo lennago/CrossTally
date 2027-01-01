@@ -813,6 +813,11 @@ class Warengruppenblock:
         return OHNE_WARENGRUPPE_ANZEIGE if self.name == OHNE_WARENGRUPPE else self.name
 
     @property
+    def waehlbar(self) -> bool:
+        """Whether there is anything to choose: not where the stock has overtaken every row."""
+        return any(not form.ueberholt for form in self.zeilen)
+
+    @property
     def staende(self) -> list[Planstand]:
         return planstaende(self.wahl, self.zeilen)
 
@@ -1346,9 +1351,20 @@ class BaseImportFormSet(forms.BaseFormSet):
         ]
 
     @property
-    def nichts_passt(self) -> bool:
-        """No row fits the stock any more. The plan is over, and so is its draft."""
-        return bool(self.forms) and not self.geltende
+    def erledigt(self) -> bool:
+        """Nothing is left to adopt. The plan is over, and so is its draft.
+
+        No row fits the stock any more, or those that do all stand on
+        "Leave" while others are skipped. That is the usual case once someone
+        else has imported the same file: what the file lacks still fits. An
+        open conflict or an error may still change something. Without a
+        skipped row "Leave" everywhere is a choice like any other.
+        """
+        if not self.geltende:
+            return bool(self.forms)
+        return bool(self.uebersprungene) and all(
+            form.cleaned_data.get("vorgehen") == services.UEBERGEHEN for form in self.geltende
+        )
 
     def bloecke(self) -> list[Planblock]:
         """The rows per block and within it per product group.

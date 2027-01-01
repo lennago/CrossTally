@@ -205,9 +205,10 @@ class HausartikelImportView(PfadMixin, FormView):
         stand on the page above the rows. As messages they floated over the
         middle of the plan and covered what one came for (until 01/2027).
         'randnotizen' are the hints nobody has to act on. Rows the stock has
-        overtaken are named as well, they are skipped. If no row fits any
-        more, only that is said: reading the file in anew is all that helps,
-        and the page takes the draft out of the browser.
+        overtaken are named as well, they are skipped. If nothing is left to
+        adopt ('BaseImportFormSet.erledigt'), only that is said: reading the
+        file in anew is all that helps, and the page takes the draft out of
+        the browser.
         """
         kontext = self.get_context_data(
             formset=formset,
@@ -248,7 +249,7 @@ class HausartikelImportView(PfadMixin, FormView):
         gueltig = formset.is_valid()
         if request.POST.get("schritt") == "entwurf":
             return self.plan_zeigen(formset, kennung, entwurf=True)
-        if formset.nichts_passt:
+        if formset.erledigt:
             return self.plan_zeigen(formset, kennung)
         if not gueltig:
             ablehnung = [self._abgelehnt(formset)]
@@ -296,10 +297,10 @@ class HausartikelImportView(PfadMixin, FormView):
         return ngettext(
             "%(anzahl)s Zeile passt nicht mehr zum Bestand und wird übersprungen: %(zeilen)s. "
             "Vermutlich wurde inzwischen importiert oder etwas geändert. Die übrigen "
-            "Zeilen lassen sich übernehmen.",
+            "Zeilen betrifft das nicht.",
             "%(anzahl)s Zeilen passen nicht mehr zum Bestand und werden übersprungen: "
             "%(zeilen)s. Vermutlich wurde inzwischen importiert oder etwas geändert. Die "
-            "übrigen lassen sich übernehmen.",
+            "übrigen betrifft das nicht.",
             len(zeilen),
         ) % {"anzahl": len(zeilen), "zeilen": zeilen_nennen(zeilen)}
 

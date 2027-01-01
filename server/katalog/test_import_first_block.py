@@ -602,6 +602,76 @@ class UeberholteZeilen(Grundlage):
             antwort, '<input type="hidden" name="plan-0-vorgehen" value="aktiv"', count=1
         )
 
+    def pruefe_erledigt(self, antwort) -> None:
+        self.assertEqual(antwort.status_code, 200)
+        self.assertContains(antwort, "In diesem Plan ist nichts mehr zu übernehmen.")
+        self.assertContains(antwort, f'class="alert-link" href="{self.adresse}"')
+        self.assertContains(antwort, "data-fertig")
+        self.assertContains(antwort, "<fieldset disabled>")
+        self.assertNotContains(antwort, "data-uebernehmen>")
+        self.assertNotContains(antwort, "data-alle-setzen")
+        self.assertNotContains(antwort, "Das ist dein Entwurf")
+
+    def test_was_nur_noch_auf_lassen_steht_haelt_den_entwurf_nicht_am_leben(self):
+        """The whole file was imported elsewhere. What it lacks still fits, on "Leave"."""
+        hausartikel(
+            self.haus,
+            bestand.ware("Ware N", self.stueck),
+            "101003",
+            warengruppe=self.gruppe,
+            name="Ware N",
+        )
+        plan = self.zwei_neue()
+        arten = [form.zeilenart for form in plan.context["formset"].forms]
+        self.assertEqual(sorted(arten), ["fehlt", "neu", "neu"])
+        for nummer in ("101011", "101012"):
+            self.vergeben(nummer)
+        for schritt in ("entwurf", "uebernehmen"):
+            with self.subTest(schritt=schritt):
+                self.pruefe_erledigt(self.absenden(plan, schritt=schritt))
+        # Would still change something: the plan goes on.
+        wahl = {f"plan-{arten.index('fehlt')}-vorgehen": "inaktiv"}
+        antwort = self.absenden(plan, schritt="entwurf", **wahl)
+        self.assertContains(antwort, "data-uebernehmen>")
+        self.assertNotContains(antwort, "data-fertig")
+        self.assertRedirects(self.absenden(plan, **wahl), self.haus.get_absolute_url())
+
+    def test_ein_offener_konflikt_haelt_den_entwurf_am_leben(self):
+        """Nobody has decided it, so it may still change something."""
+        plan = self.konflikt_und_neu()
+        self.vergeben("101002")
+        antwort = self.absenden(plan, schritt="entwurf")
+        self.assertContains(antwort, "data-uebernehmen>")
+        # Open, so the notice promises nothing about the other rows.
+        self.assertContains(antwort, "1 Zeile passt nicht mehr zum Bestand")
+        self.assertNotContains(antwort, "lassen sich übernehmen")
+
+    def test_nur_lassen_ohne_uebersprungenes_bleibt_ein_gewoehnlicher_import(self):
+        """Nothing was lost to the stock, so nobody has to read the file in anew."""
+        hausartikel(
+            self.haus,
+            bestand.ware("Ware N", self.stueck),
+            "101003",
+            warengruppe=self.gruppe,
+            name="Ware N",
+        )
+        plan = self.hochladen("101001;Artikel C;Warengruppe G;;0;Stück(e);Kino Nord")
+        arten = [form.zeilenart for form in plan.context["formset"].forms]
+        self.assertEqual(sorted(arten), ["fehlt", "konflikt"])
+        self.bestehend.einstellen()
+        wahl = {f"plan-{arten.index('konflikt')}-vorgehen": "uebergehen"}
+        self.assertRedirects(self.absenden(plan, **wahl), self.haus.get_absolute_url())
+
+    def test_eine_ganz_uebersprungene_warengruppe_hat_keine_knoepfe(self):
+        plan = self.hochladen(
+            "101011;Artikel F;Warengruppe I;;0;Stück(e);Kino Nord",
+            "101012;Artikel G;Warengruppe G;;0;Stück(e);Kino Nord",
+        )
+        self.vergeben()
+        antwort = self.absenden(plan, schritt="entwurf")
+        # Only the product group with a row to choose in, once per procedure.
+        self.assertContains(antwort, 'data-alle-setzen="aktiv"', count=1)
+
     def test_passt_keine_zeile_mehr_ist_der_entwurf_zu_ende(self):
         plan = self.zwei_neue()
         self.absenden(plan)
@@ -611,12 +681,7 @@ class UeberholteZeilen(Grundlage):
         for schritt in ("entwurf", "uebernehmen"):
             with self.subTest(schritt=schritt):
                 antwort = self.absenden(plan, schritt=schritt)
-                self.assertEqual(antwort.status_code, 200)
-                self.assertContains(antwort, "Keine Zeile dieses Plans passt noch zum Bestand.")
-                self.assertContains(antwort, f'class="alert-link" href="{self.adresse}"')
-                self.assertContains(antwort, "data-fertig")
-                self.assertNotContains(antwort, "data-uebernehmen>")
-                self.assertNotContains(antwort, "Das ist dein Entwurf")
+                self.pruefe_erledigt(antwort)
                 self.assertEqual(Hausartikel.objects.count(), vorher)
 
     def test_unter_der_sperre_abgewiesen_bleibt_der_entwurf(self):

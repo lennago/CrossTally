@@ -401,7 +401,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         # Skipped: what is adopted are the rows that fit, and this is none.
         self.assertTrue(formset.is_valid())
         self.assertEqual(formset.geltende, [])
-        self.assertTrue(formset.nichts_passt)
+        self.assertTrue(formset.erledigt)
 
     def test_nicht_zaehlbar_geht_nicht_fuer_eine_ware_in_einer_rezeptur(self):
         """The same rule as on the product's button. The import is no way around it."""

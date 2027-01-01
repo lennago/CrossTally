@@ -107,8 +107,8 @@ async function openUpload(page) {
 }
 
 /** An export with these new articles, each in a pack of its own size. */
-function exportOf(articles, group = "202 VK - Getränke - Lokal") {
-    const lines = ["Artikel;Lieferant", `${group};`];
+function exportOf(articles) {
+    const lines = ["Artikel;Lieferant", "202 VK - Getränke - Lokal;"];
     for (const [number, name, count] of articles)
         lines.push(`${number};${name}`, `;gekauft in Karton zu ${count} Stück(e)`);
     return { name: "neu.csv", mimeType: "text/csv", buffer: Buffer.from(lines.join("\n")) };
@@ -341,9 +341,9 @@ test("only a number that converts something settles the conversion", async ({ pa
 });
 
 /** Upload these new articles and leave the page again, with the plan as a draft. */
-async function leaveDraft(page, articles, change, group) {
+async function leaveDraft(page, articles, change) {
     await openUpload(page);
-    await page.setInputFiles("input[type=file]", exportOf(articles, group));
+    await page.setInputFiles("input[type=file]", exportOf(articles));
     await page.getByRole("button", { name: "Einlesen", exact: true }).click();
     await expect(page.locator("[data-importplan]")).toBeVisible();
     await page.waitForLoadState("domcontentloaded");
@@ -406,16 +406,19 @@ test("rows overtaken in a draft are skipped, and the others go through", async (
     expect(errors).toEqual([]);
 });
 
-test("a draft none of whose rows fits any more is not offered again", async ({ page }) => {
+test("a draft with nothing left to adopt is not offered again", async ({ page }) => {
     page.on("dialog", (dialog) => dialog.accept());
     const number = freshNumber("77");
-    // A product group of its own: the house carries nothing in it that the file would lack.
-    const article = [number, `Probe ${number}`, 24];
-    const draft = await leaveDraft(page, [article], number, `990 VK - Probe ${number}`);
+    const draft = await leaveDraft(page, [[number, `Probe ${number}`, 24]], number);
     await adoptAndRestore(page, draft);
-    await expect(page.locator("[data-von-oben]")).toContainText("Keine Zeile dieses Plans");
+    await expect(page.locator("[data-von-oben]")).toContainText("nichts mehr zu übernehmen");
     await expect(rowOf(page, number)).toHaveAttribute("data-stand", "ueberholt");
     await expect(page.locator("[data-uebernehmen]")).toHaveCount(0);
+    // What the file lacks still fits, on "Leave". Nothing can be chosen there any more.
+    const missing = page.locator("details[data-gruppe='import:fehlt'] [data-zeile]").first();
+    await expect(missing).toHaveAttribute("data-stand", "uebergehen");
+    await expect(missing.locator("[name$='-vorgehen']").first()).toBeDisabled();
+    await expect(page.locator("[data-alle-setzen]")).toHaveCount(0);
     await page.getByRole("link", { name: "Datei neu einlesen" }).click();
     await expect(page.locator("input[type=file]")).toBeVisible();
     await page.waitForLoadState("domcontentloaded");
