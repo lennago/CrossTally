@@ -48,6 +48,7 @@ from .base import (
     UEBERGEHEN,
     UMBENANNT,
     WARENGRUPPE,
+    Klaerung,
     Planzeile,
     Randnotiz,
     _faktor,
@@ -506,12 +507,14 @@ def _ware_schon_gefuehrt(
     satz.vorschlag_ware = ware
     satz.ware_pk = None
     satz.hinweise.append(
-        _(
-            "%(wo)s, und ein Haus führt jede Ware nur einmal. Ist es etwas anderes, braucht "
-            "es eine eigene Ware: Bitte unter der Auswahl einen Namen eintragen. Ist die Nummer "
-            "überholt, „Eingestellt“ wählen und dazu die vorhandene Ware."
+        Klaerung(
+            _(
+                "%(wo)s, und ein Haus führt jede Ware nur einmal. Ist es etwas anderes, braucht "
+                "es eine eigene Ware: Bitte unter der Auswahl einen Namen eintragen. Ist die "
+                "Nummer überholt, „Eingestellt“ wählen und dazu die vorhandene Ware."
+            )
+            % {"wo": wo}
         )
-        % {"wo": wo}
     )
 
 
@@ -665,10 +668,10 @@ def _umrechnung_anmerken(
         if haus is None or ware is None or not braucht_faktor(haus.dimension, ware.dimension):
             continue
         # A new row is written as it stands, and without the conversion it cannot be.
-        satz.zu_klaeren |= satz.art == NEU and satz.faktor_zur_ware is None
-        satz.hinweise.append(
-            umrechnung_erbeten(register.namen[satz.ware_pk or 0], ware.kurz, haus.kurz)
-        )
+        fehlt = satz.art == NEU and satz.faktor_zur_ware is None
+        satz.zu_klaeren |= fehlt
+        frage = umrechnung_erbeten(register.namen[satz.ware_pk or 0], ware.kurz, haus.kurz)
+        satz.hinweise.append(Klaerung(frage) if fehlt else frage)
         if satz.faktor_zur_ware is not None:
             satz.hinweise[-1] += " " + _("Hinterlegt ist %(faktor)s.") % {
                 "faktor": menge_kurz(satz.faktor_zur_ware)

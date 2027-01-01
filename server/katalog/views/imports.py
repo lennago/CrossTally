@@ -24,6 +24,7 @@ from ..forms import (
     ArtikelImportForm,
     GebindefeldForm,
     ImportFormSet,
+    hinweistext,
     plan_zu_gross,
 )
 from ..services import KONFLIKT, Randnotiz, ausfuehren, planen
@@ -166,7 +167,7 @@ class HausartikelImportView(PfadMixin, FormView):
                 # decided, and the row would be there again on the next import.
                 "vorgehen": "" if satz.art == KONFLIKT else satz.vorgehen,
                 "status_neu": satz.status_neu,
-                "hinweise": "\n".join(satz.hinweise),
+                "hinweise": hinweistext(satz.hinweise),
                 "abweichungen": ",".join(satz.abweichungen),
                 # For the first look only, neither rides along: on submit the
                 # checks say it anew ('BaseImportFormSet').
@@ -189,8 +190,11 @@ class HausartikelImportView(PfadMixin, FormView):
         'hinweise' (what is not in the plan) and 'ablehnung' (why it came back)
         stand on the page above the rows. As messages they floated over the
         middle of the plan and covered what one came for (until 01/2027).
-        'randnotizen' are the hints nobody has to act on.
+        'randnotizen' are the hints nobody has to act on. If rows no longer fit
+        the stock, that stands above everything: no choice in the plan helps
+        then, only reading the file in anew.
         """
+        veraltet = formset.veraltete
         kontext = self.get_context_data(
             formset=formset,
             format=kennung,
@@ -198,6 +202,7 @@ class HausartikelImportView(PfadMixin, FormView):
             randnotizen=randnotizen,
             ablehnung=ablehnung,
             entwurf=entwurf,
+            veraltet=self._veraltet(veraltet) if veraltet else "",
         )
         # The plan is the second step, below the page for choosing the file.
         kontext["pfad"] = [
@@ -229,6 +234,8 @@ class HausartikelImportView(PfadMixin, FormView):
         gueltig = formset.is_valid()
         if request.POST.get("schritt") == "entwurf":
             return self.plan_zeigen(formset, kennung, entwurf=True)
+        if formset.veraltete:
+            return self.plan_zeigen(formset, kennung)
         if not gueltig:
             ablehnung = [self._abgelehnt(formset)]
             if offen := formset.offene_konflikte:
@@ -245,6 +252,18 @@ class HausartikelImportView(PfadMixin, FormView):
         self._melden(bericht)
         request.session[IMPORT_FERTIG] = self.haus.pk
         return redirect(self.haus.get_absolute_url())
+
+    @staticmethod
+    def _veraltet(anzahl: int) -> str:
+        return ngettext(
+            "%(anzahl)s Zeile passt nicht mehr zum Bestand. Vermutlich wurde inzwischen importiert "
+            "oder etwas geändert. Dieser Plan lässt sich nicht mehr übernehmen, es wurde nichts "
+            "angelegt.",
+            "%(anzahl)s Zeilen passen nicht mehr zum Bestand. Vermutlich wurde inzwischen "
+            "importiert oder etwas geändert. Dieser Plan lässt sich nicht mehr übernehmen, es "
+            "wurde nichts angelegt.",
+            anzahl,
+        ) % {"anzahl": anzahl}
 
     @staticmethod
     def _abgelehnt(formset) -> str:

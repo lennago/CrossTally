@@ -22,7 +22,13 @@
         {% for text in ablehnung %}<div>{{ text }}</div>{% endfor %}
     </div>
     {% endif %}
-    {% if entwurf %}
+    {# No choice below settles this, so it stands alone: no "checked just now" beside it. #}
+    {% if veraltet %}
+    <div class="alert alert-danger" role="alert" data-von-oben>
+        {{ veraltet }}
+        <a class="alert-link" href="{% url 'hausartikel_import' haus.pk %}">{% translate "Datei neu einlesen" %}</a>
+    </div>
+    {% elif entwurf %}
     <div class="alert alert-info" role="status" data-von-oben>
         {% translate "Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird erst mit „Jetzt übernehmen“." %}
     </div>
@@ -202,7 +208,7 @@
                             {# Every error of the row in one place and in full width. In the    #}
                             {# cells they broke into narrow columns, and one at the name of a   #}
                             {# new product vanished with its field.                             #}
-                            {% if zeile.zeilenfehler or zeile.hinweiszeilen or zeile.vorschlag %}
+                            {% if zeile.zeilenfehler or zeile.hinweiszeilen or zeile.klaerungen or zeile.vorschlag %}
                             <tr class="tabellenzeile-auffaellig" data-hinweis data-stand="{{ zeile.stand }}">
                                 <td colspan="7" class="small">
                                     {% if zeile.zeilenfehler %}
@@ -211,6 +217,8 @@
                                     </ul>
                                     {% endif %}
                                     {% for text in zeile.hinweiszeilen %}<div>{{ text }}</div>{% endfor %}
+                                    {# Why the row stands on top. Goes once it is settled. #}
+                                    {% for text in zeile.klaerungen %}<div data-klaerung>{{ text }}</div>{% endfor %}
                                     {% if zeile.vorschlag %}
                                     <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-angebot
                                         data-ware-nehmen="{{ zeile.vorschlag.ware_pk }}"

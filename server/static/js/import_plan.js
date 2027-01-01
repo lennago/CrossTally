@@ -210,8 +210,8 @@
     return gefunden;
   }
 
-  // Yellow while there is something to do. A row of the script's own goes
-  // with what it said.
+  // Yellow while there is something to do. Once nothing in it is left to say,
+  // it goes.
   function hinweiszeileRichten(zeile) {
     const anhang = hinweiszeile(zeile);
     if (!anhang) return;
@@ -220,10 +220,10 @@
         "tabellenzeile-auffaellig",
         zeile.dataset.stand === "offen",
       );
-    if (anhang.dataset.eigen !== undefined)
-      anhang.hidden = [...anhang.querySelectorAll("[data-fach]")].every(
-        (teil) => teil.hidden || !teil.textContent,
-      );
+    const sichtbar = (teil) => !teil.hidden && teil.textContent.trim() !== "";
+    anhang.hidden = ![...anhang.querySelector("td").children].some((teil) =>
+      teil.matches("ul") ? [...teil.children].some(sichtbar) : sichtbar(teil),
+    );
   }
 
   // The problems as the page came, per row. What the server or the plan
@@ -236,7 +236,11 @@
   // touches the row, and then only the server knows.
   const beruehrt = new WeakSet();
   const NUR_PRUEFEN = "nur_pruefen";
+  // The house changed under the row. Nothing chosen here settles that.
+  const VERALTET = "veraltet";
   function serverfehlerOffen(zeile) {
+    if (serverfehler(zeile).some((e) => e.dataset.art === VERALTET))
+      return true;
     if (beruehrt.has(zeile)) return false;
     const bekannt = anfangs.get(zeile);
     return serverfehler(zeile).some(
@@ -272,8 +276,12 @@
     for (const eintrag of gesagt)
       if (anfangs.get(zeile).some((p) => p.art === eintrag.dataset.art))
         eintrag.hidden = !noch.some((p) => p.art === eintrag.dataset.art);
-    const angebot = hinweiszeile(zeile)?.querySelector("[data-angebot]");
-    if (angebot) angebot.hidden = !noch.length;
+    // What the plan said goes with the problem. One the page does not see
+    // itself stays, for it cannot tell whether that is settled.
+    for (const teil of hinweiszeile(zeile)?.querySelectorAll(
+      "[data-angebot], [data-klaerung]",
+    ) ?? [])
+      teil.hidden = damals.size > 0 && !noch.length;
 
     const geplant = zeile.dataset.zuerst !== undefined && !gesagt.length;
     const neu = probleme.filter(
@@ -462,7 +470,8 @@
   function beruehren(zeile) {
     beruehrt.add(zeile);
     for (const eintrag of serverfehler(zeile))
-      eintrag.classList.add("text-body-secondary", "fw-normal");
+      if (eintrag.dataset.art !== VERALTET)
+        eintrag.classList.add("text-body-secondary", "fw-normal");
   }
 
   plan.addEventListener("change", (ereignis) => {

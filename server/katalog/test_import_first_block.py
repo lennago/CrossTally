@@ -282,6 +282,26 @@ class OffenUndGeklaert(Grundlage):
         texte = [*(fehler.text for fehler in form.zeilenfehler), *form.hinweiszeilen]
         self.assertEqual(sum("Umrechnung angeben" in text for text in texte), 1)
 
+    def test_der_grund_geht_sobald_die_zeile_geklaert_ist(self):
+        """The plan's reason is marked for the script, and a settled row comes back without it."""
+        belegt = bestand.hausartikel(self.haus, bestand.ware("Artikel C", self.stueck), "101009")
+        plan = self.hochladen(
+            f"101001;{belegt.ware.name};Warengruppe G;Kasten;24;Stück(e);Kino Nord",
+            "101002;Artikel G;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
+        )
+        grund = "ein Haus führt jede Ware nur einmal"
+        self.assertContains(plan, "<div data-klaerung>", count=1)
+        zeile = next(
+            f for f in plan.context["formset"].forms if f["artikelnummer"].value() == "101001"
+        )
+        self.assertIn(grund, " ".join(zeile.klaerungen))
+        self.assertEqual(zeile.hinweiszeilen, [])
+        geklaert = self.absenden(
+            plan, **{"schritt": "entwurf", f"{zeile.prefix}-neuer_ware": "Ware N"}
+        )
+        self.assertNotContains(geklaert, "data-klaerung>")
+        self.assertEqual(self.nummern_oben(geklaert), [])
+
     def test_die_seite_kennt_die_belegung_des_hauses(self):
         ware = bestand.ware("Artikel C", self.stueck)
         artikel = hausartikel(self.haus, ware, "101001", warengruppe=self.gruppe, name="C alt")
@@ -385,6 +405,19 @@ class Entwurf(Grundlage):
         antwort = self.absenden(self.plan, **{"plan-0-gebinde": "kaputt"})
         self.assertContains(antwort, "data-entwurf-sofort")
         self.assertNotContains(self.client.get(self.haus.get_absolute_url()), "data-fertig")
+
+    def test_ein_ueberholter_plan_sagt_es_einmal_ganz_oben(self):
+        """Imported elsewhere meanwhile: no choice helps, and the page must not say it does."""
+        self.absenden(self.plan)
+        for schritt in ("entwurf", "uebernehmen"):
+            with self.subTest(schritt=schritt):
+                antwort = self.absenden(self.plan, schritt=schritt)
+                self.assertEqual(antwort.context["formset"].veraltete, 2)
+                self.assertContains(antwort, "2 Zeilen passen nicht mehr zum Bestand.")
+                self.assertContains(antwort, f'class="alert-link" href="{self.adresse}"')
+                self.assertContains(antwort, 'data-art="veraltet"', count=2)
+                self.assertNotContains(antwort, "Das ist dein Entwurf")
+                self.assertNotContains(antwort, "noch zu klären")
 
     def test_die_dateiseite_bietet_ihn_an(self):
         seite = self.client.get(self.adresse)

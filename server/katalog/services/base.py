@@ -237,6 +237,14 @@ class Randnotiz(str):
     """
 
 
+class Klaerung(str):
+    """The hint of a row that says why the plan cannot be adopted like this.
+
+    It goes once the row is settled. Until 01/2027 it stood on in full length
+    below a row that had long been decided.
+    """
+
+
 def umrechnung_erbeten(name: str, ware: Beschriftung, haus: Beschriftung) -> str:
     """The missing conversion as the plan asks for it, in the hint and in the error alike.
 

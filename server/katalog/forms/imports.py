@@ -174,6 +174,18 @@ UMRECHNUNG_FEHLT = "umrechnung"
 #: wants a look. The next submit may take it as it is.
 NUR_PRUEFEN = "nur_pruefen"
 
+#: Marks a line of the hidden field 'hinweise' as a 'services.Klaerung'.
+KLAERUNGSZEICHEN = "? "
+
+
+def hinweistext(hinweise: list[str]) -> str:
+    """The hints of a row for the hidden field they ride along in, one per line."""
+    return "\n".join(
+        f"{KLAERUNGSZEICHEN}{text}" if isinstance(text, services.Klaerung) else text
+        for text in hinweise
+    )
+
+
 #: The rows of the plan in the form: 'plan-0-name'.
 PLAN_PRAEFIX = "plan"
 
@@ -597,11 +609,34 @@ class ImportZeileForm(forms.Form):
     @property
     def hinweiszeilen(self) -> list[str]:
         """What the plan noted about the row, without what an error says just above it."""
-        zeilen = [zeile for zeile in str(self["hinweise"].value() or "").splitlines() if zeile]
+        zeilen = [
+            zeile
+            for zeile in str(self["hinweise"].value() or "").splitlines()
+            if zeile and not zeile.startswith(KLAERUNGSZEICHEN)
+        ]
         if not self.is_bound:
             return zeilen
         gesagt = tuple(fehler.text for fehler in self.zeilenfehler)
         return [zeile for zeile in zeilen if not zeile.startswith(gesagt)] if gesagt else zeilen
+
+    @property
+    def klaerungen(self) -> list[str]:
+        """Why the row holds the plan up, as the plan says it before the first submit.
+
+        From then on the errors say it, and a row without one is settled.
+        """
+        if self.is_bound:
+            return []
+        return [
+            zeile.removeprefix(KLAERUNGSZEICHEN)
+            for zeile in str(self["hinweise"].value() or "").splitlines()
+            if zeile.startswith(KLAERUNGSZEICHEN)
+        ]
+
+    @property
+    def veraltet(self) -> bool:
+        """The house has changed under the row. Nothing chosen here settles that."""
+        return any(fehler.art == checks.VERALTET for fehler in self.zeilenfehler)
 
     @property
     def warenname(self) -> str:
@@ -1105,7 +1140,12 @@ class BaseImportFormSet(forms.BaseFormSet):
             nummer = daten["artikelnummer"]
             passt, satz = checks.wie_eingeordnet(daten, saetze.get(nummer, []))
             if not passt:
-                form.add_error("vorgehen", checks.passt_nicht_mehr(self.haus, nummer))
+                form.add_error(
+                    "vorgehen",
+                    ValidationError(
+                        checks.passt_nicht_mehr(self.haus, nummer), code=checks.VERALTET
+                    ),
+                )
                 alle_passen = False
                 continue
             form.satz = satz
@@ -1259,6 +1299,11 @@ class BaseImportFormSet(forms.BaseFormSet):
     def zu_klaeren(self) -> list[ImportZeileForm]:
         """The rows that hold the plan up, beside the open conflicts."""
         return [form for form in self.forms if form.zuerst]
+
+    @property
+    def veraltete(self) -> int:
+        """How many rows no longer fit the stock, after an import elsewhere say."""
+        return sum(form.veraltet for form in self.forms)
 
     def bloecke(self) -> list[Planblock]:
         """The rows per block and within it per product group.

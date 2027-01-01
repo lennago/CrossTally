@@ -135,12 +135,25 @@
       }
     return probleme;
 
+    // Read as the server reads it ('dezimal_normalisieren'): of point and
+    // comma the last one separates the decimals. "abc" and "0" convert nothing.
+    function istFaktor(text) {
+      let zahl = text.replace(/\s/g, "");
+      if (zahl.includes(".") && zahl.includes(","))
+        zahl = zahl.replaceAll(
+          zahl.lastIndexOf(".") > zahl.lastIndexOf(",") ? "," : ".",
+          "",
+        );
+      zahl = Number(zahl.replaceAll(",", "."));
+      return Number.isFinite(zahl) && zahl > 0;
+    }
+
     // A conflict that keeps its unit keeps its own factor as well.
     function fehltUmrechnung(z, ware) {
       const block = z.zeile.querySelector("[data-umrechnung]");
       if (!block?.dataset.dimension) return false;
       if (block.dataset.dimension === ware.dimension) return false;
-      if (wert(z.zeile, "faktor_zur_ware").trim()) return false;
+      if (istFaktor(wert(z.zeile, "faktor_zur_ware"))) return false;
       const abweichungen = wert(z.zeile, "abweichungen").split(",");
       return !(
         z.art === "konflikt" &&

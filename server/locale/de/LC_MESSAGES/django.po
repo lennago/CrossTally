@@ -4677,6 +4677,23 @@ msgstr ""
 "Offene Konflikte: %(offen)s. Übernommen wird erst, wenn über jeden "
 "entschieden ist."
 
+msgid ""
+"%(anzahl)s Zeile passt nicht mehr zum Bestand. Vermutlich wurde "
+"inzwischen importiert oder etwas geändert. Dieser Plan lässt sich nicht "
+"mehr übernehmen, es wurde nichts angelegt."
+msgid_plural ""
+"%(anzahl)s Zeilen passen nicht mehr zum Bestand. Vermutlich wurde "
+"inzwischen importiert oder etwas geändert. Dieser Plan lässt sich nicht "
+"mehr übernehmen, es wurde nichts angelegt."
+msgstr[0] ""
+"%(anzahl)s Zeile passt nicht mehr zum Bestand. Vermutlich wurde "
+"inzwischen importiert oder etwas geändert. Dieser Plan lässt sich nicht "
+"mehr übernehmen, es wurde nichts angelegt."
+msgstr[1] ""
+"%(anzahl)s Zeilen passen nicht mehr zum Bestand. Vermutlich wurde "
+"inzwischen importiert oder etwas geändert. Dieser Plan lässt sich nicht "
+"mehr übernehmen, es wurde nichts angelegt."
+
 msgid "Es wurde nichts angelegt."
 msgstr "Es wurde nichts angelegt."
 
@@ -8183,6 +8200,9 @@ msgstr "Was angelegt würde"
 
 msgid "Für %(name)s. Noch ist nichts gespeichert."
 msgstr "Für %(name)s. Noch ist nichts gespeichert."
+
+msgid "Datei neu einlesen"
+msgstr "Datei neu einlesen"
 
 msgid ""
 "Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird "

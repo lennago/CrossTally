@@ -51,6 +51,7 @@ from .imports import (
     ImportFormSet,
     ImportZeileForm,
     NurGewaehlteOption,
+    hinweistext,
     plan_zu_gross,
 )
 from .inventurart import InventurartForm, InventurartLoeschenForm
@@ -158,5 +159,6 @@ __all__ = [
     "ZaehllisteZeileForm",
     "ZusammenfuehrenForm",
     "familienbedingung",
+    "hinweistext",
     "plan_zu_gross",
 ]

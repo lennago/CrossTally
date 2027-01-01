@@ -310,6 +310,68 @@ test("the offered product is taken with one click", async ({ page }) => {
     await page.locator("[data-ware-nehmen]").click();
     await expect(productOf(page, "109911")).toHaveValue(/\d+/);
     await expect(rowOf(page, "109911")).toHaveAttribute("data-stand", "einstellen");
+    // The reason goes with the problem, and nothing is left to say below the row.
+    await expect(rowOf(page, "109911").locator("[data-geklaert-vermerk]")).toBeVisible();
+    await expect(page.locator("[data-klaerung]")).toBeHidden();
+    await expect(hintOf(page, "109911")).toBeHidden();
+});
+
+test("only a number that converts something settles the conversion", async ({ page }) => {
+    await openUpload(page);
+    const file = exportOf([["109961", "Probe neun", 24]]);
+    file.buffer = Buffer.from(file.buffer.toString().replace("Stück(e)", "Liter"));
+    await page.setInputFiles("input[type=file]", file);
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await choose(page, "109961", "Popcorneimer");
+    const row = rowOf(page, "109961");
+    const factor = row.locator("input[name$='-faktor_zur_ware']");
+    for (const [typed, state] of [
+        ["", "offen"],
+        ["abc", "offen"],
+        ["0", "offen"],
+        ["0,5", "aktiv"],
+        ["0,0", "offen"],
+        ["1.000,5", "aktiv"],
+    ]) {
+        await factor.fill(typed);
+        await expect(row, `"${typed}"`).toHaveAttribute("data-stand", state);
+    }
+});
+
+test("a draft overtaken by another import stays open whatever is chosen", async ({ page }) => {
+    // This one is really adopted, so a second run on the same server needs another.
+    const number = `77${String(Date.now()).slice(-6)}`;
+    await openUpload(page);
+    await page.setInputFiles("input[type=file]", exportOf([[number, `Probe ${number}`, 24]]));
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await rowOf(page, number).getByText("Inaktiv", { exact: true }).click();
+    await expect(page.locator("[data-entwurf-stand]")).toContainText("Entwurf gespeichert");
+    const draft = await page.evaluate(() => JSON.stringify(window.localStorage));
+    await page.locator("[data-uebernehmen]").click();
+    await expect(page).not.toHaveURL(/import/);
+
+    // Adopting threw the draft away here. On another device it would still lie there.
+    await page.goto("/haeuser/");
+    await page.evaluate((kept) => {
+        for (const [key, value] of Object.entries(JSON.parse(kept)))
+            window.localStorage.setItem(key, value);
+    }, draft);
+    await page.getByRole("link", { name: HOUSE, exact: true }).first().click();
+    await page.getByRole("link", { name: "Importieren", exact: true }).click();
+    await page.getByRole("button", { name: "Mit dem Entwurf weitermachen" }).click();
+    await expect(page.locator("[data-von-oben]")).toContainText("passt nicht mehr zum Bestand");
+    await page.waitForLoadState("domcontentloaded");
+    const row = rowOf(page, number);
+    await row.getByText("Eingestellt", { exact: true }).click();
+    await expect(row).toHaveAttribute("data-stand", "offen");
+    await expect(row.locator("[data-geklaert-vermerk]")).toBeHidden();
+    await expect(page.locator("[data-uebernehmen]")).toBeDisabled();
+    await page.getByRole("link", { name: "Datei neu einlesen" }).click();
+    await expect(page.locator("input[type=file]")).toBeVisible();
 });
 
 test("while the file is read the page says so", async ({ page }) => {
