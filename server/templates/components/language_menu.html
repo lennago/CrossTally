@@ -1,18 +1,20 @@
 {% load i18n %}
-{# The language choice for a Bootstrap dropdown. A form and no script: the      #}
-{# page arises on the server in the chosen language and has to be reloaded      #}
-{# anyway. The administration has the same entries in                           #}
+{# The language as one row of buttons in the account menu. A form and no        #}
+{# script: the page arises on the server in the chosen language and has to be   #}
+{# reloaded anyway. The administration has the same entries in                  #}
 {# 'admin/components/navbar.html'.                                              #}
 {# 'weiter' leads back to where the button stood, with filters and page number. #}
-<li><h6 class="dropdown-header">{% translate "Sprache" %}</h6></li>
-{% for kuerzel, name in sprachen %}
-<li>
+<li class="kontowahl">
+    <div class="kontowahl-titel">{% translate "Sprache" %}</div>
     <form method="post" action="{% url 'sprachwahl' %}">
         {% csrf_token %}
-        <input type="hidden" name="sprache" value="{{ kuerzel }}">
         <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
-        <button type="submit" class="dropdown-item" data-sprache="{{ kuerzel }}"
-            aria-current="{% if kuerzel == user.sprache %}true{% else %}false{% endif %}">{{ name }}</button>
+        {# A box of its own: beside hidden fields the outer buttons lose their round corners. #}
+        <div class="btn-group btn-group-sm w-100" role="group" aria-label="{% translate 'Sprache' %}">
+            {% for kuerzel, name in sprachen %}
+            <button type="submit" class="btn btn-outline-secondary" name="sprache" value="{{ kuerzel }}" data-sprache="{{ kuerzel }}"
+                aria-current="{% if kuerzel == user.sprache %}true{% else %}false{% endif %}">{{ name }}</button>
+            {% endfor %}
+        </div>
     </form>
 </li>
-{% endfor %}
