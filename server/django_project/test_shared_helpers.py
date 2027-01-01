@@ -13,8 +13,9 @@ from django.test import SimpleTestCase
 
 
 def ist_testmodul(name: str) -> bool:
+    """Tell test modules by their name, which 'test_runner' only happens to share."""
     letzter = name.rsplit(".", 1)[-1]
-    return letzter == "tests" or (letzter.startswith("test_") and letzter != "testing")
+    return letzter == "tests" or (letzter.startswith("test_") and letzter != "test_runner")
 
 
 def fremde_testimporte(text: str, modul: str) -> list[str]:
@@ -66,6 +67,7 @@ class KeineImporteZwischenTests(SimpleTestCase):
             "from django.test import TestCase": [],
             "from rest_framework.test import APIClient": [],
             "from django_project.testing import STICHTAG": [],
+            "from django_project.test_runner import Testlauf": [],
         }
         for text, erwartet in faelle.items():
             with self.subTest(text):

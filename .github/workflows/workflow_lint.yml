@@ -1,0 +1,47 @@
+# Checks the workflows themselves (actionlint): syntax, expressions, unknown
+# inputs of an action, and the shell scripts in 'run' with shellcheck.
+#
+# A mistake in a workflow is often silent. A misspelled output is an empty
+# string, and the job carries on with it. Much of 'image.yml' only runs on main,
+# after merging.
+#
+# The binary with version and checksum pinned, like gitleaks in 'secrets.yml'.
+# Dependabot does not see them, so bump them by hand (checksum from
+# 'actionlint_<version>_checksums.txt').
+name: Workflow lint
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+
+jobs:
+  actionlint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint
+        run: |
+          file="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfLO "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${file}"
+          echo "${ACTIONLINT_SHA256}  ${file}" | sha256sum -c -
+          tar xzf "${file}" actionlint
+
+      - name: Lint workflows
+        run: ./actionlint -color

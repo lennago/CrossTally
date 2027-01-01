@@ -84,6 +84,7 @@ jobs:
     if: github.event_name == 'push'
     needs: [server, app]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     # Writes the release PR, the tag and the release. For that, "Allow GitHub
     # Actions to create and approve pull requests" has to be ticked in the repo
@@ -110,6 +111,7 @@ jobs:
     if: github.event_name == 'push'
     needs: [server, app, release]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     permissions:
       contents: read
@@ -120,6 +122,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # amd64 only: tested on the developer's machine, run on a server, and
       # both are x86. Should it ever go onto a Raspberry Pi, ',linux/arm64' is
@@ -184,6 +188,7 @@ jobs:
     name: Scan image
     needs: [image]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -215,9 +220,12 @@ jobs:
     name: Build without pushing
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Typos and broken placeholders show up here, not at 'up' on the server.
       # The '.env' comes from the template, because 'compose.yaml' requires the

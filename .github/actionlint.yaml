@@ -1,0 +1,7 @@
+# Settings of actionlint ('workflows/workflow_lint.yml', and editors read them).
+paths:
+  .github/workflows/server_ci.yml:
+    ignore:
+      # '$DEPENDENCY_GROUPS' stands without quotes on purpose: the shell has to
+      # split it into several arguments.
+      - 'SC2086:.+Double quote to prevent globbing'

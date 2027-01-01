@@ -1005,6 +1005,7 @@ package, and a jump there would invalidate `uv.lock`.
 | `audit.yml` | Mondays, and on pull requests touching the lock files and the audit scripts, both only for main | known vulnerabilities in everything third-party that is shipped: Python packages (`pip-audit`), the packages in the build of the counting app (`npm audit`), the libraries under `static/vendor/` (OSV). Plus the licences of all dependencies against a list of allowed ones. On Mondays, a scan of every image from `compose.yaml`, for the project's own image both `:main` and `:latest` |
 | `pr_title.yml` | pull request to main | the title follows the Conventional Commits |
 | `secrets.yml` | pull request to main | gitleaks over the commits of the pull request |
+| `workflow_lint.yml` | pull request to main | actionlint over the workflows themselves, including their shell scripts |
 | `image.yml` | **push** to main, unless it only changes `*.md` or `*.mermaid` | calls the three above, carries the versions forward, builds the image and scans it for known vulnerabilities |
 | `image.yml` | pull request to main | builds as a trial, without uploading, and checks `compose.yaml` and `Caddyfile` |
 
@@ -1015,6 +1016,12 @@ third-party vulnerability without an available fix would otherwise keep every fi
 of your own off the server too. The run still turns red. The audit applies only
 to main: GitHub always starts a schedule on the default branch, and in a copy
 that may be another one. There every job is skipped.
+
+The server's tests are spread over two machines, the Playwright run over three.
+A job after them sums up and carries the name without a number (“Tests”,
+“End-to-end”). In the rules of the repo this job is the required check, not its
+numbered parts. If the split changes, the rules stay as they are. Half of the
+server's tests can be run locally too: `manage.py test --shard 1/2`.
 
 Installation in the CI happens with `uv sync --locked`. If `uv.lock` no longer
 matches the `pyproject.toml`, the run fails. (`--frozen` would not do that. It

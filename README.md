@@ -443,8 +443,9 @@ Verbesserungsvorschlägen und Ideen für neue Funktionen willkommen, am
 einfachsten als [Issue](https://github.com/lennago/crosstally/issues). Wer
 lieber nicht öffentlich schreibt, erreicht mich per Mail
 unter [lennago.github@pm.me](mailto:lennago.github@pm.me). Eine Sicherheitslücke
-bitte nur per Mail melden, nicht als Issue. Ich freue mich auch über eine
-Nachricht, wenn die Anwendung einfach läuft und nichts fehlt.
+bitte nicht als Issue melden, sondern vertraulich. Wie das geht, steht
+in [SECURITY.md](SECURITY.md). Ich freue mich auch über eine Nachricht, wenn die
+Anwendung einfach läuft und nichts fehlt.
 
 **Gesucht: WinTICKET in einer anderen Sprache.** Der Import liest bisher nur den
 deutschen Artikelstamm. Unter jedem Artikel steht dort, wie die Ware gekauft

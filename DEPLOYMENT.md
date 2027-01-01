@@ -1007,6 +1007,7 @@ veröffentlichten Pakete, und ein Sprung dort machte `uv.lock` ungültig.
 | `audit.yml` | montags und bei Pull Requests an den Lock-Dateien und den Audit-Skripten, beides nur für main | bekannte Lücken in allem Fremden, was ausgeliefert wird: Python-Pakete (`pip-audit`), die Pakete im Build der Zähl-App (`npm audit`), die Bibliotheken unter `static/vendor/` (OSV). Dazu die Lizenzen aller Abhängigkeiten gegen eine Liste erlaubter. Montags ein Scan jedes Images aus `compose.yaml`, vom eigenen `:main` und `:latest` |
 | `pr_title.yml` | Pull Request auf main | der Titel folgt den Conventional Commits |
 | `secrets.yml` | Pull Request auf main | gitleaks über die Commits des Pull Requests |
+| `workflow_lint.yml` | Pull Request auf main | actionlint über die Workflows selbst, samt ihren Shell-Skripten |
 | `image.yml` | **Push** auf main, außer wenn er nur `*.md` oder `*.mermaid` ändert | ruft die drei oberen auf, führt die Versionen fort, baut das Image und durchsucht es nach bekannten Lücken |
 | `image.yml` | Pull Request auf main | baut zur Probe, ohne hochzuladen, und prüft `compose.yaml` und `Caddyfile` |
 
@@ -1017,6 +1018,13 @@ fremde Lücke ohne verfügbare Korrektur hielte sonst auch jede eigene Korrektur
 vom Server fern. Der Lauf wird trotzdem rot. Das Audit gilt nur für main: Einen
 Zeitplan startet GitHub immer auf dem Standardzweig, und in einer Kopie kann das
 ein anderer sein. Dort wird jeder Job übersprungen.
+
+Die Tests des Servers laufen auf zwei Rechnern verteilt, der Playwright-Durchgang
+auf drei. Ein Job danach fasst zusammen und trägt den Namen ohne Nummer
+(„Tests“, „End-to-end“). Als Pflichtprüfung steht in den Regeln des Repos dieser
+Job, nicht seine nummerierten Teile. Wird anders aufgeteilt, bleiben die Regeln,
+wie sie sind. Die Hälfte der Servertests läuft auch
+lokal: `manage.py test --shard 1/2`.
 
 Installiert wird in der CI mit `uv sync --locked`. Passt `uv.lock` nicht mehr
 zur `pyproject.toml`, bricht der Lauf. (`--frozen` täte das nicht, es nimmt den

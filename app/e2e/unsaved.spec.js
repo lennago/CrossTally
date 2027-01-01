@@ -47,14 +47,15 @@ test("leaving a changed form asks, an untouched or cancelled one does not", asyn
 
     await page.goto("/katalog/waren/add/");
     await page.waitForLoadState("domcontentloaded");
-    await name.fill("Ware N");
+    // Typed and not filled in: the script takes the state at the first key.
+    await name.pressSequentially("Ware N");
     await menu.click();
     await expect(page).toHaveURL(/auswertung/);
     expect(asked).toEqual(["beforeunload"]);
 
     await page.goto("/katalog/waren/add/");
     await page.waitForLoadState("domcontentloaded");
-    await name.fill("Ware N");
+    await name.pressSequentially("Ware N");
     await page.getByRole("link", { name: "Abbrechen" }).click();
     await expect(page).toHaveURL(/\/waren\/$/);
     expect(asked).toEqual(["beforeunload"]);
@@ -70,7 +71,6 @@ test("changing the language or signing out asks as well", async ({ page }) => {
     await page.goto("/katalog/waren/add/");
     await page.waitForLoadState("domcontentloaded");
     const name = page.locator("#id_name");
-    // Typed and not filled in: the script takes the state at the first key.
     await name.pressSequentially("Ware N");
 
     // Answered with "Stay": the entry is still there, and so is the session.

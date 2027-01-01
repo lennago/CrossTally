@@ -448,8 +448,9 @@ to send suggestions for improvements and ideas for new features, most simply as
 an [issue](https://github.com/lennago/crosstally/issues). If you would rather
 not write in public, you can reach me by mail
 at [lennago.github@pm.me](mailto:lennago.github@pm.me). Please report a security
-vulnerability by mail only, not as an issue. I am just as glad to hear from you
-when the application simply works and nothing is missing.
+vulnerability in confidence, not as an issue. [SECURITY.md](SECURITY.md) says how.
+I am just as glad to hear from you when the application simply works and nothing
+is missing.
 
 **Wanted: WinTICKET in another language.** So far the import only reads the
 German article master. Below every article it states how the goods are bought
