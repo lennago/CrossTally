@@ -1,0 +1,10 @@
+{# Shown by 'submit_once.js' once the form around it is on its way: a turning      #}
+{# circle and one sentence on what is happening. Inside a form with 'data-einmal'. #}
+{# The flex box lies within: Bootstrap's 'd-flex' would win over 'hidden'.         #}
+{# Call: {% include "components/waiting.html" with text=… %}                       #}
+<div role="status" data-warten hidden>
+    <div class="d-flex align-items-center gap-2">
+        <span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
+        <span>{{ text }}</span>
+    </div>
+</div>

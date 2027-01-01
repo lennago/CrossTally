@@ -17,11 +17,24 @@
         {% blocktranslate with name=haus.name %}Für {{ name }}. Noch ist nichts gespeichert.{% endblocktranslate %}
     </p>
 
+    {% if ablehnung %}
+    <div class="alert alert-danger" role="alert" data-von-oben>
+        {% for text in ablehnung %}<div>{{ text }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if hinweise %}
+    <div class="alert alert-warning small">
+        {% for text in hinweise %}<div>{{ text }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
     {# The products stand here once: Tom Select fills every field            #}
     {# from them (see 'NurGewaehlteOption').                                 #}
     {{ formset.optionen|json_script:"ware-optionen" }}
 
-    <form method="post" novalidate data-importplan data-ungespeichert>
+    {% translate "Wird übernommen …" as laeuft %}
+    <form method="post" novalidate data-importplan data-ungespeichert data-einmal="{{ laeuft }}"
+        data-gebinde-adresse="{% url 'hausartikel_import_gebinde' haus.pk %}">
         {% csrf_token %}
         <input type="hidden" name="schritt" value="uebernehmen">
         <input type="hidden" name="format" value="{{ format }}">
@@ -37,7 +50,9 @@
         {# collapses is remembered by 'expand.js'. A block with an error message #}
         {# stays open nonetheless. A row never leaves its block: what is chosen  #}
         {# shows on the row and in the count per state of the heading.          #}
-        <details class="border rounded mb-3" data-gruppe="import:{{ block.kennung }}" data-anfangs-offen open data-zaehlbereich>
+        {# What needs someone first stands on top, whatever kind it is, grouped #}
+        {# by kind instead of by product group ('BaseImportFormSet.bloecke').   #}
+        <details class="border rounded mb-3{% if block.zuerst %} border-danger{% endif %}" data-gruppe="import:{{ block.kennung }}" data-anfangs-offen open data-zaehlbereich>
             <summary class="px-3 py-2 bg-body-tertiary d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <strong>{{ block.titel }}</strong>
                 {% include "components/plan_states.html" with staende=block.staende anzahl=block.anzahl %}
@@ -52,12 +67,17 @@
                 <summary class="warengruppen-kopf px-3 py-2">
                     <strong class="small text-truncate" title="{{ gruppe.anzeige }}">{{ gruppe.anzeige }}</strong>
                     {# The whole product group at once. Served by 'import_plan.js'.    #}
+                    {% if block.vorgehen %}
                     <span class="btn-group btn-group-sm" role="group"
                         aria-label="{% translate 'Ganze Warengruppe setzen' %}">
                         {% for wert, text in block.vorgehen %}
                         <button type="button" class="btn btn-outline-secondary" data-alle-setzen="{{ wert }}">{{ text }}</button>
                         {% endfor %}
                     </span>
+                    {% else %}
+                    {# Its place in the grid. #}
+                    <span></span>
+                    {% endif %}
                     {% include "components/plan_states.html" with staende=gruppe.staende anzahl=gruppe.zeilen|length %}
                 </summary>
 
@@ -69,8 +89,8 @@
                                 <th scope="col">{% translate "Bezeichnung" %}</th>
                                 <th class="breite-20" scope="col">{% translate "Ware" %}</th>
                                 <th class="breite-7" scope="col">{% translate "Einheit" %}</th>
-                                <th class="breite-14" scope="col">{% translate "Gebinde" %}</th>
-                                <th class="breite-11" scope="col">{% translate "Inventurart" %}</th>
+                                <th class="breite-12" scope="col">{% translate "Gebinde" %}</th>
+                                <th class="breite-12" scope="col">{% translate "Inventurart" %}</th>
                                 <th class="breite-19" scope="col">{% translate "Vorgehen" %}</th>
                             </tr>
                         </thead>
@@ -88,7 +108,9 @@
 
                                 <td class="align-top pt-3">
                                     {{ zeile.name.value }}
-                                    {{ zeile.name.errors }}
+                                    {% if block.zuerst %}
+                                    <div class="small text-body-secondary">{{ zeile.warengruppenname }}</div>
+                                    {% endif %}
                                 </td>
 
                                 {% if zeile.nur_bestand %}
@@ -105,12 +127,10 @@
                                 {% else %}
                                 <td>
                                     {{ zeile.ware }}
-                                    {{ zeile.ware.errors }}
                                     {# Only needed if nothing existing is chosen above.     #}
                                     <div class="mt-1"
                                         data-zeigen-wenn-nicht="{{ zeile.ware.id_for_label }}">
                                         {{ zeile.neuer_ware }}
-                                        {{ zeile.neuer_ware.errors }}
                                     </div>
                                 </td>
 
@@ -124,15 +144,15 @@
                                         <label class="form-label small mb-0" for="{{ zeile.faktor_zur_ware.id_for_label }}"
                                             data-umrechnung-text>{{ zeile.faktor_zur_ware.label }}</label>
                                         {{ zeile.faktor_zur_ware }}
-                                        {{ zeile.faktor_zur_ware.errors }}
                                     </div>
                                 </td>
 
-                                <td>{{ zeile.gebinde }}{{ zeile.gebinde.errors }}</td>
                                 <td>
-                                    {{ zeile.inventurart }}
-                                    {{ zeile.inventurart.errors }}
+                                    {{ zeile.gebinde }}
+                                    {# What came with a product chosen here, filled by the script. #}
+                                    <div class="small text-body-secondary" role="status" data-gebinde-hinweis hidden></div>
                                 </td>
+                                <td>{{ zeile.inventurart }}</td>
                                 {% endif %}
                                 <td>
                                     {% if zeile.zeilenart == "konflikt" %}
@@ -140,28 +160,41 @@
                                     <span class="badge text-bg-warning mb-1" data-offen-vermerk
                                         {% if not zeile.ist_offener_konflikt %}hidden{% endif %}>{% translate "Noch offen" %}</span>
                                     {% endif %}
-                                    {% include "components/button_group.html" with feld=zeile.vorgehen %}
+                                    {% include "components/button_group.html" with feld=zeile.vorgehen ohne_fehler=True %}
                                     {% if zeile.zeilenart == "umbenannt" %}
                                     {# Only asked with "Replace", the script  #}
                                     {# hides it otherwise.                    #}
                                     <div class="mt-1" data-nur-bei-ersetzen>
                                         <div class="text-body-secondary small">{{ zeile.status_neu.label }}</div>
-                                        {% include "components/button_group.html" with feld=zeile.status_neu %}
+                                        {% include "components/button_group.html" with feld=zeile.status_neu ohne_fehler=True %}
                                     </div>
                                     {% endif %}
                                     {% if zeile.teile_waehlbar %}
                                     {# Several deviations: what "Change" takes over of them. #}
                                     <div class="mt-1" data-nur-bei-aendern>
                                         <div class="text-body-secondary small">{{ zeile.uebernehmen.label }}</div>
-                                        {% include "components/button_group.html" with feld=zeile.uebernehmen %}
+                                        {% include "components/button_group.html" with feld=zeile.uebernehmen ohne_fehler=True %}
                                     </div>
                                     {% endif %}
                                 </td>
                             </tr>
-                            {% if zeile.hinweiszeilen %}
+                            {# Every error of the row in one place and in full width. In the    #}
+                            {# cells they broke into narrow columns, and one at the name of a   #}
+                            {# new product vanished with its field.                             #}
+                            {% if zeile.fehlertexte or zeile.hinweiszeilen or zeile.vorschlag %}
                             <tr class="tabellenzeile-auffaellig" data-hinweis data-stand="{{ zeile.stand }}">
                                 <td colspan="7" class="small">
+                                    {% if zeile.fehlertexte %}
+                                    <ul class="errorlist list-unstyled text-danger-emphasis fw-semibold mb-1" data-fehlertexte>
+                                        {% for text in zeile.fehlertexte %}<li>{{ text }}</li>{% endfor %}
+                                    </ul>
+                                    {% endif %}
                                     {% for text in zeile.hinweiszeilen %}<div>{{ text }}</div>{% endfor %}
+                                    {% if zeile.vorschlag %}
+                                    <button type="button" class="btn btn-sm btn-light border mt-1"
+                                        data-ware-nehmen="{{ zeile.vorschlag.ware_pk }}"
+                                        data-ware-vorgehen="{{ zeile.vorschlag.vorgehen }}">{{ zeile.vorschlag.text }}</button>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endif %}
@@ -184,6 +217,8 @@
                 {# Rows no longer gather at the top once decided. This finds the next open one. #}
                 <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-naechster-konflikt>{% translate "Zum nächsten offenen" %}</button>
             </span>
+            {% translate "Der Import wird geschrieben. Bei vielen Artikeln dauert das einen Moment. Bitte das Fenster offen lassen." as warten %}
+            {% include "components/waiting.html" with text=warten %}
         </div>
     </form>
 
@@ -193,4 +228,5 @@
 {% block extra_scripts %}
 {% translate "1 {haus} = wie viele {ware}?" as umrechnung %}
 {% include "components/script.html" with name="import_plan" wert=umrechnung %}
+{% include "components/script.html" with name="submit_once" %}
 {% endblock extra_scripts %}

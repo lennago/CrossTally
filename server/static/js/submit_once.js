@@ -9,6 +9,10 @@
  * click afterwards sent a second request after it, and the browser showed
  * that one's response instead of the first. The lock in the server remains
  * the actual one nonetheless. This only saves the page that reports it.
+ *
+ * A part with 'data-warten' in the form shows from then on: what is happening,
+ * and that it may take a while ('components/waiting.html'). Until 01/2027 the
+ * import stood still while the server read, and passed for crashed.
  */
 document.addEventListener("submit", (ereignis) => {
   const formular = ereignis.target.closest("form[data-einmal]");
@@ -21,6 +25,8 @@ document.addEventListener("submit", (ereignis) => {
   // Lock only after submitting: a disabled button would no longer send
   // its name and value along.
   window.setTimeout(() => {
+    for (const teil of formular.querySelectorAll("[data-warten]"))
+      teil.hidden = false;
     for (const knopf of formular.querySelectorAll("[type=submit]")) {
       knopf.disabled = true;
       if (!formular.dataset.einmal) continue;
@@ -29,4 +35,11 @@ document.addEventListener("submit", (ereignis) => {
       else knopf.textContent = formular.dataset.einmal;
     }
   });
+});
+
+// "Back" can bring the page from the browser's memory as it was left: locked
+// and waiting. Then it starts afresh.
+window.addEventListener("pageshow", (ereignis) => {
+  if (ereignis.persisted && document.querySelector("form[data-abgeschickt]"))
+    window.location.reload();
 });

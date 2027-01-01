@@ -19,6 +19,20 @@
     return vorraete[kennung];
   }
 
+  // The options of one field, from the shared list. A copy of every entry:
+  // Tom Select writes into them, and among it the <option> of the field. With
+  // the same objects in every field, choosing a product in one row took the
+  // <option> out of another row with the same product. That row still showed
+  // its choice but sent none, and the server refused the import plan over and
+  // over (until 01/2027). The empty option comes from the field itself.
+  function eigeneOptionen(feld, geteilt) {
+    const leer = feld.querySelector("option[value='']");
+    return [
+      ...(leer ? [{ value: "", text: leer.textContent }] : []),
+      ...geteilt.map((eintrag) => ({ ...eintrag })),
+    ];
+  }
+
   function ausstatten(feld) {
     if (feld.tomselect || feld.dataset.ohneSuche !== undefined) return;
     const geteilt = feld.dataset.optionen
@@ -37,11 +51,11 @@
       placeholder: feld.multiple ? SUCHEN : undefined,
       ...(geteilt
         ? {
-            options: geteilt,
+            options: eigeneOptionen(feld, geteilt),
             valueField: "value",
             labelField: "text",
             searchField: ["text"],
-            items: feld.value ? [feld.value] : [],
+            items: [feld.value],
           }
         : {}),
     });
@@ -55,11 +69,47 @@
     });
   }
 
+  // A field with the shared list becomes searchable only when someone goes
+  // to it. Until then it is a plain <select> with its chosen option. Built at
+  // loading, a plan of 500 rows and 1,000 products held the browser for more
+  // than two minutes, without a sign of life (measured 01/2027).
   function alleAusstatten(bereich) {
-    bereich.querySelectorAll("select").forEach(ausstatten);
+    for (const feld of bereich.querySelectorAll("select"))
+      if (!feld.dataset.optionen) ausstatten(feld);
   }
 
   alleAusstatten(document);
+
+  function wartend(ziel) {
+    return ziel instanceof HTMLSelectElement &&
+      ziel.dataset.optionen &&
+      !ziel.tomselect
+      ? ziel
+      : null;
+  }
+
+  // The press would open the browser's own list with its single entry.
+  document.addEventListener("mousedown", (ereignis) => {
+    const feld = wartend(ereignis.target);
+    if (!feld) return;
+    ereignis.preventDefault();
+    ausstatten(feld);
+    feld.tomselect.focus();
+  });
+  // By keyboard, by touch, or from a label.
+  document.addEventListener("focusin", (ereignis) => {
+    const feld = wartend(ereignis.target);
+    if (!feld) return;
+    ausstatten(feld);
+    feld.tomselect.focus();
+  });
+
+  // A script sets a choice ('import_plan.js'). The field need not hold the
+  // option yet.
+  document.addEventListener("auswahl:setzen", (ereignis) => {
+    ausstatten(ereignis.target);
+    ereignis.target.tomselect?.setValue(ereignis.detail);
+  });
 
   // After sending in the background the page content is new
   // ('instant_actions.js'), and its selection lists are plain again.

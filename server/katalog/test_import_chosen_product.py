@@ -145,7 +145,13 @@ class UeberDieSeite(Grundlage, AngemeldeteSeiten):
             "101001;Cola 0,5;Warengruppe G;Kiste(n);24;Stück(e);Kino Nord",
             "101099;Cola 0,5;Warengruppe G;Kiste(n);24;Stück(e);Kino Nord",
         )
-        self.assertIn("zur Prüfung zurück", self.zeile(plan, "101099")["hinweise"].value())
+        zeile = self.zeile(plan, "101099")
+        self.assertIn("„Eingestellt“ wählen", zeile["hinweise"].value())
+        # The page offers exactly that with one click.
+        self.assertEqual(
+            (zeile.vorschlag.ware_pk, zeile.vorschlag.vorgehen), (self.cola.pk, "einstellen")
+        )
+        self.assertContains(plan, f'data-ware-nehmen="{self.cola.pk}"')
 
         antwort = self.absenden(
             plan, **{"plan-0-ware": str(self.cola.pk), "plan-0-vorgehen": "einstellen"}

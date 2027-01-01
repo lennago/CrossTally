@@ -94,3 +94,100 @@ test("rows keep their place and show their state", async ({ page }) => {
     await expect(page.locator("[data-offene-konflikte]")).toBeHidden();
     expect(errors).toEqual([]);
 });
+
+/** The upload page of the house, signed in as the manager. */
+async function openUpload(page) {
+    await signInWebsite(page, MANAGER);
+    await page.goto("/haeuser/");
+    await page.getByRole("link", { name: HOUSE, exact: true }).first().click();
+    await page.getByRole("link", { name: "Importieren", exact: true }).click();
+    await page.waitForLoadState("domcontentloaded");
+}
+
+/** An export with these new articles, each in a pack of its own size. */
+function exportOf(articles) {
+    const lines = ["Artikel;Lieferant", "202 VK - Getränke - Lokal;"];
+    for (const [number, name, count] of articles)
+        lines.push(`${number};${name}`, `;gekauft in Karton zu ${count} Stück(e)`);
+    return { name: "neu.csv", mimeType: "text/csv", buffer: Buffer.from(lines.join("\n")) };
+}
+
+const rowOf = (page, number) =>
+    page.locator("[data-zeile]", { has: page.locator(`input[value='${number}']`) });
+const productOf = (page, number) => rowOf(page, number).locator("select[name$='-ware']");
+
+/** Choose a product by hand: the field becomes searchable with the first click. */
+async function choose(page, number, product) {
+    await productOf(page, number).click();
+    const field = rowOf(page, number).locator(".ts-wrapper");
+    await field.locator(".ts-dropdown .option", { hasText: product }).first().click();
+    await expect(field.locator(".item")).toContainText(product);
+}
+
+// Every field used the same entries, and among them Tom Select keeps the
+// <option>. The second row took it from the first, which went on showing its
+// product and sent none. The server refused it over and over, until 01/2027.
+test("two rows with the same product both keep it, and what is refused leads", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openUpload(page);
+    await page.setInputFiles(
+        "input[type=file]",
+        exportOf([
+            ["109901", "Probe eins", 24],
+            ["109902", "Probe zwei", 24],
+            ["109903", "Probe drei", 24],
+        ]),
+    );
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    // No searchable field before someone needs it: 500 of them froze the page.
+    await expect(page.locator("[data-importplan] .ts-wrapper")).toHaveCount(0);
+
+    // Its packs stand in the field at once, without a round over the server.
+    const product = "Popcorneimer";
+    await choose(page, "109902", product);
+    await expect(rowOf(page, "109902").locator("input[name$='-gebinde_von']")).toHaveValue(/\d+/);
+    await choose(page, "109903", product);
+    const chosen = await productOf(page, "109902").inputValue();
+    expect(chosen).not.toBe("");
+    await expect(productOf(page, "109903")).toHaveValue(chosen);
+
+    // Back to a new one: the empty entry stands in the list.
+    await productOf(page, "109901").click();
+    await expect(rowOf(page, "109901").locator(".ts-dropdown [data-value='']")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.locator("[data-uebernehmen]").click();
+    await expect(page.locator("[data-von-oben]")).toBeVisible();
+    await page.waitForLoadState("load");
+    const first = page.locator("details[data-zaehlbereich]").first();
+    await expect(first).toHaveAttribute("data-gruppe", "import:zuerst");
+    await expect(first.locator("[data-zeile]").first()).toBeInViewport();
+    await expect(productOf(page, "109902")).toHaveValue(chosen);
+    await expect(productOf(page, "109903")).toHaveValue(chosen);
+    expect(errors).toEqual([]);
+});
+
+test("the offered product is taken with one click", async ({ page }) => {
+    await openUpload(page);
+    await page.setInputFiles("input[type=file]", exportOf([["109911", "Cola 0,5 l", 24]]));
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("details[data-gruppe='import:zuerst']")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await page.locator("[data-ware-nehmen]").click();
+    await expect(productOf(page, "109911")).toHaveValue(/\d+/);
+    await expect(rowOf(page, "109911")).toHaveAttribute("data-stand", "einstellen");
+});
+
+test("while the file is read the page says so", async ({ page }) => {
+    await openUpload(page);
+    await expect(page.locator("[data-warten]")).toBeHidden();
+    await page.setInputFiles("input[type=file]", exportOf([["109921", "Probe vier", 24]]));
+    // Held back on the page: Playwright reads nothing while a page is changing.
+    await page.evaluate(() => window.addEventListener("submit", (event) => event.preventDefault()));
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-warten]")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Wird eingelesen …" })).toBeDisabled();
+});

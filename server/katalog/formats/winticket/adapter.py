@@ -59,7 +59,9 @@ class WinTicket(Format):
     kennung = "winticket"
     name = gettext_lazy("WinTICKET (Compeso)")
     artikelstamm_endungen = ("xlsx", "xls", "csv")
-    artikelstamm_hinweis = gettext_lazy("die Artikelbestandsliste des Hauses (xlsx, xls oder csv)")
+    artikelstamm_hinweis = gettext_lazy(
+        "die Artikelbestandsliste nach Warengruppe (676) des Hauses, als xlsx, xls oder csv"
+    )
     sollbestand_endungen = ("xlsx", "xls", "csv", "txt")
     sollbestand_hinweis = gettext_lazy(
         "die Inventurzählliste mit Sollbestand als Excel-Datei, oder eine CSV mit "

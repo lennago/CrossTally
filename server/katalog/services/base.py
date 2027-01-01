@@ -206,6 +206,11 @@ class Planzeile:
     #: with. Another one in the form means other quantities, and the field is
     #: built anew ('BaseImportFormSet._gebinde_nachfuellen').
     gebinde_faktor: Decimal | None = None
+    #: Adopted as it stands, the row would be refused: its product needs a name,
+    #: or the conversion is missing. The page shows such rows first.
+    zu_klaeren: bool = False
+    #: The product such a row probably means. The house carries it under another number already.
+    vorschlag_ware: int | None = None
 
     @property
     def gebindetext(self) -> str:

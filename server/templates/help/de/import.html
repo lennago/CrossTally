@@ -7,8 +7,9 @@
 </p>
 <p>
     In WinTICKET liegt die Liste unter <strong>Berichte → Warenwirtschaft →
-    Artikelbestand → Artikelbestandsliste nach Artikelbezeichnung (708)</strong>. Beim
-    Speichern „Excel-Datei ohne Formatierung“ wählen.
+    Artikelbestandsliste → Artikelbestandsliste nach Warengruppe (676)</strong>. Beim
+    Speichern „Excel-Datei ohne Formatierung“ wählen. Es muss die Liste <em>nach
+    Warengruppe</em> sein, denn der Import gliedert und vergleicht danach.
 </p>
 <h3>Was der Import macht</h3>
 <p>
@@ -34,15 +35,22 @@
     das waren, steht in der Meldung über dem Plan.
 </p>
 <p>
-    Oben stehen die <strong>Konflikte</strong>, denn nur über sie muss entschieden werden.
-    Darunter folgen die neuen Artikel und was sonst den Bestand betrifft. Jeder Block ist
+    Ganz oben steht <strong>Zuerst klären</strong>, wenn es so etwas gibt: Zeilen, mit denen
+    sich der Plan nicht übernehmen lässt. Unter jeder Zeile steht, was fehlt. Ist die
+    vorhandene Ware gemeint, übernimmt ein Knopf sie mit einem Klick. Findet der Import erst
+    bei <em>Jetzt übernehmen</em> einen Fehler, kommt der Plan zurück, es wurde nichts
+    gespeichert, und die betroffenen Zeilen stehen ebenfalls dort.
+</p>
+<p>
+    Darunter stehen die <strong>Konflikte</strong>, denn über sie muss entschieden werden.
+    Dann folgen die neuen Artikel und was sonst den Bestand betrifft. Jeder Block ist
     nach <strong>Warengruppen</strong> gegliedert, und beide Ebenen lassen sich auf- und
     zuklappen. Im Kopf einer Warengruppe stehen Knöpfe, die alle ihre Zeilen auf einmal
     setzen. So ist eine ganze Warengruppe mit einem Klick erledigt, etwa Pfand und
     Gutscheine als <em>Nicht zählbar</em>.
 </p>
 <p>
-    Eine Zeile bleibt an ihrem Platz, was auch gewählt ist. Was mit ihr geschieht, zeigt
+    Beim Wählen bleibt eine Zeile an ihrem Platz. Was mit ihr geschieht, zeigt
     ihre <strong>Farbe</strong>: ein Strich unter der gewählten Taste und ein Streifen
     am linken Rand der Zeile haben dieselbe. Grün heißt aktiv anlegen, Hellblau inaktiv, Grau
     eingestellt und Dunkel nicht zählbar. Blau ändert etwas, das es schon gibt, und Gelb
@@ -153,7 +161,9 @@
     dem Namen, den du darunter einträgst. Dieselbe Ware führt ein Haus nur einmal. Greifen
     zwei Zeilen nach derselben, sind beide rot markiert. Trägt ein neuer Artikel den Namen
     einer Ware, die das Haus schon unter einer anderen Nummer führt, ist nichts
-    vorgewählt: dann braucht die neue Ware einen eigenen Namen.
+    vorgewählt, und die Zeile steht unter <em>Zuerst klären</em>. Ist es etwas anderes,
+    braucht die neue Ware einen eigenen Namen. Ist die Nummer überholt, legt der Knopf unter
+    der Zeile sie eingestellt an.
 </p>
 <h3>Gebinde</h3>
 <p>
@@ -162,12 +172,12 @@
     Menge kommt je Ware nur einmal vor.
 </p>
 <p>
-    Das Feld gehört zu der Ware, die der Plan vorgeschlagen hat. Wählst du eine andere oder
-    eine, wo der Plan keine vorgeschlagen hat, kommt die Zeile bei <em>Jetzt übernehmen</em>
-    mit deren Gebinden zurück. Prüf sie. Erst das nächste Übernehmen schreibt. Genauso, wenn
-    du statt der vorgeschlagenen eine neue Ware anlegst: dann stehen nur die Gebinde aus der
-    Datei im Feld. Und wenn du die Umrechnung änderst, mit der die Gebinde der Ware im Feld
-    umgerechnet sind. Ist sie beim Artikel hinterlegt, steht sie schon im Feld.
+    Das Feld gehört zu der gewählten Ware. Wählst du eine andere, stehen sofort deren
+    Gebinde darin, dazu die aus der Datei. Legst du stattdessen eine neue Ware an, stehen nur
+    die Gebinde aus der Datei im Feld, und mit einer anderen Umrechnung wird es neu
+    berechnet. Was du im Feld schon geändert hattest, geht dabei verloren. Wähl also erst die
+    Ware, dann die Gebinde. Kommt die Zeile bei <em>Jetzt übernehmen</em> trotzdem mit
+    neuen Gebinden zurück, prüf sie und übernimm noch einmal.
 </p>
 <p>
     Zugeordnet wird über die <strong>Menge</strong>, nicht über den Namen. Wer einen

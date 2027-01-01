@@ -1,18 +1,20 @@
 """The two-step article import per house: read file, show plan, adopt."""
 
+from http import HTTPStatus
+
 from django.contrib import messages
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
+from django.views import View
 from django.views.generic import (
     FormView,
 )
 
 from django_project.navigation import PfadMixin, Station, haus_pfad
-from django_project.views import (
-    meldungen_gekuerzt,
-)
+from django_project.views import gekuerzt, meldungen_gekuerzt
 from organisation.models import Haus
 
 from ..formats import FORMATE, STANDARD, Lesefehler
@@ -20,6 +22,7 @@ from ..forms import (
     HOECHSTENS_PLANZEILEN,
     PLAN_PRAEFIX,
     ArtikelImportForm,
+    GebindefeldForm,
     ImportFormSet,
     plan_zu_gross,
 )
@@ -123,16 +126,19 @@ class HausartikelImportView(PfadMixin, FormView):
             # again with the smaller files.
             form.add_error("datei", grund)
             return self.form_invalid(form)
-        meldungen_gekuerzt(
-            self.request, uebergangen, _("… und %(anzahl)s weitere übergangene Zeilen.")
-        )
+        rest = _("… und %(anzahl)s weitere übergangene Zeilen.")
         if not plan:
+            meldungen_gekuerzt(self.request, uebergangen, rest)
             # Either the file was empty, or the house already carries everything
             # exactly so. The message above says that then.
             messages.info(self.request, _("In der Datei steht nichts, was zu entscheiden wäre."))
             return self.form_invalid(form)
 
-        return self.plan_zeigen(ImportFormSet(prefix=PLAN_PRAEFIX, initial=initial), format.kennung)
+        return self.plan_zeigen(
+            ImportFormSet(prefix=PLAN_PRAEFIX, initial=initial),
+            format.kennung,
+            hinweise=gekuerzt(uebergangen, rest),
+        )
 
     @staticmethod
     def _initial(plan) -> list[dict]:
@@ -159,19 +165,29 @@ class HausartikelImportView(PfadMixin, FormView):
                 "status_neu": satz.status_neu,
                 "hinweise": "\n".join(satz.hinweise),
                 "abweichungen": ",".join(satz.abweichungen),
+                # For the first look only, neither rides along: on submit the
+                # checks say it anew ('BaseImportFormSet').
+                "zu_klaeren": satz.zu_klaeren,
+                "vorschlag_ware": satz.vorschlag_ware,
                 # With "Change" everything is meant at first. Deselected is what should stay.
                 "uebernehmen": list(satz.abweichungen),
             }
             for satz in plan
         ]
 
-    def plan_zeigen(self, formset, kennung: str):
+    def plan_zeigen(self, formset, kennung: str, *, hinweise=(), ablehnung=()):
         """The plan, including the format's id: it rides along as a hidden field.
 
         Between the two steps lies no server state, and the new rows should know
         which system they came from.
+
+        'hinweise' (what is not in the plan) and 'ablehnung' (why it came back)
+        stand on the page above the rows. As messages they floated over the
+        middle of the plan and covered what one came for (until 01/2027).
         """
-        kontext = self.get_context_data(formset=formset, format=kennung)
+        kontext = self.get_context_data(
+            formset=formset, format=kennung, hinweise=hinweise, ablehnung=ablehnung
+        )
         # The plan is the second step, below the page for choosing the file.
         kontext["pfad"] = [
             *haus_pfad(self.haus),
@@ -194,24 +210,57 @@ class HausartikelImportView(PfadMixin, FormView):
         if kennung not in FORMATE:
             kennung = STANDARD
         if not formset.is_valid():
-            messages.error(
-                request, _("Bitte die markierten Zeilen prüfen. Es wurde nichts angelegt.")
-            )
+            ablehnung = [self._abgelehnt(formset)]
             if offen := formset.offene_konflikte:
-                messages.error(
-                    request,
+                ablehnung.append(
                     _(
                         "Offene Konflikte: %(offen)s. Übernommen wird erst, wenn über jeden "
                         "entschieden ist."
                     )
-                    % {"offen": offen},
+                    % {"offen": offen}
                 )
-            return self.plan_zeigen(formset, kennung)
+            return self.plan_zeigen(formset, kennung, ablehnung=ablehnung)
 
         bericht = ausfuehren([form.cleaned_data for form in formset.forms], self.haus, kennung)
         self._melden(bericht)
         return redirect(self.haus.get_absolute_url())
 
+    @staticmethod
+    def _abgelehnt(formset) -> str:
+        """How many rows hold the plan up, and where they are. Open conflicts are counted apart."""
+        anzahl = len(formset.zu_klaeren)
+        if not anzahl:
+            return _("Es wurde nichts angelegt.")
+        return ngettext(
+            "%(anzahl)s Zeile ist noch zu klären. Sie steht jetzt ganz oben. Es wurde nichts "
+            "angelegt.",
+            "%(anzahl)s Zeilen sind noch zu klären. Sie stehen jetzt ganz oben. Es wurde nichts "
+            "angelegt.",
+            anzahl,
+        ) % {"anzahl": anzahl}
+
     def _melden(self, bericht) -> None:
         messages.success(self.request, importmeldung(bericht))
         meldungen_gekuerzt(self.request, bericht.fehler, _("… und %(anzahl)s weitere Hinweise."))
+
+
+class ImportGebindeView(View):
+    """The pack field for a product chosen in the plan, for the script of the page.
+
+    Without it every product chosen by hand cost a round: adopting sent the
+    row back with the product's packs, and only the next one wrote
+    ('BaseImportFormSet._gebinde_nachfuellen'). Now they stand in the field at
+    once and are checked there. The server keeps that check for whoever
+    submits before the answer is here. Writes nothing.
+
+    Asked by POST, because the packs of the file go along and can be long.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        get_object_or_404(Haus, pk=kwargs["haus_pk"])
+        form = GebindefeldForm(request.POST)
+        if not form.is_valid():
+            return JsonResponse({}, status=HTTPStatus.BAD_REQUEST)
+        return JsonResponse(form.feld())

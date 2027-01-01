@@ -6,6 +6,10 @@
  * is chosen. Rows that jumped into another block with every click lost the
  * overview. What a row will do shows on the row instead ('data-stand',
  * coloured by 'site.css') and in the count per state of every heading.
+ *
+ * A product chosen in a row brings its packs along at once
+ * ('gebindeHolen'), and a product the page offers is taken with one click
+ * ('data-ware-nehmen').
  */
 (function () {
   const plan = document.querySelector("[data-importplan]");
@@ -43,6 +47,90 @@
           );
       },
     );
+  }
+
+  // A hidden field of the row. The page leaves the empty ones out
+  // ('ImportZeileForm.feste_felder'), so it may have to arise.
+  function verstecktSetzen(zeile, endung, neu) {
+    let feld = zeile.querySelector(`[name$='-${endung}']`);
+    if (!feld) {
+      feld = document.createElement("input");
+      feld.type = "hidden";
+      feld.name = zeile
+        .querySelector("[name$='-artikelnummer']")
+        .name.replace(/artikelnummer$/, endung);
+      zeile.querySelector("td").append(feld);
+    }
+    feld.value = neu;
+  }
+
+  // The pack field belongs to a product ('gebinde_von'). For another one the
+  // server would send the whole plan back with its packs, to be checked. Asked
+  // here, they stand in the field right away and are checked there. If the
+  // answer fails or comes too late, the way over the server remains. Only the
+  // newest question of a row counts.
+  const fragen = new WeakMap();
+  async function gebindeHolen(zeile) {
+    const feld = zeile.querySelector("[name$='-gebinde']");
+    const hinweis = zeile.querySelector("[data-gebinde-hinweis]");
+    if (!feld || !hinweis) return;
+    const nummer = (fragen.get(zeile) ?? 0) + 1;
+    fragen.set(zeile, nummer);
+    let antwort = {
+      gebinde: wert(zeile, "gebinde_datei"),
+      gebinde_von: "",
+      gebinde_faktor: "",
+      hinweise: [],
+    };
+    if (wert(zeile, "ware")) {
+      const daten = new FormData();
+      for (const name of [
+        "ware",
+        "einheit",
+        "faktor_zur_ware",
+        "gebinde_datei",
+      ])
+        daten.set(name, wert(zeile, name));
+      daten.set("csrfmiddlewaretoken", window.csrfMarke(""));
+      try {
+        const geholt = await window.imHintergrund(plan.dataset.gebindeAdresse, {
+          method: "POST",
+          body: daten,
+        });
+        if (!geholt.ok) return;
+        antwort = await geholt.json();
+      } catch (fehler) {
+        return;
+      }
+      if (fragen.get(zeile) !== nummer) return;
+    }
+    feld.value = antwort.gebinde;
+    verstecktSetzen(zeile, "gebinde_von", antwort.gebinde_von);
+    verstecktSetzen(zeile, "gebinde_faktor", antwort.gebinde_faktor);
+    hinweis.textContent = antwort.hinweise.join(" ");
+    hinweis.hidden = !antwort.hinweise.length;
+    // All packs in sight, without scrolling inside the field.
+    feld.rows = Math.max(2, antwort.gebinde.split("\n").length);
+  }
+
+  // The offered product, and discontinued where the house carries it already.
+  function wareNehmen(knopf) {
+    const zeile = knopf.closest("[data-hinweis]").previousElementSibling;
+    const vorgehen = knopf.dataset.wareVorgehen;
+    const taste =
+      vorgehen &&
+      zeile.querySelector(`[name$='-vorgehen'][value='${vorgehen}']`);
+    if (taste && !taste.checked) {
+      taste.checked = true;
+      taste.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    zeile.querySelector("[name$='-ware']").dispatchEvent(
+      new CustomEvent("auswahl:setzen", {
+        bubbles: true,
+        detail: knopf.dataset.wareNehmen,
+      }),
+    );
+    knopf.disabled = true;
   }
 
   // With a button row there is one field per choice. Asked for is the
@@ -206,11 +294,23 @@
     }
   }
 
+  // Touched, the row's error no longer shouts: what it says may be settled.
+  // It stays readable, for only the server knows.
+  function fehlerLeiser(zeile) {
+    const texte = hinweiszeile(zeile)?.querySelector("[data-fehlertexte]");
+    if (!texte) return;
+    texte.classList.remove("text-danger-emphasis", "fw-semibold");
+    texte.classList.add("text-body-secondary");
+  }
+
   document.addEventListener("change", (ereignis) => {
     const zeile = ereignis.target.closest("[data-zeile]");
+    if (zeile) fehlerLeiser(zeile);
     if (zeile && /-(vorgehen|uebernehmen)$/.test(ereignis.target.name))
       kennzeichnen(zeile);
     if (zeile && /-ware$/.test(ereignis.target.name)) umrechnungRichten(zeile);
+    if (zeile && /-(ware|faktor_zur_ware)$/.test(ereignis.target.name))
+      gebindeHolen(zeile);
     doppelte_markieren();
     zaehlen();
   });
@@ -218,6 +318,11 @@
   document.addEventListener("click", (ereignis) => {
     if (ereignis.target.closest("[data-naechster-konflikt]")) {
       naechsterKonflikt();
+      return;
+    }
+    const angebot = ereignis.target.closest("[data-ware-nehmen]");
+    if (angebot) {
+      wareNehmen(angebot);
       return;
     }
     const knopf = ereignis.target.closest("[data-alle-setzen]");

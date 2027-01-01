@@ -23,6 +23,10 @@
  * belongs to this one tab. Two lists open side by side should not switch
  * each other over, the same consideration as in 'expand.js'.
  *
+ * A page the server sent back shows its top, where it says what is wrong
+ * ('data-von-oben', the rejected import plan). Until 01/2027 the old height
+ * led past it.
+ *
  * The exception is the check list ('data-ansicht-dauerhaft'): there work goes
  * on over days, and it always comes back as one last had it. Its query is
  * remembered by the server, its scroll position by this script in the
@@ -75,6 +79,8 @@
     const stand = lesen(ziel.pathname);
     if (stand && stand.abfrage) verweis.href = ziel.pathname + stand.abfrage;
   }
+
+  if (document.querySelector("[data-von-oben]")) return;
 
   const stand = lesen(window.location.pathname, speicher);
   if (!stand || !stand.scrollY || window.scrollY) return;

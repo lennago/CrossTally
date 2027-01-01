@@ -17,6 +17,7 @@ from .views import (
     HausartikelStatusView,
     HausartikelUpdateView,
     HausartikelZusammenfuehrenView,
+    ImportGebindeView,
     InventurartCreateView,
     InventurartDeleteView,
     InventurartListView,
@@ -123,6 +124,12 @@ urlpatterns = [
         "haeuser/<int:haus_pk>/import/",
         HausartikelImportView.as_view(),
         name="hausartikel_import",
+    ),
+    # Asked by the script of the plan, for a product chosen there.
+    pfad(
+        "haeuser/<int:haus_pk>/import/gebinde/",
+        ImportGebindeView.as_view(),
+        name="hausartikel_import_gebinde",
     ),
     pfad("hausartikel/<int:pk>/", HausartikelDetailView.as_view(), name="hausartikel_detail"),
     pfad("hausartikel/<int:pk>/edit/", HausartikelUpdateView.as_view(), name="hausartikel_edit"),

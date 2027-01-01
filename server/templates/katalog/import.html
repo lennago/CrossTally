@@ -18,14 +18,21 @@
         {% blocktranslate with name=haus.name %}Für {{ name }}. Gespeichert wird erst, was du danach im Plan bestätigst.{% endblocktranslate %}
     </p>
 
-    <form method="post" enctype="multipart/form-data" novalidate>
+    {% translate "Wird eingelesen …" as laeuft %}
+    <form method="post" enctype="multipart/form-data" novalidate data-einmal="{{ laeuft }}">
         {% csrf_token %}
         {{ form|crispy }}
-        <div class="fussleiste d-flex flex-wrap gap-2 mt-3 bg-body border-top py-3">
+        <div class="fussleiste d-flex flex-wrap align-items-center gap-2 mt-3 bg-body border-top py-3">
             <button class="btn btn-success" type="submit">{% translate "Einlesen" %}</button>
             <a href="{{ haus.get_absolute_url }}" class="btn btn-outline-secondary">{% translate "Abbrechen" %}</a>
+            {% translate "Die Datei wird gelesen und mit dem Bestand verglichen. Bei vielen Artikeln dauert das einen Moment." as warten %}
+            {% include "components/waiting.html" with text=warten %}
         </div>
     </form>
 
 </div>
 {% endblock content %}
+
+{% block extra_scripts %}
+{% include "components/script.html" with name="submit_once" %}
+{% endblock extra_scripts %}
