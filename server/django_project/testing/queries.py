@@ -1,11 +1,27 @@
-"""The queries a write sends, so a test can look at the order of its locks.
+"""The queries a page or a write sends: which come twice, and the order of the locks.
 
-This runs on SQLite too. The overlap itself only PostgreSQL shows ('race').
+The order of the locks runs on SQLite too. The overlap itself only PostgreSQL shows ('race').
 """
 
+import re
+from collections import Counter
 from unittest import mock
 
 from django.db.models.sql.compiler import SQLCompiler, SQLInsertCompiler, SQLUpdateCompiler
+
+
+def zweimal_gefragt(gezaehlt) -> list[str]:
+    """The tables a page read twice with word for word the same query.
+
+    'gezaehlt' is a finished 'CaptureQueriesContext'. The answer was there
+    already, so the second one is a round trip for nothing.
+    """
+    oft = Counter(abfrage["sql"] for abfrage in gezaehlt.captured_queries)
+    tabellen = []
+    for sql, anzahl in oft.items():
+        if anzahl > 1 and (tabelle := re.search(r'FROM "(\w+)"', sql)):
+            tabellen.append(tabelle.group(1))
+    return sorted(tabellen)
 
 
 def abfragen_waehrend(schreiben) -> list[tuple[type, bool, bool, tuple, str]]:

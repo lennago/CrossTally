@@ -90,10 +90,16 @@ class WarenfamilieDetailView(PfadMixin, DetailView):
     template_name = "katalog/warenfamilie_detail.html"
     context_object_name = "familie"
 
+    def get_queryset(self):
+        # The units up the chain say what a product has to reach ('summendimensionen').
+        return super().get_queryset().select_related("leiteinheit", "uebergeordnet__leiteinheit")
+
     def standard_pfad(self):
         return familien_pfad(reversed(self.object.vorfahren()))
 
     def get_context_data(self, **kwargs):
+        # Over the whole subtree: a family above sums the products below too.
+        alle = self.object.waren_im_baum()
         return super().get_context_data(**kwargs) | {
             "waren": self.object.waren.select_related("basiseinheit", "warenfamilie")
             .mit_statuszahlen()
@@ -102,9 +108,8 @@ class WarenfamilieDetailView(PfadMixin, DetailView):
             "unterfamilien": self.object.unterfamilien.select_related("leiteinheit")
             .annotate(warenzahl=Count("waren", distinct=True))
             .order_by("name"),
-            "anzahl_darunter": self.object.anzahl_aller_waren,
-            # Over the whole subtree: a family above sums the products below too.
-            "ohne_faktor": self.object.waren_ohne_faktor(),
+            "anzahl_darunter": len(alle),
+            "ohne_faktor": self.object.waren_ohne_faktor(waren=alle),
         }
 
 

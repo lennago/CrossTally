@@ -248,6 +248,15 @@ class Warenfamilie(models.Model):
 
         return Ware.objects.filter(warenfamilie_id__in=self.mit_nachkommen([self.pk]))
 
+    def waren_im_baum(self) -> list[Ware]:
+        """The same, with everything that says whether they can be summed ('fehlende_faktoren')."""
+        return list(
+            self.alle_waren()
+            .select_related("basiseinheit")
+            .prefetch_related("umrechnungen")
+            .order_by("name")
+        )
+
     @property
     def anzahl_aller_waren(self) -> int:
         return self.alle_waren().count()
@@ -303,12 +312,7 @@ class Warenfamilie(models.Model):
         if not dimensionen:
             return []
         if waren is None:
-            waren = (
-                self.alle_waren()
-                .select_related("basiseinheit")
-                .prefetch_related("umrechnungen")
-                .order_by("name")
-            )
+            waren = self.waren_im_baum()
         return [
             (ware, dimension)
             for ware in waren

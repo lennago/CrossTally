@@ -173,18 +173,17 @@ class WarenfamilieForm(MitFaktorfeldern, forms.ModelForm):
             waren = waren.order_by("name")
         modellwahl(self, "ware").queryset = waren
 
-        # The script presets the unit of the first chosen product. Which
-        # unit a product carries stands as an attribute on every box.
-        self.einheit_je_ware = {ware.pk: ware.basiseinheit_id for ware in waren}
         #: The products of the families below, summed here as well.
         self.waren_darunter: list[Ware] = []
+        darunter: set[int] = set()
         if self.instance.pk:
-            self.waren_darunter = self._waren_unter(self.instance.nachkommen_nummern())
+            darunter = self.instance.nachkommen_nummern()
+            self.waren_darunter = self._waren_unter(darunter)
 
         # Above it may stand any real family except itself and the ones below it.
         oben = Warenfamilie.objects.exclude(sammelt_ignorierte=True)
         if self.instance.pk:
-            oben = oben.exclude(pk__in=[self.instance.pk, *self.instance.nachkommen_nummern()])
+            oben = oben.exclude(pk__in=[self.instance.pk, *darunter])
         modellwahl(self, "uebergeordnet").queryset = oben
         # In the order of the tree, a family below another indented under it,
         # so the list reads like the family list. The queryset stays the

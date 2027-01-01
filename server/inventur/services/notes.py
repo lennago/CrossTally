@@ -97,7 +97,7 @@ class OhneSollbestand(ValidationError):
     """The tick "Target counts" where there is no target to take over.
 
     Or where the inventory takes the difference by hand: then the target
-    has no say. Asked under the inventory's lock ('_neue_werte'), so a
+    has no say. Asked under the inventory's lock ('_mit_soll'), so a
     switch in between is seen.
     """
 
@@ -304,6 +304,20 @@ def _gespeicherte(inventur: Inventur, hausartikel_ids: Iterable[int]) -> dict[in
     }
 
 
+def _mit_soll(inventur: Inventur, angehakt: list[int]) -> set[int]:
+    """The articles whose target has a say, asked once for all rows ticked "target counts".
+
+    'inventur' is the locked row: whether it takes the difference by hand is
+    read where nobody can switch it in between, and then no target has a say.
+    A page usually sends a single tick, and for that only its article is
+    looked up. Until 12/2026 only the app asked, before the lock, and the
+    check list of the website not at all.
+    """
+    if not angehakt or inventur.differenz_von_hand:
+        return set()
+    return set(inventur.wirksame_sollbestaende(nur=angehakt[0] if len(angehakt) == 1 else None))
+
+
 def _neue_werte(
     inventur: Inventur,
     hausartikel_id: int,
@@ -318,10 +332,9 @@ def _neue_werte(
     """The sent fields new, the others as stored. Checked, not yet written.
 
     'inventur' is the locked row: whether it takes the difference by hand
-    is read where nobody can switch it in between. The same goes for the
-    tick: it needs a target that has a say, and none while the difference
-    is typed in. Until 12/2026 only the app asked that, before the lock, and
-    the check list of the website not at all.
+    is read where nobody can switch it in between. Whether a tick has a
+    target to take over the caller has asked before, for all its rows at
+    once ('_mit_soll').
     """
     if isinstance(differenz, Decimal) and not inventur.differenz_von_hand:
         raise ValidationError(
@@ -330,11 +343,6 @@ def _neue_werte(
                 "sich aus dem Sollbestand."
             )
         )
-    if soll_statt_ist is True and (
-        inventur.differenz_von_hand
-        or hausartikel_id not in inventur.wirksame_sollbestaende(nur=hausartikel_id)
-    ):
-        raise OhneSollbestand
     neuer_text = gespeichert.text if gespeichert else ""
     neuer_haken = gespeichert.soll_statt_ist if gespeichert else False
     neue_differenz = gespeichert.differenz if gespeichert else None
@@ -454,6 +462,8 @@ def vermerk_aendern(
         grund := _ohne_vermerk(gesperrt, [hausartikel_id], gespeicherte).get(hausartikel_id)
     ):
         raise ValidationError(grund)
+    if soll_statt_ist is True and hausartikel_id not in _mit_soll(gesperrt, [hausartikel_id]):
+        raise OhneSollbestand
     werte = _neue_werte(
         gesperrt,
         hausartikel_id,
@@ -649,13 +659,21 @@ def _geaendertes_schreiben(
         [pk for pk, zeile in geaendert.items() if _bringt_inhalt(*zeile[:3])],
         gespeicherte,
     )
+    mit_soll = _mit_soll(
+        gesperrt,
+        [pk for pk, zeile in geaendert.items() if zeile[1] is True and pk not in ohne_vermerk],
+    )
     neu: dict[int, Werte] = {}
     veraltet: list[int] = []
-    ohne_soll: dict[int, OhneSollbestand] = {}
+    ohne_soll: list[int] = []
     for hausartikel_id, zeile in geaendert.items():
         if hausartikel_id in ohne_vermerk:
             continue
         text, haken, differenz, text_vorher, differenz_vorher = zeile
+        if haken is True and hausartikel_id not in mit_soll:
+            # The row stays as stored, like one whose article takes no remark.
+            ohne_soll.append(hausartikel_id)
+            continue
         try:
             neu[hausartikel_id] = _neue_werte(
                 gesperrt,
@@ -669,15 +687,12 @@ def _geaendertes_schreiben(
             )
         except VermerkVeraltet:
             veraltet.append(hausartikel_id)
-        except OhneSollbestand as fehler:
-            # The row stays as stored, like one whose article takes no remark.
-            ohne_soll[hausartikel_id] = fehler
     _schreiben(gesperrt, gespeicherte, neu)
     if gesehen and bemerkungen is not None:
         bemerkungen = bemerkungsstand_wie(gesperrt, bemerkungen)
-    for pk, name in Hausartikel.objects.filter(pk__in=list(ohne_soll)).values_list("pk", "name"):
+    for pk, name in Hausartikel.objects.filter(pk__in=ohne_soll).values_list("pk", "name"):
         ohne_vermerk[pk] = _("„%(name)s“: %(grund)s Die Zeile ist nicht gespeichert.") % {
             "name": name,
-            "grund": " ".join(ohne_soll[pk].messages),
+            "grund": " ".join(OhneSollbestand().messages),
         }
     return _Geschrieben(veraltet, ohne_vermerk, bemerkungen, verworfen)

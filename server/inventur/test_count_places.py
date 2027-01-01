@@ -2,11 +2,13 @@
 
 from decimal import Decimal
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import CustomUser
 from django_project.testing import InventurSeiten, bestand, gebinde_anlegen, hausartikel
-from katalog.models import Behaelter, Rezepturartikel, Rezepturkomponente
+from katalog.models import Behaelter, Hausartikel, Rezepturartikel, Rezepturkomponente
 
 from .models import Inventurstatus, Wiegung, Zaehlposition
 from .services import ergebniszeile, fundorte
@@ -92,6 +94,33 @@ class WoGezaehltWurde(InventurSeiten):
         )
         self.assertEqual(zeile.aus_rezepturen, Decimal("6"))
 
+    def test_die_abfragen_wachsen_nicht_mit_den_rezepturartikeln(self):
+        """The recipe was read anew for every counted row (until 12/2026)."""
+
+        def portion(name: str, menge: str) -> None:
+            artikel = Rezepturartikel.objects.create(name=name, basiseinheit=self.stueck)
+            Rezepturkomponente.objects.create(
+                rezepturartikel=artikel, ware=self.ware, menge_in_basiseinheit=Decimal(menge)
+            )
+            for ort in (self.ort, self.lager):
+                self.zaehlen("3", ort=ort, artikel=artikel)
+
+        def abfragen() -> int:
+            with CaptureQueriesContext(connection) as gezaehlt:
+                # Read anew: the article keeps its unit once it was asked.
+                fundorte(self.inv, Hausartikel.objects.get(pk=self.artikel.pk))
+            return len(gezaehlt)
+
+        portion("Mischung A", "2")
+        wenige = abfragen()
+        portion("Mischung B", "5")
+        portion("Mischung C", "0.5")
+        self.assertEqual(abfragen(), wenige)
+        # 3 × 2, 3 × 5 and 3 × 0.5 at each of the two locations.
+        self.assertEqual(
+            [menge for _ort, menge, _teile in self.gefunden()], [Decimal("22.5"), Decimal("22.5")]
+        )
+
     def test_ein_ungezaehlter_rezepturartikel_ist_kein_ort(self):
         portion = Rezepturartikel.objects.create(name="Mischung", basiseinheit=self.stueck)
         Rezepturkomponente.objects.create(
@@ -99,6 +128,23 @@ class WoGezaehltWurde(InventurSeiten):
         )
         self.zaehlen(None, ort=self.lager, artikel=portion)
         self.assertEqual([ort for ort, *_rest in self.gefunden()], ["Thekenfront"])
+
+    def test_ein_ungezaehlter_rezepturartikel_kostet_keine_abfrage(self):
+        """Its recipe is not needed: the row is skipped."""
+
+        def abfragen() -> int:
+            with CaptureQueriesContext(connection) as gezaehlt:
+                # Read anew: the article keeps its unit once it was asked.
+                fundorte(self.inv, Hausartikel.objects.get(pk=self.artikel.pk))
+            return len(gezaehlt)
+
+        ohne = abfragen()
+        portion = Rezepturartikel.objects.create(name="Mischung", basiseinheit=self.stueck)
+        Rezepturkomponente.objects.create(
+            rezepturartikel=portion, ware=self.ware, menge_in_basiseinheit=Decimal("2")
+        )
+        self.zaehlen(None, ort=self.lager, artikel=portion)
+        self.assertEqual(abfragen(), ohne)
 
 
 class FundorteAufDerPrueflisteseite(InventurSeiten):
