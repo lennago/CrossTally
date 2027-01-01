@@ -121,7 +121,9 @@ def ausfuehren(zeilen: list[dict], haus: Haus, quelle: str = STANDARD) -> Import
     """
     _artikel_zuerst(zeilen, haus)
     if meldungen := _bestand_unter_der_sperre(zeilen, haus):
-        return Importbericht(zeilen=len(zeilen), uebergangen=len(zeilen), fehler=meldungen)
+        return Importbericht(
+            zeilen=len(zeilen), abgelehnt=True, uebergangen=len(zeilen), fehler=meldungen
+        )
     bericht = Importbericht(zeilen=len(zeilen))
     warengruppen = Warengruppen(zeilen, bericht)
     # Only the units a product may be carried in: the portion belongs to

@@ -1,6 +1,7 @@
 {% load i18n static %}
 {# The draft of an import plan in this browser ('static/js/import_draft.js'). #}
-{# Per account and house. 'fertig=True' after an import: the draft goes.       #}
+{# Per account and house. 'fertig=True' after an import, or once nothing in   #}
+{# the plan is left to adopt: the draft goes.                                 #}
 <script src="{% static 'js/import_draft.js' %}"
     data-kennung="importentwurf:{{ user.pk }}:{{ haus.pk }}"
     {% if fertig %}data-fertig{% endif %}

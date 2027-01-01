@@ -299,6 +299,8 @@ def freier_gebindename(name: str, menge: Decimal, vergeben: Container[str]) -> s
 @dataclass
 class Importbericht:
     zeilen: int = 0
+    #: Refused as a whole under the locks, nothing was written ('_bestand_unter_der_sperre').
+    abgelehnt: bool = False
     warengruppen_neu: list[str] = field(default_factory=list)
     ware_neu: list[str] = field(default_factory=list)
     artikel_neu: list[str] = field(default_factory=list)

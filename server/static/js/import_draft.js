@@ -15,6 +15,11 @@
  *   choosing a file   '[data-entwurf-angebot]': offers, or throws away
  *   the house         'data-fertig' on the script tag: adopted, the draft goes
  *
+ * The plan carries 'data-fertig' too once nothing in it is left to adopt
+ * ('BaseImportFormSet.erledigt'). Offered again, the draft could only bring that
+ * page back. As long as one row may change something, it stays: the server skips
+ * the overtaken ones.
+ *
  * In the browser and not on the server: a save costs the server nothing,
  * two people on one house do not overwrite each other, and no half-finished
  * plan grows old in the database. In return it is only there on this device.

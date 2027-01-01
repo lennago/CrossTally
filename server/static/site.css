@@ -276,8 +276,8 @@ details > summary {
    the dot in the count of the heading carry the same colour. The word on the
    button says it too, the colour only helps to skim. Green is created
    active, light blue inactive, grey discontinued, dark not countable, the
-   primary colour changes something existing. "Leave" stays neutral, and an
-   open conflict stands in the warning colour ('import_plan.js' sets
+   primary colour changes something existing. "Leave" and a skipped row stay
+   neutral, and an open conflict stands in the warning colour ('import_plan.js' sets
    'data-stand'). */
 [data-importplan] {
   --stand-lassen: var(--bs-secondary-bg);
@@ -350,6 +350,8 @@ details > summary {
   :is(
     [data-stand="uebergehen"],
     [data-stand-anzahl="uebergehen"],
+    [data-stand="ueberholt"],
+    [data-stand-anzahl="ueberholt"],
     [value="uebergehen"] + .btn
   ) {
   --stand-farbe: var(--stand-lassen);
