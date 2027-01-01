@@ -17,6 +17,9 @@ from ..models import GEFUEHRT, Artikelstatus, Hausartikel, Ware, Warenfamilie
 from .base import BEKANNT, EINGESTELLT, FEHLT, KONFLIKT
 from .planning import einordnen
 
+#: The error of a row no choice can settle: only reading the file in anew helps.
+VERALTET = "veraltet"
+
 
 def passt_nicht_mehr(haus: Haus, nummer: str) -> str:
     """The row was planned against a stock that is no longer there. Only reading anew helps."""

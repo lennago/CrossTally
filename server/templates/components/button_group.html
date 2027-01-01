@@ -4,6 +4,7 @@
 {# A multiple choice (checkboxes) stands in the primary colour and a ticked       #}
 {# entry carries a check mark ('site.css'): with several entries side by side     #}
 {# the grey fill alone did not say whether one was chosen or only hovered.        #}
+{# 'ohne_fehler=True' where the page says the errors elsewhere.                    #}
 <div class="btn-group btn-group-sm w-100" role="group" aria-label="{{ feld.label }}">
     {% for eintrag in feld %}
     {{ eintrag.tag }}
@@ -12,4 +13,4 @@
     </label>
     {% endfor %}
 </div>
-{{ feld.errors }}
+{% if not ohne_fehler %}{{ feld.errors }}{% endif %}

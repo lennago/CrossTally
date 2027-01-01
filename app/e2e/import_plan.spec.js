@@ -22,6 +22,8 @@ const MANAGER = { username: "leitung", password: "demo1234" };
 //: A maintained house whose new file brings every kind of row.
 const HOUSE = "Kino Ost";
 const FILE = path.resolve("../server/demo/exports/artikel_kino_ost.csv");
+//: Carried as not countable in the demo.
+const UNCOUNTABLE = "Becherpfand";
 
 // A page for the desk.
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -75,7 +77,7 @@ test("rows keep their place and show their state", async ({ page }) => {
     // The button goes to an open conflict. Decided, it stays in its place too.
     const open = await page.locator("[data-zeile][data-stand='offen']").count();
     expect(open).toBeGreaterThan(0);
-    await page.locator("[data-naechster-konflikt]").click();
+    await page.locator("[data-naechste-offene]").click();
     const conflict = page.locator("[data-zeile][data-stand='offen']").first();
     await expect(conflict.locator("[name$='-vorgehen']").first()).toBeFocused();
     await conflict.getByText("Ändern", { exact: true }).click();
@@ -91,6 +93,296 @@ test("rows keep their place and show their state", async ({ page }) => {
         await expect(rest).toHaveCount(left - 1);
     }
     await expect(submit).toBeEnabled();
-    await expect(page.locator("[data-offene-konflikte]")).toBeHidden();
+    await expect(page.locator("[data-offene-zeilen]")).toBeHidden();
     expect(errors).toEqual([]);
+});
+
+/** The upload page of the house, signed in as the manager. */
+async function openUpload(page) {
+    await signInWebsite(page, MANAGER);
+    await page.goto("/haeuser/");
+    await page.getByRole("link", { name: HOUSE, exact: true }).first().click();
+    await page.getByRole("link", { name: "Importieren", exact: true }).click();
+    await page.waitForLoadState("domcontentloaded");
+}
+
+/** An export with these new articles, each in a pack of its own size. */
+function exportOf(articles) {
+    const lines = ["Artikel;Lieferant", "202 VK - Getränke - Lokal;"];
+    for (const [number, name, count] of articles)
+        lines.push(`${number};${name}`, `;gekauft in Karton zu ${count} Stück(e)`);
+    return { name: "neu.csv", mimeType: "text/csv", buffer: Buffer.from(lines.join("\n")) };
+}
+
+const rowOf = (page, number) =>
+    page.locator("[data-zeile]", { has: page.locator(`input[value='${number}']`) });
+const hintOf = (page, number) =>
+    rowOf(page, number).locator("xpath=following-sibling::*[1][@data-hinweis]");
+const productOf = (page, number) => rowOf(page, number).locator("select[name$='-ware']");
+
+/** Choose a product by hand: the field becomes searchable with the first click. */
+async function choose(page, number, product) {
+    const field = rowOf(page, number).locator(".ts-wrapper");
+    if (await field.count()) await field.locator(".ts-control").click();
+    else await productOf(page, number).click();
+    await field.locator(".ts-dropdown .option", { hasText: product }).first().click();
+    await expect(field.locator(".item")).toContainText(product);
+}
+
+// Every field used the same entries, and among them Tom Select keeps the
+// <option>. The second row took it from the first, which went on showing its
+// product and sent none. The server refused it over and over, until 01/2027.
+test("two rows with the same product both keep it, and what is refused leads", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openUpload(page);
+    await page.setInputFiles(
+        "input[type=file]",
+        exportOf([
+            ["109901", "Probe eins", 24],
+            ["109902", "Probe zwei", 24],
+            ["109903", "Probe drei", 24],
+        ]),
+    );
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    // No searchable field before someone needs it: 500 of them froze the page.
+    await expect(page.locator("[data-importplan] .ts-wrapper")).toHaveCount(0);
+
+    // Its packs stand in the field at once, without a round over the server.
+    const product = "Popcorneimer";
+    await choose(page, "109902", product);
+    await expect(rowOf(page, "109902").locator("input[name$='-gebinde_von']")).toHaveValue(/\d+/);
+    await choose(page, "109903", product);
+    const chosen = await productOf(page, "109902").inputValue();
+    expect(chosen).not.toBe("");
+    await expect(productOf(page, "109903")).toHaveValue(chosen);
+
+    // Back to a new one: the empty entry stands in the list.
+    await productOf(page, "109901").click();
+    await expect(rowOf(page, "109901").locator(".ts-dropdown [data-value='']")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // A house carries a product once: both rows say so at once, and the button waits.
+    const submit = page.locator("[data-uebernehmen]");
+    for (const [number, other] of [
+        ["109902", "109903"],
+        ["109903", "109902"],
+    ]) {
+        await expect(rowOf(page, number)).toHaveAttribute("data-stand", "offen");
+        await expect(hintOf(page, number)).toContainText(other);
+    }
+    await expect(submit).toBeDisabled();
+    await rowOf(page, "109903").getByText("Eingestellt", { exact: true }).click();
+    await expect(rowOf(page, "109902")).toHaveAttribute("data-stand", "aktiv");
+    await expect(rowOf(page, "109903")).toHaveAttribute("data-stand", "einstellen");
+    await expect(submit).toBeEnabled();
+
+    // What only the server sees comes back on top of the page.
+    await rowOf(page, "109901").locator("textarea[name$='-gebinde']").fill("kaputt");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await submit.click();
+    await expect(page.locator("[data-von-oben]")).toBeVisible();
+    await page.waitForLoadState("load");
+    const first = page.locator("details[data-zaehlbereich]").first();
+    await expect(first).toHaveAttribute("data-gruppe", "import:zuerst");
+    await expect(rowOf(page, "109901")).toBeInViewport();
+    await expect(productOf(page, "109902")).toHaveValue(chosen);
+    await expect(productOf(page, "109903")).toHaveValue(chosen);
+
+    // Open until someone touches it, then settled as far as the page can tell.
+    await expect(submit).toBeDisabled();
+    await expect(rowOf(page, "109901").locator("[data-offen-vermerk]")).toBeVisible();
+    await expect(rowOf(page, "109901").locator("[data-geklaert-vermerk]")).toBeHidden();
+    await rowOf(page, "109901").locator("textarea[name$='-gebinde']").fill("Karton = 24");
+    await expect(rowOf(page, "109901").locator("[data-geklaert-vermerk]")).toBeVisible();
+    await expect(rowOf(page, "109901").locator("[data-offen-vermerk]")).toBeHidden();
+    await expect(submit).toBeEnabled();
+    expect(errors).toEqual([]);
+});
+
+// Another house had sorted the product out as not countable, so both numbers
+// of the file came with it preselected. Exactly there the second field
+// took it from the first, and choosing it again only moved the gap.
+test("two numbers with the same uncountable product go through as proposed", async ({ page }) => {
+    await openUpload(page);
+    await page.setInputFiles(
+        "input[type=file]",
+        exportOf([
+            ["109931", UNCOUNTABLE, 24],
+            ["109932", UNCOUNTABLE, 24],
+        ]),
+    );
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    const chosen = await productOf(page, "109931").inputValue();
+    expect(chosen).not.toBe("");
+    // Chosen by hand once more in both, as one did who was told it is missing.
+    await choose(page, "109931", UNCOUNTABLE);
+    await choose(page, "109932", UNCOUNTABLE);
+    await choose(page, "109931", UNCOUNTABLE);
+    for (const number of ["109931", "109932"]) {
+        await expect(productOf(page, number)).toHaveValue(chosen);
+        await expect(rowOf(page, number)).toHaveAttribute("data-stand", "ignorieren");
+    }
+    await expect(page.locator("[data-uebernehmen]")).toBeEnabled();
+});
+
+test("a taken name speaks up while typing, and Enter adopts nothing", async ({ page }) => {
+    await openUpload(page);
+    await page.setInputFiles(
+        "input[type=file]",
+        exportOf([
+            ["109941", "Probe fünf", 24],
+            ["109942", "Probe sechs", 24],
+        ]),
+    );
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    const name = (number) => rowOf(page, number).locator("input[name$='-neuer_ware']");
+
+    await name("109941").fill("popcorneimer");
+    await expect(hintOf(page, "109941")).toContainText("Popcorneimer");
+    await expect(rowOf(page, "109941")).toHaveAttribute("data-stand", "offen");
+    await name("109941").fill("Probe fünf neu");
+    await expect(rowOf(page, "109941")).toHaveAttribute("data-stand", "aktiv");
+    await expect(page.locator("[data-uebernehmen]")).toBeEnabled();
+
+    // Nothing is open, and still Enter only goes on. It used to write the import.
+    let sent = 0;
+    page.on("request", (request) => {
+        if (request.method() === "POST" && request.isNavigationRequest()) sent += 1;
+    });
+    await name("109941").press("Enter");
+    await expect(name("109942")).toBeFocused();
+    await name("109942").press("Enter");
+    await rowOf(page, "109942").locator("[name$='-vorgehen']").first().press("Enter");
+    await page.waitForTimeout(300);
+    expect(sent).toBe(0);
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+});
+
+test("a reload loses nothing: the draft comes back, or is thrown away", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openUpload(page);
+    await expect(page.locator("[data-entwurf-angebot]")).toBeHidden();
+    await page.setInputFiles(
+        "input[type=file]",
+        exportOf([
+            ["109951", "Probe sieben", 24],
+            ["109952", "Probe acht", 24],
+        ]),
+    );
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await choose(page, "109951", "Popcorneimer");
+    const chosen = await productOf(page, "109951").inputValue();
+    await rowOf(page, "109952").getByText("Inaktiv", { exact: true }).click();
+    await expect(page.locator("[data-entwurf-stand]")).toContainText("Entwurf gespeichert");
+
+    page.on("dialog", (dialog) => dialog.accept());
+    await page.reload();
+    const offer = page.locator("[data-entwurf-angebot]");
+    await expect(offer).toBeVisible();
+    await offer.getByRole("button", { name: "Mit dem Entwurf weitermachen" }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await expect(productOf(page, "109951")).toHaveValue(chosen);
+    await expect(rowOf(page, "109952")).toHaveAttribute("data-stand", "inaktiv");
+
+    await page.reload();
+    await offer.getByRole("button", { name: "Entwurf verwerfen" }).click();
+    await expect(offer).toBeHidden();
+    await page.reload();
+    await expect(offer).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test("the offered product is taken with one click", async ({ page }) => {
+    await openUpload(page);
+    await page.setInputFiles("input[type=file]", exportOf([["109911", "Cola 0,5 l", 24]]));
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("details[data-gruppe='import:zuerst']")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await page.locator("[data-ware-nehmen]").click();
+    await expect(productOf(page, "109911")).toHaveValue(/\d+/);
+    await expect(rowOf(page, "109911")).toHaveAttribute("data-stand", "einstellen");
+    // The reason goes with the problem, and nothing is left to say below the row.
+    await expect(rowOf(page, "109911").locator("[data-geklaert-vermerk]")).toBeVisible();
+    await expect(page.locator("[data-klaerung]")).toBeHidden();
+    await expect(hintOf(page, "109911")).toBeHidden();
+});
+
+test("only a number that converts something settles the conversion", async ({ page }) => {
+    await openUpload(page);
+    const file = exportOf([["109961", "Probe neun", 24]]);
+    file.buffer = Buffer.from(file.buffer.toString().replace("Stück(e)", "Liter"));
+    await page.setInputFiles("input[type=file]", file);
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await choose(page, "109961", "Popcorneimer");
+    const row = rowOf(page, "109961");
+    const factor = row.locator("input[name$='-faktor_zur_ware']");
+    for (const [typed, state] of [
+        ["", "offen"],
+        ["abc", "offen"],
+        ["0", "offen"],
+        ["0,5", "aktiv"],
+        ["0,0", "offen"],
+        ["1.000,5", "aktiv"],
+    ]) {
+        await factor.fill(typed);
+        await expect(row, `"${typed}"`).toHaveAttribute("data-stand", state);
+    }
+});
+
+test("a draft overtaken by another import stays open whatever is chosen", async ({ page }) => {
+    // This one is really adopted, so a second run on the same server needs another.
+    const number = `77${String(Date.now()).slice(-6)}`;
+    await openUpload(page);
+    await page.setInputFiles("input[type=file]", exportOf([[number, `Probe ${number}`, 24]]));
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(page.locator("[data-importplan]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await rowOf(page, number).getByText("Inaktiv", { exact: true }).click();
+    await expect(page.locator("[data-entwurf-stand]")).toContainText("Entwurf gespeichert");
+    const draft = await page.evaluate(() => JSON.stringify(window.localStorage));
+    await page.locator("[data-uebernehmen]").click();
+    await expect(page).not.toHaveURL(/import/);
+
+    // Adopting threw the draft away here. On another device it would still lie there.
+    await page.goto("/haeuser/");
+    await page.evaluate((kept) => {
+        for (const [key, value] of Object.entries(JSON.parse(kept)))
+            window.localStorage.setItem(key, value);
+    }, draft);
+    await page.getByRole("link", { name: HOUSE, exact: true }).first().click();
+    await page.getByRole("link", { name: "Importieren", exact: true }).click();
+    await page.getByRole("button", { name: "Mit dem Entwurf weitermachen" }).click();
+    await expect(page.locator("[data-von-oben]")).toContainText("passt nicht mehr zum Bestand");
+    await page.waitForLoadState("domcontentloaded");
+    const row = rowOf(page, number);
+    await row.getByText("Eingestellt", { exact: true }).click();
+    await expect(row).toHaveAttribute("data-stand", "offen");
+    await expect(row.locator("[data-geklaert-vermerk]")).toBeHidden();
+    await expect(page.locator("[data-uebernehmen]")).toBeDisabled();
+    await page.getByRole("link", { name: "Datei neu einlesen" }).click();
+    await expect(page.locator("input[type=file]")).toBeVisible();
+});
+
+test("while the file is read the page says so", async ({ page }) => {
+    await openUpload(page);
+    // The offer of a draft has one of its own.
+    const notice = page.locator("form[enctype] [data-warten]");
+    await expect(notice).toBeHidden();
+    await page.setInputFiles("input[type=file]", exportOf([["109921", "Probe vier", 24]]));
+    // Held back on the page: Playwright reads nothing while a page is changing.
+    await page.evaluate(() => window.addEventListener("submit", (event) => event.preventDefault()));
+    await page.getByRole("button", { name: "Einlesen", exact: true }).click();
+    await expect(notice).toBeVisible();
+    await expect(page.getByRole("button", { name: "Wird eingelesen …" })).toBeDisabled();
 });

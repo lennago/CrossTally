@@ -125,50 +125,45 @@
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">{{ user.username }}</a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            {# The real admin interface lies under a random address    #}
-                            {# (ADMIN_URL). Without this link someone would have to    #}
-                            {# remember or write it down.                              #}
-                            {% if user.is_superuser %}
-                            <li><a class="dropdown-item" href="{% url 'admin:index' %}">{% translate "Verwaltung" %}</a></li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            {% endif %}
-                            {% include "components/theme_menu.html" %}
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            {% include "components/language_menu.html" %}
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            {% include "components/colors_menu.html" %}
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
+                            {# In this order: the account, how the site looks to it, help, #}
+                            {# and last and in red the way out. Until 01/2027 signing out  #}
+                            {# stood between twenty entries of the same kind. The bar of   #}
+                            {# the administration keeps the same order.                    #}
                             <li><a class="dropdown-item" href="{% url 'passkey_list' %}">{% translate "Passkeys" %}</a></li>
                             <li><a class="dropdown-item" href="{% url 'password_change' %}">{% translate "Passwort ändern" %}</a></li>
                             <li><a class="dropdown-item" href="{% url 'email_aendern' %}">{% translate "E-Mail-Adresse ändern" %}</a></li>
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
-                            <li>
-                                <form method="post" action="{% url 'logout' %}">
-                                    {% csrf_token %}
-                                    <button type="submit" class="dropdown-item">{% translate "Abmelden" %}</button>
-                                </form>
-                            </li>
-                            {# On a support request the first question: which version is running? #}
-                            {# The mail behind the link brings it along, with the page.           #}
+                            {% include "components/theme_menu.html" %}
+                            {% include "components/language_menu.html" %}
+                            {% include "components/colors_menu.html" %}
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
+                            {# The real admin interface lies under a random address    #}
+                            {# (ADMIN_URL). Without this link someone would have to    #}
+                            {# remember or write it down.                              #}
+                            {% if user.is_superuser %}
+                            <li><a class="dropdown-item" href="{% url 'admin:index' %}">{% translate "Verwaltung" %}</a></li>
+                            {% endif %}
+                            {# On a support request the first question: which version is running? #}
+                            {# The mail behind the link brings it along, with the page.           #}
                             {% if rueckmeldung_link %}
                             <li><a class="dropdown-item" href="{{ rueckmeldung_link }}">{% translate "Problem oder Wunsch melden" %}</a></li>
                             {% endif %}
                             <li><span class="dropdown-item-text small text-body-secondary">
     {% blocktranslate %}Version {{ app_version }}{% endblocktranslate %}
 </span></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <form method="post" action="{% url 'logout' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item kontoabmeldung">{% translate "Abmelden" %}</button>
+                                </form>
+                            </li>
                         </ul>
                     </li>
                 </ul>

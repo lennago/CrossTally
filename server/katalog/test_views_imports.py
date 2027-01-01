@@ -533,13 +533,13 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
     def test_skript_sperrt_das_uebernehmen_bei_offenen_konflikten(self):
         inhalt = self.konflikt_hochladen().content.decode()
         self.assertIn("data-uebernehmen", inhalt)
-        self.assertIn("data-offene-konflikte", inhalt)
-        self.assertIn("data-naechster-konflikt", inhalt)
+        self.assertIn("data-offene-zeilen", inhalt)
+        self.assertIn("data-naechste-offene", inhalt)
         quelle = skript("import_plan")
         self.assertIn("[data-stand='offen']", quelle)
         self.assertIn("[data-uebernehmen]", quelle)
-        self.assertIn("[data-offene-konflikte]", quelle)
-        self.assertIn("[data-naechster-konflikt]", quelle)
+        self.assertIn("[data-offene-zeilen]", quelle)
+        self.assertIn("[data-naechste-offene]", quelle)
 
     def mehrfach_konflikt_hochladen(self):
         """Another product group **and** a quantity the product lacks."""
@@ -614,10 +614,10 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertContains(plan, "data-umrechnung")
         self.assertIn("[data-umrechnung]", skript("import_plan"))
         # The label says in which direction the factor applies.
-        self.assertContains(plan, 'data-wert="1 {haus} = wie viele {ware}?"')
+        self.assertContains(plan, 'data-umrechnung-frage="1 {haus} = wie viele {ware}?"')
         antwort = self.plan_absenden(plan, **{"plan-0-vorgehen": "aktualisieren"})
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "weiß nur, wer die Ware kennt")
+        self.assertContains(antwort, "Bitte die Umrechnung angeben: wie viele Stk. ist ein l?")
 
         antwort = self.plan_absenden(
             plan, **{"plan-0-vorgehen": "aktualisieren", "plan-0-faktor_zur_ware": "0,5"}
@@ -675,7 +675,9 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
         antwort = self.plan_absenden(plan)
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "Eine Ware „Beispielartikel“ gibt es schon")
+        self.assertContains(
+            antwort, "Die Ware „Beispielartikel“ führt Kino Nord schon unter 920001"
+        )
         self.assertEqual(Hausartikel.objects.count(), 1)
 
         antwort = self.plan_absenden(plan, **{"plan-0-neuer_ware": "Beispielartikel Einkauf"})
@@ -741,14 +743,16 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertEqual(artikel.name, "Artikel C 0,33 Fl")
         self.assertEqual(artikel.ware.name, "Eigener Name 0,33 l")
 
-    def test_beides_angegeben_wird_abgewiesen(self):
+    def test_mit_einer_gewaehlten_ware_zaehlt_der_name_darunter_nicht(self):
+        """The field for it is hidden then. Until 01/2027 its remainder refused the row, unseen."""
         sammel = bestand.ware("Vorhanden")
         antwort = self.plan_absenden(
             self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord"),
             **{"plan-0-ware": sammel.pk, "plan-0-neuer_ware": "Noch einer"},
         )
-        self.assertContains(antwort, "nicht beides")
-        self.assertFalse(Hausartikel.objects.exists())
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        self.assertEqual(Hausartikel.objects.get().ware, sammel)
+        self.assertFalse(Ware.objects.filter(name="Noch einer").exists())
 
     def test_zwei_haeuser_duerfen_dieselbe_ware_fuehren(self):
         """The rule applies per house. A second house is no conflict."""
@@ -761,7 +765,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertEqual(Hausartikel.objects.filter(haus=self.haus, aktiv=True).count(), 1)
 
     def test_umgestellte_zeile_behaelt_ihren_platz(self):
-        """After an error the row shows its new state, in its place."""
+        """After an error a row without one shows its new state in its place. The other leads."""
         antwort = self.plan_absenden(
             self.hochladen(
                 "101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
@@ -770,13 +774,15 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             **{"plan-0-vorgehen": "inaktiv", "plan-1-gebinde": "kaputt"},
         )
         self.assertEqual(antwort.status_code, 200)
-        self.assertEqual(self.bloecke_mit_nummern(antwort), {"neu": ["101001", "101002"]})
-        self.assertEqual(self.staende(antwort, "neu"), {"aktiv": 1, "inaktiv": 1})
+        self.assertEqual(
+            self.bloecke_mit_nummern(antwort), {"zuerst": ["101002"], "neu": ["101001"]}
+        )
+        self.assertEqual(self.staende(antwort, "neu"), {"inaktiv": 1})
         self.assertContains(antwort, '<tr data-zeile data-stand="inaktiv">')
 
     def test_einheit_steht_in_der_tabelle(self):
         antwort = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
-        self.assertContains(antwort, '<th scope="col" class="breite-7">Einheit</th>', html=True)
+        self.assertContains(antwort, '<th scope="col" class="breite-6">Einheit</th>', html=True)
         # Carried along is the id, visible is the short form.
         self.assertContains(antwort, 'value="STUECK"')
         self.assertContains(antwort, "Stk.")
@@ -877,7 +883,7 @@ class ImportFehlendeUeberDieSeite(AngemeldeteSeiten):
         stelle = self.stelle_des_fehlenden(plan)
         antwort = self.plan_absenden(plan, **{f"plan-{1 - stelle}-ware": str(self.alt.ware_id)})
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "Ein Haus führt sie nur einmal")
+        self.assertContains(antwort, "führt diese Ware schon unter")
         self.assertFalse(Hausartikel.objects.filter(artikelnummer="101003").exists())
 
     def test_ein_veraenderter_bestand_weist_die_zeile_ab(self):

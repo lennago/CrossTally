@@ -41,13 +41,22 @@ def meldungen_gekuerzt(request, texte, rest_vorlage, stufe: int = messages.WARNI
     'rest_vorlage' is the caller's sentence with '%(anzahl)s': what the rest
     consists of (skipped rows, hints, unreadable rows) differs per report.
     """
-    texte = list(texte)
-    for text in texte[:MAX_FEHLERMELDUNGEN]:
+    for text in gekuerzt(texte, rest_vorlage):
         messages.add_message(request, stufe, text)
-    if len(texte) > MAX_FEHLERMELDUNGEN:
-        messages.add_message(
-            request, stufe, rest_vorlage % {"anzahl": len(texte) - MAX_FEHLERMELDUNGEN}
-        )
+
+
+#: In the session after an import: the house whose draft in the browser is done
+#: with ('static/js/import_draft.js'). The page of the house takes it out.
+IMPORT_FERTIG = "import_fertig"
+
+
+def gekuerzt(texte, rest_vorlage) -> list[str]:
+    """The same as a list, for a page that shows the hints in their place ('import_plan.html')."""
+    texte = [str(text) for text in texte]
+    rest = len(texte) - MAX_FEHLERMELDUNGEN
+    if rest <= 0:
+        return texte
+    return [*texte[:MAX_FEHLERMELDUNGEN], str(rest_vorlage % {"anzahl": rest})]
 
 
 def zurueck_zu(request, standard: str) -> str:

@@ -7,9 +7,10 @@
 </p>
 <p>
     In WinTICKET (its menus are German) the list sits under <strong>Berichte →
-    Warenwirtschaft → Artikelbestand → Artikelbestandsliste nach Artikelbezeichnung
-    (708)</strong>. When saving, choose “Excel-Datei ohne Formatierung” (Excel file
-    without formatting).
+    Warenwirtschaft → Artikelbestandsliste → Artikelbestandsliste nach Warengruppe
+    (676)</strong>. When saving, choose “Excel-Datei ohne Formatierung” (Excel file
+    without formatting). It has to be the list <em>by article group</em>, because the
+    import groups and compares by it.
 </p>
 <h3>What the import does</h3>
 <p>
@@ -33,19 +34,33 @@
     everything not countable. How many those were is stated in the message above the plan.
 </p>
 <p>
-    The <strong>conflicts</strong> come first, because only they must be decided. Below
-    them follow the new articles and whatever else concerns the existing records. Every
+    At the very top stands <strong>To settle first</strong>, if there is such a thing: lines
+    the plan cannot be applied with. Below each line it says what is missing. If the existing
+    product is meant, a button takes it with one click. If the import finds an error only on
+    <em>Apply now</em>, the plan comes back, nothing has been stored, and the lines concerned
+    stand there as well.
+</p>
+<p>
+    Such lines are yellow and carry the note <strong>Still open</strong>. Once the problem is
+    solved, it says <strong>Settled ✓</strong>. The plan checks while you choose: if a name
+    is taken, a product chosen twice or a conversion missing, it says so below the line at
+    once. As long as something is open, <em>Apply now</em> is blocked, and <em>Go to the next
+    open one</em> jumps there.
+</p>
+<p>
+    Below come the <strong>conflicts</strong>, because they must be decided. Then
+    follow the new articles and whatever else concerns the existing records. Every
     block is structured by <strong>article group</strong>, and both levels can be expanded
     and collapsed. The head of an article group carries buttons that set all of its lines
     at once. A whole article group is thus done with one click, deposits and vouchers as
     <em>Not countable</em>, for instance.
 </p>
 <p>
-    A line stays in its place, whatever is chosen. What happens to it shows in its
+    While you choose, a line stays in its place. What happens to it shows in its
     <strong>colour</strong>: a line under the chosen button and a bar on the left edge
     of the row share it. Green means create as active, light blue inactive, grey
     discontinued and dark not countable. Blue changes something that already exists, and
-    yellow is a conflict not yet decided. <em>Leave</em> fades the line into the
+    yellow means something is still open. <em>Leave</em> fades the line into the
     background. The head of every block and every article group counts how many lines
     currently stand on what.
 </p>
@@ -55,6 +70,20 @@
     when the file is read. Then spread the article groups over several exports and import
     them one after the other. An article group missing from a file stays untouched (see
     <em>Missing from the file</em>).
+</p>
+<h3>Draft</h3>
+<p>
+    After every change this browser puts what you choose and enter in the plan aside as a
+    <strong>draft</strong>. The bar at the bottom says when it last did. If the page closes or
+    your sign-in expires, open the import of the same site again and choose <em>Continue with
+    the draft</em>. The plan is then compared with the existing records anew, and nothing is
+    saved yet. If someone else has imported in the meantime, the page says so at the top. Then
+    the file has to be imported again. The draft exists only on this device and only for your account. It is gone
+    once you apply the plan, or after two weeks.
+</p>
+<p>
+    <strong>Enter</strong> in the name of a new product or in the conversion jumps to the
+    same field of the next line. Only the button applies the plan.
 </p>
 <h3>New articles</h3>
 <p>
@@ -147,8 +176,9 @@
     one is created, either under the name of the article or under the name you enter below.
     A site carries the same product only once. If two lines reach for the same one, both are
     marked red. If a new article carries the name of a product that the site already carries
-    under a different number, nothing is preselected: the new product then needs a name of
-    its own.
+    under a different number, nothing is preselected, and the line stands under <em>To settle
+    first</em>. If it is something else, the new product needs a name of its own. If the
+    number is outdated, the button below the line creates it as discontinued.
 </p>
 <h3>Packs</h3>
 <p>
@@ -157,12 +187,12 @@
     the plan is applied. Each quantity occurs only once per product.
 </p>
 <p>
-    The field belongs to the product the plan suggested. If you choose another one, or a
-    product where none was suggested, the line comes back with that product's packs on
-    <em>Apply now</em>. Check them. Only the next apply writes. The same if you create a
-    new product instead of the suggested one: then the field holds only the packs from the
-    file. And if you change the conversion the product's packs in the field were converted
-    with. If the article carries one already, it is in the field.
+    The field belongs to the chosen product. If you choose another one, its packs stand in
+    the field at once, plus those from the file. If you create a new product instead, the
+    field holds only the packs from the file, and with another conversion it is computed
+    anew. Whatever you had changed in the field is lost then. So choose the product first and
+    the packs after it. If the line comes back with new packs on <em>Apply now</em> anyway,
+    check them and apply once more.
 </p>
 <p>
     Packs are matched by <strong>quantity</strong>, not by name. Changing a name renames

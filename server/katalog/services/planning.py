@@ -32,7 +32,6 @@ from ..models import (
     Ware,
     braucht_faktor,
     einheit_kurz,
-    faktor_fehlt,
     menge_kurz,
 )
 from .base import (
@@ -49,10 +48,13 @@ from .base import (
     UEBERGEHEN,
     UMBENANNT,
     WARENGRUPPE,
+    Klaerung,
     Planzeile,
+    Randnotiz,
     _faktor,
     _text,
     menge_text,
+    umrechnung_erbeten,
     warenschluessel,
 )
 from .pack_field import (
@@ -216,6 +218,16 @@ def planen(
     _umrechnung_anmerken(plan, register, einheiten)
     plan += _fehlende_ergaenzen(gruppen, haus, meldungen, format.kennung)
     _ausgelassenes_melden(meldungen, haus, unveraendert, nicht_zaehlbar, dubletten)
+    if gruppen and not any(zeile["warengruppe"] for zeilen in gruppen.values() for zeile in zeilen):
+        # Mostly the wrong list. Every article the house carries would stand
+        # as a conflict, about to change into the catch-all group.
+        meldungen.insert(
+            0,
+            _(
+                "In der Datei steht keine einzige Warengruppe. Bitte nachsehen, ob es die "
+                "richtige Liste ist."
+            ),
+        )
     return plan, meldungen
 
 
@@ -226,26 +238,32 @@ def _ausgelassenes_melden(
     if dubletten:
         meldungen.insert(
             0,
-            _(
-                "%(anzahl)s Nummern sind eingestellte Dubletten und zählen als ein anderer "
-                "Artikel. Sie stehen nicht im Plan."
-            )
-            % {"anzahl": dubletten},
+            Randnotiz(
+                _(
+                    "%(anzahl)s Nummern sind eingestellte Dubletten und zählen als ein anderer "
+                    "Artikel. Sie stehen nicht im Plan."
+                )
+                % {"anzahl": dubletten}
+            ),
         )
     if unveraendert:
         meldungen.insert(
             0,
-            _("%(anzahl)s Artikel führt %(haus)s schon genau so. Sie stehen nicht im Plan.")
-            % {"anzahl": unveraendert, "haus": haus},
+            Randnotiz(
+                _("%(anzahl)s Artikel führt %(haus)s schon genau so. Sie stehen nicht im Plan.")
+                % {"anzahl": unveraendert, "haus": haus}
+            ),
         )
     if nicht_zaehlbar:
         meldungen.insert(
             0,
-            _(
-                "%(anzahl)s nicht zählbare Artikel übersprungen. Ihre Waren gehören zu "
-                "„Nicht zählbar“."
-            )
-            % {"anzahl": nicht_zaehlbar},
+            Randnotiz(
+                _(
+                    "%(anzahl)s nicht zählbare Artikel übersprungen. Ihre Waren gehören zu "
+                    "„Nicht zählbar“."
+                )
+                % {"anzahl": nicht_zaehlbar}
+            ),
         )
 
 
@@ -299,14 +317,16 @@ def _fehlende_ergaenzen(
     if unberuehrt:
         meldungen.insert(
             0,
-            _(
-                "%(anzahl)s Artikel stehen nicht in der Datei, ihre Warengruppe aber "
-                "auch nicht. Sie bleiben unberührt: %(namen)s."
-            )
-            % {
-                "anzahl": sum(unberuehrt.values()),
-                "namen": ", ".join(sorted(unberuehrt)),
-            },
+            Randnotiz(
+                _(
+                    "%(anzahl)s Artikel stehen nicht in der Datei, ihre Warengruppe aber "
+                    "auch nicht. Sie bleiben unberührt: %(namen)s."
+                )
+                % {
+                    "anzahl": sum(unberuehrt.values()),
+                    "namen": ", ".join(sorted(unberuehrt)),
+                }
+            ),
         )
     _luecken_melden(plan, haus, in_datei, meldungen)
     return plan
@@ -483,16 +503,18 @@ def _ware_schon_gefuehrt(
     else:
         vergeben[schluessel] = satz.artikelnummer
         return
+    satz.zu_klaeren = True
+    satz.vorschlag_ware = ware
     satz.ware_pk = None
     satz.hinweise.append(
-        _(
-            "%(wo)s, und ein Haus führt jede Ware nur einmal. Sind es zwei verschiedene "
-            "Waren, braucht diese hier eine eigene Ware. Bitte benennen. Ist die "
-            "Nummer überholt, wird sie eingestellt angelegt und die Ware ausgewählt. "
-            "Beim Übernehmen kommt die Zeile dann mit den Gebinden der Ware zur Prüfung "
-            "zurück."
+        Klaerung(
+            _(
+                "%(wo)s, und ein Haus führt jede Ware nur einmal. Ist es etwas anderes, braucht "
+                "es eine eigene Ware: Bitte unter der Auswahl einen Namen eintragen. Ist die "
+                "Nummer überholt, „Eingestellt“ wählen und dazu die vorhandene Ware."
+            )
+            % {"wo": wo}
         )
-        % {"wo": wo}
     )
 
 
@@ -645,14 +667,11 @@ def _umrechnung_anmerken(
         haus, ware = einheiten_der_zeile(satz, register, einheiten)
         if haus is None or ware is None or not braucht_faktor(haus.dimension, ware.dimension):
             continue
-        satz.hinweise.append(
-            faktor_fehlt(
-                register.namen[satz.ware_pk or 0],
-                ware.kurz,
-                haus.kurz,
-                _("Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"),
-            )
-        )
+        # A new row is written as it stands, and without the conversion it cannot be.
+        fehlt = satz.art == NEU and satz.faktor_zur_ware is None
+        satz.zu_klaeren |= fehlt
+        frage = umrechnung_erbeten(register.namen[satz.ware_pk or 0], ware.kurz, haus.kurz)
+        satz.hinweise.append(Klaerung(frage) if fehlt else frage)
         if satz.faktor_zur_ware is not None:
             satz.hinweise[-1] += " " + _("Hinterlegt ist %(faktor)s.") % {
                 "faktor": menge_kurz(satz.faktor_zur_ware)

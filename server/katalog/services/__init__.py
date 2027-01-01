@@ -62,10 +62,13 @@ from .base import (
     WARENGRUPPE,
     ZURUECKHOLEN,
     Importbericht,
+    Klaerung,
     Planzeile,
+    Randnotiz,
     gebinde_lesen,
     gebinde_text,
     menge_text,
+    umrechnung_erbeten,
     ware_im_schluessel,
     warenschluessel,
 )
@@ -96,6 +99,7 @@ __all__ = [
     "INAKTIV",
     "Importbericht",
     "KONFLIKT",
+    "Klaerung",
     "NEU",
     "Namensregister",
     "Planzeile",
@@ -128,4 +132,6 @@ __all__ = [
     "warename",
     "status_der_zeile",
     "uebernimmt",
+    "Randnotiz",
+    "umrechnung_erbeten",
 ]

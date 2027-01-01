@@ -583,6 +583,52 @@ details > summary {
   content: "✓ ";
 }
 
+/* The account menu: a setting is one row of buttons under its name, the chosen
+   one filled and ticked. The others need no space for a tick here, a row of
+   buttons does not wobble. Signing out stands last and in red. */
+.kontowahl {
+  padding: 0.25rem 1rem 0.5rem;
+  min-width: 20rem;
+}
+
+.kontowahl-titel {
+  margin-bottom: 0.25rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875em;
+}
+
+.kontowahl .btn {
+  --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-color: var(--bs-body-color);
+  white-space: nowrap;
+}
+
+.kontowahl .btn:not([aria-current="true"])::before {
+  content: none;
+}
+
+.kontowahl .btn[aria-current="true"] {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+}
+
+.kontoabmeldung {
+  color: var(--bs-danger);
+  font-weight: 600;
+}
+
+/* The red of the light theme is too dark on the dark menu. */
+[data-bs-theme="dark"] .kontoabmeldung {
+  color: var(--bs-danger-text-emphasis);
+}
+
+.kontoabmeldung:hover,
+.kontoabmeldung:focus {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+
 /* What is no longer active stands quieter, but readable. Half opacity
    ('opacity-50') pushed number and badge below 3:1, and the screen reader
    sees no opacity. The colour of the secondary text holds above 4.5:1 in

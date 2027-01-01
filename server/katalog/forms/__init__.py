@@ -46,10 +46,12 @@ from .imports import (
     ArtikelImportForm,
     BaseImportFormSet,
     DateiImportForm,
+    GebindefeldForm,
     GeteilteWarenwahl,
     ImportFormSet,
     ImportZeileForm,
     NurGewaehlteOption,
+    hinweistext,
     plan_zu_gross,
 )
 from .inventurart import InventurartForm, InventurartLoeschenForm
@@ -107,6 +109,7 @@ __all__ = [
     "GebindeAufloesenForm",
     "GebindeForm",
     "GebindeFormSet",
+    "GebindefeldForm",
     "GeteilteWarenwahl",
     "HausartikelFilterForm",
     "HausartikelForm",
@@ -156,5 +159,6 @@ __all__ = [
     "ZaehllisteZeileForm",
     "ZusammenfuehrenForm",
     "familienbedingung",
+    "hinweistext",
     "plan_zu_gross",
 ]

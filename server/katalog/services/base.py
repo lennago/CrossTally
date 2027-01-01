@@ -17,6 +17,7 @@ from ..models import (
     GEBINDE_STELLEN,
     GEBINDENAME_LAENGE,
     Artikelstatus,
+    faktor_fehlt,
     gebindemenge_gerundet,
     menge_kurz,
 )
@@ -206,6 +207,11 @@ class Planzeile:
     #: with. Another one in the form means other quantities, and the field is
     #: built anew ('BaseImportFormSet._gebinde_nachfuellen').
     gebinde_faktor: Decimal | None = None
+    #: Adopted as it stands, the row would be refused: its product needs a name,
+    #: or the conversion is missing. The page shows such rows first.
+    zu_klaeren: bool = False
+    #: The product such a row probably means. The house carries it under another number already.
+    vorschlag_ware: int | None = None
 
     @property
     def gebindetext(self) -> str:
@@ -221,6 +227,36 @@ class Planzeile:
 def gebinde_text(gebinde: dict[str, Decimal]) -> str:
     """Packs as text, one line per pack, as 'gebinde_lesen' reads them back."""
     return "\n".join(f"{name} = {menge_text(menge)}" for name, menge in gebinde.items())
+
+
+class Randnotiz(str):
+    """A message about the file nobody has to act on: how much is unchanged or left out.
+
+    The page shows it in grey. In the yellow of the warnings, the one line
+    worth reading went under among the counts (until 01/2027).
+    """
+
+
+class Klaerung(str):
+    """The hint of a row that says why the plan cannot be adopted like this.
+
+    It goes once the row is settled. Until 01/2027 it stood on in full length
+    below a row that had long been decided.
+    """
+
+
+def umrechnung_erbeten(name: str, ware: Beschriftung, haus: Beschriftung) -> str:
+    """The missing conversion as the plan asks for it, in the hint and in the error alike.
+
+    Until 01/2027 the error only gave the reason and stood next to the hint,
+    which said the same and what to do.
+    """
+    return faktor_fehlt(
+        name,
+        ware,
+        haus,
+        _("Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"),
+    )
 
 
 def warenschluessel(ware_pk: int | None, name: str) -> str:

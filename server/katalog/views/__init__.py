@@ -21,7 +21,7 @@ from .hausartikel import (
     HausartikelUpdateView,
     NeueGebindeMixin,
 )
-from .imports import HausartikelImportView
+from .imports import HausartikelImportView, ImportGebindeView
 from .inventurart import (
     InventurartCreateView,
     InventurartDeleteView,
@@ -96,6 +96,7 @@ __all__ = [
     "HausartikelDetailView",
     "HausartikelInventurartView",
     "HausartikelImportView",
+    "ImportGebindeView",
     "HausartikelListView",
     "HausartikelStatusView",
     "HausartikelUpdateView",

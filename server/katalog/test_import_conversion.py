@@ -38,7 +38,7 @@ from .services import (
 SPALTEN = ["artikelnummer", "name", "warengruppe", "gebinde", "anzahl", "einheit", "haus"]
 
 #: What the plan says when the factor is missing.
-FRAGE = "weiß nur, wer die Ware kennt"
+FRAGE = "Bitte die Umrechnung angeben"
 
 
 def zeile(nummer: str, name: str) -> dict:

@@ -64,7 +64,7 @@ class SprachwahlAmKonto(TestCase):
         self.user.sprache = Sprache.ENGLISCH
         self.user.save(update_fields=["sprache"])
         seite = self.client.get(reverse("inventur_list")).content.decode()
-        self.assertIn('data-sprache="en"\n            aria-current="true"', seite)
+        self.assertRegex(seite, r'data-sprache="en"\s+aria-current="true"')
 
 
 class SpracheGiltFuerDieAnfrage(TestCase):
