@@ -442,12 +442,13 @@ it("says that the sync ran only once the list from the storage stands", async ()
 });
 
 /**
- * The clock and the browser ask in the background: during a run that adds
- * no second one right after it. Until 10/2026 every tick during a slow run
- * asked for one more, and syncs followed each other without a pause. A
- * request someone made still comes right after, a language switch say.
+ * The clock and the app coming back into view ask in the background: during a
+ * run that adds no second one right after it. Until 10/2026 every tick during
+ * a slow run asked for one more, and syncs followed each other without a
+ * pause. A request someone made still comes right after, a language switch
+ * say, and so does a network that came back ('refresh.test.js').
  */
-it("drops what the clock and the browser ask for during a run", async () => {
+it("drops what the clock and coming back into view ask for during a run", async () => {
     const server = mockServer();
     await remember("me", { vorname: "Zoe" });
     const answers = globalThis.fetch;
@@ -462,8 +463,7 @@ it("drops what the clock and the browser ask for during a run", async () => {
     await vi.waitFor(() => expect(release).not.toBeNull());
     const lists = () => server.calls.filter((path) => path === "/inventuren/").length;
 
-    // The browser is back online, the app comes back into view.
-    window.dispatchEvent(new Event("online"));
+    // The app comes back into view, and the clock ticks.
     document.dispatchEvent(new Event("visibilitychange"));
     await refresh({ background: true });
     release();

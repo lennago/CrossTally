@@ -34,6 +34,7 @@
     import { rememberArticle, setTab } from "./services/tabs.svelte.js";
     import {
         close,
+        connectionBack,
         connectionLost,
         counting,
         loadFromStorage,
@@ -333,21 +334,21 @@
     $effect(() => {
         if (!signedIn) return;
         // In the background: one that comes while a sync runs is dropped, the
-        // next round comes anyway ('refresh').
+        // next round comes anyway ('refresh'). Except "online": what waits
+        // goes out right after that sync ('connectionBack').
         const timer = setInterval(() => void refresh({ background: true }), SYNC_INTERVAL);
-        const again = () => void refresh({ background: true });
         // If the app lies in the background, the device stops the clock. On
         // returning the state is thus old, however short the interval, hence
         // here once more.
         const broughtBack = () => {
             if (document.visibilityState === "visible") void refresh({ background: true });
         };
-        window.addEventListener("online", again);
+        window.addEventListener("online", connectionBack);
         window.addEventListener("offline", connectionLost);
         document.addEventListener("visibilitychange", broughtBack);
         return () => {
             clearInterval(timer);
-            window.removeEventListener("online", again);
+            window.removeEventListener("online", connectionBack);
             window.removeEventListener("offline", connectionLost);
             document.removeEventListener("visibilitychange", broughtBack);
         };

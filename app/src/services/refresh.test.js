@@ -4,8 +4,9 @@
  * The reason an inventory left the count goes once it is counted again. An
  * inventory closed between list and fetch stays while numbers wait for it. A
  * review list asked for while another one is on its way comes right after
- * it. And a sign-in that only the review list finds expired leads to the
- * login like any other.
+ * it. A sign-in that only the review list finds expired leads to the login
+ * like any other. And a network that comes back during a run brings one more
+ * round right after it.
  */
 
 import { mount, unmount } from "svelte";
@@ -222,6 +223,104 @@ it("leads to the login when only the review list finds the sign-in expired", asy
     expect(server.calls.filter((path) => path === "/inventuren/1/pruefliste/")).toHaveLength(1);
     // Nothing counted is lost: the rows of both inventories stay.
     expect(await db.positions.count()).toBe(4);
+});
+
+/** The app signed in, its first runs through, and then a quantity that waits. */
+async function startWithWaitingQuantity() {
+    await remember("me", { vorname: "Zoe" });
+    app = mount(App, { target });
+    await vi.waitFor(() => expect(counting.synced).toBe(true));
+    await settled();
+    await db.queue.add({ kind: "quantity", position: 101, payload: { eingabemenge: "4" } });
+}
+
+/** Until no run is on its way and none follows by itself. */
+async function settled() {
+    await vi.waitFor(() => expect(counting.loading).toBe(false));
+    await new Promise((done) => setTimeout(done, 200));
+    expect(counting.loading).toBe(false);
+}
+
+const noNetwork = () => Promise.reject(new TypeError("kein Netz"));
+
+const lists = (server) => server.calls.filter((path) => path === "/inventuren/").length;
+
+/**
+ * The network comes back while a run is on its way, after its sending broke
+ * off and before it asked for the list. The run gets through, but the
+ * quantity still waits. Until 01/2027 "online" was dropped then, and the
+ * quantity went out with the clock, up to twenty seconds later.
+ */
+it("sends what waits once the network came back during a run", async () => {
+    const server = mockServer();
+    await startWithWaitingQuantity();
+    const held = gate();
+    server.quantity = async () => {
+        await held.passed;
+        return await noNetwork();
+    };
+    server.calls = [];
+
+    const running = refresh();
+    await vi.waitFor(() => expect(server.calls).toContain("/zaehlpositionen/101/"));
+    window.dispatchEvent(new Event("online"));
+    held.open();
+    server.quantity = () => respond({ ...row(101, 1), eingabemenge: "4" });
+    await running;
+
+    await vi.waitFor(async () => expect(await db.queue.count()).toBe(0));
+    await settled();
+    // The run itself and exactly one more.
+    expect(lists(server)).toBe(2);
+    expect(counting.pending).toBe(0);
+    expect(counting.online).toBe(true);
+});
+
+/** The browser says "online", but nothing gets through: one more round, not a loop. */
+it("tries only once more when the network is still missing after all", async () => {
+    mockServer();
+    await startWithWaitingQuantity();
+    const held = gate();
+    let attempts = 0;
+    globalThis.fetch = async () => {
+        attempts += 1;
+        await held.passed;
+        return await noNetwork();
+    };
+    const running = refresh();
+    await vi.waitFor(() => expect(attempts).toBe(1));
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    held.open();
+    await running;
+    await settled();
+
+    // Per round the quantity and the list.
+    expect(attempts).toBe(4);
+    expect(counting.online).toBe(false);
+    expect(await db.queue.count()).toBe(1);
+});
+
+/** Gone again before the run is through: the next "online" brings the round, not this one. */
+it("holds no round for a network that is gone again", async () => {
+    const server = mockServer();
+    await startWithWaitingQuantity();
+    const held = gate();
+    server.quantity = async () => {
+        await held.passed;
+        return await noNetwork();
+    };
+    server.calls = [];
+
+    const running = refresh();
+    await vi.waitFor(() => expect(server.calls).toContain("/zaehlpositionen/101/"));
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("offline"));
+    held.open();
+    await running;
+    await settled();
+
+    expect(lists(server)).toBe(1);
 });
 
 /** 'close' forgets every field, also one added later, but not a run on its way. */
