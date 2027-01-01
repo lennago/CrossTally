@@ -33,6 +33,7 @@ jobs:
   check:
     name: Format, tests, build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     defaults:
       run:
@@ -40,6 +41,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -70,12 +73,21 @@ jobs:
   # interface in jsdom, which knows no service worker and no real layout. The
   # server behind the test is 'bin/e2e-server.sh': a Django with the demo
   # stock on SQLite. PostgreSQL is the server workflow's business.
+  #
+  # Spread over three machines, each with a server and a demo of its own.
+  # Within one server the specs cannot run side by side, they count in the same
+  # inventory. Playwright splits by file, and a fourth machine gained nothing.
   e2e:
-    name: End-to-end
+    name: End-to-end ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
-    # Build, demo and the specs take a few minutes. A run that hangs should
-    # go red and show its log instead of blocking for six hours.
+    # A run that hangs should go red and show its log.
     timeout-minutes: 15
+
+    strategy:
+      # The others still say what they found.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     defaults:
       run:
@@ -83,6 +95,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -106,12 +120,13 @@ jobs:
         run: uv sync --locked
 
       # The browser and the system libraries it needs. Only Chromium: the app
-      # is built for phones, and Android means Chromium.
+      # is built for phones, and Android means Chromium. '--only-shell' leaves
+      # out the one with a window, which nothing here opens.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run end-to-end tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       # Traces and screenshots of the failed tests, and the report. Without
       # them a red run only says which step broke, not what the page showed.
@@ -119,9 +134,27 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             app/playwright-report/
             app/test-results/
           retention-days: 7
           if-no-files-found: ignore
+          overwrite: true
+
+  # One name for the ruleset, whatever the number of shards. Why 'always()' is
+  # explained at the job 'tests' in 'server_ci.yml'.
+  e2e-result:
+    name: End-to-end
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check result of all shards
+        env:
+          RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "Shards: $RESULT"
+          [[ "$RESULT" == "success" ]]

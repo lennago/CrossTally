@@ -36,7 +36,17 @@ that want English say so with 'override_settings'.
 Python 3.14 they start via 'forkserver' as fresh processes and inherit
 nothing from 'setup_test_environment'. Without 'process_setup' they would
 search the manifest again.
+
+**In shards** ('--shard 1/2') a run takes only its share of the test classes.
+The CI spreads the suite over several machines that way. The split is made here
+and not by naming apps in the workflow: an app nobody added to the list there
+would never be tested, and nothing would say so.
 """
+
+import argparse
+import unittest
+from collections import Counter
+from collections.abc import Iterator
 
 from django.conf import settings
 from django.test.runner import DiscoverRunner, ParallelTestSuite
@@ -54,6 +64,48 @@ def abweichungen() -> override_settings:
     )
 
 
+def shard_from_text(text: str) -> tuple[int, int]:
+    """Read '1/2' as the first of two shards.
+
+    A number outside the range would run no test at all and be green.
+    """
+    number, _, total = text.partition("/")
+    if not (number.isdecimal() and total.isdecimal() and 1 <= int(number) <= int(total)):
+        raise argparse.ArgumentTypeError(f"„{text}“ ist kein Anteil wie 1/2.")
+    return int(number), int(total)
+
+
+def cases_of(tests) -> Iterator[unittest.TestCase]:
+    """Walk through the nested suites that discovery returns."""
+    for one in tests:
+        if isinstance(one, unittest.TestSuite):
+            yield from cases_of(one)
+        else:
+            yield one
+
+
+def tests_of_shard(tests, number: int, total: int) -> unittest.TestSuite:
+    """Pick the classes of one shard, the big ones spread first.
+
+    Whole classes, because 'setUpTestData' serves all tests of a class. The
+    order depends on size and name only, so every machine works out the same
+    split on its own and each class lands in exactly one shard.
+    """
+    cases = list(cases_of(tests))
+
+    def name(case) -> str:
+        return f"{type(case).__module__}.{type(case).__qualname__}"
+
+    load = [0] * total
+    shard_of = {}
+    sizes = Counter(name(case) for case in cases)
+    for class_name, size in sorted(sizes.items(), key=lambda item: (-item[1], item[0])):
+        lightest = load.index(min(load))
+        load[lightest] += size
+        shard_of[class_name] = lightest + 1
+    return unittest.TestSuite(case for case in cases if shard_of[name(case)] == number)
+
+
 class ParallelerTestlauf(ParallelTestSuite):
     # A plain function, not a 'staticmethod': Django passes
     # 'process_setup.__func__' on to the worker. It runs there before
@@ -64,6 +116,24 @@ class ParallelerTestlauf(ParallelTestSuite):
 
 class Testlauf(DiscoverRunner):
     parallel_test_suite = ParallelerTestlauf
+
+    def __init__(self, *args, shard: tuple[int, int] | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.shard = shard
+
+    @classmethod
+    def add_arguments(cls, parser):
+        super().add_arguments(parser)
+        parser.add_argument(
+            "--shard",
+            type=shard_from_text,
+            metavar="N/M",
+            help="Nur den N-ten von M Anteilen der Testklassen laufen lassen, etwa 1/2.",
+        )
+
+    def load_tests_for_label(self, label, discover_kwargs):
+        tests = super().load_tests_for_label(label, discover_kwargs)
+        return tests if self.shard is None else tests_of_shard(tests, *self.shard)
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
