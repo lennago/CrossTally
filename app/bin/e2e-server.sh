@@ -8,9 +8,10 @@
 # ('django_project/urls.py'). In operation WhiteNoise does that. The port is
 # not 8000, so a 'runserver' of the developer may keep running next to it.
 #
-# The tests count in the German demo of today. The README shows both
-# languages, built from a fixed day ('E2E_LANGUAGE', 'E2E_DATE'), so a new
-# picture only differs where the interface does.
+# The tests count in the German demo of today, in January in that of December
+# (see below). The README shows both languages, built from a fixed day
+# ('E2E_LANGUAGE', 'E2E_DATE'), so a new picture only differs where the
+# interface does.
 #
 # A local '.env' in 'server/' applies too, except for what is set here:
 # 'environs' does not override what the environment already has.
@@ -48,6 +49,12 @@ export ADMIN_URL="${ADMIN_URL:-e2e-admin/}"
 export LANGUAGE_CODE="$language"
 
 demo=(--language "$language" --verbosity 0)
+# In January the running inventory lies on the 31st of December. It is the
+# annual one then, with a type and a tab more than the cases expect, and every
+# run would be red until February. The demo of December shows the usual month.
+if [[ -z "${E2E_DATE:-}" && "$(date +%m)" == 01 ]]; then
+    E2E_DATE="$(($(date +%Y) - 1))-12-15"
+fi
 if [[ -n "${E2E_DATE:-}" ]]; then
     demo+=(--date "$E2E_DATE")
 fi
