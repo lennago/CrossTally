@@ -36,7 +36,6 @@ from ..models import (
     braucht_faktor,
     einheit_gebunden,
     einheit_kurz,
-    faktor_fehlt,
 )
 from ..services import checks
 
@@ -160,6 +159,21 @@ OFFEN = "offen"
 #: The block of the rows nothing can be adopted without. No kind of row either.
 ZUERST = "zuerst"
 
+#: What can be wrong with a row that the page works out by itself while
+#: someone chooses ('static/js/import_checks.js'): the code of the error here
+#: and the name of the problem there. Every other error only the server
+#: knows, and it stands until the row is touched.
+NAME_VERGEBEN = "name"
+NAME_GEFUEHRT = "name_gefuehrt"
+DOPPELT = "doppelt"
+GEFUEHRTE_WARE = "gefuehrt"
+NICHT_ZAEHLBARE_WARE = "nicht_zaehlbar"
+UMRECHNUNG_FEHLT = "umrechnung"
+
+#: Not an error someone has to correct: the pack field was filled anew and
+#: wants a look. The next submit may take it as it is.
+NUR_PRUEFEN = "nur_pruefen"
+
 #: The rows of the plan in the form: 'plan-0-name'.
 PLAN_PRAEFIX = "plan"
 
@@ -226,6 +240,14 @@ def _rumpfgroesse(initial: list[dict]) -> int:
         for wert in (werte if isinstance(werte, list) else [werte])
     ]
     return len(urlencode(paare)) + RESERVE_JE_PLANZEILE * len(initial)
+
+
+@dataclass(frozen=True)
+class Zeilenfehler:
+    """An error of a row as the page shows it, with what it is about ('NAME_VERGEBEN' …)."""
+
+    text: str
+    art: str
 
 
 @dataclass(frozen=True)
@@ -504,8 +526,13 @@ class ImportZeileForm(forms.Form):
         The row keeps its place in the plan, and the state shows on the row
         itself (colour and count, 'import_plan.js'). Rows that jumped from
         block to block with every click lost the overview.
+
+        Open is also what holds the plan up otherwise. Until 01/2027 such a
+        row stood there in the green of "Active", and settling it changed nothing.
         """
-        return OFFEN if self.ist_offener_konflikt else str(self["vorgehen"].value() or "")
+        if self.ist_offener_konflikt or (self.zuerst and not self.nur_pruefen):
+            return OFFEN
+        return str(self["vorgehen"].value() or "")
 
     @property
     def zuerst(self) -> bool:
@@ -523,17 +550,29 @@ class ImportZeileForm(forms.Form):
         )
 
     @property
-    def fehlertexte(self) -> list[str]:
+    def nur_pruefen(self) -> bool:
+        """The row came back only to have its packs looked at. Nothing is open about it."""
+        return (
+            self.is_bound
+            and bool(self.errors)
+            and all(fehler.art == NUR_PRUEFEN for fehler in self.zeilenfehler)
+        )
+
+    @property
+    def zeilenfehler(self) -> list[Zeilenfehler]:
         """Every error of the row, once. The page shows them together below the row.
 
         A hidden field names itself: nobody sees which one is meant.
         """
-        texte = [
-            f"{self.fields[name].label or name}: {text}" if name in self.FESTE_FELDER else str(text)
-            for name, liste in self.errors.items()
-            for text in liste
-        ]
-        return list(dict.fromkeys(texte))
+        je_text: dict[str, Zeilenfehler] = {}
+        for name, liste in self.errors.as_data().items():
+            for fehler in liste:
+                for meldung in fehler.messages:
+                    text = str(meldung)
+                    if name in self.FESTE_FELDER:
+                        text = f"{self.fields[name].label or name}: {text}"
+                    je_text.setdefault(text, Zeilenfehler(text, fehler.code or ""))
+        return list(je_text.values())
 
     def fehler_markieren(self) -> None:
         """The fields with an error get Bootstrap's red border. The text stands below the row.
@@ -557,7 +596,12 @@ class ImportZeileForm(forms.Form):
 
     @property
     def hinweiszeilen(self) -> list[str]:
-        return [zeile for zeile in str(self["hinweise"].value() or "").splitlines() if zeile]
+        """What the plan noted about the row, without what an error says just above it."""
+        zeilen = [zeile for zeile in str(self["hinweise"].value() or "").splitlines() if zeile]
+        if not self.is_bound:
+            return zeilen
+        gesagt = tuple(fehler.text for fehler in self.zeilenfehler)
+        return [zeile for zeile in zeilen if not zeile.startswith(gesagt)] if gesagt else zeilen
 
     @property
     def warenname(self) -> str:
@@ -643,7 +687,12 @@ class ImportZeileForm(forms.Form):
         ):
             self.add_error(
                 "faktor_zur_ware",
-                faktor_fehlt(ware.name, ware.basiseinheit.kurz, einheit_kurz(daten["einheit"])),
+                ValidationError(
+                    services.umrechnung_erbeten(
+                        ware.name, ware.basiseinheit.kurz, einheit_kurz(daten["einheit"])
+                    ),
+                    code=UMRECHNUNG_FEHLT,
+                ),
             )
 
     @property
@@ -685,11 +734,11 @@ def planstaende(wahl, zeilen: list) -> list[Planstand]:
 
 
 def wahl_der_art(art: str) -> list[tuple[str, Beschriftung]]:
-    """Every state a row of this kind can have, for the counts in the headings."""
-    wahl = list(services.VORGEHEN_JE_ART.get(art, ()))
-    if art == services.KONFLIKT:
-        wahl.insert(0, (OFFEN, _("Offen")))
-    return wahl
+    """Every state a row of this kind can have, for the counts in the headings.
+
+    Open can be any of them: a product chosen twice, a name that is taken.
+    """
+    return [(OFFEN, _("Offen")), *services.VORGEHEN_JE_ART.get(art, ())]
 
 
 @dataclass
@@ -838,9 +887,28 @@ class BaseImportFormSet(forms.BaseFormSet):
                 # of the product with that of the unit in the file.
                 "dimension": ware.basiseinheit.dimension,
                 "einheit": str(ware.basiseinheit.kurz),
+                # For the checks while choosing ('import_checks.js').
+                "name": ware.name,
+                **({"ignoriert": True} if ware.ist_nicht_zaehlbar else {}),
             }
             for pk, ware in sorted(self.warenvorrat.items(), key=lambda paar: str(paar[1]))
         ]
+
+    @property
+    def belegung(self) -> dict[str, dict]:
+        """Which article of the house carries which product now, for the same checks.
+
+        Who vacates the slot depends on the choices in the plan, so the page
+        takes those out itself, as '_belegte_waren' does here.
+        """
+        if self.haus is None:
+            return {}
+        return {
+            str(ware_pk): {"pk": pk, "nummer": nummer or "", "name": name}
+            for ware_pk, pk, nummer, name in Hausartikel.objects.filter(
+                haus=self.haus, status__in=GEFUEHRT
+            ).values_list("ware_id", "pk", "artikelnummer", "name")
+        }
 
     def full_clean(self) -> None:
         super().full_clean()
@@ -885,12 +953,15 @@ class BaseImportFormSet(forms.BaseFormSet):
             if (erste := gesehen.get(ware)) is not None:
                 form.add_error(
                     feld,
-                    _(
-                        "Dieselbe Ware wird schon von %(erste)s geführt. Ein Haus führt sie "
-                        "nur einmal. Hier entweder eine eigene Ware benennen oder "
-                        "die Zeile eingestellt anlegen."
-                    )
-                    % {"erste": erste},
+                    ValidationError(
+                        _(
+                            "Dieselbe Ware wird schon von %(erste)s geführt. Ein Haus führt sie "
+                            "nur einmal. Hier entweder eine eigene Ware benennen oder "
+                            "die Zeile eingestellt anlegen."
+                        ),
+                        code=DOPPELT,
+                        params={"erste": erste},
+                    ),
                 )
                 continue
             nummer = services.ware_im_schluessel(ware)
@@ -898,8 +969,11 @@ class BaseImportFormSet(forms.BaseFormSet):
             if inhaber is not None and inhaber.pk != daten.get("vorhanden_pk"):
                 form.add_error(
                     feld,
-                    _("%(haus)s führt diese Ware schon unter %(artikel)s.")
-                    % {"haus": self.haus, "artikel": inhaber.nummer_und_name},
+                    ValidationError(
+                        _("%(haus)s führt diese Ware schon unter %(artikel)s."),
+                        code=GEFUEHRTE_WARE,
+                        params={"haus": self.haus, "artikel": inhaber.nummer_und_name},
+                    ),
                 )
                 # Not remembered: the occupant may stand further down as
                 # missing from the file, and nothing is wrong with that row.
@@ -973,7 +1047,13 @@ class BaseImportFormSet(forms.BaseFormSet):
                     "der Datei. Bitte prüfen und erneut übernehmen."
                 )
             )
-            form.add_error("gebinde", [meldung % {"ware": ware.name}, *hinweise])
+            form.add_error(
+                "gebinde",
+                [
+                    ValidationError(str(text), code=NUR_PRUEFEN)
+                    for text in (meldung % {"ware": ware.name}, *hinweise)
+                ],
+            )
 
     def _feld_der_datei(self, form: ImportZeileForm) -> None:
         """A new product arises: the field holds only what the file brings."""
@@ -990,9 +1070,12 @@ class BaseImportFormSet(forms.BaseFormSet):
             return
         form.add_error(
             "gebinde",
-            _(
-                "Angelegt wird eine neue Ware. Im Feld stehen jetzt nur die Gebinde aus der "
-                "Datei. Bitte prüfen und erneut übernehmen."
+            ValidationError(
+                _(
+                    "Angelegt wird eine neue Ware. Im Feld stehen jetzt nur die Gebinde aus der "
+                    "Datei. Bitte prüfen und erneut übernehmen."
+                ),
+                code=NUR_PRUEFEN,
             ),
         )
 
@@ -1088,8 +1171,10 @@ class BaseImportFormSet(forms.BaseFormSet):
                     "Eine Ware „%(name)s“ gibt es schon. Ist es dieselbe, bitte auswählen. "
                     "Sonst braucht die neue einen eigenen Namen."
                 )
+                art = NAME_VERGEBEN
                 form.vorschlag_geprueft = Warenvorschlag(ware.pk, ware.name)
             else:
+                art = NAME_GEFUEHRT
                 meldung = _(
                     "Die Ware „%(name)s“ führt %(haus)s schon unter %(nummer)s. Diese Zeile "
                     "braucht unter der Auswahl einen eigenen Namen."
@@ -1100,7 +1185,11 @@ class BaseImportFormSet(forms.BaseFormSet):
                     )
             form.add_error(
                 "neuer_ware",
-                meldung % {"name": ware.name, "haus": self.haus, "nummer": nummer},
+                ValidationError(
+                    meldung,
+                    code=art,
+                    params={"name": ware.name, "haus": self.haus, "nummer": nummer},
+                ),
             )
 
     @staticmethod
@@ -1125,11 +1214,14 @@ class BaseImportFormSet(forms.BaseFormSet):
         if gewaehlt.ist_nicht_zaehlbar and services.belegt_platz(daten):
             form.add_error(
                 "ware",
-                _(
-                    "„%(name)s“ gehört zu „Nicht zählbar“. Entweder „Nicht zählbar“ wählen "
-                    "oder eine andere Ware wählen."
-                )
-                % {"name": gewaehlt.name},
+                ValidationError(
+                    _(
+                        "„%(name)s“ gehört zu „Nicht zählbar“. Entweder „Nicht zählbar“ wählen "
+                        "oder eine andere Ware wählen."
+                    ),
+                    code=NICHT_ZAEHLBARE_WARE,
+                    params={"name": gewaehlt.name},
+                ),
             )
         elif ignorieren and (meldungen := checks.nicht_zaehlbar_verwehrt(gewaehlt)):
             form.add_error("ware", meldungen)

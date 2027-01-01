@@ -618,6 +618,9 @@ eingestellt. Der Kopf jedes Blocks zählt mit, wie viele Zeilen worauf stehen. D
 Zeilen, die das Haus genau so führt, stehen nicht im Plan, sondern nur in der
 Meldung darüber.
 
+Was du wählst, prüft die Seite sofort und merkt es sich als Entwurf auf diesem
+Gerät. Lädst du sie neu, bietet die Importseite an, damit weiterzumachen.
+
 Der Export lässt eine Warengruppe ganz aus („290 EK - Sonstiges“). Genau so
 arbeitet die Warenwirtschaft: man wählt die Warengruppen, und die kommen
 vollständig. Die drei Artikel darin bleiben deshalb unberührt, und die Meldung

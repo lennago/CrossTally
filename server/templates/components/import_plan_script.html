@@ -1,0 +1,19 @@
+{% load i18n static %}
+{# The import plan in the browser: checks while choosing and the state of    #}
+{# every row ('import_checks.js', 'import_plan.js').                          #}
+{#                                                                            #}
+{# The sentences stand here and not in the script: gettext does not work in   #}
+{# a '.js' file. They are the ones the server says on submit                  #}
+{# ('forms/imports.py'), with the same entry in the catalogue: 'with' only    #}
+{# puts the script's curly placeholders in place of the values.               #}
+<script src="{% static 'js/import_checks.js' %}"></script>
+<script src="{% static 'js/import_plan.js' %}"
+    data-umrechnung-frage="{% translate '1 {haus} = wie viele {ware}?' %}"
+    data-name="{% blocktranslate with name='{name}' %}Eine Ware „{{ name }}“ gibt es schon. Ist es dieselbe, bitte auswählen. Sonst braucht die neue einen eigenen Namen.{% endblocktranslate %}"
+    data-name_gefuehrt="{% blocktranslate with name='{name}' haus=haus nummer='{nummer}' %}Die Ware „{{ name }}“ führt {{ haus }} schon unter {{ nummer }}. Diese Zeile braucht unter der Auswahl einen eigenen Namen.{% endblocktranslate %}"
+    data-doppelt="{% blocktranslate with erste='{erste}' %}Dieselbe Ware wird schon von {{ erste }} geführt. Ein Haus führt sie nur einmal. Hier entweder eine eigene Ware benennen oder die Zeile eingestellt anlegen.{% endblocktranslate %}"
+    data-gefuehrt="{% blocktranslate with haus=haus artikel='{artikel}' %}{{ haus }} führt diese Ware schon unter {{ artikel }}.{% endblocktranslate %}"
+    data-nicht_zaehlbar="{% blocktranslate with name='{name}' %}„{{ name }}“ gehört zu „Nicht zählbar“. Entweder „Nicht zählbar“ wählen oder eine andere Ware wählen.{% endblocktranslate %}"
+    data-umrechnung="{% blocktranslate with haus='{haus}' name='{name}' ware='{ware}' %}Das Haus zählt in {{ haus }}, „{{ name }}“ wird in {{ ware }} geführt.{% endblocktranslate %} {% blocktranslate with haus='{haus}' ware='{ware}' %}Bitte die Umrechnung angeben: wie viele {{ ware }} ist ein {{ haus }}?{% endblocktranslate %}"
+    data-nehmen="{% blocktranslate with name='{name}' %}Ist dieselbe: „{{ name }}“ auswählen{% endblocktranslate %}"
+    data-nehmen-eingestellt="{% blocktranslate with name='{name}' %}Nummer ist überholt: eingestellt anlegen, mit „{{ name }}“{% endblocktranslate %}"></script>

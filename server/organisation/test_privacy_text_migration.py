@@ -157,3 +157,52 @@ class NachtragMitDemAdresswechsel(TestCase):
             with self.subTest(text=text):
                 self.assertEqual(adresswechsel.pruefsumme(text), nachtrag.pruefsumme(text))
                 self.assertEqual(adresswechsel.pruefsumme(text), migration.pruefsumme(text))
+
+
+importentwurf = import_module("organisation.migrations.0007_datenschutztext_importentwurf")
+
+
+class NachtragMitDemImportentwurf(TestCase):
+    """'0007': the text with the draft of an import plan, '0006' text included."""
+
+    def test_der_text_aus_0006_bekommt_den_neuen(self):
+        fassung = Erscheinungsbild.standard().kopie("Eigene")
+        fassung.datenschutztext = ALT.replace("\n", "\r\n")
+        fassung.datenschutztext_en = ALT
+        fassung.save()
+        alte = {feld: {importentwurf.pruefsumme(ALT)} for feld in importentwurf.SPRACHE}
+
+        with mock.patch.object(importentwurf, "MITGELIEFERT", alte):
+            importentwurf.nachziehen(apps, None)
+
+        fassung.refresh_from_db()
+        self.assertEqual(fassung.datenschutztext, mitgelieferter_datenschutztext("de"))
+        self.assertEqual(fassung.datenschutztext_en, mitgelieferter_datenschutztext("en"))
+
+    def test_ein_eigener_text_bleibt(self):
+        fassung = Erscheinungsbild.standard().kopie("Eigene")
+        fassung.datenschutztext = "Unser eigener Text."
+        fassung.save()
+
+        importentwurf.nachziehen(apps, None)
+
+        fassung.refresh_from_db()
+        self.assertEqual(fassung.datenschutztext, "Unser eigener Text.")
+
+    def test_die_pruefsumme_kennt_jede_bisherige_fassung_samt_der_aus_0006(self):
+        """Every text '0006' knew, plus the one it wrote. The current one is none of them."""
+        for feld, sprache in importentwurf.SPRACHE.items():
+            with self.subTest(feld=feld):
+                self.assertLess(adresswechsel.MITGELIEFERT[feld], importentwurf.MITGELIEFERT[feld])
+                self.assertEqual(len(importentwurf.MITGELIEFERT[feld]), 8)
+                aktuell = importentwurf.pruefsumme(mitgelieferter_datenschutztext(sprache))
+                self.assertNotIn(aktuell, importentwurf.MITGELIEFERT[feld])
+
+    def test_der_text_nennt_den_entwurf(self):
+        self.assertIn("ein Entwurf des Plans", mitgelieferter_datenschutztext("de"))
+        self.assertIn("a draft of the plan", mitgelieferter_datenschutztext("en"))
+
+    def test_alle_rechnen_gleich(self):
+        for text in (ALT, ALT.replace("\n", "\r\n"), f"  {ALT}\n"):
+            with self.subTest(text=text):
+                self.assertEqual(importentwurf.pruefsumme(text), adresswechsel.pruefsumme(text))

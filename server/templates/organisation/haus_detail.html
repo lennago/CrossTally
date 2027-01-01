@@ -205,3 +205,9 @@
 
 </div>
 {% endblock content %}
+
+{% block extra_scripts %}
+{% if import_fertig %}
+{% include "components/import_draft_script.html" with fertig=True %}
+{% endif %}
+{% endblock extra_scripts %}

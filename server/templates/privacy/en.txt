@@ -33,6 +33,7 @@ There is no cookie banner, because there is nothing to ask. Only what the applic
 - A **session cookie**, so that you stay signed in, and a second one that protects forms against outside sites. Without signing in, a third one remembers the language you chose until you close the browser.
 - Your **view**: appearance, expanded groups, filters and sorting. So that a list looks the way you left it.
 - In the **counting app** your sign-in, the details of your account and the count list, along with your entries until they have reached the server. Only this way can you keep counting in the cold store without reception. Signing out clears the storage.
+- During the **article import** a draft of the plan with what you have chosen so far. So that nothing is lost when the page closes. It holds only articles and goes once the import is applied, otherwise at the next import if it is older than two weeks.
 
 ## For how long
 

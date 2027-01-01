@@ -533,13 +533,13 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
     def test_skript_sperrt_das_uebernehmen_bei_offenen_konflikten(self):
         inhalt = self.konflikt_hochladen().content.decode()
         self.assertIn("data-uebernehmen", inhalt)
-        self.assertIn("data-offene-konflikte", inhalt)
-        self.assertIn("data-naechster-konflikt", inhalt)
+        self.assertIn("data-offene-zeilen", inhalt)
+        self.assertIn("data-naechste-offene", inhalt)
         quelle = skript("import_plan")
         self.assertIn("[data-stand='offen']", quelle)
         self.assertIn("[data-uebernehmen]", quelle)
-        self.assertIn("[data-offene-konflikte]", quelle)
-        self.assertIn("[data-naechster-konflikt]", quelle)
+        self.assertIn("[data-offene-zeilen]", quelle)
+        self.assertIn("[data-naechste-offene]", quelle)
 
     def mehrfach_konflikt_hochladen(self):
         """Another product group **and** a quantity the product lacks."""
@@ -614,10 +614,10 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
         self.assertContains(plan, "data-umrechnung")
         self.assertIn("[data-umrechnung]", skript("import_plan"))
         # The label says in which direction the factor applies.
-        self.assertContains(plan, 'data-wert="1 {haus} = wie viele {ware}?"')
+        self.assertContains(plan, 'data-umrechnung-frage="1 {haus} = wie viele {ware}?"')
         antwort = self.plan_absenden(plan, **{"plan-0-vorgehen": "aktualisieren"})
         self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "weiß nur, wer die Ware kennt")
+        self.assertContains(antwort, "Bitte die Umrechnung angeben: wie viele Stk. ist ein l?")
 
         antwort = self.plan_absenden(
             plan, **{"plan-0-vorgehen": "aktualisieren", "plan-0-faktor_zur_ware": "0,5"}
@@ -782,7 +782,7 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
 
     def test_einheit_steht_in_der_tabelle(self):
         antwort = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
-        self.assertContains(antwort, '<th scope="col" class="breite-7">Einheit</th>', html=True)
+        self.assertContains(antwort, '<th scope="col" class="breite-6">Einheit</th>', html=True)
         # Carried along is the id, visible is the short form.
         self.assertContains(antwort, 'value="STUECK"')
         self.assertContains(antwort, "Stk.")

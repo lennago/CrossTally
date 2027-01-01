@@ -210,3 +210,183 @@ class AnzeigeBeimWarten(Grundlage):
                 self.assertContains(antwort, "data-warten hidden")
                 self.assertContains(antwort, "js/submit_once.js")
         self.assertIn("[data-warten]", skript("submit_once"))
+
+
+class OffenUndGeklaert(Grundlage):
+    """What holds the plan up looks open, and the page has what it needs to see it settled."""
+
+    def test_eine_zeile_die_aufhaelt_ist_offen_und_nicht_gruen(self):
+        ware = bestand.ware("Artikel C", self.stueck)
+        hausartikel(self.haus, ware, "101001", warengruppe=self.gruppe, name="Artikel C alt")
+        plan = self.hochladen("101003;Artikel C;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
+        zeile = plan.context["formset"].bloecke()[0].gruppen[0].zeilen[0]
+        self.assertEqual(zeile.stand, "offen")
+        self.assertContains(plan, '<tr data-zeile data-stand="offen" data-zuerst>')
+        self.assertContains(plan, "data-geklaert-vermerk hidden")
+
+    def test_jeder_fehler_sagt_worum_es_geht(self):
+        """By it the script knows whether it can judge the error itself."""
+        vorhanden = bestand.ware("Artikel C", self.stueck)
+        hausartikel(self.haus, vorhanden, "101009", warengruppe=self.gruppe, name="Artikel C alt")
+        frei = bestand.ware("Ware N", self.stueck)
+        plan = self.hochladen(
+            *(
+                f"10100{i};Artikel {name};Warengruppe G;;;Stück(e);Kino Nord"
+                for i, name in enumerate("FGHIJK", 1)
+            )
+        )
+        antwort = self.absenden(
+            plan,
+            **{f"plan-{i}-vorgehen": "aktiv" for i in range(6)},
+            **{
+                "plan-0-neuer_ware": "ware n",
+                "plan-1-neuer_ware": "Artikel C",
+                "plan-2-ware": str(vorhanden.pk),
+                "plan-3-ware": str(frei.pk),
+                "plan-4-ware": str(frei.pk),
+                "plan-5-gebinde": "kaputt",
+            },
+        )
+        arten = [
+            [fehler.art for fehler in form.zeilenfehler]
+            for form in antwort.context["formset"].forms
+        ]
+        # The first also finds its product carried by a row of the plan. The last one is
+        # the house's own article, missing from the file.
+        self.assertEqual(
+            arten, [["name_gefuehrt"], ["name_gefuehrt"], ["gefuehrt"], [], ["doppelt"], [""], []]
+        )
+        skripte = skript("import_checks")
+        for art in ("name", "name_gefuehrt", "gefuehrt", "doppelt", "nicht_zaehlbar", "umrechnung"):
+            with self.subTest(art=art):
+                self.assertIn(f'"{art}"', skripte)
+                self.assertIn(f"data-{art}=", antwort.content.decode())
+
+    def test_zum_pruefen_zurueckgekommen_haelt_nichts_auf(self):
+        """The button would otherwise wait for a change nobody has to make."""
+        ware = bestand.ware("Ware N", self.stueck)
+        gebinde_anlegen(ware, "Kasten", Decimal(20))
+        plan = self.hochladen("101001;Artikel F;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
+        antwort = self.absenden(plan, **{"plan-0-ware": str(ware.pk)})
+        form = antwort.context["formset"].forms[0]
+        self.assertTrue(form.nur_pruefen)
+        self.assertEqual(form.stand, "aktiv")
+        self.assertNotContains(antwort, "data-geklaert-vermerk")
+
+    def test_die_umrechnung_steht_nicht_doppelt_da(self):
+        ware = bestand.ware("Ware K", bestand.einheit("KILOGRAMM"))
+        gebinde_anlegen(ware, "Karton", Decimal(5))
+        plan = self.hochladen("101005;Ware K;Warengruppe G;Karton;8;Stück(e);Kino Nord")
+        antwort = self.absenden(plan)
+        form = antwort.context["formset"].forms[0]
+        texte = [*(fehler.text for fehler in form.zeilenfehler), *form.hinweiszeilen]
+        self.assertEqual(sum("Umrechnung angeben" in text for text in texte), 1)
+
+    def test_die_seite_kennt_die_belegung_des_hauses(self):
+        ware = bestand.ware("Artikel C", self.stueck)
+        artikel = hausartikel(self.haus, ware, "101001", warengruppe=self.gruppe, name="C alt")
+        hausartikel(haus("Kino Ost"), bestand.ware("Ware N", self.stueck), "101002")
+        plan = self.hochladen("101003;Artikel F;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
+        self.assertEqual(
+            plan.context["formset"].belegung,
+            {str(ware.pk): {"pk": artikel.pk, "nummer": "101001", "name": "C alt"}},
+        )
+        self.assertContains(plan, 'id="ware-belegung"')
+
+    def test_zahlen_ohne_folgen_stehen_nicht_bei_den_warnungen(self):
+        hausartikel(
+            self.haus, bestand.ware("Artikel C"), "101001", warengruppe=self.gruppe, name="C"
+        )
+        hausartikel(
+            self.haus,
+            bestand.ware("Ware N"),
+            "101002",
+            warengruppe=warengruppe("Warengruppe H"),
+            name="N",
+        )
+        plan = self.hochladen("101003;Artikel F;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
+        self.assertIn("unberührt", " ".join(plan.context["randnotizen"]))
+        self.assertNotIn("unberührt", " ".join(plan.context["hinweise"]))
+        self.assertIn("vollständig exportiert", " ".join(plan.context["hinweise"]))
+
+
+class GleicherNameZweiNummern(Grundlage):
+    """Two numbers of one file mean the same product in "Not countable".
+
+    Nothing is open about them: not countable, they occupy no slot. Until
+    01/2027 the browser lost the product of one of the two, and the server said
+    its name was taken, whichever row it was chosen in again.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.ware = bestand.ware("Gutschein G", self.stueck)
+        # Another house has sorted it out already.
+        hausartikel(haus("Kino Ost"), self.ware, "101901").ignorieren()
+        self.plan = self.hochladen(
+            "101901;Gutschein G;Warengruppe G;;;Stück(e);Kino Nord",
+            "101902;Gutschein G;Warengruppe G;;;Stück(e);Kino Nord",
+        )
+
+    def test_beide_sind_vorgeschlagen_und_gehen_im_ersten_zug_durch(self):
+        for form in self.plan.context["formset"].forms:
+            self.assertEqual(form.initial["ware"], self.ware.pk)
+            self.assertEqual(form.stand, "ignorieren")
+        antwort = self.absenden(self.plan)
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        self.assertEqual(Hausartikel.objects.filter(haus=self.haus, ware=self.ware).count(), 2)
+
+    def test_ohne_die_ware_in_einer_zeile_sagt_der_server_der_name_sei_vergeben(self):
+        """What the browser sent until 01/2027."""
+        antwort = self.absenden(self.plan, **{"plan-0-ware": ""})
+        self.assertEqual(self.nummern_oben(antwort), ["101901"])
+        self.assertContains(antwort, "gibt es schon")
+
+
+class Entwurf(Grundlage):
+    """The browser brings back what it had put aside. Looked at, never written."""
+
+    def setUp(self):
+        super().setUp()
+        self.plan = self.hochladen(
+            "101001;Artikel F;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
+            "101002;Artikel G;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
+        )
+
+    def test_der_entwurf_kommt_mit_allen_eingaben_zurueck(self):
+        antwort = self.absenden(
+            self.plan,
+            **{"schritt": "entwurf", "plan-0-neuer_ware": "Ware N", "plan-1-vorgehen": "inaktiv"},
+        )
+        self.assertEqual(antwort.status_code, 200)
+        formen = antwort.context["formset"].forms
+        self.assertEqual(formen[0]["neuer_ware"].value(), "Ware N")
+        self.assertEqual(formen[1].stand, "inaktiv")
+        self.assertContains(antwort, "Das ist dein Entwurf")
+        self.assertNotContains(antwort, "Es wurde nichts angelegt")
+        # Once it is complete as well, only the button writes.
+        self.assertFalse(Hausartikel.objects.exists())
+
+    def test_er_wird_am_heutigen_bestand_geprueft(self):
+        bestand.ware("Ware N", self.stueck)
+        antwort = self.absenden(self.plan, **{"schritt": "entwurf", "plan-0-neuer_ware": "Ware N"})
+        self.assertEqual(self.nummern_oben(antwort), ["101001"])
+
+    def test_nach_dem_uebernehmen_raeumt_die_hausseite_ihn_einmal_weg(self):
+        self.absenden(self.plan)
+        erste = self.client.get(self.haus.get_absolute_url())
+        self.assertContains(erste, "data-fertig")
+        kennung = f'data-kennung="importentwurf:{self.user.pk}:{self.haus.pk}"'
+        self.assertContains(erste, kennung)
+        self.assertContains(self.plan, kennung)
+        self.assertNotContains(self.client.get(self.haus.get_absolute_url()), "data-fertig")
+
+    def test_abgewiesen_bleibt_er(self):
+        antwort = self.absenden(self.plan, **{"plan-0-gebinde": "kaputt"})
+        self.assertContains(antwort, "data-entwurf-sofort")
+        self.assertNotContains(self.client.get(self.haus.get_absolute_url()), "data-fertig")
+
+    def test_die_dateiseite_bietet_ihn_an(self):
+        seite = self.client.get(self.adresse)
+        self.assertContains(seite, "data-entwurf-angebot hidden")
+        self.assertContains(seite, 'name="schritt" value="entwurf"')

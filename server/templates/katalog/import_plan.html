@@ -22,18 +22,40 @@
         {% for text in ablehnung %}<div>{{ text }}</div>{% endfor %}
     </div>
     {% endif %}
+    {% if entwurf %}
+    <div class="alert alert-info" role="status" data-von-oben>
+        {% translate "Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird erst mit „Jetzt übernehmen“." %}
+    </div>
+    {% endif %}
     {% if hinweise %}
     <div class="alert alert-warning small">
         {% for text in hinweise %}<div>{{ text }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {# Nothing to act on, hence without the yellow of a warning. #}
+    {% if randnotizen %}
+    <div class="small text-body-secondary mb-3">
+        {% for text in randnotizen %}<div>{{ text }}</div>{% endfor %}
     </div>
     {% endif %}
 
     {# The products stand here once: Tom Select fills every field            #}
     {# from them (see 'NurGewaehlteOption').                                 #}
     {{ formset.optionen|json_script:"ware-optionen" }}
+    {# Which article of the house carries which product, for the checks while choosing. #}
+    {{ formset.belegung|json_script:"ware-belegung" }}
+
+    {# What the script puts at a row that gets a problem while choosing.    #}
+    <template data-vermerk-vorlage><span class="badge text-bg-warning mb-1" data-offen-vermerk>{% translate "Noch offen" %}</span></template>
+    <template data-hinweis-vorlage>
+        <tr class="tabellenzeile-auffaellig" data-hinweis data-eigen><td colspan="7" class="small"></td></tr>
+    </template>
 
     {% translate "Wird übernommen …" as laeuft %}
-    <form method="post" novalidate data-importplan data-ungespeichert data-einmal="{{ laeuft }}"
+    {# 'data-zeilentasten': Enter in a name or a conversion goes on to the next one #}
+    {# ('row_keys.js'). Until 01/2027 it adopted the whole plan.                     #}
+    <form method="post" novalidate data-importplan data-ungespeichert data-zeilentasten data-einmal="{{ laeuft }}"
+        {% if entwurf or ablehnung %}data-entwurf-sofort{% endif %}
         data-gebinde-adresse="{% url 'hausartikel_import_gebinde' haus.pk %}">
         {% csrf_token %}
         <input type="hidden" name="schritt" value="uebernehmen">
@@ -87,18 +109,18 @@
                             <tr>
                                 <th class="breite-6" scope="col">{% translate "Nr." %}</th>
                                 <th scope="col">{% translate "Bezeichnung" %}</th>
-                                <th class="breite-20" scope="col">{% translate "Ware" %}</th>
-                                <th class="breite-7" scope="col">{% translate "Einheit" %}</th>
-                                <th class="breite-12" scope="col">{% translate "Gebinde" %}</th>
+                                <th class="breite-14" scope="col">{% translate "Ware" %}</th>
+                                <th class="breite-6" scope="col">{% translate "Einheit" %}</th>
+                                <th class="breite-11" scope="col">{% translate "Gebinde" %}</th>
                                 <th class="breite-12" scope="col">{% translate "Inventurart" %}</th>
-                                <th class="breite-19" scope="col">{% translate "Vorgehen" %}</th>
+                                <th class="breite-18" scope="col">{% translate "Vorgehen" %}</th>
                             </tr>
                         </thead>
                         {# 'data-stand' colours the row by what it will do ('site.css'). #}
                         {# The script keeps it current.                                  #}
                         <tbody>
                             {% for zeile in gruppe.zeilen %}
-                            <tr data-zeile data-stand="{{ zeile.stand }}">
+                            <tr data-zeile data-stand="{{ zeile.stand }}"{% if block.zuerst %} data-zuerst{% endif %}>
                                 <td class="font-monospace text-body-secondary align-top pt-3">
                                     {{ zeile.artikelnummer.value }}
                                     {# Only those with a value: every row travels back with the  #}
@@ -147,18 +169,17 @@
                                     </div>
                                 </td>
 
-                                <td>
-                                    {{ zeile.gebinde }}
-                                    {# What came with a product chosen here, filled by the script. #}
-                                    <div class="small text-body-secondary" role="status" data-gebinde-hinweis hidden></div>
-                                </td>
+                                <td>{{ zeile.gebinde }}</td>
                                 <td>{{ zeile.inventurart }}</td>
                                 {% endif %}
                                 <td>
-                                    {% if zeile.zeilenart == "konflikt" %}
-                                    {# Undecided. Hidden by the script once a choice is made. #}
+                                    {% if zeile.zeilenart == "konflikt" or block.zuerst %}
+                                    {# Holds the plan up. Hidden by the script once that is settled. #}
                                     <span class="badge text-bg-warning mb-1" data-offen-vermerk
-                                        {% if not zeile.ist_offener_konflikt %}hidden{% endif %}>{% translate "Noch offen" %}</span>
+                                        {% if zeile.stand != "offen" %}hidden{% endif %}>{% translate "Noch offen" %}</span>
+                                    {% endif %}
+                                    {% if block.zuerst and not zeile.nur_pruefen %}
+                                    <span class="badge bg-success-subtle text-success-emphasis mb-1" data-geklaert-vermerk hidden>{% translate "Geklärt ✓" %}</span>
                                     {% endif %}
                                     {% include "components/button_group.html" with feld=zeile.vorgehen ohne_fehler=True %}
                                     {% if zeile.zeilenart == "umbenannt" %}
@@ -181,17 +202,17 @@
                             {# Every error of the row in one place and in full width. In the    #}
                             {# cells they broke into narrow columns, and one at the name of a   #}
                             {# new product vanished with its field.                             #}
-                            {% if zeile.fehlertexte or zeile.hinweiszeilen or zeile.vorschlag %}
+                            {% if zeile.zeilenfehler or zeile.hinweiszeilen or zeile.vorschlag %}
                             <tr class="tabellenzeile-auffaellig" data-hinweis data-stand="{{ zeile.stand }}">
                                 <td colspan="7" class="small">
-                                    {% if zeile.fehlertexte %}
+                                    {% if zeile.zeilenfehler %}
                                     <ul class="errorlist list-unstyled text-danger-emphasis fw-semibold mb-1" data-fehlertexte>
-                                        {% for text in zeile.fehlertexte %}<li>{{ text }}</li>{% endfor %}
+                                        {% for fehler in zeile.zeilenfehler %}<li data-art="{{ fehler.art }}">{{ fehler.text }}</li>{% endfor %}
                                     </ul>
                                     {% endif %}
                                     {% for text in zeile.hinweiszeilen %}<div>{{ text }}</div>{% endfor %}
                                     {% if zeile.vorschlag %}
-                                    <button type="button" class="btn btn-sm btn-light border mt-1"
+                                    <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-angebot
                                         data-ware-nehmen="{{ zeile.vorschlag.ware_pk }}"
                                         data-ware-vorgehen="{{ zeile.vorschlag.vorgehen }}">{{ zeile.vorschlag.text }}</button>
                                     {% endif %}
@@ -208,17 +229,19 @@
         {% endfor %}
 
         <div class="fussleiste d-flex align-items-center flex-wrap gap-3 mt-4 bg-body border-top py-3">
-            {# As long as a conflict is open, the script disables the button.    #}
+            {# As long as a row is open, the script disables the button.         #}
             {# Without script the server rejects the plan.                       #}
             <button class="btn btn-success" type="submit" data-uebernehmen>{% translate "Jetzt übernehmen" %}</button>
             <a href="{{ haus.get_absolute_url }}" class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
-            <span class="text-danger small" data-offene-konflikte hidden>
-                {% translate "Offene Konflikte:" %} <span data-offen></span>{% translate ". Übernommen wird erst, wenn über jeden entschieden ist." %}
-                {# Rows no longer gather at the top once decided. This finds the next open one. #}
-                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-naechster-konflikt>{% translate "Zum nächsten offenen" %}</button>
+            <span class="text-danger small" data-offene-zeilen hidden>
+                {% translate "Noch offen:" %} <span data-offen></span>{% translate ". Übernommen wird erst, wenn alles geklärt ist." %}
+                {# A settled row stays where it is. This finds the next open one. #}
+                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-naechste-offene>{% translate "Zum nächsten offenen" %}</button>
             </span>
             {% translate "Der Import wird geschrieben. Bei vielen Artikeln dauert das einen Moment. Bitte das Fenster offen lassen." as warten %}
             {% include "components/waiting.html" with text=warten %}
+            {# Filled by 'import_draft.js' each time it puts the plan aside. #}
+            <span class="small text-body-secondary ms-auto" data-entwurf-stand></span>
         </div>
     </form>
 
@@ -226,7 +249,8 @@
 {% endblock content %}
 
 {% block extra_scripts %}
-{% translate "1 {haus} = wie viele {ware}?" as umrechnung %}
-{% include "components/script.html" with name="import_plan" wert=umrechnung %}
+{% include "components/import_plan_script.html" %}
+{% include "components/script.html" with name="row_keys" %}
+{% include "components/import_draft_script.html" %}
 {% include "components/script.html" with name="submit_once" %}
 {% endblock extra_scripts %}

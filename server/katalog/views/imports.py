@@ -14,7 +14,7 @@ from django.views.generic import (
 )
 
 from django_project.navigation import PfadMixin, Station, haus_pfad
-from django_project.views import gekuerzt, meldungen_gekuerzt
+from django_project.views import IMPORT_FERTIG, gekuerzt, meldungen_gekuerzt
 from organisation.models import Haus
 
 from ..formats import FORMATE, STANDARD, Lesefehler
@@ -26,7 +26,7 @@ from ..forms import (
     ImportFormSet,
     plan_zu_gross,
 )
-from ..services import KONFLIKT, ausfuehren, planen
+from ..services import KONFLIKT, Randnotiz, ausfuehren, planen
 
 
 def importmeldung(bericht) -> str:
@@ -103,7 +103,7 @@ class HausartikelImportView(PfadMixin, FormView):
         }
 
     def post(self, request, *args, **kwargs):
-        if request.POST.get("schritt") == "uebernehmen":
+        if request.POST.get("schritt") in ("uebernehmen", "entwurf"):
             return self.uebernehmen(request)
         return super().post(request, *args, **kwargs)
 
@@ -134,10 +134,13 @@ class HausartikelImportView(PfadMixin, FormView):
             messages.info(self.request, _("In der Datei steht nichts, was zu entscheiden wäre."))
             return self.form_invalid(form)
 
+        formset = ImportFormSet(prefix=PLAN_PRAEFIX, initial=initial)
+        formset.haus = self.haus
         return self.plan_zeigen(
-            ImportFormSet(prefix=PLAN_PRAEFIX, initial=initial),
+            formset,
             format.kennung,
-            hinweise=gekuerzt(uebergangen, rest),
+            hinweise=gekuerzt([t for t in uebergangen if not isinstance(t, Randnotiz)], rest),
+            randnotizen=[text for text in uebergangen if isinstance(text, Randnotiz)],
         )
 
     @staticmethod
@@ -175,7 +178,9 @@ class HausartikelImportView(PfadMixin, FormView):
             for satz in plan
         ]
 
-    def plan_zeigen(self, formset, kennung: str, *, hinweise=(), ablehnung=()):
+    def plan_zeigen(
+        self, formset, kennung: str, *, hinweise=(), randnotizen=(), ablehnung=(), entwurf=False
+    ):
         """The plan, including the format's id: it rides along as a hidden field.
 
         Between the two steps lies no server state, and the new rows should know
@@ -184,9 +189,15 @@ class HausartikelImportView(PfadMixin, FormView):
         'hinweise' (what is not in the plan) and 'ablehnung' (why it came back)
         stand on the page above the rows. As messages they floated over the
         middle of the plan and covered what one came for (until 01/2027).
+        'randnotizen' are the hints nobody has to act on.
         """
         kontext = self.get_context_data(
-            formset=formset, format=kennung, hinweise=hinweise, ablehnung=ablehnung
+            formset=formset,
+            format=kennung,
+            hinweise=hinweise,
+            randnotizen=randnotizen,
+            ablehnung=ablehnung,
+            entwurf=entwurf,
         )
         # The plan is the second step, below the page for choosing the file.
         kontext["pfad"] = [
@@ -201,7 +212,13 @@ class HausartikelImportView(PfadMixin, FormView):
         )
 
     def uebernehmen(self, request):
-        """Step 2: write what is in the form."""
+        """Step 2: write what is in the form.
+
+        Or only look at it ('schritt' = 'entwurf'): the browser brings back
+        what it had put aside ('import_draft.js'). Nothing of it is
+        believed, it goes through the same checks, and nothing is written even
+        if all of them pass.
+        """
         formset = ImportFormSet(request.POST, prefix=PLAN_PRAEFIX)
         formset.haus = self.haus
         # Not believed but looked up: a foreign id would otherwise fall as
@@ -209,7 +226,10 @@ class HausartikelImportView(PfadMixin, FormView):
         kennung = request.POST.get("format", "")
         if kennung not in FORMATE:
             kennung = STANDARD
-        if not formset.is_valid():
+        gueltig = formset.is_valid()
+        if request.POST.get("schritt") == "entwurf":
+            return self.plan_zeigen(formset, kennung, entwurf=True)
+        if not gueltig:
             ablehnung = [self._abgelehnt(formset)]
             if offen := formset.offene_konflikte:
                 ablehnung.append(
@@ -223,6 +243,7 @@ class HausartikelImportView(PfadMixin, FormView):
 
         bericht = ausfuehren([form.cleaned_data for form in formset.forms], self.haus, kennung)
         self._melden(bericht)
+        request.session[IMPORT_FERTIG] = self.haus.pk
         return redirect(self.haus.get_absolute_url())
 
     @staticmethod

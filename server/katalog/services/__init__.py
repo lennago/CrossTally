@@ -63,9 +63,11 @@ from .base import (
     ZURUECKHOLEN,
     Importbericht,
     Planzeile,
+    Randnotiz,
     gebinde_lesen,
     gebinde_text,
     menge_text,
+    umrechnung_erbeten,
     ware_im_schluessel,
     warenschluessel,
 )
@@ -128,4 +130,6 @@ __all__ = [
     "warename",
     "status_der_zeile",
     "uebernimmt",
+    "Randnotiz",
+    "umrechnung_erbeten",
 ]

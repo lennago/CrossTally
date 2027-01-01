@@ -42,6 +42,13 @@
     gespeichert, und die betroffenen Zeilen stehen ebenfalls dort.
 </p>
 <p>
+    Solche Zeilen sind gelb und tragen den Vermerk <strong>Noch offen</strong>. Ist das
+    Problem behoben, steht dort <strong>Geklärt ✓</strong>. Der Plan prüft schon beim Wählen
+    mit: Ist ein Name vergeben, eine Ware doppelt gewählt oder fehlt eine Umrechnung, steht
+    das sofort unter der Zeile. Solange etwas offen ist, ist <em>Jetzt übernehmen</em>
+    gesperrt, und <em>Zum nächsten offenen</em> springt hin.
+</p>
+<p>
     Darunter stehen die <strong>Konflikte</strong>, denn über sie muss entschieden werden.
     Dann folgen die neuen Artikel und was sonst den Bestand betrifft. Jeder Block ist
     nach <strong>Warengruppen</strong> gegliedert, und beide Ebenen lassen sich auf- und
@@ -54,7 +61,7 @@
     ihre <strong>Farbe</strong>: ein Strich unter der gewählten Taste und ein Streifen
     am linken Rand der Zeile haben dieselbe. Grün heißt aktiv anlegen, Hellblau inaktiv, Grau
     eingestellt und Dunkel nicht zählbar. Blau ändert etwas, das es schon gibt, und Gelb
-    ist ein Konflikt, über den noch nicht entschieden ist. <em>Lassen</em> rückt die Zeile
+    heißt, dass noch etwas offen ist. <em>Lassen</em> rückt die Zeile
     blass in den Hintergrund. Der Kopf jedes Blocks und jeder Warengruppe zählt mit, wie
     viele Zeilen gerade worauf stehen.
 </p>
@@ -64,6 +71,19 @@
     das schon beim Einlesen. Dann die Warengruppen auf mehrere Exporte verteilen und
     nacheinander einlesen. Eine Warengruppe, die in einer Datei fehlt, bleibt dabei
     unberührt (siehe <em>Fehlt in der Datei</em>).
+</p>
+<h3>Entwurf</h3>
+<p>
+    Was du im Plan wählst und einträgst, legt dieser Browser nach jeder Änderung als
+    <strong>Entwurf</strong> ab. Unten steht, wann zuletzt. Geht die Seite zu oder läuft die
+    Anmeldung ab, öffne den Import desselben Hauses wieder und wähle <em>Mit dem Entwurf
+    weitermachen</em>. Der Plan wird dabei neu mit dem Bestand verglichen, gespeichert wird
+    noch nichts. Den Entwurf gibt es nur auf diesem Gerät und nur für dein Konto. Nach dem
+    Übernehmen oder nach zwei Wochen ist er weg.
+</p>
+<p>
+    <strong>Enter</strong> springt im Namen einer neuen Ware und in der Umrechnung zum
+    selben Feld der nächsten Zeile. Übernommen wird nur mit dem Knopf.
 </p>
 <h3>Neue Artikel</h3>
 <p>
@@ -96,9 +116,7 @@
     ist. Vorgewählt ist nichts: über jeden Konflikt wird eigens entschieden, und solange
     einer offen ist, lässt sich der Plan nicht übernehmen. Ein offener Konflikt ist gelb
     und trägt den Vermerk <strong>Noch offen</strong>. Mit der Wahl nimmt er ihre Farbe an
-    und bleibt, wo er ist. Die Wahl lässt sich bis zum Übernehmen ändern. Unten neben
-    „Jetzt übernehmen“ steht, wie viele noch offen sind, und <em>Zum nächsten offenen</em>
-    springt hin.
+    und bleibt, wo er ist. Die Wahl lässt sich bis zum Übernehmen ändern.
     <em>Lassen</em> rührt nichts an. Die Zeile steht dann beim nächsten Import
     wieder hier. <em>Ändern</em> übernimmt die Warengruppe und die Einheit aus der
     Datei, dazu die gewählte Ware und die Gebinde, die im Feld stehen.

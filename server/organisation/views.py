@@ -25,7 +25,7 @@ from django.views.generic.edit import FormMixin
 from django_project.columns import SpaltenMixin
 from django_project.deletion import GeschuetztesLoeschen
 from django_project.navigation import HAEUSER, PfadMixin, bereich_pfad, haus_pfad
-from django_project.views import MeldetGespeichert, NeuAnlegen
+from django_project.views import IMPORT_FERTIG, MeldetGespeichert, NeuAnlegen
 from katalog.models import SICHTBAR, Artikelstatus, Erwartung, Hausartikel, Inventurart
 
 from .forms import BereichForm, HausForm, OrtForm
@@ -154,6 +154,10 @@ class HausDetailView(PfadMixin, FormMixin, DetailView):
     VORSCHAU = 10
 
     def get_context_data(self, **kwargs):
+        # Just imported: the browser drops the draft of that plan ('import_draft.js').
+        fertig = self.request.session.get(IMPORT_FERTIG) == self.object.pk
+        if fertig:
+            del self.request.session[IMPORT_FERTIG]
         artikel = Hausartikel.objects.filter(haus=self.object, status__in=SICHTBAR)
         zahlen = {
             name: getattr(self.object, name)
@@ -172,6 +176,7 @@ class HausDetailView(PfadMixin, FormMixin, DetailView):
                 "neueste_artikel": artikel.select_related(
                     "basiseinheit", "warengruppe", "ware__basiseinheit"
                 ).order_by("-geaendert_am")[: self.VORSCHAU],
+                "import_fertig": fertig,
             }
         )
 

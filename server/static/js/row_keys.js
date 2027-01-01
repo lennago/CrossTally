@@ -1,5 +1,6 @@
 /*
- * Down a column of fields by keyboard: the check list and the target stock.
+ * Down a column of fields by keyboard: the check list, the target stock and
+ * the names and conversions of the import plan.
  *
  *   Enter                    the same field of the next row
  *   Shift+Enter              the one before. In a note it is a new line
@@ -25,6 +26,8 @@
     (feld) => /^notiz_\d+$/.test(feld.name || ""),
     (feld) => /^differenz_\d+$/.test(feld.name || ""),
     (feld) => "soll" in feld.dataset,
+    (feld) => /-neuer_ware$/.test(feld.name || ""),
+    (feld) => /-faktor_zur_ware$/.test(feld.name || ""),
   ];
 
   // The next field of the same kind that can be seen, or the one before. A

@@ -4222,6 +4222,9 @@ msgstr "Umbenennen"
 msgid "Ersetzen"
 msgstr "Ersetzen"
 
+msgid "Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
+msgstr "Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
+
 msgid "„%(zeile)s“: erwartet wird „Name = Menge“."
 msgstr "„%(zeile)s“: erwartet wird „Name = Menge“."
 
@@ -4432,9 +4435,6 @@ msgstr ""
 
 msgid "Der vorhandene Satz ist inaktiv. „Umbenennen“ lässt ihn das auch."
 msgstr "Der vorhandene Satz ist inaktiv. „Umbenennen“ lässt ihn das auch."
-
-msgid "Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
-msgstr "Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
 
 msgid "Hinterlegt ist %(faktor)s."
 msgstr "Hinterlegt ist %(faktor)s."
@@ -6423,6 +6423,18 @@ msgstr "Zeile entfernen"
 msgid "Weitere Zeile"
 msgstr "Weitere Zeile"
 
+msgid "Entwurf gespeichert, {zeit}"
+msgstr "Entwurf gespeichert, {zeit}"
+
+msgid "Der Entwurf ließ sich nicht speichern."
+msgstr "Der Entwurf ließ sich nicht speichern."
+
+msgid "Auf diesem Gerät liegt ein Entwurf vom {zeit} mit {zeilen} Zeilen."
+msgstr "Auf diesem Gerät liegt ein Entwurf vom {zeit} mit {zeilen} Zeilen."
+
+msgid "1 {haus} = wie viele {ware}?"
+msgstr "1 {haus} = wie viele {ware}?"
+
 msgid "Inventurart für %(titel)s"
 msgstr "Inventurart für %(titel)s"
 
@@ -8106,9 +8118,6 @@ msgstr "Haus-Seite"
 msgid "angelegt."
 msgstr "angelegt."
 
-msgid "1 {haus} = wie viele {ware}?"
-msgstr "1 {haus} = wie viele {ware}?"
-
 msgid "Hausartikel %(name)s"
 msgstr "Hausartikel %(name)s"
 
@@ -8133,6 +8142,29 @@ msgstr "Artikelbestandsliste einlesen"
 msgid "Für %(name)s. Gespeichert wird erst, was du danach im Plan bestätigst."
 msgstr "Für %(name)s. Gespeichert wird erst, was du danach im Plan bestätigst."
 
+msgid ""
+"Liest du eine neue Datei ein und änderst dort etwas, ersetzt das den "
+"Entwurf."
+msgstr ""
+"Liest du eine neue Datei ein und änderst dort etwas, ersetzt das den "
+"Entwurf."
+
+msgid "Wird geöffnet …"
+msgstr "Wird geöffnet …"
+
+msgid "Mit dem Entwurf weitermachen"
+msgstr "Mit dem Entwurf weitermachen"
+
+msgid "Entwurf verwerfen"
+msgstr "Entwurf verwerfen"
+
+msgid ""
+"Der Entwurf wird mit dem Bestand verglichen. Bei vielen Artikeln dauert "
+"das einen Moment."
+msgstr ""
+"Der Entwurf wird mit dem Bestand verglichen. Bei vielen Artikeln dauert "
+"das einen Moment."
+
 msgid "Wird eingelesen …"
 msgstr "Wird eingelesen …"
 
@@ -8152,23 +8184,33 @@ msgstr "Was angelegt würde"
 msgid "Für %(name)s. Noch ist nichts gespeichert."
 msgstr "Für %(name)s. Noch ist nichts gespeichert."
 
+msgid ""
+"Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird "
+"erst mit „Jetzt übernehmen“."
+msgstr ""
+"Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird "
+"erst mit „Jetzt übernehmen“."
+
+msgid "Noch offen"
+msgstr "Noch offen"
+
 msgid "Wird übernommen …"
 msgstr "Wird übernommen …"
 
 msgid "Ganze Warengruppe setzen"
 msgstr "Ganze Warengruppe setzen"
 
-msgid "Noch offen"
-msgstr "Noch offen"
+msgid "Geklärt ✓"
+msgstr "Geklärt ✓"
 
 msgid "Jetzt übernehmen"
 msgstr "Jetzt übernehmen"
 
-msgid "Offene Konflikte:"
-msgstr "Offene Konflikte:"
+msgid "Noch offen:"
+msgstr "Noch offen:"
 
-msgid ". Übernommen wird erst, wenn über jeden entschieden ist."
-msgstr ". Übernommen wird erst, wenn über jeden entschieden ist."
+msgid ". Übernommen wird erst, wenn alles geklärt ist."
+msgstr ". Übernommen wird erst, wenn alles geklärt ist."
 
 msgid "Zum nächsten offenen"
 msgstr "Zum nächsten offenen"

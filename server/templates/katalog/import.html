@@ -18,6 +18,23 @@
         {% blocktranslate with name=haus.name %}Für {{ name }}. Gespeichert wird erst, was du danach im Plan bestätigst.{% endblocktranslate %}
     </p>
 
+    {# Shown by 'import_draft.js' if this browser holds a draft for the house. #}
+    <div class="alert alert-info" data-entwurf-angebot hidden>
+        <p class="mb-2"><span data-entwurf-text></span>
+            {% translate "Liest du eine neue Datei ein und änderst dort etwas, ersetzt das den Entwurf." %}</p>
+        {% translate "Wird geöffnet …" as oeffnet %}
+        <form method="post" data-einmal="{{ oeffnet }}">
+            {% csrf_token %}
+            <input type="hidden" name="schritt" value="entwurf">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Mit dem Entwurf weitermachen" %}</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-entwurf-verwerfen>{% translate "Entwurf verwerfen" %}</button>
+                {% translate "Der Entwurf wird mit dem Bestand verglichen. Bei vielen Artikeln dauert das einen Moment." as vergleichen %}
+                {% include "components/waiting.html" with text=vergleichen %}
+            </div>
+        </form>
+    </div>
+
     {% translate "Wird eingelesen …" as laeuft %}
     <form method="post" enctype="multipart/form-data" novalidate data-einmal="{{ laeuft }}">
         {% csrf_token %}
@@ -34,5 +51,6 @@
 {% endblock content %}
 
 {% block extra_scripts %}
+{% include "components/import_draft_script.html" %}
 {% include "components/script.html" with name="submit_once" %}
 {% endblock extra_scripts %}

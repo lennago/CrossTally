@@ -45,6 +45,11 @@ def meldungen_gekuerzt(request, texte, rest_vorlage, stufe: int = messages.WARNI
         messages.add_message(request, stufe, text)
 
 
+#: In the session after an import: the house whose draft in the browser is done
+#: with ('static/js/import_draft.js'). The page of the house takes it out.
+IMPORT_FERTIG = "import_fertig"
+
+
 def gekuerzt(texte, rest_vorlage) -> list[str]:
     """The same as a list, for a page that shows the hints in their place ('import_plan.html')."""
     texte = [str(text) for text in texte]

@@ -621,6 +621,9 @@ inactive, grey for discontinued. The head of every block counts how many rows
 stand on what. The rows the site carries exactly like this are not in the plan
 but only in the message above it.
 
+The page checks what you choose right away and keeps it as a draft on this
+device. If you reload it, the import page offers to carry on with the draft.
+
 The export leaves out one article group entirely (“290 Purch - Miscellaneous”). That is
 exactly how inventory management works: you pick the article groups, and they
 come in full. The three articles in it therefore stay untouched, and the message

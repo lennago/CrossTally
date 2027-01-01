@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrossTally\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 18:53+0100\n"
+"POT-Creation-Date: 2027-01-01 19:55+0100\n"
 "PO-Revision-Date: 2026-09-20 14:06+0200\n"
 "Language-Team: English\n"
 "Language: en\n"
@@ -1380,7 +1380,7 @@ msgid "Jeder Status"
 msgstr "Any status"
 
 #: django_project/test_list_filters.py:18 katalog/forms/filters.py:53
-#: katalog/models/base.py:338 katalog/services/base.py:83
+#: katalog/models/base.py:338 katalog/services/base.py:84
 #: templates/katalog/components/gebinde_list.html:45
 #: templates/katalog/components/gebinde_list.html:56
 #: templates/katalog/components/sammelstatus_menu.html:30
@@ -1391,7 +1391,7 @@ msgstr "Active"
 #: django_project/test_list_filters.py:78 inventur/forms/filters.py:228
 #: katalog/forms/filters.py:505
 #: templates/inventur/components/result_table.html:12
-#: templates/katalog/import_plan.html:88 templates/katalog/ware_detail.html:67
+#: templates/katalog/import_plan.html:110 templates/katalog/ware_detail.html:67
 #: templates/katalog/warengruppe_detail.html:48
 #: templates/organisation/haus_detail.html:146
 msgid "Nr."
@@ -1423,7 +1423,7 @@ msgstr ""
 msgid "Diese Datei ist %(gross)s groß. Erlaubt sind höchstens %(grenze)s."
 msgstr "This file is %(gross)s. At most %(grenze)s is allowed."
 
-#: django_project/views.py:189
+#: django_project/views.py:194
 #, python-format
 msgid "„%(name)s“ ist gespeichert."
 msgstr "“%(name)s” is saved."
@@ -1653,13 +1653,13 @@ msgstr "Any type"
 #: inventur/forms/filters.py:63 inventur/models/ergebnis.py:260
 #: inventur/models/inventur.py:1069 katalog/forms/filters.py:285
 #: katalog/forms/filters.py:316 katalog/forms/filters.py:512
-#: katalog/forms/filters.py:539 katalog/forms/imports.py:344
-#: katalog/forms/imports.py:350 katalog/forms/ware.py:64
+#: katalog/forms/filters.py:539 katalog/forms/imports.py:366
+#: katalog/forms/imports.py:372 katalog/forms/ware.py:64
 #: katalog/models/artikel.py:346 katalog/models/inventurart.py:75
 #: templates/components/inventurart_menu.html:18
 #: templates/katalog/hausartikel_detail.html:65
 #: templates/katalog/hausartikel_form.html:73
-#: templates/katalog/import_plan.html:93 templates/katalog/ware_detail.html:70
+#: templates/katalog/import_plan.html:115 templates/katalog/ware_detail.html:70
 #: templates/katalog/warengruppe_detail.html:51
 #: templates/katalog/warengruppe_list.html:31
 msgid "Inventurart"
@@ -1700,10 +1700,10 @@ msgstr "The end lies before the start."
 
 #: inventur/forms/filters.py:229 katalog/forms/filters.py:281
 #: katalog/forms/filters.py:508 katalog/forms/hausartikel.py:71
-#: katalog/forms/hausartikel.py:84 katalog/forms/imports.py:290
-#: katalog/services/planning.py:635
+#: katalog/forms/hausartikel.py:84 katalog/forms/imports.py:312
+#: katalog/services/planning.py:644
 #: templates/inventur/components/result_table.html:13
-#: templates/katalog/import_plan.html:89
+#: templates/katalog/import_plan.html:111
 #: templates/katalog/warengruppe_detail.html:49
 #: templates/organisation/haus_detail.html:147
 msgid "Bezeichnung"
@@ -1712,8 +1712,8 @@ msgstr "Name"
 #: inventur/forms/filters.py:230 katalog/forms/filters.py:313
 #: katalog/forms/filters.py:509 katalog/forms/filters.py:535
 #: katalog/forms/filters.py:648 katalog/models/artikel.py:337
-#: katalog/models/warengruppe.py:35 katalog/services/base.py:140
-#: katalog/services/planning.py:585 katalog/services/planning.py:636
+#: katalog/models/warengruppe.py:35 katalog/services/base.py:141
+#: katalog/services/planning.py:594 katalog/services/planning.py:645
 #: templates/inventur/soll_edit.html:40
 #: templates/katalog/hausartikel_detail.html:94
 #: templates/katalog/hausartikel_form.html:42
@@ -1964,7 +1964,7 @@ msgstr ""
 "How the site counted at closing. The unit stays, even if the site counts "
 "differently later."
 
-#: inventur/models/ergebnis.py:173 katalog/forms/imports.py:387
+#: inventur/models/ergebnis.py:173 katalog/forms/imports.py:409
 #: katalog/models/artikel.py:366
 msgid "Umrechnung zur Ware"
 msgstr "Conversion to the product"
@@ -1981,7 +1981,7 @@ msgstr "Inventory results"
 msgid "Zu diesem Artikel gibt es in dieser Inventur schon ein Ergebnis."
 msgstr "This article already has a result in this inventory."
 
-#: inventur/models/ergebnis.py:257 katalog/forms/imports.py:323
+#: inventur/models/ergebnis.py:257 katalog/forms/imports.py:345
 #: katalog/models/artikel.py:331 katalog/models/rezeptur.py:341
 #: katalog/models/ware.py:183 katalog/models/ware.py:686
 #: katalog/models/ware.py:862
@@ -1989,7 +1989,7 @@ msgstr "This article already has a result in this inventory."
 #: templates/inventur/components/run_block.html:26
 #: templates/katalog/hausartikel_detail.html:40
 #: templates/katalog/hausartikel_form.html:56
-#: templates/katalog/import_plan.html:90
+#: templates/katalog/import_plan.html:112
 #: templates/katalog/rezepturartikel_detail.html:42
 #: templates/organisation/haus_detail.html:149
 #: templates/pdf/components/evaluation_block.html:14
@@ -3068,14 +3068,14 @@ msgstr[1] ""
 "%(betroffen)s article(s) in %(gruppen)s article groups discontinued."
 
 #: katalog/admin.py:225 katalog/forms/hausartikel.py:455
-#: katalog/forms/imports.py:356 katalog/models/ware.py:888
-#: katalog/models/ware.py:889 katalog/services/base.py:142
+#: katalog/forms/imports.py:378 katalog/models/ware.py:888
+#: katalog/models/ware.py:889 katalog/services/base.py:143
 #: templates/katalog/components/ware_table.html:35
 #: templates/katalog/components/ware_table.html:75
 #: templates/katalog/hausartikel_detail.html:174
 #: templates/katalog/hausartikel_form.html:111
-#: templates/katalog/import_plan.html:92 templates/katalog/ware_detail.html:123
-#: templates/katalog/ware_form.html:27
+#: templates/katalog/import_plan.html:114
+#: templates/katalog/ware_detail.html:123 templates/katalog/ware_form.html:27
 #: templates/organisation/ort_detail.html:37
 msgid "Gebinde"
 msgstr "Packs"
@@ -3162,10 +3162,10 @@ msgstr ""
 #: katalog/admin.py:397 katalog/forms/filters.py:282
 #: katalog/forms/filters.py:511 katalog/forms/filters.py:687
 #: katalog/models/rezeptur.py:65 katalog/models/ware.py:609
-#: katalog/services/base.py:141 katalog/services/planning.py:588
-#: katalog/services/planning.py:637
+#: katalog/services/base.py:142 katalog/services/planning.py:597
+#: katalog/services/planning.py:646
 #: templates/inventur/components/result_table.html:17
-#: templates/katalog/import_plan.html:91
+#: templates/katalog/import_plan.html:113
 #: templates/katalog/warengruppe_detail.html:50
 #: templates/organisation/haus_detail.html:150
 msgid "Einheit"
@@ -3223,7 +3223,8 @@ msgstr "WinTICKET (Compeso)"
 msgid ""
 "die Artikelbestandsliste nach Warengruppe (676) des Hauses, als xlsx, xls "
 "oder csv"
-msgstr "the site's article stock list by article group (676), as xlsx, xls or csv"
+msgstr ""
+"the site's article stock list by article group (676), as xlsx, xls or csv"
 
 #: katalog/formats/winticket/adapter.py:67
 msgid ""
@@ -3417,7 +3418,7 @@ msgid "Geführt"
 msgstr "Carried"
 
 #: katalog/forms/filters.py:54 katalog/models/base.py:339
-#: katalog/services/base.py:84 katalog/services/base.py:114
+#: katalog/services/base.py:85 katalog/services/base.py:115
 #: templates/katalog/components/gebinde_list.html:45
 #: templates/katalog/components/gebinde_list.html:58
 #: templates/katalog/components/sammelstatus_menu.html:34
@@ -3426,7 +3427,7 @@ msgid "Inaktiv"
 msgstr "Inactive"
 
 #: katalog/forms/filters.py:55 katalog/models/base.py:340
-#: katalog/services/base.py:85 katalog/services/base.py:115
+#: katalog/services/base.py:86 katalog/services/base.py:116
 #: templates/katalog/components/sammelstatus_menu.html:38
 #: templates/katalog/components/status_menu.html:34
 msgid "Eingestellt"
@@ -3762,24 +3763,24 @@ msgstr ""
 msgid "Ein Ort steht doppelt in der Liste. Bitte die Seite neu laden."
 msgstr "A location is in the list twice. Please reload the page."
 
-#: katalog/forms/imports.py:57
+#: katalog/forms/imports.py:56
 msgid "Format"
 msgstr "Format"
 
-#: katalog/forms/imports.py:60
+#: katalog/forms/imports.py:59
 msgid "Das System, aus dem die Datei kommt."
 msgstr "The system the file comes from."
 
-#: katalog/forms/imports.py:62
+#: katalog/forms/imports.py:61
 msgid "Datei"
 msgstr "File"
 
-#: katalog/forms/imports.py:80
+#: katalog/forms/imports.py:79
 #, python-format
 msgid "%(format)s erwartet hier %(endungen)s, nicht „%(endung)s“."
 msgstr "%(format)s expects %(endungen)s here, not “%(endung)s”."
 
-#: katalog/forms/imports.py:200
+#: katalog/forms/imports.py:214
 msgid ""
 "Verteile die Warengruppen bitte auf mehrere Exporte und lies sie "
 "nacheinander ein. Eine Warengruppe, die in einer Datei fehlt, bleibt dabei "
@@ -3788,7 +3789,7 @@ msgstr ""
 "Please spread the article groups over several exports and import them one "
 "after the other. An article group missing from a file stays untouched."
 
-#: katalog/forms/imports.py:205
+#: katalog/forms/imports.py:219
 #, python-format
 msgid ""
 "Der Plan hätte %(anzahl)s Zeilen. In einem Zug lassen sich höchstens "
@@ -3797,57 +3798,57 @@ msgstr ""
 "The plan would have %(anzahl)s lines. At most %(hoechstens)s can be applied "
 "in one go."
 
-#: katalog/forms/imports.py:211
+#: katalog/forms/imports.py:225
 msgid "Der Plan wäre zu groß, um ihn in einem Zug zu übernehmen."
 msgstr "The plan would be too large to apply in one go."
 
-#: katalog/forms/imports.py:248
+#: katalog/forms/imports.py:270 templates/components/import_plan_script.html:19
 #, python-format
 msgid "Nummer ist überholt: eingestellt anlegen, mit „%(name)s“"
 msgstr "Number is outdated: create as discontinued, with “%(name)s”"
 
-#: katalog/forms/imports.py:250
+#: katalog/forms/imports.py:272 templates/components/import_plan_script.html:18
 #, python-format
 msgid "Ist dieselbe: „%(name)s“ auswählen"
 msgstr "It is the same: select “%(name)s”"
 
-#: katalog/forms/imports.py:322
+#: katalog/forms/imports.py:344
 msgid "-- neu anlegen --"
 msgstr "-- create new --"
 
-#: katalog/forms/imports.py:329
+#: katalog/forms/imports.py:351
 msgid "Name des neuen"
 msgstr "Name of the new one"
 
-#: katalog/forms/imports.py:333
+#: katalog/forms/imports.py:355
 msgid "wie die Bezeichnung"
 msgstr "same as the name"
 
-#: katalog/forms/imports.py:357
+#: katalog/forms/imports.py:379
 msgid "„Name = Menge“, je Zeile oder mit Semikolon getrennt."
 msgstr "“Name = quantity”, one per line or separated by semicolons."
 
-#: katalog/forms/imports.py:362 templates/katalog/import_plan.html:94
+#: katalog/forms/imports.py:384 templates/katalog/import_plan.html:116
 msgid "Vorgehen"
 msgstr "Action"
 
-#: katalog/forms/imports.py:368
+#: katalog/forms/imports.py:390
 msgid "Der neue Artikel wird"
 msgstr "The new article becomes"
 
-#: katalog/forms/imports.py:374
+#: katalog/forms/imports.py:396
 msgid "Aus der Datei übernehmen"
 msgstr "Take from the file"
 
-#: katalog/forms/imports.py:418
+#: katalog/forms/imports.py:440
 msgid "Bitte entscheiden: lassen oder ändern."
 msgstr "Please decide: leave or change."
 
-#: katalog/forms/imports.py:439
+#: katalog/forms/imports.py:461
 msgid "wie bei der Ware"
 msgstr "as for the product"
 
-#: katalog/forms/imports.py:574
+#: katalog/forms/imports.py:618
 msgid ""
 "Jede Menge darf nur einmal vorkommen. Zwei Namen für dieselbe Menge lassen "
 "sich beim Zählen nicht unterscheiden."
@@ -3855,39 +3856,39 @@ msgstr ""
 "Each quantity may occur only once. Two names for the same quantity could not "
 "be told apart when counting."
 
-#: katalog/forms/imports.py:591
+#: katalog/forms/imports.py:635
 msgid "Bitte wählen, womit der neue Artikel entsteht."
 msgstr "Please choose what the new article starts as."
 
-#: katalog/forms/imports.py:610
+#: katalog/forms/imports.py:654
 msgid "Bitte wählen, was übernommen wird, oder „Lassen“."
 msgstr "Please choose what is applied, or “leave”."
 
-#: katalog/forms/imports.py:691
+#: katalog/forms/imports.py:741
 msgid "Offen"
 msgstr "Open"
 
-#: katalog/forms/imports.py:797
+#: katalog/forms/imports.py:846
 msgid "Konflikte mit dem Bestand"
 msgstr "Conflicts with the existing records"
 
-#: katalog/forms/imports.py:798
+#: katalog/forms/imports.py:847
 msgid "Neue Artikel"
 msgstr "New articles"
 
-#: katalog/forms/imports.py:799
+#: katalog/forms/imports.py:848
 msgid "Eingestellt, lässt sich zurückholen"
 msgstr "Discontinued, can be brought back"
 
-#: katalog/forms/imports.py:800
+#: katalog/forms/imports.py:849
 msgid "Nummer mit anderer Bezeichnung"
 msgstr "Number with a different name"
 
-#: katalog/forms/imports.py:801
+#: katalog/forms/imports.py:850
 msgid "Fehlt in der Datei"
 msgstr "Missing from the file"
 
-#: katalog/forms/imports.py:889
+#: katalog/forms/imports.py:958 templates/components/import_plan_script.html:14
 #, python-format
 msgid ""
 "Dieselbe Ware wird schon von %(erste)s geführt. Ein Haus führt sie nur "
@@ -3898,12 +3899,13 @@ msgstr ""
 "once. Either name a product of its own here or create the line as "
 "discontinued."
 
-#: katalog/forms/imports.py:901 katalog/services/apply.py:694
+#: katalog/forms/imports.py:973 katalog/services/apply.py:694
+#: templates/components/import_plan_script.html:15
 #, python-format
 msgid "%(haus)s führt diese Ware schon unter %(artikel)s."
 msgstr "%(haus)s already carries this product under %(artikel)s."
 
-#: katalog/forms/imports.py:966
+#: katalog/forms/imports.py:1040
 #, python-format
 msgid ""
 "Die Umrechnung ist eine andere als im Plan. Im Feld stehen jetzt die Gebinde "
@@ -3912,7 +3914,7 @@ msgstr ""
 "The conversion differs from the one in the plan. The field now holds the "
 "packs of “%(ware)s” converted with it. Please check them and apply again."
 
-#: katalog/forms/imports.py:972
+#: katalog/forms/imports.py:1046
 #, python-format
 msgid ""
 "Gewählt ist „%(ware)s“. Im Feld stehen jetzt ihre Gebinde und die aus der "
@@ -3921,7 +3923,7 @@ msgstr ""
 "“%(ware)s” is chosen. The field now holds its packs and those from the file. "
 "Please check them and apply again."
 
-#: katalog/forms/imports.py:994
+#: katalog/forms/imports.py:1075
 msgid ""
 "Angelegt wird eine neue Ware. Im Feld stehen jetzt nur die Gebinde aus der "
 "Datei. Bitte prüfen und erneut übernehmen."
@@ -3929,26 +3931,33 @@ msgstr ""
 "A new product is created. The field now holds only the packs from the file. "
 "Please check them and apply again."
 
-#: katalog/forms/imports.py:1012
+#: katalog/forms/imports.py:1095
 #, python-format
 msgid "%(nummer)s steht mehrfach im Plan."
 msgstr "%(nummer)s appears more than once in the plan."
 
-#: katalog/forms/imports.py:1088
+#: katalog/forms/imports.py:1171
+#: templates/components/import_plan_script.html:12
 #, python-format
 msgid ""
 "Eine Ware „%(name)s“ gibt es schon. Ist es dieselbe, bitte auswählen. Sonst "
 "braucht die neue einen eigenen Namen."
-msgstr "A product “%(name)s” already exists. If it is the same product, please select it. Otherwise the new one needs a name of its own."
+msgstr ""
+"A product “%(name)s” already exists. If it is the same product, please "
+"select it. Otherwise the new one needs a name of its own."
 
-#: katalog/forms/imports.py:1094
+#: katalog/forms/imports.py:1179
+#: templates/components/import_plan_script.html:13
 #, python-format
 msgid ""
 "Die Ware „%(name)s“ führt %(haus)s schon unter %(nummer)s. Diese Zeile "
 "braucht unter der Auswahl einen eigenen Namen."
-msgstr "%(haus)s already carries the product “%(name)s” under %(nummer)s. This line needs a name of its own below the selection."
+msgstr ""
+"%(haus)s already carries the product “%(name)s” under %(nummer)s. This line "
+"needs a name of its own below the selection."
 
-#: katalog/forms/imports.py:1129
+#: katalog/forms/imports.py:1219
+#: templates/components/import_plan_script.html:16
 #, python-format
 msgid ""
 "„%(name)s“ gehört zu „Nicht zählbar“. Entweder „Nicht zählbar“ wählen oder "
@@ -3957,7 +3966,7 @@ msgstr ""
 "“%(name)s” belongs to “Not countable”. Either choose “Not countable” or pick "
 "a different product."
 
-#: katalog/forms/imports.py:1189
+#: katalog/forms/imports.py:1281
 msgid "Zuerst klären: So lässt sich der Plan nicht übernehmen"
 msgstr "To settle first: the plan cannot be applied like this"
 
@@ -4445,6 +4454,7 @@ msgstr ""
 "product can tell."
 
 #: katalog/models/artikel.py:125
+#: templates/components/import_plan_script.html:17
 #, python-format
 msgid "Das Haus zählt in %(haus)s, „%(name)s“ wird in %(ware)s geführt."
 msgstr "The site counts in %(haus)s, “%(name)s” is carried in %(ware)s."
@@ -4639,7 +4649,7 @@ msgid ""
 msgstr "Position within the group. Left empty, it is appended at the end."
 
 #: katalog/models/base.py:312 katalog/models/base.py:341
-#: katalog/services/base.py:86
+#: katalog/services/base.py:87
 #: templates/katalog/components/sammelstatus_menu.html:42
 #: templates/katalog/components/status_menu.html:15
 #: templates/katalog/components/status_menu.html:38
@@ -5308,50 +5318,55 @@ msgstr ""
 "“%(ware)s”: “%(name)s” already exists with a different quantity. Created as "
 "“%(neu)s”."
 
-#: katalog/services/base.py:91 katalog/services/base.py:97
-#: katalog/services/base.py:103 katalog/services/base.py:113
+#: katalog/services/base.py:92 katalog/services/base.py:98
+#: katalog/services/base.py:104 katalog/services/base.py:114
 msgid "Lassen"
 msgstr "Leave"
 
-#: katalog/services/base.py:92
+#: katalog/services/base.py:93
 msgid "Zurückholen"
 msgstr "Bring back"
 
-#: katalog/services/base.py:98
+#: katalog/services/base.py:99
 msgid "Ändern"
 msgstr "Change"
 
-#: katalog/services/base.py:104 templates/organisation/bereich_delete.html:25
+#: katalog/services/base.py:105 templates/organisation/bereich_delete.html:25
 #: templates/organisation/bereich_detail.html:19
 msgid "Umbenennen"
 msgstr "Rename"
 
-#: katalog/services/base.py:105
+#: katalog/services/base.py:106
 msgid "Ersetzen"
 msgstr "Replace"
 
-#: katalog/services/base.py:353
+#: katalog/services/base.py:250 templates/components/import_plan_script.html:17
+#, python-format
+msgid "Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
+msgstr "Please give the conversion: how many %(ware)s is one %(haus)s?"
+
+#: katalog/services/base.py:376
 #, python-format
 msgid "„%(zeile)s“: erwartet wird „Name = Menge“."
 msgstr "“%(zeile)s”: “name = quantity” is expected."
 
-#: katalog/services/base.py:358
+#: katalog/services/base.py:381
 #, python-format
 msgid "„%(zeile)s“: „%(wert)s“ ist keine Menge größer null."
 msgstr "“%(zeile)s”: “%(wert)s” is not a quantity greater than zero."
 
-#: katalog/services/base.py:363
+#: katalog/services/base.py:386
 #, python-format
 msgid ""
 "„%(zeile)s“: „%(wert)s“ ist zu groß. Ein Gebinde fasst höchstens %(grenze)s."
 msgstr "“%(zeile)s”: “%(wert)s” is too large. A pack holds at most %(grenze)s."
 
-#: katalog/services/base.py:372
+#: katalog/services/base.py:395
 #, python-format
 msgid "„%(name)s“ ist als Name zu lang. Erlaubt sind %(laenge)s Zeichen."
 msgstr "“%(name)s” is too long for a name. %(laenge)s characters are allowed."
 
-#: katalog/services/base.py:376
+#: katalog/services/base.py:399
 #, python-format
 msgid "„%(name)s“ steht mehrfach in der Liste."
 msgstr "“%(name)s” appears more than once in the list."
@@ -5456,18 +5471,20 @@ msgstr ""
 "enters “%(name)s = %(menge)s”. Applying then makes it active again, at every "
 "site."
 
-#: katalog/services/planning.py:206
+#: katalog/services/planning.py:207
 #, python-format
 msgid "%(nummer)s „%(name)s“: unbekannte Einheit „%(einheit)s“, übergangen."
 msgstr "%(nummer)s “%(name)s”: unknown unit “%(einheit)s”, skipped."
 
-#: katalog/services/planning.py:225
+#: katalog/services/planning.py:226
 msgid ""
 "In der Datei steht keine einzige Warengruppe. Bitte nachsehen, ob es die "
 "richtige Liste ist."
-msgstr "The file holds not a single article group. Please check whether it is the right list."
+msgstr ""
+"The file holds not a single article group. Please check whether it is the "
+"right list."
 
-#: katalog/services/planning.py:240
+#: katalog/services/planning.py:242
 #, python-format
 msgid ""
 "%(anzahl)s Nummern sind eingestellte Dubletten und zählen als ein anderer "
@@ -5476,7 +5493,7 @@ msgstr ""
 "%(anzahl)s numbers are discontinued duplicates and count as another article. "
 "They are not in the plan."
 
-#: katalog/services/planning.py:248
+#: katalog/services/planning.py:252
 #, python-format
 msgid ""
 "%(anzahl)s Artikel führt %(haus)s schon genau so. Sie stehen nicht im Plan."
@@ -5484,7 +5501,7 @@ msgstr ""
 "%(haus)s already carries %(anzahl)s article(s) exactly like this. They are "
 "not in the plan."
 
-#: katalog/services/planning.py:255
+#: katalog/services/planning.py:261
 #, python-format
 msgid ""
 "%(anzahl)s nicht zählbare Artikel übersprungen. Ihre Waren gehören zu „Nicht "
@@ -5493,7 +5510,7 @@ msgstr ""
 "%(anzahl)s not countable article(s) skipped. Their products belong to “Not "
 "countable”."
 
-#: katalog/services/planning.py:313
+#: katalog/services/planning.py:321
 #, python-format
 msgid ""
 "%(anzahl)s Artikel stehen nicht in der Datei, ihre Warengruppe aber auch "
@@ -5502,11 +5519,11 @@ msgstr ""
 "%(anzahl)s article(s) are not in the file, but neither is their article "
 "group. They stay untouched: %(namen)s."
 
-#: katalog/services/planning.py:339
+#: katalog/services/planning.py:348
 msgid "Steht schon auf inaktiv."
 msgstr "Already set to inactive."
 
-#: katalog/services/planning.py:370
+#: katalog/services/planning.py:379
 #, python-format
 msgid ""
 "In „%(gruppe)s“ fehlen %(anzahl)s von %(gesamt)s Artikeln. Bitte nachsehen, "
@@ -5515,59 +5532,63 @@ msgstr ""
 "%(anzahl)s of %(gesamt)s articles are missing in “%(gruppe)s”. Please check "
 "whether the article group was exported in full."
 
-#: katalog/services/planning.py:392
+#: katalog/services/planning.py:401
 #, python-format
 msgid "Gebinde „%(name)s“ steht in der Datei mit mehreren Mengen: %(mengen)s."
 msgstr ""
 "The pack “%(name)s” appears in the file with several quantities: %(mengen)s."
 
-#: katalog/services/planning.py:399
+#: katalog/services/planning.py:408
 #, python-format
 msgid "Die Nummer steht in der Datei unter mehreren Warengruppen: %(werte)s."
 msgstr ""
 "The number appears in the file under several article groups: %(werte)s."
 
-#: katalog/services/planning.py:400
+#: katalog/services/planning.py:409
 #, python-format
 msgid "Die Nummer steht in der Datei mit mehreren Einheiten: %(werte)s."
 msgstr "The number appears in the file with several units: %(werte)s."
 
-#: katalog/services/planning.py:405 katalog/services/planning.py:414
+#: katalog/services/planning.py:414 katalog/services/planning.py:423
 msgid "Es gilt die erste."
 msgstr "The first one applies."
 
-#: katalog/services/planning.py:411
+#: katalog/services/planning.py:420
 #, python-format
 msgid "Die Nummer steht in der Datei unter mehreren Bezeichnungen: %(werte)s."
 msgstr "The number appears in the file under several names: %(werte)s."
 
-#: katalog/services/planning.py:452
+#: katalog/services/planning.py:461
 msgid "Die Ware gehört zu „Nicht zählbar“, deshalb vorgeschlagen."
 msgstr "The product belongs to “Not countable”, hence the suggestion."
 
-#: katalog/services/planning.py:460
+#: katalog/services/planning.py:469
 msgid "In der Datei steht keine Anzahl je Gebinde."
 msgstr "The file holds no quantity per pack."
 
-#: katalog/services/planning.py:484
+#: katalog/services/planning.py:493
 #, python-format
 msgid "%(haus)s führt „%(name)s“ bereits unter %(nummer)s"
 msgstr "%(haus)s already carries “%(name)s” under %(nummer)s"
 
-#: katalog/services/planning.py:490
+#: katalog/services/planning.py:499
 #, python-format
 msgid "Dieselbe Ware belegt in dieser Datei schon %(nummer)s"
 msgstr "The same product already takes %(nummer)s in this file"
 
-#: katalog/services/planning.py:501
+#: katalog/services/planning.py:510
 #, python-format
 msgid ""
 "%(wo)s, und ein Haus führt jede Ware nur einmal. Ist es etwas anderes, "
 "braucht es eine eigene Ware: Bitte unter der Auswahl einen Namen eintragen. "
 "Ist die Nummer überholt, „Eingestellt“ wählen und dazu die vorhandene Ware."
-msgstr "%(wo)s, and a site carries each product only once. If this is something else, it needs a product of its own: please enter a name below the selection. If the number is outdated, choose “Discontinued” and the existing product."
+msgstr ""
+"%(wo)s, and a site carries each product only once. If this is something "
+"else, it needs a product of its own: please enter a name below the "
+"selection. If the number is outdated, choose “Discontinued” and the existing "
+"product."
 
-#: katalog/services/planning.py:530
+#: katalog/services/planning.py:539
 #, python-format
 msgid ""
 "Die Nummer führt zurzeit „%(name)s“. Beim Zurückholen wird dieser Satz "
@@ -5576,7 +5597,7 @@ msgstr ""
 "The number currently carries “%(name)s”. On bringing it back, that record is "
 "discontinued."
 
-#: katalog/services/planning.py:537
+#: katalog/services/planning.py:546
 #, python-format
 msgid ""
 "%(haus)s führt die Ware „%(name)s“ inzwischen unter %(nummer)s. Zurückholen "
@@ -5585,16 +5606,16 @@ msgstr ""
 "%(haus)s now carries the product “%(name)s” under %(nummer)s. This article "
 "can only be brought back once it is free there."
 
-#: katalog/services/planning.py:565
+#: katalog/services/planning.py:574
 #, python-format
 msgid "%(feld)s bisher „%(bisher)s“, in der Datei „%(datei)s“."
 msgstr "%(feld)s was “%(bisher)s”, in the file “%(datei)s”."
 
-#: katalog/services/planning.py:602
+#: katalog/services/planning.py:611
 msgid "Der vorhandene Satz ist inaktiv. „Ändern“ lässt ihn das auch."
 msgstr "The existing record is inactive. “Change” leaves it that way."
 
-#: katalog/services/planning.py:627
+#: katalog/services/planning.py:636
 msgid ""
 "Vorgewählt ist die Ware des bisherigen Satzes. Für „Ersetzen“ bitte die Ware "
 "prüfen."
@@ -5602,28 +5623,23 @@ msgstr ""
 "The product of the existing record is preselected. For “Replace” please "
 "check the product."
 
-#: katalog/services/planning.py:632
+#: katalog/services/planning.py:641
 msgid "Der vorhandene Satz ist inaktiv. „Umbenennen“ lässt ihn das auch."
 msgstr "The existing record is inactive. “Rename” leaves it that way."
 
-#: katalog/services/planning.py:665
-#, python-format
-msgid "Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"
-msgstr "Please give the conversion: how many %(ware)s is one %(haus)s?"
-
-#: katalog/services/planning.py:669
+#: katalog/services/planning.py:673
 #, python-format
 msgid "Hinterlegt ist %(faktor)s."
 msgstr "Stored: %(faktor)s."
 
-#: katalog/services/planning.py:703
+#: katalog/services/planning.py:707
 #, python-format
 msgid ""
 "%(nummer)s: Die Bezeichnung ist länger als %(laenge)s Zeichen, übergangen."
 msgstr ""
 "%(nummer)s: the designation is longer than %(laenge)s characters, skipped."
 
-#: katalog/services/planning.py:709
+#: katalog/services/planning.py:713
 #, python-format
 msgid ""
 "%(nummer)s „%(name)s“: Die Warengruppe ist länger als %(laenge)s Zeichen, "
@@ -5632,7 +5648,7 @@ msgstr ""
 "%(nummer)s “%(name)s”: the article group is longer than %(laenge)s "
 "characters, skipped."
 
-#: katalog/services/planning.py:717
+#: katalog/services/planning.py:721
 #, python-format
 msgid ""
 "%(nummer)s „%(name)s“: Der Name des Gebindes ist länger als %(laenge)s "
@@ -5641,12 +5657,12 @@ msgstr ""
 "%(nummer)s “%(name)s”: the name of the pack is longer than %(laenge)s "
 "characters, skipped."
 
-#: katalog/services/planning.py:728
+#: katalog/services/planning.py:732
 #, python-format
 msgid "„%(wert)s“ ist keine Artikelnummer, wie %(format)s sie führt."
 msgstr "“%(wert)s” is not an article number as %(format)s carries it."
 
-#: katalog/services/planning.py:734
+#: katalog/services/planning.py:738
 #, python-format
 msgid ""
 "„%(nummer)s“: Die Artikelnummer ist länger als %(laenge)s Zeichen, "
@@ -5920,11 +5936,11 @@ msgstr "… and %(anzahl)s more skipped lines."
 msgid "In der Datei steht nichts, was zu entscheiden wäre."
 msgstr "There is nothing in the file that needs deciding."
 
-#: katalog/views/imports.py:194 templates/katalog/import.html:11
+#: katalog/views/imports.py:205 templates/katalog/import.html:11
 msgid "Import"
 msgstr "Import"
 
-#: katalog/views/imports.py:217
+#: katalog/views/imports.py:237
 #, python-format
 msgid ""
 "Offene Konflikte: %(offen)s. Übernommen wird erst, wenn über jeden "
@@ -5932,11 +5948,11 @@ msgid ""
 msgstr ""
 "Open conflicts: %(offen)s. Nothing is applied until each one is decided."
 
-#: katalog/views/imports.py:233
+#: katalog/views/imports.py:254
 msgid "Es wurde nichts angelegt."
 msgstr "Nothing was created."
 
-#: katalog/views/imports.py:235
+#: katalog/views/imports.py:256
 #, python-format
 msgid ""
 "%(anzahl)s Zeile ist noch zu klären. Sie steht jetzt ganz oben. Es wurde "
@@ -5944,10 +5960,14 @@ msgid ""
 msgid_plural ""
 "%(anzahl)s Zeilen sind noch zu klären. Sie stehen jetzt ganz oben. Es wurde "
 "nichts angelegt."
-msgstr[0] "%(anzahl)s line still has to be settled. It now stands at the very top. Nothing was created."
-msgstr[1] "%(anzahl)s lines still have to be settled. They now stand at the very top. Nothing was created."
+msgstr[0] ""
+"%(anzahl)s line still has to be settled. It now stands at the very top. "
+"Nothing was created."
+msgstr[1] ""
+"%(anzahl)s lines still have to be settled. They now stand at the very top. "
+"Nothing was created."
 
-#: katalog/views/imports.py:244
+#: katalog/views/imports.py:265
 #, python-format
 msgid "… und %(anzahl)s weitere Hinweise."
 msgstr "… and %(anzahl)s more notices."
@@ -7188,12 +7208,12 @@ msgstr "This area already exists at that site."
 msgid "Diesen Ort gibt es in dem Bereich schon."
 msgstr "This location already exists in that area."
 
-#: organisation/views.py:191
+#: organisation/views.py:196
 #, python-format
 msgid "Bereich „%(name)s“ wurde angelegt. Orte entstehen darunter."
 msgstr "Area “%(name)s” was created. Locations are created below it."
 
-#: organisation/views.py:219
+#: organisation/views.py:224
 #, python-brace-format
 msgid ""
 "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran}. "
@@ -7202,12 +7222,12 @@ msgstr ""
 "“{name}” cannot be deleted. The following still hang on it: {woran}. Article "
 "history and inventories must not disappear with the site."
 
-#: organisation/views.py:260
+#: organisation/views.py:265
 #, python-format
 msgid "Ort „%(ort)s“ wurde in %(haus)s angelegt."
 msgstr "Location “%(ort)s” was created at %(haus)s."
 
-#: organisation/views.py:292
+#: organisation/views.py:297
 #, python-brace-format
 msgid ""
 "„{name}“ lässt sich nicht löschen. An seinen Orten hängen noch {woran} einer "
@@ -7216,7 +7236,7 @@ msgstr ""
 "“{name}” cannot be deleted. The following of a running inventory still hang "
 "on its locations: {woran}. It works once that inventory is closed."
 
-#: organisation/views.py:391
+#: organisation/views.py:396
 #, python-brace-format
 msgid ""
 "„{name}“ lässt sich nicht löschen. Daran hängen noch {woran} einer laufenden "
@@ -7934,8 +7954,8 @@ msgstr "Restore backup"
 #: templates/components/merge_page.html:116
 #: templates/components/split_page.html:99
 #: templates/inventur/inventur_counters.html:53
-#: templates/inventur/inventur_types.html:48 templates/katalog/import.html:27
-#: templates/katalog/import_plan.html:214 templates/katalog/ort_copy.html:110
+#: templates/inventur/inventur_types.html:48 templates/katalog/import.html:44
+#: templates/katalog/import_plan.html:235 templates/katalog/ort_copy.html:110
 #: templates/katalog/ware_merge.html:185
 #: templates/katalog/warenfamilie_form.html:168
 #: templates/katalog/zaehlliste.html:258
@@ -8219,6 +8239,26 @@ msgstr "Remove line"
 #: templates/components/formset_rows.html:40
 msgid "Weitere Zeile"
 msgstr "Another row"
+
+#: templates/components/import_draft_script.html:7
+#, python-brace-format
+msgid "Entwurf gespeichert, {zeit}"
+msgstr "Draft saved, {zeit}"
+
+#: templates/components/import_draft_script.html:8
+msgid "Der Entwurf ließ sich nicht speichern."
+msgstr "The draft could not be saved."
+
+#: templates/components/import_draft_script.html:9
+#, python-brace-format
+msgid "Auf diesem Gerät liegt ein Entwurf vom {zeit} mit {zeilen} Zeilen."
+msgstr "There is a draft on this device from {zeit} with {zeilen} lines."
+
+#: templates/components/import_plan_script.html:11
+#: templates/katalog/hausartikel_form.html:202
+#, python-brace-format
+msgid "1 {haus} = wie viele {ware}?"
+msgstr "1 {haus} = how many {ware}?"
 
 #: templates/components/inventurart_menu.html:18
 #, python-format
@@ -9399,7 +9439,7 @@ msgstr[1] ""
 "The file replaces %(anzahl)s target stocks entered by hand. Read it in "
 "anyway?"
 
-#: templates/inventur/inventur_detail.html:143 templates/katalog/import.html:26
+#: templates/inventur/inventur_detail.html:143 templates/katalog/import.html:43
 msgid "Einlesen"
 msgstr "Import"
 
@@ -10527,12 +10567,6 @@ msgstr "site page"
 msgid "angelegt."
 msgstr "."
 
-#: templates/katalog/hausartikel_form.html:202
-#: templates/katalog/import_plan.html:229
-#, python-brace-format
-msgid "1 {haus} = wie viele {ware}?"
-msgstr "1 {haus} = how many {ware}?"
-
 #: templates/katalog/hausartikel_list.html:5
 #: templates/katalog/hausartikel_list.html:15
 #, python-format
@@ -10573,15 +10607,40 @@ msgid "Für %(name)s. Gespeichert wird erst, was du danach im Plan bestätigst."
 msgstr ""
 "For %(name)s. Nothing is saved until you confirm it in the plan afterwards."
 
-#: templates/katalog/import.html:21
+#: templates/katalog/import.html:24
+msgid ""
+"Liest du eine neue Datei ein und änderst dort etwas, ersetzt das den Entwurf."
+msgstr "If you read in a new file and change something there, that replaces the draft."
+
+#: templates/katalog/import.html:25
+msgid "Wird geöffnet …"
+msgstr "Opening …"
+
+#: templates/katalog/import.html:30
+msgid "Mit dem Entwurf weitermachen"
+msgstr "Continue with the draft"
+
+#: templates/katalog/import.html:31
+msgid "Entwurf verwerfen"
+msgstr "Discard draft"
+
+#: templates/katalog/import.html:32
+msgid ""
+"Der Entwurf wird mit dem Bestand verglichen. Bei vielen Artikeln dauert das "
+"einen Moment."
+msgstr "The draft is being compared with the existing records. With many articles this takes a moment."
+
+#: templates/katalog/import.html:38
 msgid "Wird eingelesen …"
 msgstr "Reading …"
 
-#: templates/katalog/import.html:28
+#: templates/katalog/import.html:45
 msgid ""
 "Die Datei wird gelesen und mit dem Bestand verglichen. Bei vielen Artikeln "
 "dauert das einen Moment."
-msgstr "The file is being read and compared with the existing records. With many articles this takes a moment."
+msgstr ""
+"The file is being read and compared with the existing records. With many "
+"articles this takes a moment."
 
 #: templates/katalog/import_plan.html:5
 #, python-format
@@ -10597,39 +10656,51 @@ msgstr "What would be created"
 msgid "Für %(name)s. Noch ist nichts gespeichert."
 msgstr "For %(name)s. Nothing is saved yet."
 
-#: templates/katalog/import_plan.html:35
-msgid "Wird übernommen …"
-msgstr "Applying …"
+#: templates/katalog/import_plan.html:27
+msgid ""
+"Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird "
+"erst mit „Jetzt übernehmen“."
+msgstr "This is your draft, just checked against today's records. Nothing is saved until “Apply now”."
 
-#: templates/katalog/import_plan.html:72
-msgid "Ganze Warengruppe setzen"
-msgstr "Set the whole article group"
-
-#: templates/katalog/import_plan.html:161
+#: templates/katalog/import_plan.html:49 templates/katalog/import_plan.html:179
 msgid "Noch offen"
 msgstr "Still open"
 
-#: templates/katalog/import_plan.html:213
+#: templates/katalog/import_plan.html:54
+msgid "Wird übernommen …"
+msgstr "Applying …"
+
+#: templates/katalog/import_plan.html:94
+msgid "Ganze Warengruppe setzen"
+msgstr "Set the whole article group"
+
+#: templates/katalog/import_plan.html:182
+msgid "Geklärt ✓"
+msgstr "Settled ✓"
+
+#: templates/katalog/import_plan.html:234
 msgid "Jetzt übernehmen"
 msgstr "Apply now"
 
-#: templates/katalog/import_plan.html:216
-msgid "Offene Konflikte:"
-msgstr "Open conflicts:"
+#: templates/katalog/import_plan.html:237
+msgid "Noch offen:"
+msgstr "Still open:"
 
-#: templates/katalog/import_plan.html:216
-msgid ". Übernommen wird erst, wenn über jeden entschieden ist."
-msgstr ". Nothing is applied until each one is decided."
+#: templates/katalog/import_plan.html:237
+msgid ". Übernommen wird erst, wenn alles geklärt ist."
+msgstr ". Nothing is applied until everything is settled."
 
-#: templates/katalog/import_plan.html:218
+#: templates/katalog/import_plan.html:239
 msgid "Zum nächsten offenen"
 msgstr "Go to the next open one"
 
-#: templates/katalog/import_plan.html:220
+#: templates/katalog/import_plan.html:241
 msgid ""
 "Der Import wird geschrieben. Bei vielen Artikeln dauert das einen Moment. "
 "Bitte das Fenster offen lassen."
-msgstr "The import is being written. With many articles this takes a moment. Please keep the window open."
+msgstr ""
+"The import is being written. With many articles this takes a moment. Please "
+"keep the window open."
 
 #: templates/katalog/inventurart_delete.html:4
 msgid "Inventurart löschen"
@@ -12054,6 +12125,9 @@ msgstr "You get a link with which you set a new password."
 #: templates/registration/password_reset_form.html:21
 msgid "Link senden"
 msgstr "Send link"
+
+#~ msgid "Offene Konflikte:"
+#~ msgstr "Open conflicts:"
 
 #~ msgid ""
 #~ "Entweder einen vorhandenen wählen oder einen neuen benennen, nicht beides."

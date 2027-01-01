@@ -7,6 +7,11 @@
  * overview. What a row will do shows on the row instead ('data-stand',
  * coloured by 'site.css') and in the count per state of every heading.
  *
+ * A row that holds the plan up is open, whatever the reason: a conflict
+ * nobody decided, a problem the page sees itself ('import_checks.js'), or an
+ * error of the server nobody touched yet. What is wrong stands below the
+ * row at once, and adopting waits until nothing is open.
+ *
  * A product chosen in a row brings its packs along at once
  * ('gebindeHolen'), and a product the page offers is taken with one click
  * ('data-ware-nehmen').
@@ -23,11 +28,49 @@
   // entry in its history is the page for choosing the file.
   window.history.replaceState(null, "", window.location.href);
 
-  const VORLAGE = document.currentScript.dataset.wert || "";
-  const waren = new Map();
-  const quelle = document.getElementById("ware-optionen");
-  for (const option of quelle ? JSON.parse(quelle.textContent) : [])
-    waren.set(String(option.value), option);
+  const TEXT = document.currentScript.dataset;
+  function gelesen(kennung, sonst) {
+    const quelle = document.getElementById(kennung);
+    return quelle ? JSON.parse(quelle.textContent) : sonst;
+  }
+  const waren = new Map(
+    gelesen("ware-optionen", []).map((ware) => [String(ware.value), ware]),
+  );
+  const belegung = gelesen("ware-belegung", {});
+  const zeilen = [...plan.querySelectorAll("[data-zeile]")];
+
+  // The fields of a row by the end of their name. Looked up once: every
+  // change goes over all rows, and some hundred of them ask for ten fields each.
+  const felderJeZeile = new WeakMap();
+  function felder(zeile, endung) {
+    let felder = felderJeZeile.get(zeile);
+    if (!felder) {
+      felder = new Map();
+      for (const feld of zeile.querySelectorAll("[name]")) {
+        const teile = /-\d+-(\w+)$/.exec(feld.name);
+        if (!teile) continue;
+        if (!felder.has(teile[1])) felder.set(teile[1], []);
+        felder.get(teile[1]).push(feld);
+      }
+      felderJeZeile.set(zeile, felder);
+    }
+    return felder.get(endung) ?? [];
+  }
+
+  // With a button row there is one field per choice. Asked for is the
+  // ticked one. For menus and text fields it stays with the first.
+  function wert(zeile, endung) {
+    const alle = felder(zeile, endung);
+    if (!alle.length) return "";
+    if (alle[0].type !== "radio") return alle[0].value;
+    return alle.find((feld) => feld.checked)?.value ?? "";
+  }
+
+  function gewaehlt(zeile, endung, eintrag) {
+    return felder(zeile, endung).some(
+      (feld) => feld.value === eintrag && feld.checked,
+    );
+  }
 
   function umrechnungRichten(zeile) {
     const block = zeile.querySelector("[data-umrechnung]");
@@ -40,11 +83,10 @@
       block.dataset.dimension,
       () => {
         const text = block.querySelector("[data-umrechnung-text]");
-        if (text && VORLAGE)
-          text.textContent = VORLAGE.replace("{ware}", ware.einheit).replace(
-            "{haus}",
-            block.dataset.einheit,
-          );
+        if (text)
+          text.textContent = TEXT.umrechnungFrage
+            .replace("{ware}", ware.einheit)
+            .replace("{haus}", block.dataset.einheit);
       },
     );
   }
@@ -60,6 +102,7 @@
         .querySelector("[name$='-artikelnummer']")
         .name.replace(/artikelnummer$/, endung);
       zeile.querySelector("td").append(feld);
+      felderJeZeile.delete(zeile);
     }
     feld.value = neu;
   }
@@ -72,8 +115,7 @@
   const fragen = new WeakMap();
   async function gebindeHolen(zeile) {
     const feld = zeile.querySelector("[name$='-gebinde']");
-    const hinweis = zeile.querySelector("[data-gebinde-hinweis]");
-    if (!feld || !hinweis) return;
+    if (!feld || feld.type === "hidden") return;
     const nummer = (fragen.get(zeile) ?? 0) + 1;
     fragen.set(zeile, nummer);
     let antwort = {
@@ -107,10 +149,14 @@
     feld.value = antwort.gebinde;
     verstecktSetzen(zeile, "gebinde_von", antwort.gebinde_von);
     verstecktSetzen(zeile, "gebinde_faktor", antwort.gebinde_faktor);
+    const hinweis = fach(zeile, "gebinde");
     hinweis.textContent = antwort.hinweise.join(" ");
     hinweis.hidden = !antwort.hinweise.length;
+    hinweiszeileRichten(zeile);
     // All packs in sight, without scrolling inside the field.
     feld.rows = Math.max(2, antwort.gebinde.split("\n").length);
+    // Filled by a script, a field reports nothing by itself.
+    plan.dispatchEvent(new CustomEvent("importplan:geaendert"));
   }
 
   // The offered product, and discontinued where the house carries it already.
@@ -130,40 +176,173 @@
         detail: knopf.dataset.wareNehmen,
       }),
     );
-    knopf.disabled = true;
   }
 
-  // With a button row there is one field per choice. Asked for is the
-  // ticked one. For menus and text fields it stays with the first.
-  function wert(zeile, endung) {
-    const gewaehlt = zeile.querySelector(`[name$='-${endung}']:checked`);
-    if (gewaehlt) return gewaehlt.value;
-    const feld = zeile.querySelector(`[name$='-${endung}']`);
-    return feld && feld.type !== "radio" ? feld.value : "";
-  }
-
-  // The hint row belongs to the row above and has to migrate along.
+  // The hint row belongs to the row above. In it stands everything that is to
+  // say about the row, in full width.
   function hinweiszeile(zeile) {
     const naechste = zeile.nextElementSibling;
     return naechste && naechste.hasAttribute("data-hinweis") ? naechste : null;
   }
 
-  // A conflict comes without preselection and is open until decided.
-  function stand(zeile) {
-    const vorgehen = wert(zeile, "vorgehen");
-    return !vorgehen && wert(zeile, "art") === "konflikt" ? "offen" : vorgehen;
+  // A place of its own in the hint row for what the script says: the
+  // problems first, the packs of a chosen product at the end.
+  function fach(zeile, art) {
+    let anhang = hinweiszeile(zeile);
+    if (!anhang) {
+      zeile.after(
+        plan.ownerDocument.importNode(
+          document.querySelector("template[data-hinweis-vorlage]").content,
+          true,
+        ),
+      );
+      anhang = hinweiszeile(zeile);
+    }
+    const zelle = anhang.querySelector("td");
+    let gefunden = zelle.querySelector(`[data-fach='${art}']`);
+    if (!gefunden) {
+      gefunden = document.createElement("div");
+      gefunden.dataset.fach = art;
+      gefunden.setAttribute("role", "status");
+      if (art === "probleme") zelle.prepend(gefunden);
+      else zelle.append(gefunden);
+    }
+    return gefunden;
   }
 
-  function kennzeichnen(zeile) {
-    const vorgehen = wert(zeile, "vorgehen");
-    const neu = stand(zeile);
-    zeile.dataset.stand = neu;
+  // Yellow while there is something to do. A row of the script's own goes
+  // with what it said.
+  function hinweiszeileRichten(zeile) {
     const anhang = hinweiszeile(zeile);
-    if (anhang) anhang.dataset.stand = neu;
-    const vermerk = zeile.querySelector("[data-offen-vermerk]");
-    if (vermerk) vermerk.hidden = neu !== "offen";
+    if (!anhang) return;
+    if (zeile.dataset.zuerst !== undefined)
+      anhang.classList.toggle(
+        "tabellenzeile-auffaellig",
+        zeile.dataset.stand === "offen",
+      );
+    if (anhang.dataset.eigen !== undefined)
+      anhang.hidden = [...anhang.querySelectorAll("[data-fach]")].every(
+        (teil) => teil.hidden || !teil.textContent,
+      );
+  }
+
+  // The problems as the page came, per row. What the server or the plan
+  // already says about them is not said a second time.
+  let anfangs = null;
+  const merkmal = (problem) =>
+    `${problem.art} ${JSON.stringify(problem.werte)}`;
+
+  // Errors of the server the page cannot judge. They stand until someone
+  // touches the row, and then only the server knows.
+  const beruehrt = new WeakSet();
+  const NUR_PRUEFEN = "nur_pruefen";
+  function serverfehlerOffen(zeile) {
+    if (beruehrt.has(zeile)) return false;
+    const bekannt = anfangs.get(zeile);
+    return serverfehler(zeile).some(
+      (eintrag) =>
+        eintrag.dataset.art !== NUR_PRUEFEN &&
+        !bekannt.some((problem) => problem.art === eintrag.dataset.art),
+    );
+  }
+  function serverfehler(zeile) {
+    const anhang = hinweiszeile(zeile);
+    return anhang
+      ? [...anhang.querySelectorAll("[data-fehlertexte] > li")]
+      : [];
+  }
+
+  function satz(problem, vorlage = TEXT[problem.art]) {
+    let text = vorlage;
+    for (const [name, inhalt] of Object.entries(problem.werte))
+      text = text.replaceAll(`{${name}}`, inhalt);
+    return text;
+  }
+
+  const gezeigt = new WeakMap();
+  function problemeZeigen(zeile, probleme) {
+    const jetzt = probleme.map(merkmal).join("\n");
+    if ((gezeigt.get(zeile) ?? "") === jetzt) return;
+    gezeigt.set(zeile, jetzt);
+    const damals = new Set(anfangs.get(zeile).map(merkmal));
+    const noch = probleme.filter((problem) => damals.has(merkmal(problem)));
+
+    // What was said at the start counts as long as exactly that is wrong.
+    const gesagt = serverfehler(zeile);
+    for (const eintrag of gesagt)
+      if (anfangs.get(zeile).some((p) => p.art === eintrag.dataset.art))
+        eintrag.hidden = !noch.some((p) => p.art === eintrag.dataset.art);
+    const angebot = hinweiszeile(zeile)?.querySelector("[data-angebot]");
+    if (angebot) angebot.hidden = !noch.length;
+
+    const geplant = zeile.dataset.zuerst !== undefined && !gesagt.length;
+    const neu = probleme.filter(
+      (problem) =>
+        !noch.includes(problem) ||
+        !(geplant || gesagt.some((e) => e.dataset.art === problem.art)),
+    );
+    if (!neu.length && !hinweiszeile(zeile)?.querySelector("[data-fach]"))
+      return;
+    fach(zeile, "probleme").replaceChildren(
+      ...neu.flatMap((problem) => {
+        const text = document.createElement("div");
+        text.className = "text-danger-emphasis fw-semibold";
+        text.textContent = satz(problem);
+        return [text, ...angebotFuer(zeile, problem)];
+      }),
+    );
+  }
+
+  // The product with the taken name, one click away, as the server offers it.
+  function angebotFuer(zeile, problem) {
+    if (!problem.ware) return [];
+    const ueberholt = problem.art === "name_gefuehrt";
+    if (ueberholt && wert(zeile, "art") !== "neu") return [];
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "btn btn-sm btn-outline-secondary mt-1";
+    knopf.dataset.wareNehmen = problem.ware;
+    knopf.dataset.wareVorgehen = ueberholt ? "einstellen" : "";
+    knopf.textContent = satz(
+      problem,
+      ueberholt ? TEXT.nehmenEingestellt : TEXT.nehmen,
+    );
+    return [knopf];
+  }
+
+  function kennzeichnen(zeile, probleme) {
+    const vorgehen = wert(zeile, "vorgehen");
+    // A conflict comes without preselection and is open until decided.
+    const offen =
+      (!vorgehen && wert(zeile, "art") === "konflikt") ||
+      probleme.length > 0 ||
+      serverfehlerOffen(zeile);
+    const neu = offen ? "offen" : vorgehen;
+    if (zeile.dataset.stand !== neu) zeile.dataset.stand = neu;
+    problemeZeigen(zeile, probleme);
+    const anhang = hinweiszeile(zeile);
+    if (anhang && anhang.dataset.stand !== neu) anhang.dataset.stand = neu;
+    hinweiszeileRichten(zeile);
+
+    let vermerk = zeile.querySelector("[data-offen-vermerk]");
+    if (!vermerk && offen) {
+      zeile.lastElementChild.prepend(
+        document
+          .querySelector("template[data-vermerk-vorlage]")
+          .content.cloneNode(true),
+      );
+      vermerk = zeile.querySelector("[data-offen-vermerk]");
+    }
+    if (vermerk) vermerk.hidden = !offen;
+    const geklaert = zeile.querySelector("[data-geklaert-vermerk]");
+    if (geklaert) geklaert.hidden = offen;
     // "Leave" touches nothing. The row steps back.
-    zeile.classList.toggle("opacity-50", vorgehen === "uebergehen");
+    zeile.classList.toggle("opacity-50", neu === "uebergehen");
+    // The pair of rows on one product stands out, wherever the two are.
+    zeile.classList.toggle(
+      "table-danger",
+      probleme.some((problem) => problem.art === "doppelt"),
+    );
     // What the new article arises with is asked only for "Replace".
     const statuswahl = zeile.querySelector("[data-nur-bei-ersetzen]");
     if (statuswahl) statuswahl.hidden = vorgehen !== "ersetzen";
@@ -184,6 +363,20 @@
     }
   }
 
+  // Every row anew: a choice in one can settle or break another.
+  function auffrischen() {
+    const probleme = window.importpruefung({
+      zeilen,
+      wert,
+      gewaehlt,
+      waren,
+      belegung,
+    });
+    anfangs ??= probleme;
+    for (const zeile of zeilen) kennzeichnen(zeile, probleme.get(zeile));
+    zaehlen();
+  }
+
   // A whole product group at once. What the row does not know it leaves
   // be: in a block stand only rows that can have this procedure.
   function alleSetzen(gruppe, vorgehen) {
@@ -193,7 +386,7 @@
       );
       if (!knopf || knopf.checked) continue;
       knopf.checked = true;
-      kennzeichnen(zeile);
+      beruehrt.add(zeile);
     }
   }
 
@@ -213,28 +406,28 @@
     sperren();
   }
 
-  function offeneKonflikte() {
+  function offeneZeilen() {
     return plan.querySelectorAll("[data-zeile][data-stand='offen']");
   }
 
-  // Adopting happens only once every conflict is decided. The server has
-  // the last word. Here it only shows up earlier.
+  // Adopting happens only once nothing is open. The server has the last
+  // word. Here it only shows up earlier.
   function sperren() {
-    const offen = offeneKonflikte().length;
+    const offen = offeneZeilen().length;
     const knopf = plan.querySelector("[data-uebernehmen]");
     if (knopf) knopf.disabled = offen > 0;
-    const hinweis = plan.querySelector("[data-offene-konflikte]");
+    const hinweis = plan.querySelector("[data-offene-zeilen]");
     if (!hinweis) return;
     hinweis.hidden = offen === 0;
     hinweis.querySelector("[data-offen]").textContent = offen;
   }
 
-  // Decided conflicts no longer leave the list, so the open ones can stand
+  // A settled row does not leave the list, so the open ones can stand
   // anywhere in it. The button goes to the first open one below the last
   // it went to, and from the end back to the start.
   let zuletzt = null;
-  function naechsterKonflikt() {
-    const offen = [...offeneKonflikte()];
+  function naechsteOffene() {
+    const offen = [...offeneZeilen()];
     if (!offen.length) return;
     const danach = zuletzt
       ? offen.find(
@@ -251,73 +444,63 @@
       auf = auf.parentElement && auf.parentElement.closest("details");
     }
     ziel.scrollIntoView({ block: "center" });
-    const erste = ziel.querySelector("[name$='-vorgehen']");
-    if (erste) erste.focus({ preventScroll: true });
-  }
-
-  // Two rows on the same product stand out at once instead of only on
-  // submit. Marked only. Hiding would be too expensive with a thousand
-  // rows, and the server has the last word anyway.
-  function ware(zeile) {
-    const gewaehlt = wert(zeile, "ware");
-    if (gewaehlt) return `pk:${gewaehlt}`;
-    const text = (wert(zeile, "neuer_ware") || wert(zeile, "name")).trim();
-    return text ? `name:${text.toLowerCase()}` : "";
-  }
-
-  // Carried is what arises or stays active or inactive, because only that
-  // occupies the product in the house. For "Replace" the new status decides.
-  function belegtPlatz(zeile) {
-    const vorgehen = wert(zeile, "vorgehen");
-    if (vorgehen === "ersetzen")
-      return ["aktiv", "inaktiv"].includes(wert(zeile, "status_neu"));
-    // Whoever is missing from the file keeps their slot until discontinued.
-    if (wert(zeile, "art") === "fehlt") return vorgehen !== "einstellen";
-    return ["aktiv", "inaktiv", "aktualisieren", "zurueckholen"].includes(
-      vorgehen,
+    // Into the field that settles it, if it can be seen.
+    const probleme = (gezeigt.get(ziel) ?? "").split("\n");
+    const gemeint = probleme.some((art) => art.startsWith("umrechnung "))
+      ? "faktor_zur_ware"
+      : probleme.some((art) => art.startsWith("name"))
+        ? "neuer_ware"
+        : "vorgehen";
+    const feld = [...felder(ziel, gemeint), ...felder(ziel, "vorgehen")].find(
+      (eines) => eines.type === "radio" || eines.getClientRects().length,
     );
+    feld?.focus({ preventScroll: true });
   }
 
-  function doppelte_markieren() {
-    const gesehen = new Map();
-    for (const zeile of document.querySelectorAll("[data-zeile]")) {
-      zeile.classList.remove("table-danger");
-      if (!belegtPlatz(zeile)) continue;
-      const schluessel = ware(zeile);
-      if (!schluessel) continue;
-      if (gesehen.has(schluessel)) {
-        zeile.classList.add("table-danger");
-        gesehen.get(schluessel).classList.add("table-danger");
-      } else {
-        gesehen.set(schluessel, zeile);
-      }
-    }
+  // Touched, an error only the server can judge no longer shouts: it may be
+  // settled. It stays readable.
+  function beruehren(zeile) {
+    beruehrt.add(zeile);
+    for (const eintrag of serverfehler(zeile))
+      eintrag.classList.add("text-body-secondary", "fw-normal");
   }
 
-  // Touched, the row's error no longer shouts: what it says may be settled.
-  // It stays readable, for only the server knows.
-  function fehlerLeiser(zeile) {
-    const texte = hinweiszeile(zeile)?.querySelector("[data-fehlertexte]");
-    if (!texte) return;
-    texte.classList.remove("text-danger-emphasis", "fw-semibold");
-    texte.classList.add("text-body-secondary");
-  }
-
-  document.addEventListener("change", (ereignis) => {
+  plan.addEventListener("change", (ereignis) => {
     const zeile = ereignis.target.closest("[data-zeile]");
-    if (zeile) fehlerLeiser(zeile);
-    if (zeile && /-(vorgehen|uebernehmen)$/.test(ereignis.target.name))
-      kennzeichnen(zeile);
-    if (zeile && /-ware$/.test(ereignis.target.name)) umrechnungRichten(zeile);
-    if (zeile && /-(ware|faktor_zur_ware)$/.test(ereignis.target.name))
-      gebindeHolen(zeile);
-    doppelte_markieren();
-    zaehlen();
+    if (!zeile) return;
+    const { name } = ereignis.target;
+    beruehren(zeile);
+    if (/-ware$/.test(name)) umrechnungRichten(zeile);
+    if (/-(ware|faktor_zur_ware)$/.test(name)) gebindeHolen(zeile);
+    auffrischen();
+  });
+
+  // While typing, once it pauses: a taken name says so before leaving the field.
+  let tippuhr = 0;
+  plan.addEventListener("input", (ereignis) => {
+    const zeile = ereignis.target.closest("[data-zeile]");
+    if (
+      !zeile ||
+      !/-(neuer_ware|faktor_zur_ware|gebinde)$/.test(ereignis.target.name)
+    )
+      return;
+    beruehren(zeile);
+    clearTimeout(tippuhr);
+    tippuhr = setTimeout(auffrischen, 250);
+  });
+
+  // Enter in any field presses the button of the form, and that would adopt
+  // the whole plan without a question (until 01/2027). In a name it goes on to
+  // the next one ('row_keys.js'), elsewhere it does nothing. Adopted is with
+  // the button itself.
+  plan.addEventListener("keydown", (ereignis) => {
+    if (ereignis.key === "Enter" && ereignis.target instanceof HTMLInputElement)
+      ereignis.preventDefault();
   });
 
   document.addEventListener("click", (ereignis) => {
-    if (ereignis.target.closest("[data-naechster-konflikt]")) {
-      naechsterKonflikt();
+    if (ereignis.target.closest("[data-naechste-offene]")) {
+      naechsteOffene();
       return;
     }
     const angebot = ereignis.target.closest("[data-ware-nehmen]");
@@ -333,14 +516,9 @@
     const gruppe = knopf.closest("[data-warengruppe-block]");
     if (!gruppe) return;
     alleSetzen(gruppe, knopf.dataset.alleSetzen);
-    doppelte_markieren();
-    zaehlen();
+    auffrischen();
   });
 
-  for (const zeile of document.querySelectorAll("[data-zeile]")) {
-    kennzeichnen(zeile);
-    umrechnungRichten(zeile);
-  }
-  doppelte_markieren();
-  zaehlen();
+  for (const zeile of zeilen) umrechnungRichten(zeile);
+  auffrischen();
 })();

@@ -32,7 +32,6 @@ from ..models import (
     Ware,
     braucht_faktor,
     einheit_kurz,
-    faktor_fehlt,
     menge_kurz,
 )
 from .base import (
@@ -50,9 +49,11 @@ from .base import (
     UMBENANNT,
     WARENGRUPPE,
     Planzeile,
+    Randnotiz,
     _faktor,
     _text,
     menge_text,
+    umrechnung_erbeten,
     warenschluessel,
 )
 from .pack_field import (
@@ -236,26 +237,32 @@ def _ausgelassenes_melden(
     if dubletten:
         meldungen.insert(
             0,
-            _(
-                "%(anzahl)s Nummern sind eingestellte Dubletten und zählen als ein anderer "
-                "Artikel. Sie stehen nicht im Plan."
-            )
-            % {"anzahl": dubletten},
+            Randnotiz(
+                _(
+                    "%(anzahl)s Nummern sind eingestellte Dubletten und zählen als ein anderer "
+                    "Artikel. Sie stehen nicht im Plan."
+                )
+                % {"anzahl": dubletten}
+            ),
         )
     if unveraendert:
         meldungen.insert(
             0,
-            _("%(anzahl)s Artikel führt %(haus)s schon genau so. Sie stehen nicht im Plan.")
-            % {"anzahl": unveraendert, "haus": haus},
+            Randnotiz(
+                _("%(anzahl)s Artikel führt %(haus)s schon genau so. Sie stehen nicht im Plan.")
+                % {"anzahl": unveraendert, "haus": haus}
+            ),
         )
     if nicht_zaehlbar:
         meldungen.insert(
             0,
-            _(
-                "%(anzahl)s nicht zählbare Artikel übersprungen. Ihre Waren gehören zu "
-                "„Nicht zählbar“."
-            )
-            % {"anzahl": nicht_zaehlbar},
+            Randnotiz(
+                _(
+                    "%(anzahl)s nicht zählbare Artikel übersprungen. Ihre Waren gehören zu "
+                    "„Nicht zählbar“."
+                )
+                % {"anzahl": nicht_zaehlbar}
+            ),
         )
 
 
@@ -309,14 +316,16 @@ def _fehlende_ergaenzen(
     if unberuehrt:
         meldungen.insert(
             0,
-            _(
-                "%(anzahl)s Artikel stehen nicht in der Datei, ihre Warengruppe aber "
-                "auch nicht. Sie bleiben unberührt: %(namen)s."
-            )
-            % {
-                "anzahl": sum(unberuehrt.values()),
-                "namen": ", ".join(sorted(unberuehrt)),
-            },
+            Randnotiz(
+                _(
+                    "%(anzahl)s Artikel stehen nicht in der Datei, ihre Warengruppe aber "
+                    "auch nicht. Sie bleiben unberührt: %(namen)s."
+                )
+                % {
+                    "anzahl": sum(unberuehrt.values()),
+                    "namen": ", ".join(sorted(unberuehrt)),
+                }
+            ),
         )
     _luecken_melden(plan, haus, in_datei, meldungen)
     return plan
@@ -658,12 +667,7 @@ def _umrechnung_anmerken(
         # A new row is written as it stands, and without the conversion it cannot be.
         satz.zu_klaeren |= satz.art == NEU and satz.faktor_zur_ware is None
         satz.hinweise.append(
-            faktor_fehlt(
-                register.namen[satz.ware_pk or 0],
-                ware.kurz,
-                haus.kurz,
-                _("Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"),
-            )
+            umrechnung_erbeten(register.namen[satz.ware_pk or 0], ware.kurz, haus.kurz)
         )
         if satz.faktor_zur_ware is not None:
             satz.hinweise[-1] += " " + _("Hinterlegt ist %(faktor)s.") % {

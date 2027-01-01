@@ -33,6 +33,7 @@ Es gibt keine Abfrage nach Cookies, weil es nichts zu fragen gibt. Gespeichert w
 - Ein **Sitzungs-Cookie**, damit du angemeldet bleibst, und ein zweites, das Formulare gegen fremde Seiten absichert. Ohne Anmeldung merkt sich ein drittes die gewählte Sprache, bis du den Browser schließt.
 - Deine **Ansicht**: die Darstellung, aufgeklappte Gruppen, Filter und Sortierung. Damit eine Liste wieder so aussieht, wie du sie verlassen hast.
 - In der **Zähl-App** deine Anmeldung, die Angaben deines Kontos und die Zählliste, dazu deine Eingaben, bis sie beim Server sind. Nur so kannst du im Kühlhaus ohne Empfang weiterzählen. Beim Abmelden wird die Ablage geleert.
+- Beim **Artikelimport** ein Entwurf des Plans mit dem, was du schon gewählt hast. Damit nichts verloren geht, wenn die Seite zugeht. Er enthält nur Artikel und verschwindet nach dem Übernehmen, sonst beim nächsten Import, wenn er älter als zwei Wochen ist.
 
 ## Wie lange
 

@@ -17,6 +17,7 @@ from ..models import (
     GEBINDE_STELLEN,
     GEBINDENAME_LAENGE,
     Artikelstatus,
+    faktor_fehlt,
     gebindemenge_gerundet,
     menge_kurz,
 )
@@ -226,6 +227,28 @@ class Planzeile:
 def gebinde_text(gebinde: dict[str, Decimal]) -> str:
     """Packs as text, one line per pack, as 'gebinde_lesen' reads them back."""
     return "\n".join(f"{name} = {menge_text(menge)}" for name, menge in gebinde.items())
+
+
+class Randnotiz(str):
+    """A message about the file nobody has to act on: how much is unchanged or left out.
+
+    The page shows it in grey. In the yellow of the warnings, the one line
+    worth reading went under among the counts (until 01/2027).
+    """
+
+
+def umrechnung_erbeten(name: str, ware: Beschriftung, haus: Beschriftung) -> str:
+    """The missing conversion as the plan asks for it, in the hint and in the error alike.
+
+    Until 01/2027 the error only gave the reason and stood next to the hint,
+    which said the same and what to do.
+    """
+    return faktor_fehlt(
+        name,
+        ware,
+        haus,
+        _("Bitte die Umrechnung angeben: wie viele %(ware)s ist ein %(haus)s?"),
+    )
 
 
 def warenschluessel(ware_pk: int | None, name: str) -> str:
