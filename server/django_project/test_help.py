@@ -149,6 +149,20 @@ class SucheDerPruefliste(SimpleTestCase):
                 self.assertNotIn("EAN", text)
 
 
+class ExportAusWinticket(SimpleTestCase):
+    """Both uploads name the same way from the list to the file, in the order of the clicks."""
+
+    def test_nach_der_liste_kommen_export_format_und_speicherort(self):
+        for sprache in SPRACHEN:
+            for name, liste in (("import", "676"), ("inventur_detail", "236")):
+                with self.subTest(sprache=sprache, text=name):
+                    text = render_to_string(f"help/{sprache}/{name}.html", {})
+                    self.assertRegex(
+                        text.replace("&nbsp;", " "),
+                        rf"(?s)\({liste}\).*Export</strong>.*Excel \(nur Tabelle\).*C auf …",
+                    )
+
+
 class OhneMailserverKeinWortVonMails(AngemeldeteSeiten):
     """Whoever reads the help should not look for a button the page does not show."""
 

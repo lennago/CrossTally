@@ -44,6 +44,6 @@ ist, steht der Dateiname in `django_project/help.py` unter `DATEINAMEN`.
 
 Unter `<sprache>/shared/` liegen Abschnitte, die an mehreren Stellen gebraucht werden:
 die vier Artikelstatus, die Inventurart, der Sammelstatus der Waren, die Reihenfolge der
-Suchtreffer. Eingebunden werden
+Suchtreffer, der Export aus WinTICKET. Eingebunden werden
 sie mit `{% include "help/de/shared/artikelstatus.html" %}`. Jede Sprache bindet ihre
 eigenen ein. Wer dort etwas ändert, ändert es in dieser Sprache überall.

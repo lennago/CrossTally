@@ -43,12 +43,19 @@
 <h3>Sollbestand einlesen</h3>
 <p>
     Zuerst das System wählen, aus dem die Datei stammt. Bei WinTICKET ist das die
-    Inventurzählliste als Excel-Datei: <strong>Berichte → Warenwirtschaft → Zähl-, Auffüll-
-    und Differenzlisten → Inventurzählliste mit Sollbestand nach Lager und Artikelnummer
-    (236)</strong>, gespeichert als „Excel-Datei ohne Formatierung“. Gelesen werden
-    Artikelnummer, Bezeichnung und „Istbestand lt. Rechner“, die Kopf- und Lagerzeilen
-    des Blatts stören nicht. Eine CSV-Datei mit „Artikelnummer;Menge“ geht ebenso,
-    dazu darf eine Spalte mit der Bezeichnung stehen.
+    Inventurzählliste als Excel-Datei. So holst du sie:
+</p>
+<ol>
+    <li>
+        Öffne <strong>Berichte → Warenwirtschaft → Zähl-, Auffüll- und Differenzlisten →
+        Inventurzählliste mit Sollbestand nach Lager und Artikelnummer (236)</strong>.
+    </li>
+    {% include "help/de/shared/winticket_export.html" %}
+</ol>
+<p>
+    Gelesen werden Artikelnummer, Bezeichnung und „Istbestand lt. Rechner“, die Kopf- und
+    Lagerzeilen des Blatts stören nicht. Eine CSV-Datei mit „Artikelnummer;Menge“ geht
+    ebenso, dazu darf eine Spalte mit der Bezeichnung stehen.
     Übernommen wird, was {{ inventur.haus.name }} führt. Zur Frage unter „Sollbestand
     klären“ werden unbekannte Nummern, eingestellte Artikel mit Bestand und inaktive mit
     Bestand, die bei dieser Inventur dran sind. Das Soll von Artikeln anderer Arten wird

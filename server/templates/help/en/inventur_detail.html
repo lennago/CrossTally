@@ -42,13 +42,19 @@
 <h3>Importing the target stock</h3>
 <p>
     First choose the system the file comes from. For WinTICKET that is the inventory
-    count list as an Excel file. Its menus are German: <strong>Berichte → Warenwirtschaft
-    → Zähl-, Auffüll- und Differenzlisten → Inventurzählliste mit Sollbestand nach Lager
-    und Artikelnummer (236)</strong>, saved as “Excel-Datei ohne Formatierung” (Excel file
-    without formatting). Read are the article number, the name and “Istbestand lt.
-    Rechner” (stock according to the system). The header and warehouse rows of the sheet
-    do no harm. A CSV file with “article number;quantity” works too, and a column with
-    the name may be there too.
+    count list as an Excel file. This is how you get it, the menus there are German:
+</p>
+<ol>
+    <li>
+        Open <strong>Berichte → Warenwirtschaft → Zähl-, Auffüll- und Differenzlisten →
+        Inventurzählliste mit Sollbestand nach Lager und Artikelnummer (236)</strong>.
+    </li>
+    {% include "help/en/shared/winticket_export.html" %}
+</ol>
+<p>
+    Read are the article number, the name and “Istbestand lt. Rechner” (stock according to
+    the system). The header and warehouse rows of the sheet do no harm. A CSV file with
+    “article number;quantity” works too, and a column with the name may be there too.
     Taken over is what {{ inventur.haus.name }} carries. Unknown numbers, discontinued
     articles with stock and inactive ones with stock that are due at this inventory become a
     question under “Clarify target stock”. The target stock of articles of other types is
