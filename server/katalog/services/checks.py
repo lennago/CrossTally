@@ -1,11 +1,12 @@
 """The rules a plan row keeps, asked by the form before any lock and by adopting under it.
 
 The form ('forms.imports.BaseImportFormSet') marks the row and lets nothing
-through. Adopting ('apply.ausfuehren') asks again once its articles are
-locked, because the stock may have changed in between, and reports the row.
-One function per rule, so both ask the same thing and say it in the same
-words. Where the two deliberately ask with different strength, both stand
-here side by side and say why.
+through. Only a row the stock has overtaken drops out alone. Adopting
+('apply.ausfuehren') asks again once its articles are locked, because the
+stock may have changed in between, and reports the row. One function per
+rule, so both ask the same thing and say it in the same words. Where the two
+deliberately ask with different strength, both stand here side by side and
+say why.
 """
 
 from django.core.exceptions import ValidationError
@@ -16,9 +17,6 @@ from organisation.models import Haus
 from ..models import GEFUEHRT, Artikelstatus, Hausartikel, Ware, Warenfamilie
 from .base import BEKANNT, EINGESTELLT, FEHLT, KONFLIKT
 from .planning import einordnen
-
-#: The error of a row no choice can settle: only reading the file in anew helps.
-VERALTET = "veraltet"
 
 
 def passt_nicht_mehr(haus: Haus, nummer: str) -> str:
@@ -40,8 +38,8 @@ def wie_eingeordnet(zeile: dict, saetze: list[Hausartikel]) -> tuple[bool, Hausa
     as a twin, because house, number and designation together exist only
     once, in every status.
 
-    The form asks this one. Adopting asks 'noch_wie_geplant', which leaves a
-    twin to the row.
+    The form asks this one, and a row that fails is skipped. Adopting asks
+    'noch_wie_geplant', which leaves a twin to the row.
     """
     art, satz = einordnen(zeile["name"], saetze)
     gefuehrt = satz is not None and satz.status in GEFUEHRT

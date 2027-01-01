@@ -236,11 +236,7 @@
   // touches the row, and then only the server knows.
   const beruehrt = new WeakSet();
   const NUR_PRUEFEN = "nur_pruefen";
-  // The house changed under the row. Nothing chosen here settles that.
-  const VERALTET = "veraltet";
   function serverfehlerOffen(zeile) {
-    if (serverfehler(zeile).some((e) => e.dataset.art === VERALTET))
-      return true;
     if (beruehrt.has(zeile)) return false;
     const bekannt = anfangs.get(zeile);
     return serverfehler(zeile).some(
@@ -318,7 +314,12 @@
     return [knopf];
   }
 
+  // The stock changed under the row, so it is skipped. It stands as the server
+  // drew it, there is nothing to choose in it.
+  const istUeberholt = (zeile) => zeile.dataset.stand === "ueberholt";
+
   function kennzeichnen(zeile, probleme) {
+    if (istUeberholt(zeile)) return;
     const vorgehen = wert(zeile, "vorgehen");
     // A conflict comes without preselection and is open until decided.
     const offen =
@@ -389,6 +390,7 @@
   // be: in a block stand only rows that can have this procedure.
   function alleSetzen(gruppe, vorgehen) {
     for (const zeile of gruppe.querySelectorAll("[data-zeile]")) {
+      if (istUeberholt(zeile)) continue;
       const knopf = zeile.querySelector(
         `[name$='-vorgehen'][value='${vorgehen}']`,
       );
@@ -470,8 +472,7 @@
   function beruehren(zeile) {
     beruehrt.add(zeile);
     for (const eintrag of serverfehler(zeile))
-      if (eintrag.dataset.art !== VERALTET)
-        eintrag.classList.add("text-body-secondary", "fw-normal");
+      eintrag.classList.add("text-body-secondary", "fw-normal");
   }
 
   plan.addEventListener("change", (ereignis) => {

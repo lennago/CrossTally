@@ -7,7 +7,9 @@ import took eight submits.
 """
 
 from decimal import Decimal
+from unittest import mock
 
+from django.contrib.messages import constants, get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -22,6 +24,8 @@ from django_project.testing import (
 )
 
 from .models import Hausartikel
+from .services import apply as anwenden
+from .views import imports as ansicht
 
 
 class Grundlage(AngemeldeteSeiten):
@@ -406,20 +410,232 @@ class Entwurf(Grundlage):
         self.assertContains(antwort, "data-entwurf-sofort")
         self.assertNotContains(self.client.get(self.haus.get_absolute_url()), "data-fertig")
 
-    def test_ein_ueberholter_plan_sagt_es_einmal_ganz_oben(self):
-        """Imported elsewhere meanwhile: no choice helps, and the page must not say it does."""
-        self.absenden(self.plan)
-        for schritt in ("entwurf", "uebernehmen"):
-            with self.subTest(schritt=schritt):
-                antwort = self.absenden(self.plan, schritt=schritt)
-                self.assertEqual(antwort.context["formset"].veraltete, 2)
-                self.assertContains(antwort, "2 Zeilen passen nicht mehr zum Bestand.")
-                self.assertContains(antwort, f'class="alert-link" href="{self.adresse}"')
-                self.assertContains(antwort, 'data-art="veraltet"', count=2)
-                self.assertNotContains(antwort, "Das ist dein Entwurf")
-                self.assertNotContains(antwort, "noch zu klären")
-
     def test_die_dateiseite_bietet_ihn_an(self):
         seite = self.client.get(self.adresse)
         self.assertContains(seite, "data-entwurf-angebot hidden")
         self.assertContains(seite, 'name="schritt" value="entwurf"')
+
+
+class UeberholteZeilen(Grundlage):
+    """The stock changed under a row while someone worked on the plan. The others go on.
+
+    Until 01/2027 a single such row refused the whole plan, even one on
+    "Leave", and a draft of up to two weeks could only be thrown away.
+    """
+
+    def setUp(self):
+        super().setUp()
+        # Discontinued further down in the tests, or renamed: that overtakes its row.
+        self.bestehend = hausartikel(
+            self.haus,
+            bestand.ware("Artikel C", self.stueck),
+            "101001",
+            warengruppe=warengruppe("Warengruppe H"),
+            name="Artikel C",
+        )
+
+    def konflikt_und_neu(self):
+        """The file puts "Artikel C" into another product group and brings a new article."""
+        return self.hochladen(
+            "101001;Artikel C;Warengruppe G;;0;Stück(e);Kino Nord",
+            "101002;Artikel F;Warengruppe G;;0;Stück(e);Kino Nord",
+        )
+
+    def zwei_neue(self):
+        return self.hochladen(
+            "101001;Artikel C;Warengruppe H;;0;Stück(e);Kino Nord",
+            "101011;Artikel F;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
+            "101012;Artikel G;Warengruppe G;Kasten;24;Stück(e);Kino Nord",
+        )
+
+    def vergeben(self, nummer: str = "101011"):
+        """Someone else gives the number to another article."""
+        hausartikel(
+            self.haus,
+            bestand.ware(f"Ware {nummer}", self.stueck),
+            nummer,
+            warengruppe=self.gruppe,
+            name=f"Ware {nummer}",
+        )
+
+    def namen(self) -> set[str]:
+        return set(Hausartikel.objects.filter(haus=self.haus).values_list("name", flat=True))
+
+    @staticmethod
+    def gemeldet(antwort) -> list[tuple[int, str]]:
+        return [(meldung.level, str(meldung)) for meldung in get_messages(antwort.wsgi_request)]
+
+    def test_lassen_haelt_nicht_auf_und_wird_nicht_gemeldet(self):
+        plan = self.konflikt_und_neu()
+        self.bestehend.einstellen()
+        antwort = self.absenden(plan, **{"plan-0-vorgehen": "uebergehen"})
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        self.assertIn("Artikel F", self.namen())
+        self.assertEqual([stufe for stufe, _text in self.gemeldet(antwort)], [constants.SUCCESS])
+
+    def test_eine_andere_wird_uebersprungen_und_eigens_gemeldet(self):
+        plan = self.zwei_neue()
+        self.vergeben()
+        antwort = self.absenden(plan)
+        # Not fetched: the house page is looked at below, and only its first view has the mark.
+        self.assertRedirects(antwort, self.haus.get_absolute_url(), fetch_redirect_response=False)
+        self.assertEqual(self.namen(), {"Artikel C", "Ware 101011", "Artikel G"})
+        (erfolg, _text), (warnung, text) = self.gemeldet(antwort)
+        self.assertEqual((erfolg, warnung), (constants.SUCCESS, constants.WARNING))
+        self.assertIn("1 Zeile wurde übersprungen", text)
+        self.assertIn("101011 „Artikel F“", text)
+        self.assertNotIn("101012", text)
+        self.assertContains(self.client.get(self.haus.get_absolute_url()), "data-fertig")
+
+    def test_viele_uebersprungene_werden_gekuerzt(self):
+        nummern = [str(101020 + stelle) for stelle in range(13)]
+        plan = self.hochladen(
+            *(f"{nummer};Neu {nummer};Warengruppe G;;0;Stück(e);Kino Nord" for nummer in nummern)
+        )
+        for nummer in nummern[:12]:
+            self.vergeben(nummer)
+        _erfolg, (_stufe, text) = self.gemeldet(self.absenden(plan))
+        self.assertIn("12 Zeilen wurden übersprungen", text)
+        self.assertIn("und 2 weitere", text)
+        self.assertIn(nummern[9], text)
+        self.assertNotIn(nummern[10], text)
+
+    def test_ein_ueberholter_konflikt_braucht_keine_entscheidung(self):
+        plan = self.konflikt_und_neu()
+        self.bestehend.einstellen()
+        antwort = self.absenden(plan)
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        self.assertIn("101001 „Artikel C“", self.gemeldet(antwort)[1][1])
+
+    def test_ihre_eigenen_fehler_zaehlen_nicht(self):
+        plan = self.zwei_neue()
+        self.vergeben()
+        antwort = self.absenden(plan, **{"plan-0-gebinde": "kaputt"})
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+
+    def test_sie_geht_gar_nicht_erst_ans_uebernehmen(self):
+        """One that writes would refuse the whole import there ('_bestand_unter_der_sperre')."""
+        plan = self.zwei_neue()
+        self.vergeben()
+        with mock.patch.object(ansicht, "ausfuehren", wraps=ansicht.ausfuehren) as uebernehmen:
+            self.absenden(plan)
+        ((zeilen, *_rest), _kwargs) = uebernehmen.call_args
+        self.assertEqual([zeile["artikelnummer"] for zeile in zeilen], ["101012"])
+        self.assertIn("Artikel G", self.namen())
+
+    def ersetzen_und_ware_uebernehmen(self):
+        """101001 is to be replaced, and 101002 takes the product that frees."""
+        plan = self.hochladen(
+            "101001;Artikel C neu;Warengruppe H;;0;Stück(e);Kino Nord",
+            "101002;Artikel F;Warengruppe G;;0;Stück(e);Kino Nord",
+        )
+        stellen = {
+            form.initial["artikelnummer"]: form.prefix for form in plan.context["formset"].forms
+        }
+        erste, zweite = stellen["101001"], stellen["101002"]
+        return plan, {
+            f"{erste}-vorgehen": "ersetzen",
+            f"{erste}-ware": "",
+            f"{zweite}-ware": str(self.bestehend.ware_id),
+            f"{zweite}-vorgehen": "aktiv",
+        }
+
+    def test_wer_auf_ihre_ware_wartet_geht_durch_wenn_sie_frei_ist(self):
+        plan, wahl = self.ersetzen_und_ware_uebernehmen()
+        self.bestehend.einstellen()
+        antwort = self.absenden(plan, **wahl)
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        neu = Hausartikel.objects.get(artikelnummer="101002")
+        self.assertEqual(neu.ware_id, self.bestehend.ware_id)
+
+    def test_wer_auf_ihre_ware_wartet_ist_zu_klaeren_wenn_sie_belegt_bleibt(self):
+        """Not skipped along: the row itself still fits, and another choice settles it."""
+        plan, wahl = self.ersetzen_und_ware_uebernehmen()
+        self.bestehend.name = "Artikel C neu"
+        self.bestehend.save()
+        antwort = self.absenden(plan, **wahl)
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(self.nummern_oben(antwort), ["101002"])
+        self.assertContains(antwort, "führt diese Ware schon unter 101001")
+        self.assertEqual(self.namen(), {"Artikel C neu"})
+
+    def test_eine_ueberholte_fehlende_belegt_keine_ware_mehr(self):
+        """On "Leave" it would keep its product, but its article is discontinued by now."""
+        hausartikel(
+            self.haus,
+            bestand.ware("Ware N", self.stueck),
+            "101003",
+            warengruppe=self.gruppe,
+            name="Ware N",
+        )
+        fehlend = Hausartikel.objects.get(artikelnummer="101003")
+        plan = self.hochladen(
+            "101001;Artikel C;Warengruppe H;;0;Stück(e);Kino Nord",
+            "101002;Artikel F;Warengruppe G;;0;Stück(e);Kino Nord",
+        )
+        arten = [form.zeilenart for form in plan.context["formset"].forms]
+        self.assertEqual(sorted(arten), ["fehlt", "neu"])
+        fehlend.einstellen()
+        antwort = self.absenden(
+            plan,
+            **{
+                f"plan-{arten.index('neu')}-ware": str(fehlend.ware_id),
+                f"plan-{arten.index('neu')}-vorgehen": "aktiv",
+            },
+        )
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        self.assertEqual(Hausartikel.objects.get(artikelnummer="101002").ware_id, fehlend.ware_id)
+
+    def test_der_entwurf_zeigt_sie_und_laesst_die_anderen_uebernehmen(self):
+        plan = self.zwei_neue()
+        self.vergeben()
+        antwort = self.absenden(plan, schritt="entwurf")
+        self.assertContains(antwort, "Das ist dein Entwurf")
+        self.assertContains(antwort, "1 Zeile passt nicht mehr zum Bestand")
+        self.assertContains(antwort, "Wird übersprungen</span>", count=1)
+        self.assertContains(antwort, "data-uebernehmen>")
+        self.assertNotContains(antwort, "data-fertig")
+        zeile, _andere = antwort.context["formset"].forms
+        self.assertEqual(zeile.stand, "ueberholt")
+        # Nothing to choose, and still all of it travels along for the next look.
+        self.assertContains(
+            antwort, '<input type="hidden" name="plan-0-vorgehen" value="aktiv"', count=1
+        )
+
+    def test_passt_keine_zeile_mehr_ist_der_entwurf_zu_ende(self):
+        plan = self.zwei_neue()
+        self.absenden(plan)
+        vorher = Hausartikel.objects.count()
+        # The house page takes the mark of that import out.
+        self.client.get(self.haus.get_absolute_url())
+        for schritt in ("entwurf", "uebernehmen"):
+            with self.subTest(schritt=schritt):
+                antwort = self.absenden(plan, schritt=schritt)
+                self.assertEqual(antwort.status_code, 200)
+                self.assertContains(antwort, "Keine Zeile dieses Plans passt noch zum Bestand.")
+                self.assertContains(antwort, f'class="alert-link" href="{self.adresse}"')
+                self.assertContains(antwort, "data-fertig")
+                self.assertNotContains(antwort, "data-uebernehmen>")
+                self.assertNotContains(antwort, "Das ist dein Entwurf")
+                self.assertEqual(Hausartikel.objects.count(), vorher)
+
+    def test_unter_der_sperre_abgewiesen_bleibt_der_entwurf(self):
+        """Until 01/2027 the house page threw the draft away although nothing was adopted."""
+        plan = self.zwei_neue()
+        echt = anwenden._artikel_zuerst
+
+        def erst_vergeben(zeilen, haus):
+            self.vergeben()
+            return echt(zeilen, haus)
+
+        with mock.patch.object(anwenden, "_artikel_zuerst", side_effect=erst_vergeben):
+            antwort = self.absenden(plan)
+        self.assertEqual(antwort.status_code, 200)
+        self.assertContains(antwort, "Übernommen wurde nichts.")
+        self.assertContains(antwort, "data-entwurf-sofort")
+        self.assertEqual(antwort.context["formset"].forms[0].stand, "ueberholt")
+        self.assertEqual(self.namen(), {"Artikel C", "Ware 101011"})
+        self.assertNotContains(self.client.get(self.haus.get_absolute_url()), "data-fertig")
+        # Once more, and the row that fits goes through.
+        self.assertRedirects(self.absenden(plan), self.haus.get_absolute_url())
+        self.assertIn("Artikel G", self.namen())

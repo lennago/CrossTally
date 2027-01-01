@@ -182,7 +182,7 @@ class RegelImImport(Eindeutigkeit):
             **{"plan-0-art": "neu", "plan-0-vorhanden_pk": "", "plan-0-vorgehen": "aktiv"},
         )
         self.assertEqual(antwort.status_code, 200)
-        self.assertIn("passt nicht mehr zu dem, was Kino Nord", antwort.content.decode())
+        self.assertIn("Keine Zeile dieses Plans passt noch", antwort.content.decode())
         self.assertEqual(Hausartikel.objects.filter(artikelnummer="101001").count(), 1)
 
     def test_zurueckholen_macht_den_eingestellten_wieder_aktiv(self):

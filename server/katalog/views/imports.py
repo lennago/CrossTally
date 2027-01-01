@@ -14,7 +14,12 @@ from django.views.generic import (
 )
 
 from django_project.navigation import PfadMixin, Station, haus_pfad
-from django_project.views import IMPORT_FERTIG, gekuerzt, meldungen_gekuerzt
+from django_project.views import (
+    IMPORT_FERTIG,
+    MAX_FEHLERMELDUNGEN,
+    gekuerzt,
+    meldungen_gekuerzt,
+)
 from organisation.models import Haus
 
 from ..formats import FORMATE, STANDARD, Lesefehler
@@ -74,6 +79,15 @@ def importmeldung(bericht) -> str:
     if not getan:
         return _("Der Import hat nichts geändert.")
     return _("Import übernommen: %(getan)s.") % {"getan": ", ".join(getan)}
+
+
+def zeilen_nennen(zeilen) -> str:
+    """Rows of the plan by number and name in one sentence, the first ones of many."""
+    namen = ", ".join(zeile.nummer_und_name for zeile in zeilen[:MAX_FEHLERMELDUNGEN])
+    rest = len(zeilen) - MAX_FEHLERMELDUNGEN
+    if rest <= 0:
+        return namen
+    return _("%(namen)s und %(anzahl)s weitere") % {"namen": namen, "anzahl": rest}
 
 
 class HausartikelImportView(PfadMixin, FormView):
@@ -190,11 +204,11 @@ class HausartikelImportView(PfadMixin, FormView):
         'hinweise' (what is not in the plan) and 'ablehnung' (why it came back)
         stand on the page above the rows. As messages they floated over the
         middle of the plan and covered what one came for (until 01/2027).
-        'randnotizen' are the hints nobody has to act on. If rows no longer fit
-        the stock, that stands above everything: no choice in the plan helps
-        then, only reading the file in anew.
+        'randnotizen' are the hints nobody has to act on. Rows the stock has
+        overtaken are named as well, they are skipped. If no row fits any
+        more, only that is said: reading the file in anew is all that helps,
+        and the page takes the draft out of the browser.
         """
-        veraltet = formset.veraltete
         kontext = self.get_context_data(
             formset=formset,
             format=kennung,
@@ -202,7 +216,7 @@ class HausartikelImportView(PfadMixin, FormView):
             randnotizen=randnotizen,
             ablehnung=ablehnung,
             entwurf=entwurf,
-            veraltet=self._veraltet(veraltet) if veraltet else "",
+            ueberholt=self._ueberholt(formset.ueberholte),
         )
         # The plan is the second step, below the page for choosing the file.
         kontext["pfad"] = [
@@ -234,7 +248,7 @@ class HausartikelImportView(PfadMixin, FormView):
         gueltig = formset.is_valid()
         if request.POST.get("schritt") == "entwurf":
             return self.plan_zeigen(formset, kennung, entwurf=True)
-        if formset.veraltete:
+        if formset.nichts_passt:
             return self.plan_zeigen(formset, kennung)
         if not gueltig:
             ablehnung = [self._abgelehnt(formset)]
@@ -248,22 +262,59 @@ class HausartikelImportView(PfadMixin, FormView):
                 )
             return self.plan_zeigen(formset, kennung, ablehnung=ablehnung)
 
-        bericht = ausfuehren([form.cleaned_data for form in formset.forms], self.haus, kennung)
+        # Only the rows that fit: one overtaken row that writes would refuse the
+        # whole import under the locks ('_bestand_unter_der_sperre').
+        bericht = ausfuehren([form.cleaned_data for form in formset.geltende], self.haus, kennung)
+        if bericht.abgelehnt:
+            # The stock changed since the check just above. Checked anew, the
+            # plan shows which rows that concerns. Until 01/2027 this counted as
+            # adopted, and the browser threw the draft away.
+            neu = ImportFormSet(request.POST, prefix=PLAN_PRAEFIX)
+            neu.haus = self.haus
+            neu.is_valid()
+            return self.plan_zeigen(
+                neu,
+                kennung,
+                ablehnung=[
+                    _(
+                        "Übernommen wurde nichts. Der Bestand hat sich in diesem Moment geändert. "
+                        "Der Plan ist neu geprüft. Sieh ihn durch und übernimm ihn noch einmal."
+                    )
+                ],
+            )
         self._melden(bericht)
+        if uebersprungen := formset.uebersprungene:
+            messages.warning(request, self._uebersprungen(uebersprungen))
         request.session[IMPORT_FERTIG] = self.haus.pk
         return redirect(self.haus.get_absolute_url())
 
     @staticmethod
-    def _veraltet(anzahl: int) -> str:
+    def _ueberholt(zeilen) -> str:
+        """What the plan says about its overtaken rows before it is adopted. Empty without one."""
+        if not zeilen:
+            return ""
         return ngettext(
-            "%(anzahl)s Zeile passt nicht mehr zum Bestand. Vermutlich wurde inzwischen importiert "
-            "oder etwas geändert. Dieser Plan lässt sich nicht mehr übernehmen, es wurde nichts "
-            "angelegt.",
-            "%(anzahl)s Zeilen passen nicht mehr zum Bestand. Vermutlich wurde inzwischen "
-            "importiert oder etwas geändert. Dieser Plan lässt sich nicht mehr übernehmen, es "
-            "wurde nichts angelegt.",
-            anzahl,
-        ) % {"anzahl": anzahl}
+            "%(anzahl)s Zeile passt nicht mehr zum Bestand und wird übersprungen: %(zeilen)s. "
+            "Vermutlich wurde inzwischen importiert oder etwas geändert. Die übrigen "
+            "Zeilen lassen sich übernehmen.",
+            "%(anzahl)s Zeilen passen nicht mehr zum Bestand und werden übersprungen: "
+            "%(zeilen)s. Vermutlich wurde inzwischen importiert oder etwas geändert. Die "
+            "übrigen lassen sich übernehmen.",
+            len(zeilen),
+        ) % {"anzahl": len(zeilen), "zeilen": zeilen_nennen(zeilen)}
+
+    @staticmethod
+    def _uebersprungen(zeilen) -> str:
+        """What was not adopted, by name, apart from the message about what was."""
+        return ngettext(
+            "%(anzahl)s Zeile wurde übersprungen, weil sich der Bestand dort seit dem Einlesen "
+            "geändert hat: %(zeilen)s. Was davon noch offen ist, zeigt der Plan, wenn du die "
+            "Datei neu einliest.",
+            "%(anzahl)s Zeilen wurden übersprungen, weil sich der Bestand dort seit dem "
+            "Einlesen geändert hat: %(zeilen)s. Was davon noch offen ist, zeigt der Plan, wenn "
+            "du die Datei neu einliest.",
+            len(zeilen),
+        ) % {"anzahl": len(zeilen), "zeilen": zeilen_nennen(zeilen)}
 
     @staticmethod
     def _abgelehnt(formset) -> str:

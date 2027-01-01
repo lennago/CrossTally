@@ -156,6 +156,9 @@ WARENOPTIONEN = "ware-optionen"
 #: on the page, which is why it stands here and not in 'services'.
 OFFEN = "offen"
 
+#: The state of a row the stock has overtaken: it is skipped, whatever is chosen in it.
+UEBERHOLT = "ueberholt"
+
 #: The block of the rows nothing can be adopted without. No kind of row either.
 ZUERST = "zuerst"
 
@@ -300,6 +303,10 @@ class ImportZeileForm(forms.Form):
 
     #: The house's row the row concerns. The formset sets it when validating.
     satz: Hausartikel | None = None
+
+    #: The house has changed under the row, so it is skipped. Nothing chosen
+    #: here settles that. Set by the formset ('BaseImportFormSet._bestand_pruefen').
+    ueberholt: bool = False
 
     #: The product the checks offer for the row ('BaseImportFormSet._neue_namen_pruefen').
     vorschlag_geprueft: Warenvorschlag | None = None
@@ -526,9 +533,11 @@ class ImportZeileForm(forms.Form):
 
     @property
     def ist_offener_konflikt(self) -> bool:
-        """A conflict nobody has decided yet. It holds up the adoption."""
-        return self.zeilenart == services.KONFLIKT and self["vorgehen"].value() not in dict(
-            services.VORGEHEN_KONFLIKT
+        """A conflict nobody has decided yet. It holds up the adoption, unless it is skipped."""
+        return (
+            not self.ueberholt
+            and self.zeilenart == services.KONFLIKT
+            and self["vorgehen"].value() not in dict(services.VORGEHEN_KONFLIKT)
         )
 
     @property
@@ -542,6 +551,8 @@ class ImportZeileForm(forms.Form):
         Open is also what holds the plan up otherwise. Until 01/2027 such a
         row stood there in the green of "Active", and settling it changed nothing.
         """
+        if self.ueberholt:
+            return UEBERHOLT
         if self.ist_offener_konflikt or (self.zuerst and not self.nur_pruefen):
             return OFFEN
         return str(self["vorgehen"].value() or "")
@@ -634,9 +645,12 @@ class ImportZeileForm(forms.Form):
         ]
 
     @property
-    def veraltet(self) -> bool:
-        """The house has changed under the row. Nothing chosen here settles that."""
-        return any(fehler.art == checks.VERALTET for fehler in self.zeilenfehler)
+    def nummer_und_name(self) -> str:
+        """How a message names the row, as it names an article ('Hausartikel.nummer_und_name')."""
+        return gettext("%(nummer)s „%(name)s“") % {
+            "nummer": self["artikelnummer"].value(),
+            "name": self["name"].value(),
+        }
 
     @property
     def warenname(self) -> str:
@@ -772,8 +786,13 @@ def wahl_der_art(art: str) -> list[tuple[str, Beschriftung]]:
     """Every state a row of this kind can have, for the counts in the headings.
 
     Open can be any of them: a product chosen twice, a name that is taken.
+    So can overtaken: the stock changed under the row.
     """
-    return [(OFFEN, _("Offen")), *services.VORGEHEN_JE_ART.get(art, ())]
+    return [
+        (OFFEN, _("Offen")),
+        *services.VORGEHEN_JE_ART.get(art, ()),
+        (UEBERHOLT, _("Übersprungen")),
+    ]
 
 
 @dataclass
@@ -958,6 +977,13 @@ class BaseImportFormSet(forms.BaseFormSet):
         from running, and each of them hid the next: a plan came back again
         and again with something new. A row with an error at its product says
         nothing about the product it occupies, so those checks leave it out.
+
+        A row the stock has overtaken is out of all of them ('geltende'). It
+        neither vacates a slot nor takes one: what the house has now counts
+        instead. Whoever waited for the product such a row was to release
+        goes through if it is free by now, and is to be settled if not. That
+        row still fits, so it is not skipped along. Until 01/2027 one
+        overtaken row refused the whole plan, even on "Leave".
         """
         super().clean()
         if any(
@@ -965,14 +991,15 @@ class BaseImportFormSet(forms.BaseFormSet):
         ):
             # Hidden fields the page wrote itself. Without them no row can be judged.
             return
-        if not self._bestand_pruefen():
-            # If the plan no longer fits the stock, only reading in anew helps. And
-            # 'add_error' has already taken the row's procedure away.
+        if not self._nummern_pruefen():
+            # Only a changed form has a number twice, and 'add_error' has
+            # already taken the row's procedure away.
             return
+        self._bestand_pruefen()
         belegt = self._belegte_waren()
         self._neue_namen_pruefen(belegt)
         gesehen: dict[str, str] = {}
-        for form in self.forms:
+        for form in self.geltende:
             daten = form.cleaned_data
             if "vorgehen" not in daten or not WARENFELDER.isdisjoint(form.errors):
                 continue
@@ -1037,7 +1064,7 @@ class BaseImportFormSet(forms.BaseFormSet):
         """
         if self.beschreibbar is None:
             return
-        for form in self.forms:
+        for form in self.geltende:
             daten = form.cleaned_data
             ware = daten.get("ware")
             if not GEBINDE_HAENGT_AN.isdisjoint(form.errors) or not services.schreibt_gebinde(
@@ -1114,13 +1141,9 @@ class BaseImportFormSet(forms.BaseFormSet):
             ),
         )
 
-    def _bestand_pruefen(self) -> bool:
-        """Every number once, every row still as the house has it ('checks.wie_eingeordnet').
-
-        The row a check finds is kept on the form ('satz'): the later checks
-        and adopting work on it. Says whether all rows passed.
-        """
-        alle_passen = True
+    def _nummern_pruefen(self) -> bool:
+        """Every number once. Says whether that holds."""
+        alle_einmal = True
         nummern: set[str] = set()
         for form in self.forms:
             nummer = form.cleaned_data["artikelnummer"]
@@ -1129,27 +1152,30 @@ class BaseImportFormSet(forms.BaseFormSet):
                     "vorgehen",
                     _("%(nummer)s steht mehrfach im Plan.") % {"nummer": nummer},
                 )
-                alle_passen = False
+                alle_einmal = False
             nummern.add(nummer)
-        if self.haus is None:
-            return alle_passen
+        return alle_einmal
 
-        saetze = services.saetze_je_nummer(self.haus, nummern)
+    def _bestand_pruefen(self) -> None:
+        """Which rows are still as the house has it ('checks.wie_eingeordnet').
+
+        The row a check finds is kept on the form ('satz'): the later checks
+        and adopting work on it. A row that no longer fits is overtaken, and
+        its errors go: nobody has to correct what is skipped anyway.
+        """
+        if self.haus is None:
+            return
+        saetze = services.saetze_je_nummer(
+            self.haus, {form.cleaned_data["artikelnummer"] for form in self.forms}
+        )
         for form in self.forms:
             daten = form.cleaned_data
-            nummer = daten["artikelnummer"]
-            passt, satz = checks.wie_eingeordnet(daten, saetze.get(nummer, []))
-            if not passt:
-                form.add_error(
-                    "vorgehen",
-                    ValidationError(
-                        checks.passt_nicht_mehr(self.haus, nummer), code=checks.VERALTET
-                    ),
-                )
-                alle_passen = False
-                continue
-            form.satz = satz
-        return alle_passen
+            passt, satz = checks.wie_eingeordnet(daten, saetze.get(daten["artikelnummer"], []))
+            if passt:
+                form.satz = satz
+            else:
+                form.ueberholt = True
+                form.errors.clear()
 
     def _einheitenwechsel_pruefen(self) -> None:
         """A row that would adopt the file's unit waits while an inventory holds numbers in the old.
@@ -1159,7 +1185,7 @@ class BaseImportFormSet(forms.BaseFormSet):
         the house's unit, and a new one would read them anew. Leave or adopt
         the rest, then change after closing.
         """
-        for form in self.forms:
+        for form in self.geltende:
             daten = form.cleaned_data
             satz = form.satz
             if (
@@ -1190,10 +1216,10 @@ class BaseImportFormSet(forms.BaseFormSet):
         vorhandene = {ware.name.lower(): ware for ware in self.warenvorrat.values()}
         im_plan = {
             form.cleaned_data["ware"].pk: form.cleaned_data["artikelnummer"]
-            for form in self.forms
+            for form in self.geltende
             if form.cleaned_data.get("ware") and services.belegt_platz(form.cleaned_data)
         }
-        for form in self.forms:
+        for form in self.geltende:
             daten = form.cleaned_data
             if (
                 daten.get("ware")
@@ -1273,7 +1299,7 @@ class BaseImportFormSet(forms.BaseFormSet):
         # Whoever vacates their slot here no longer counts as occupant.
         ersetzt = set()
         zurueck = set()
-        for form in self.forms:
+        for form in self.geltende:
             daten = form.cleaned_data
             if daten.get("vorgehen") == services.ERSETZEN:
                 ersetzt.add(daten.get("vorhanden_pk"))
@@ -1301,9 +1327,28 @@ class BaseImportFormSet(forms.BaseFormSet):
         return [form for form in self.forms if form.zuerst]
 
     @property
-    def veraltete(self) -> int:
-        """How many rows no longer fit the stock, after an import elsewhere say."""
-        return sum(form.veraltet for form in self.forms)
+    def geltende(self) -> list[ImportZeileForm]:
+        """The rows that still fit the stock. Only these are checked and adopted."""
+        return [form for form in self.forms if not form.ueberholt]
+
+    @property
+    def ueberholte(self) -> list[ImportZeileForm]:
+        """The rows that no longer fit the stock, after an import elsewhere say."""
+        return [form for form in self.forms if form.ueberholt]
+
+    @property
+    def uebersprungene(self) -> list[ImportZeileForm]:
+        """The overtaken rows that would have changed something. "Leave" misses nothing."""
+        return [
+            form
+            for form in self.ueberholte
+            if form.cleaned_data.get("vorgehen") != services.UEBERGEHEN
+        ]
+
+    @property
+    def nichts_passt(self) -> bool:
+        """No row fits the stock any more. The plan is over, and so is its draft."""
+        return bool(self.forms) and not self.geltende
 
     def bloecke(self) -> list[Planblock]:
         """The rows per block and within it per product group.

@@ -398,8 +398,10 @@ class ImportInZweiSchritten(AngemeldeteSeiten):
             prefix="plan",
         )
         formset.haus = self.haus
-        self.assertFalse(formset.is_valid())
-        self.assertIn("vorgehen", formset.forms[0].errors)
+        # Skipped: what is adopted are the rows that fit, and this is none.
+        self.assertTrue(formset.is_valid())
+        self.assertEqual(formset.geltende, [])
+        self.assertTrue(formset.nichts_passt)
 
     def test_nicht_zaehlbar_geht_nicht_fuer_eine_ware_in_einer_rezeptur(self):
         """The same rule as on the product's button. The import is no way around it."""
@@ -886,12 +888,14 @@ class ImportFehlendeUeberDieSeite(AngemeldeteSeiten):
         self.assertContains(antwort, "führt diese Ware schon unter")
         self.assertFalse(Hausartikel.objects.filter(artikelnummer="101003").exists())
 
-    def test_ein_veraenderter_bestand_weist_die_zeile_ab(self):
+    def test_ein_veraenderter_bestand_ueberspringt_die_zeile(self):
         """'art' and 'vorhanden_pk' come from outside. They are measured against the stock."""
         plan = self.hochladen("101001;Artikel C 0,33;Warengruppe G;Kasten;24;Stück(e);Kino Nord")
         stelle = self.stelle_des_fehlenden(plan)
         self.alt.einstellen()
         antwort = self.plan_absenden(plan, **{f"plan-{stelle}-vorgehen": "einstellen"})
-        self.assertEqual(antwort.status_code, 200)
-        self.assertContains(antwort, "Bitte die Datei neu einlesen")
+        self.assertRedirects(antwort, self.haus.get_absolute_url())
+        meldungen = [str(meldung) for meldung in get_messages(antwort.wsgi_request)]
+        self.assertIn(self.alt.artikelnummer, meldungen[1])
+        self.assertNotIn("fehlende auf eingestellt", meldungen[0])
         self.assertEqual(Hausartikel.objects.get(pk=self.alt.pk).status, "EINGESTELLT")

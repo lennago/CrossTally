@@ -17,21 +17,24 @@
         {% blocktranslate with name=haus.name %}Für {{ name }}. Noch ist nichts gespeichert.{% endblocktranslate %}
     </p>
 
-    {% if ablehnung %}
+    {% if ablehnung and not formset.nichts_passt %}
     <div class="alert alert-danger" role="alert" data-von-oben>
         {% for text in ablehnung %}<div>{{ text }}</div>{% endfor %}
     </div>
     {% endif %}
     {# No choice below settles this, so it stands alone: no "checked just now" beside it. #}
-    {% if veraltet %}
+    {% if formset.nichts_passt %}
     <div class="alert alert-danger" role="alert" data-von-oben>
-        {{ veraltet }}
+        {% translate "Keine Zeile dieses Plans passt noch zum Bestand. Vermutlich wurde inzwischen importiert oder etwas geändert. Es wurde nichts angelegt, und der Entwurf wird verworfen." %}
         <a class="alert-link" href="{% url 'hausartikel_import' haus.pk %}">{% translate "Datei neu einlesen" %}</a>
     </div>
     {% elif entwurf %}
     <div class="alert alert-info" role="status" data-von-oben>
         {% translate "Das ist dein Entwurf, eben am heutigen Bestand geprüft. Gespeichert wird erst mit „Jetzt übernehmen“." %}
     </div>
+    {% endif %}
+    {% if ueberholt and not formset.nichts_passt %}
+    <div class="alert alert-warning" role="status" data-von-oben>{{ ueberholt }}</div>
     {% endif %}
     {% if hinweise %}
     <div class="alert alert-warning small">
@@ -126,7 +129,9 @@
                         {# The script keeps it current.                                  #}
                         <tbody>
                             {% for zeile in gruppe.zeilen %}
-                            <tr data-zeile data-stand="{{ zeile.stand }}"{% if block.zuerst %} data-zuerst{% endif %}>
+                            {# Overtaken: pale, and without anything to choose. Its values #}
+                            {# travel along hidden, for the next look at the stock.        #}
+                            <tr data-zeile data-stand="{{ zeile.stand }}"{% if block.zuerst %} data-zuerst{% endif %}{% if zeile.ueberholt %} class="opacity-50"{% endif %}>
                                 <td class="font-monospace text-body-secondary align-top pt-3">
                                     {{ zeile.artikelnummer.value }}
                                     {# Only those with a value: every row travels back with the  #}
@@ -141,7 +146,7 @@
                                     {% endif %}
                                 </td>
 
-                                {% if zeile.nur_bestand %}
+                                {% if zeile.nur_bestand or zeile.ueberholt %}
                                 {# The record keeps its product, its packs and its type.        #}
                                 <td class="align-top pt-3">
                                     {{ zeile.warenname }}
@@ -149,6 +154,7 @@
                                 </td>
                                 <td class="text-body-secondary small align-top pt-3">
                                     {{ zeile.einheit_anzeige }}
+                                    {% if zeile.ueberholt %}{{ zeile.faktor_zur_ware.as_hidden }}{% endif %}
                                 </td>
                                 <td>{{ zeile.gebinde.as_hidden }}</td>
                                 <td>{{ zeile.inventurart.as_hidden }}</td>
@@ -178,6 +184,12 @@
                                 <td>{{ zeile.gebinde }}</td>
                                 <td>{{ zeile.inventurart }}</td>
                                 {% endif %}
+                                {% if zeile.ueberholt %}
+                                <td class="align-top pt-3">
+                                    <span class="badge text-bg-secondary">{% translate "Wird übersprungen" %}</span>
+                                    {{ zeile.vorgehen.as_hidden }}{{ zeile.status_neu.as_hidden }}{{ zeile.uebernehmen.as_hidden }}
+                                </td>
+                                {% else %}
                                 <td>
                                     {% if zeile.zeilenart == "konflikt" or block.zuerst %}
                                     {# Holds the plan up. Hidden by the script once that is settled. #}
@@ -204,11 +216,16 @@
                                     </div>
                                     {% endif %}
                                 </td>
+                                {% endif %}
                             </tr>
                             {# Every error of the row in one place and in full width. In the    #}
                             {# cells they broke into narrow columns, and one at the name of a   #}
                             {# new product vanished with its field.                             #}
-                            {% if zeile.zeilenfehler or zeile.hinweiszeilen or zeile.klaerungen or zeile.vorschlag %}
+                            {% if zeile.ueberholt %}
+                            <tr data-hinweis data-stand="{{ zeile.stand }}">
+                                <td colspan="7" class="small">{% blocktranslate with nummer=zeile.artikelnummer.value %}Der Bestand unter {{ nummer }} hat sich seit dem Einlesen geändert. Diese Zeile wird nicht übernommen.{% endblocktranslate %}</td>
+                            </tr>
+                            {% elif zeile.zeilenfehler or zeile.hinweiszeilen or zeile.klaerungen or zeile.vorschlag %}
                             <tr class="tabellenzeile-auffaellig" data-hinweis data-stand="{{ zeile.stand }}">
                                 <td colspan="7" class="small">
                                     {% if zeile.zeilenfehler %}
@@ -239,7 +256,9 @@
         <div class="fussleiste d-flex align-items-center flex-wrap gap-3 mt-4 bg-body border-top py-3">
             {# As long as a row is open, the script disables the button.         #}
             {# Without script the server rejects the plan.                       #}
+            {% if not formset.nichts_passt %}
             <button class="btn btn-success" type="submit" data-uebernehmen>{% translate "Jetzt übernehmen" %}</button>
+            {% endif %}
             <a href="{{ haus.get_absolute_url }}" class="btn btn-outline-secondary" data-abbrechen>{% translate "Abbrechen" %}</a>
             <span class="text-danger small" data-offene-zeilen hidden>
                 {% translate "Noch offen:" %} <span data-offen></span>{% translate ". Übernommen wird erst, wenn alles geklärt ist." %}
@@ -259,6 +278,7 @@
 {% block extra_scripts %}
 {% include "components/import_plan_script.html" %}
 {% include "components/script.html" with name="row_keys" %}
-{% include "components/import_draft_script.html" %}
+{# No row fits any more: the draft would only bring this page back. #}
+{% include "components/import_draft_script.html" with fertig=formset.nichts_passt %}
 {% include "components/script.html" with name="submit_once" %}
 {% endblock extra_scripts %}

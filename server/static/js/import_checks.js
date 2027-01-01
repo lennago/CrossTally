@@ -23,7 +23,12 @@
     const namen = new Map();
     for (const [pk, ware] of waren) namen.set(ware.name.toLowerCase(), pk);
 
-    const stand = zeilen.map((zeile) => {
+    // A row the stock has overtaken is skipped. It vacates no slot and takes
+    // none ('BaseImportFormSet.geltende').
+    const geltende = zeilen.filter(
+      (zeile) => zeile.dataset.stand !== "ueberholt",
+    );
+    const stand = geltende.map((zeile) => {
       const vorgehen = wert(zeile, "vorgehen");
       const art = wert(zeile, "art");
       const fehlt = art === "fehlt";

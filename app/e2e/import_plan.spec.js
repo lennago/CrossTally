@@ -107,8 +107,8 @@ async function openUpload(page) {
 }
 
 /** An export with these new articles, each in a pack of its own size. */
-function exportOf(articles) {
-    const lines = ["Artikel;Lieferant", "202 VK - Getränke - Lokal;"];
+function exportOf(articles, group = "202 VK - Getränke - Lokal") {
+    const lines = ["Artikel;Lieferant", `${group};`];
     for (const [number, name, count] of articles)
         lines.push(`${number};${name}`, `;gekauft in Karton zu ${count} Stück(e)`);
     return { name: "neu.csv", mimeType: "text/csv", buffer: Buffer.from(lines.join("\n")) };
@@ -340,21 +340,22 @@ test("only a number that converts something settles the conversion", async ({ pa
     }
 });
 
-test("a draft overtaken by another import stays open whatever is chosen", async ({ page }) => {
-    // This one is really adopted, so a second run on the same server needs another.
-    const number = `77${String(Date.now()).slice(-6)}`;
+/** Upload these new articles and leave the page again, with the plan as a draft. */
+async function leaveDraft(page, articles, change, group) {
     await openUpload(page);
-    await page.setInputFiles("input[type=file]", exportOf([[number, `Probe ${number}`, 24]]));
+    await page.setInputFiles("input[type=file]", exportOf(articles, group));
     await page.getByRole("button", { name: "Einlesen", exact: true }).click();
     await expect(page.locator("[data-importplan]")).toBeVisible();
     await page.waitForLoadState("domcontentloaded");
-    await rowOf(page, number).getByText("Inaktiv", { exact: true }).click();
+    await rowOf(page, change).getByText("Inaktiv", { exact: true }).click();
     await expect(page.locator("[data-entwurf-stand]")).toContainText("Entwurf gespeichert");
-    const draft = await page.evaluate(() => JSON.stringify(window.localStorage));
+    return page.evaluate(() => JSON.stringify(window.localStorage));
+}
+
+/** Adopt the plan in front, then put an older draft back, as if it lay on this device. */
+async function adoptAndRestore(page, draft) {
     await page.locator("[data-uebernehmen]").click();
     await expect(page).not.toHaveURL(/import/);
-
-    // Adopting threw the draft away here. On another device it would still lie there.
     await page.goto("/haeuser/");
     await page.evaluate((kept) => {
         for (const [key, value] of Object.entries(JSON.parse(kept)))
@@ -363,15 +364,62 @@ test("a draft overtaken by another import stays open whatever is chosen", async 
     await page.getByRole("link", { name: HOUSE, exact: true }).first().click();
     await page.getByRole("link", { name: "Importieren", exact: true }).click();
     await page.getByRole("button", { name: "Mit dem Entwurf weitermachen" }).click();
-    await expect(page.locator("[data-von-oben]")).toContainText("passt nicht mehr zum Bestand");
     await page.waitForLoadState("domcontentloaded");
-    const row = rowOf(page, number);
-    await row.getByText("Eingestellt", { exact: true }).click();
-    await expect(row).toHaveAttribute("data-stand", "offen");
-    await expect(row.locator("[data-geklaert-vermerk]")).toBeHidden();
-    await expect(page.locator("[data-uebernehmen]")).toBeDisabled();
+}
+
+// These two really adopt, so a second run on the same server needs other numbers.
+const freshNumber = (start) => `${start}${String(Date.now()).slice(-6)}`;
+
+// One changed article used to refuse the whole plan, and the draft with it, until 01/2027.
+test("rows overtaken in a draft are skipped, and the others go through", async ({ page }) => {
+    const errors = watchErrors(page);
+    page.on("dialog", (dialog) => dialog.accept());
+    const [taken, free] = [freshNumber("78"), freshNumber("79")];
+    const first = [taken, `Probe ${taken}`, 24];
+    const draft = await leaveDraft(page, [first, [free, `Probe ${free}`, 24]], free);
+
+    // Meanwhile the first of the two arrives from elsewhere.
+    await leaveDraft(page, [first], taken);
+    await adoptAndRestore(page, draft);
+
+    await expect(page.locator(".alert[data-von-oben]", { hasText: taken })).toContainText(
+        "1 Zeile passt nicht mehr zum Bestand",
+    );
+    const row = rowOf(page, taken);
+    await expect(row).toHaveAttribute("data-stand", "ueberholt");
+    await expect(row).toContainText("Wird übersprungen");
+    await expect(row.locator("input:visible, select:visible, textarea:visible")).toHaveCount(0);
+    // The button for the whole product group passes it by.
+    await page.locator("[data-alle-setzen='einstellen']").first().click();
+    await expect(rowOf(page, free)).toHaveAttribute("data-stand", "einstellen");
+    await expect(row).toHaveAttribute("data-stand", "ueberholt");
+    await expect(row.locator("input[name$='-vorgehen']")).toHaveValue("aktiv");
+
+    const submit = page.locator("[data-uebernehmen]");
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await expect(page).not.toHaveURL(/import/);
+    // A message of its own, and one that stays.
+    await expect(page.locator(".meldungen .alert-success")).not.toContainText(taken);
+    await expect(page.locator(".meldungen .alert-warning")).toContainText(taken);
+    await expect(page.locator(".meldungen .alert-warning")).not.toContainText(free);
+    expect(errors).toEqual([]);
+});
+
+test("a draft none of whose rows fits any more is not offered again", async ({ page }) => {
+    page.on("dialog", (dialog) => dialog.accept());
+    const number = freshNumber("77");
+    // A product group of its own: the house carries nothing in it that the file would lack.
+    const article = [number, `Probe ${number}`, 24];
+    const draft = await leaveDraft(page, [article], number, `990 VK - Probe ${number}`);
+    await adoptAndRestore(page, draft);
+    await expect(page.locator("[data-von-oben]")).toContainText("Keine Zeile dieses Plans");
+    await expect(rowOf(page, number)).toHaveAttribute("data-stand", "ueberholt");
+    await expect(page.locator("[data-uebernehmen]")).toHaveCount(0);
     await page.getByRole("link", { name: "Datei neu einlesen" }).click();
     await expect(page.locator("input[type=file]")).toBeVisible();
+    await page.waitForLoadState("domcontentloaded");
+    await expect(page.locator("[data-entwurf-angebot]")).toBeHidden();
 });
 
 test("while the file is read the page says so", async ({ page }) => {
