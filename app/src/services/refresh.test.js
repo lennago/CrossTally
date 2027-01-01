@@ -15,6 +15,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App.svelte";
 import { close, counting, onSignedOut, open, refresh } from "./counting.svelte.js";
 import { db, remember, remembered } from "./storage.js";
+import { submit } from "./sync.js";
 import { t } from "./language.svelte.js";
 import { apiRow, clearStorage, respond } from "../test_support.js";
 
@@ -321,6 +322,68 @@ it("holds no round for a network that is gone again", async () => {
     await settled();
 
     expect(lists(server)).toBe(1);
+});
+
+/** A saved entry on its way without a run, hanging in the dead spot until 'held' opens. */
+function sendDirectly(server, held) {
+    server.quantity = async () => {
+        await held.passed;
+        return await noNetwork();
+    };
+    server.calls = [];
+    const sent = submit();
+    return vi
+        .waitFor(() => expect(server.calls).toContain("/zaehlpositionen/101/"))
+        .then(() => ({ sent }));
+}
+
+/**
+ * The more common way: a form was saved, its quantity goes out without a run,
+ * and the network comes back while it hangs. The round of "online" could not
+ * send, because one was sending already, and the quantity then waited for
+ * the clock.
+ */
+it("sends what waits once the network came back while a saved entry was going out", async () => {
+    const server = mockServer();
+    await startWithWaitingQuantity();
+    const held = gate();
+    const { sent } = await sendDirectly(server, held);
+    window.dispatchEvent(new Event("online"));
+    // A second word of the browser brings no second round.
+    window.dispatchEvent(new Event("online"));
+    await settled();
+    expect(await db.queue.count()).toBe(1);
+
+    held.open();
+    server.quantity = () => respond({ ...row(101, 1), eingabemenge: "4" });
+    await sent;
+
+    await vi.waitFor(async () => expect(await db.queue.count()).toBe(0));
+    await settled();
+    expect(counting.pending).toBe(0);
+    // Each of the two words its round, and one for what was left.
+    expect(server.calls.filter((path) => path === "/zaehlpositionen/101/").length).toBe(2);
+});
+
+/** Gone again, or signed out: nothing is sent for a network or an account that was. */
+it.each([
+    ["the network is gone again", () => window.dispatchEvent(new Event("offline"))],
+    ["the device was signed out", () => clearStorage()],
+])("follows up no saved entry once %s", async (_name, happens) => {
+    const server = mockServer();
+    await startWithWaitingQuantity();
+    const held = gate();
+    const { sent } = await sendDirectly(server, held);
+    window.dispatchEvent(new Event("online"));
+    await settled();
+    const before = lists(server);
+
+    await happens();
+    held.open();
+    await sent.catch(() => {});
+    await settled();
+
+    expect(lists(server)).toBe(before);
 });
 
 /** 'close' forgets every field, also one added later, but not a run on its way. */

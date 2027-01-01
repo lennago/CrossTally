@@ -22,6 +22,7 @@ import {
     quantityConflicts,
     rejectedJobs,
     removeInventory,
+    sending,
     submit,
 } from "./sync.js";
 import { t } from "./language.svelte.js";
@@ -216,8 +217,11 @@ export async function inReview(change) {
 //:
 //: 'online': the network came back while a run was on its way, so one more
 //: after it, whether it got through or not ('connectionBack').
+//:
+//: 'sending': the same for a saved entry on its way without a run. The
+//: sending whose end is waited for, or null.
 const NEXT_OPEN = "next";
-const wishes = { review: null, again: false, online: false };
+const wishes = { review: null, again: false, online: false, sending: null };
 
 /** Whether the waiting wish for a review list is for this inventory. */
 function reviewWantedHere(id) {
@@ -382,6 +386,7 @@ export function connectionLost() {
     counting.online = false;
     // The round held for it would only fail. The next "online" brings one.
     wishes.online = false;
+    wishes.sending = null;
 }
 
 /**
@@ -393,8 +398,32 @@ export function connectionLost() {
  * still waits. Until 01/2027 it went out with the clock, up to twenty
  * seconds later. One round per return: it does not ask for another, so a
  * network that only seems to be back causes no loop.
+ *
+ * A saved entry goes out by itself, without a run ('submit' in 'draft.js').
+ * If that one still hangs in the dead spot, the round now fetches the lists
+ * but sends nothing, for only one sends at a time. So one more follows once it
+ * is through, if something still waits then.
  */
 export function connectionBack() {
+    if (counting.loading) {
+        wishes.online = true;
+        return;
+    }
+    void onceSent(sending());
+    void refresh({ background: true });
+}
+
+/** One more round after a sending that was on its way when the network came back. */
+async function onceSent(onItsWay) {
+    if (!onItsWay || wishes.sending === onItsWay) return;
+    wishes.sending = onItsWay;
+    const taken = currentMark();
+    // How it ended does not matter, only whether something is left.
+    await onItsWay.catch(() => {});
+    // The network gone again, the sign-in expired, or another "online" since.
+    if (wishes.sending !== onItsWay) return;
+    wishes.sending = null;
+    if (taken !== currentMark() || !(await db.queue.count())) return;
     if (counting.loading) wishes.online = true;
     else void refresh({ background: true });
 }
@@ -410,6 +439,7 @@ function noteFailure(error) {
         counting.message = "";
         // The round after "online" would only meet the same refusal.
         wishes.online = false;
+        wishes.sending = null;
         reportSignedOut();
         return;
     }

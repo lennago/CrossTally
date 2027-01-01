@@ -21,7 +21,13 @@ import {
 import { REVIEW_KINDS, adoptReviewRow, restoreReview, sendReviewChange } from "./review.js";
 import { sendWeighing, sendWeighingChange, sendWeighingRemoval } from "./weighings.js";
 
-let running = false;
+//: The pass on its way, or null. Two at once would send a job twice.
+let running = null;
+
+/** The sending on its way, to wait for its end, or null ('connectionBack'). */
+export function sending() {
+    return running;
+}
 
 /**
  * Work through the queue, from the front.
@@ -35,7 +41,13 @@ let running = false;
  */
 export async function submit(taken = currentMark()) {
     if (running) return { sent: 0, pending: await db.queue.count() };
-    running = true;
+    running = workThrough(taken).finally(() => {
+        running = null;
+    });
+    return await running;
+}
+
+async function workThrough(taken) {
     let sent = 0;
     //: Inventories not being counted right now, with the server's words for it.
     const held = new Map();
@@ -43,76 +55,72 @@ export async function submit(taken = currentMark()) {
     let cutShort = false;
     //: The review lists this run fetched to put refused rows back, per inventory.
     const reviews = new Map();
-    try {
-        for (const queued of await db.queue.orderBy("number").toArray()) {
-            // Read fresh, not the copy from just now: if the job before creates a
-            // row, 'replaceNumber' turns the following ones onto the server's
-            // number. The copy in memory would know nothing of it and run into
-            // nothing, and the quantity would only go out on the next sync.
-            const job = await db.queue.get(queued.number);
-            // Struck in the meantime: the row was removed or its creation
-            // rejected. Executing the copy from just now anyway would mean
-            // sending a job that no longer exists.
-            if (!job) continue;
-            // Everything of a held inventory waits, in its order. Except the
-            // check list while the count is only locked: the server takes
-            // notes and differences then, and that is when they are typed.
-            const inventoryId = await inventoryOf(job);
-            if (holdReason(held.get(inventoryId), job) != null) continue;
-            try {
-                await execute(job, taken);
-                // Gone through, the list on the server changed: a refusal after
-                // this one takes it anew. From the copy of before, its row lost
-                // what this job just set, the note say.
-                if (REVIEW_KINDS.has(job.kind)) reviews.delete(inventoryId);
-            } catch (error) {
-                // Signed out meanwhile too: what the job brought or would
-                // note belongs to the account of before ('SignedOutMeanwhile').
-                if (error instanceof ApiError && error.isTemporary) {
-                    cutShort = true;
-                    break;
-                }
-                if (error instanceof ApiError && error.isOnHold) {
-                    // Taken back into preparation: it is counted again later,
-                    // and the numbers from the dead spot wait for that here.
-                    // Until 10/2026 the answer was a 400, the job counted as
-                    // rejected, and the numbers were gone. Locked: only the
-                    // counting waits (until 10/2026 the check list did too).
-                    if (inventoryId != null) {
-                        held.set(inventoryId, {
-                            reason: reasonText(error),
-                            countingOnly: Boolean(error.data?.gesperrt),
-                        });
-                        if (error.data?.gesperrt) {
-                            await guarded(taken, () => markLocked(inventoryId));
-                        }
-                    }
-                    continue;
-                }
-                if (isQuantityConflict(job, error)) {
-                    await guarded(taken, () => recordQuantityConflict(job, error.data));
-                } else if (isReviewConflict(job, error)) {
-                    await guarded(taken, async () => {
-                        await adoptReviewRow(job, error.data);
-                        await fail(job, error);
-                    });
-                } else if (!isAlreadyGone(job, error)) {
-                    await guarded(taken, async () => {
-                        await fail(job, error);
-                        if (job.kind === "position") {
-                            await discardOrphans(job.position, error);
-                            await markMasterDataOutdated(inventoryId);
-                        }
-                    });
-                    if (ROW_KINDS.has(job.kind)) await restoreRow(job, taken);
-                    else if (REVIEW_KINDS.has(job.kind)) await restoreReview(job, taken, reviews);
-                }
+    for (const queued of await db.queue.orderBy("number").toArray()) {
+        // Read fresh, not the copy from just now: if the job before creates a
+        // row, 'replaceNumber' turns the following ones onto the server's
+        // number. The copy in memory would know nothing of it and run into
+        // nothing, and the quantity would only go out on the next sync.
+        const job = await db.queue.get(queued.number);
+        // Struck in the meantime: the row was removed or its creation
+        // rejected. Executing the copy from just now anyway would mean
+        // sending a job that no longer exists.
+        if (!job) continue;
+        // Everything of a held inventory waits, in its order. Except the
+        // check list while the count is only locked: the server takes
+        // notes and differences then, and that is when they are typed.
+        const inventoryId = await inventoryOf(job);
+        if (holdReason(held.get(inventoryId), job) != null) continue;
+        try {
+            await execute(job, taken);
+            // Gone through, the list on the server changed: a refusal after
+            // this one takes it anew. From the copy of before, its row lost
+            // what this job just set, the note say.
+            if (REVIEW_KINDS.has(job.kind)) reviews.delete(inventoryId);
+        } catch (error) {
+            // Signed out meanwhile too: what the job brought or would
+            // note belongs to the account of before ('SignedOutMeanwhile').
+            if (error instanceof ApiError && error.isTemporary) {
+                cutShort = true;
+                break;
             }
-            await guarded(taken, () => db.queue.delete(job.number));
-            sent += 1;
+            if (error instanceof ApiError && error.isOnHold) {
+                // Taken back into preparation: it is counted again later,
+                // and the numbers from the dead spot wait for that here.
+                // Until 10/2026 the answer was a 400, the job counted as
+                // rejected, and the numbers were gone. Locked: only the
+                // counting waits (until 10/2026 the check list did too).
+                if (inventoryId != null) {
+                    held.set(inventoryId, {
+                        reason: reasonText(error),
+                        countingOnly: Boolean(error.data?.gesperrt),
+                    });
+                    if (error.data?.gesperrt) {
+                        await guarded(taken, () => markLocked(inventoryId));
+                    }
+                }
+                continue;
+            }
+            if (isQuantityConflict(job, error)) {
+                await guarded(taken, () => recordQuantityConflict(job, error.data));
+            } else if (isReviewConflict(job, error)) {
+                await guarded(taken, async () => {
+                    await adoptReviewRow(job, error.data);
+                    await fail(job, error);
+                });
+            } else if (!isAlreadyGone(job, error)) {
+                await guarded(taken, async () => {
+                    await fail(job, error);
+                    if (job.kind === "position") {
+                        await discardOrphans(job.position, error);
+                        await markMasterDataOutdated(inventoryId);
+                    }
+                });
+                if (ROW_KINDS.has(job.kind)) await restoreRow(job, taken);
+                else if (REVIEW_KINDS.has(job.kind)) await restoreReview(job, taken, reviews);
+            }
         }
-    } finally {
-        running = false;
+        await guarded(taken, () => db.queue.delete(job.number));
+        sent += 1;
     }
     // Noted for the sync dialog. A run cut short by the network keeps the
     // previous notes: it has not seen those inventories. Until 10/2026 the
