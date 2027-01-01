@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.0](https://github.com/lennago/CrossTally/compare/v0.4.0...v0.5.0) (2027-01-01)
+
+
+### Neu
+
+* Import friert nicht mehr ein, merkt sich einen Entwurf und prüft beim Wählen ([#86](https://github.com/lennago/CrossTally/issues/86)) ([1fe9e99](https://github.com/lennago/CrossTally/commit/1fe9e9974accca93f289a4bd9be2a5e5f87728de))
+
+
+### Behoben
+
+* App sendet Wartendes sofort, wenn das Netz zurückkommt ([#87](https://github.com/lennago/CrossTally/issues/87)) ([8d59376](https://github.com/lennago/CrossTally/commit/8d593763e2f5d97cec91318f32cc3e196a0236fd))
+* Hilfe beschreibt den Export aus WinTICKET Schritt für Schritt ([#93](https://github.com/lennago/CrossTally/issues/93)) ([6c9ccd5](https://github.com/lennago/CrossTally/commit/6c9ccd51c879ec282856cc516f69f2abd941960c))
+* Importplan überspringt überholte Zeilen, statt ganz abzubrechen ([#91](https://github.com/lennago/CrossTally/issues/91)) ([e64319b](https://github.com/lennago/CrossTally/commit/e64319b5df33f052c72dfaea000dce04a5315966))
+
+
+### Schneller
+
+* Prüfliste speichert viele Haken schneller, weniger doppelte Datenbankabfragen ([#92](https://github.com/lennago/CrossTally/issues/92)) ([6399c1e](https://github.com/lennago/CrossTally/commit/6399c1e7fd533a4518d8f6336f26404bb31dbe54))
+
 ## [0.4.0](https://github.com/lennago/CrossTally/compare/v0.3.0...v0.4.0) (2026-12-30)
 
 
